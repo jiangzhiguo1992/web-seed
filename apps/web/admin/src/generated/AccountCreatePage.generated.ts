@@ -85,7 +85,33 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.account_create.actions.submit",
-          "from": "params"
+          "from": "params",
+          "schema": {
+            "type": "_types.structures.object",
+            "fields": [
+              {
+                "description": "账号编号",
+                "name": "number",
+                "type": "_types.customs.account_number",
+                "nullable": false,
+                "edit": true
+              },
+              {
+                "description": "昵称",
+                "name": "nickname",
+                "type": "_types.customs.account_nickname",
+                "nullable": false,
+                "edit": true
+              },
+              {
+                "description": "关联用户",
+                "name": "user_id",
+                "type": "_types.customs.id",
+                "nullable": true,
+                "edit": true
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -114,7 +140,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回账号列表",
           "views": {
-            "kind": "close_self"
+            "kind": "page_out",
+            "target": "feature.pages.account_create"
           },
           "goto": "$end"
         }
@@ -156,7 +183,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用创建接口",
-          "operation": "feature.flows.account.operations.create",
           "input": [
             {
               "id": "number",
@@ -229,16 +255,13 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.account.operations.create",
           "goto": "navigate"
         },
         {
           "id": "navigate",
           "kind": "views",
           "summary": "进入账号详情",
-          "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.account_detail"
-          },
           "input": [
             {
               "id": "id",
@@ -246,6 +269,10 @@ export const pageMeta = {
               "description": "输入 id"
             }
           ],
+          "views": {
+            "kind": "page_in",
+            "target": "feature.pages.account_detail"
+          },
           "goto": "$end"
         }
       ]

@@ -29,7 +29,7 @@ func loadPermissionUsedCount(root string) (map[string]int, error) {
 	}
 	counts := map[string]int{}
 	requirements, _ := asMap(doc["requirements"])
-	for _, group := range []string{"actions", "protocols", "services"} {
+	for _, group := range []string{"flows", "protocols", "services"} {
 		for _, raw := range asList(requirements[group]) {
 			item, _ := asMap(raw)
 			for _, permission := range stringList(item["permissions"]) {

@@ -16,6 +16,8 @@ strings:
     used_by:
       - { id: cap.protocols.http.account, count: 4 }
       - { id: cap.protocols.http.auth, count: 3 }
+      - { id: feature.flows.account, count: 8 }
+      - { id: feature.flows.auth, count: 6 }
       - { id: platform.errors.account, count: 1 }
 
   - id: illegal_transition
@@ -25,6 +27,8 @@ strings:
     used_by:
       - { id: cap.protocols.http.account, count: 4 }
       - { id: cap.protocols.http.auth, count: 4 }
+      - { id: feature.flows.account, count: 7 }
+      - { id: feature.flows.auth, count: 5 }
       - { id: platform.errors.account, count: 1 }
 
   - id: nickname_invalid
@@ -33,6 +37,7 @@ strings:
       - { locale: en, text: "Invalid nickname length" }
     used_by:
       - { id: cap.protocols.http.account, count: 2 }
+      - { id: feature.flows.account, count: 5 }
       - { id: platform.errors.account, count: 1 }
 
   - id: not_found
@@ -41,6 +46,7 @@ strings:
       - { locale: en, text: "Account not found" }
     used_by:
       - { id: cap.protocols.http.account, count: 5 }
+      - { id: feature.flows.account, count: 10 }
       - { id: platform.errors.account, count: 1 }
 
   - id: number_invalid
@@ -49,6 +55,7 @@ strings:
       - { locale: en, text: "Invalid account number" }
     used_by:
       - { id: cap.protocols.http.account, count: 1 }
+      - { id: feature.flows.account, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
   - id: number_taken
@@ -57,6 +64,7 @@ strings:
       - { locale: en, text: "Account number already in use" }
     used_by:
       - { id: cap.protocols.http.account, count: 1 }
+      - { id: feature.flows.account, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
   - id: suspended
@@ -65,6 +73,7 @@ strings:
       - { locale: en, text: "Account suspended" }
     used_by:
       - { id: cap.protocols.http.auth, count: 4 }
+      - { id: feature.flows.auth, count: 8 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.email_invalid
@@ -73,6 +82,7 @@ strings:
       - { locale: en, text: "Invalid email address" }
     used_by:
       - { id: cap.protocols.http.auth, count: 4 }
+      - { id: feature.flows.auth, count: 5 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.email_taken
@@ -82,6 +92,8 @@ strings:
     used_by:
       - { id: cap.protocols.http.account, count: 1 }
       - { id: cap.protocols.http.auth, count: 4 }
+      - { id: feature.flows.account, count: 1 }
+      - { id: feature.flows.auth, count: 4 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.invalid_credentials
@@ -90,6 +102,7 @@ strings:
       - { locale: en, text: "Invalid account identifier or credentials" }
     used_by:
       - { id: cap.protocols.http.auth, count: 2 }
+      - { id: feature.flows.auth, count: 3 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.locked
@@ -98,6 +111,7 @@ strings:
       - { locale: en, text: "Authentication locked, please try again later" }
     used_by:
       - { id: cap.protocols.http.auth, count: 1 }
+      - { id: feature.flows.auth, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.phone_invalid
@@ -106,6 +120,7 @@ strings:
       - { locale: en, text: "Invalid phone number" }
     used_by:
       - { id: cap.protocols.http.auth, count: 3 }
+      - { id: feature.flows.auth, count: 4 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.phone_taken
@@ -115,6 +130,8 @@ strings:
     used_by:
       - { id: cap.protocols.http.account, count: 1 }
       - { id: cap.protocols.http.auth, count: 4 }
+      - { id: feature.flows.account, count: 1 }
+      - { id: feature.flows.auth, count: 4 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.token_expired
@@ -123,6 +140,7 @@ strings:
       - { locale: en, text: "Token expired" }
     used_by:
       - { id: cap.protocols.http.auth, count: 2 }
+      - { id: feature.flows.auth, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.token_invalid
@@ -131,6 +149,7 @@ strings:
       - { locale: en, text: "Invalid token" }
     used_by:
       - { id: cap.protocols.http.auth, count: 4 }
+      - { id: feature.flows.auth, count: 5 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.username_taken
@@ -139,6 +158,7 @@ strings:
       - { locale: en, text: "Username already in use" }
     used_by:
       - { id: cap.protocols.http.auth, count: 2 }
+      - { id: feature.flows.auth, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.verification_attempts_exceeded
@@ -147,6 +167,7 @@ strings:
       - { locale: en, text: "Too many verification attempts" }
     used_by:
       - { id: cap.protocols.http.auth, count: 1 }
+      - { id: feature.flows.auth, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.verification_expired
@@ -155,6 +176,7 @@ strings:
       - { locale: en, text: "Verification code expired" }
     used_by:
       - { id: cap.protocols.http.auth, count: 1 }
+      - { id: feature.flows.auth, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.verification_invalid
@@ -163,6 +185,7 @@ strings:
       - { locale: en, text: "Invalid verification code" }
     used_by:
       - { id: cap.protocols.http.auth, count: 2 }
+      - { id: feature.flows.auth, count: 4 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.verification_target_invalid
@@ -171,6 +194,7 @@ strings:
       - { locale: en, text: "Invalid verification target" }
     used_by:
       - { id: cap.protocols.http.auth, count: 5 }
+      - { id: feature.flows.auth, count: 10 }
       - { id: platform.errors.account, count: 1 }
 
   - id: auth.weak_password
@@ -179,6 +203,7 @@ strings:
       - { locale: en, text: "Password is too weak" }
     used_by:
       - { id: cap.protocols.http.auth, count: 1 }
+      - { id: feature.flows.auth, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
   - id: user_id_invalid

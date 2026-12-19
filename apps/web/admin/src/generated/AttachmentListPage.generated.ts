@@ -81,6 +81,7 @@ const widgetEnable: Record<string, string> = {}
 const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {"attachment_table":{"refreshed":"feature.pages.attachment_list.actions.load_list"}}
 
 const columns_attachment_table: TableColumn[] = [
+  { key: "items", label: fieldSpecs["items"]?.label || "items" },
   { key: "original_name", label: fieldSpecs["original_name"]?.label || "original_name" },
   { key: "content_type", label: fieldSpecs["content_type"]?.label || "content_type" },
   { key: "size_bytes", label: fieldSpecs["size_bytes"]?.label || "size_bytes" },
@@ -109,7 +110,61 @@ export const pageMeta = {
         {
           "action": "feature.pages.attachment_list.actions.load_list",
           "from": "returns",
-          "field": "page"
+          "field": "page",
+          "schema": {
+            "type": "cap.services.attachment.schemas.AttachmentPage",
+            "fields": [
+              {
+                "description": "当前页附件记录",
+                "name": "items",
+                "type": "data.entities.attachment",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "上传时的原始文件名",
+                "name": "original_name",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "浏览器上报的 MIME 类型",
+                "name": "content_type",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "文件字节大小",
+                "name": "size_bytes",
+                "type": "_types.customs.byte_size",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "附件生命周期状态：上传中、可用、失败或已删除",
+                "name": "status",
+                "type": "data.enums.common.enums.attachment_status",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "附件访问级别：私有或公开",
+                "name": "visibility",
+                "type": "data.enums.common.enums.attachment_visibility",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "附件创建时间",
+                "name": "created_at",
+                "type": "_types.basics.timestamp.long",
+                "nullable": true,
+                "edit": false
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -150,7 +205,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回账号详情",
           "views": {
-            "kind": "close_self"
+            "kind": "page_out",
+            "target": "feature.pages.attachment_list"
           },
           "goto": "$end"
         }
@@ -164,7 +220,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用删除接口",
-          "operation": "feature.flows.attachment.operations.delete",
           "input": [
             {
               "id": "id",
@@ -190,6 +245,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.attachment.operations.delete",
           "goto": "refresh"
         },
         {
@@ -255,7 +311,6 @@ export const pageMeta = {
           "id": "load",
           "kind": "operations",
           "summary": "加载附件列表",
-          "operation": "feature.flows.attachment.operations.list",
           "input": [
             {
               "id": "owner_table_name",
@@ -293,6 +348,7 @@ export const pageMeta = {
               "nullable": false
             }
           ],
+          "operation": "feature.flows.attachment.operations.list",
           "goto": "$end"
         }
       ]
@@ -305,10 +361,6 @@ export const pageMeta = {
           "id": "navigate",
           "kind": "views",
           "summary": "进入附件详情",
-          "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.attachment_detail"
-          },
           "input": [
             {
               "id": "id",
@@ -316,6 +368,10 @@ export const pageMeta = {
               "description": "输入 id"
             }
           ],
+          "views": {
+            "kind": "page_in",
+            "target": "feature.pages.attachment_detail"
+          },
           "goto": "$end"
         }
       ]
@@ -329,7 +385,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "打开上传弹窗",
           "views": {
-            "kind": "open_page",
+            "kind": "page_in",
             "target": "feature.pages.attachment_upload"
           },
           "goto": "$end"

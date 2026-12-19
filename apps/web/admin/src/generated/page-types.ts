@@ -20,9 +20,14 @@ export type PageStepWhen = {
 }
 
 export type PageStepViews = {
-  kind: 'navigate' | 'open_page' | 'close_page' | 'close_self' | 'refresh' | 'other'
+  kind: 'page_in' | 'page_out' | 'iframe_in' | 'iframe_out' | 'popup_in' | 'popup_out' | 'refresh' | 'animation'
   target?: string
   description?: string
+}
+
+export type PageStepAsync = {
+  open: boolean
+  goto?: string
 }
 
 export type PageError = {
@@ -34,7 +39,7 @@ export type PageError = {
 
 export type PageStep = {
   id: string
-  kind: 'operations' | 'actions' | 'broadcasts' | 'views' | 'when' | 'providers' | 'perm'
+  kind: 'operations' | 'actions' | 'broadcasts' | 'views' | 'when' | 'providers'
   summary: string
   operation?: string
   action?: string
@@ -44,7 +49,7 @@ export type PageStep = {
   output?: readonly PageStepOutput[]
   errors?: readonly PageError[]
   when?: readonly PageStepWhen[]
-  permissions?: readonly string[]
+  async?: PageStepAsync
   goto: string
 }
 
@@ -75,10 +80,28 @@ export type PageTopic = {
   consumer: string
 }
 
+export type PageSourceField = {
+  description: string
+  name: string
+  type: string
+  nullable: boolean
+  default?: unknown
+  expr?: string
+  edit?: boolean
+  autocomplete?: string
+  secret?: boolean
+}
+
+export type PageSourceSchema = {
+  type: string
+  fields: readonly PageSourceField[]
+}
+
 export type PageSourceAction = {
   action: string
   from: 'params' | 'returns'
   field?: string
+  schema: PageSourceSchema
 }
 
 export type PageSource = {

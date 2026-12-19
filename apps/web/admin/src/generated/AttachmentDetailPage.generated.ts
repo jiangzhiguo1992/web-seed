@@ -104,7 +104,68 @@ export const pageMeta = {
         {
           "action": "feature.pages.attachment_detail.actions.load_detail",
           "from": "returns",
-          "field": "attachment"
+          "field": "attachment",
+          "schema": {
+            "type": "data.entities.attachment",
+            "fields": [
+              {
+                "description": "上传时的原始文件名",
+                "name": "original_name",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "浏览器上报的 MIME 类型",
+                "name": "content_type",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "文件字节大小",
+                "name": "size_bytes",
+                "type": "_types.customs.byte_size",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "附件生命周期状态：上传中、可用、失败或已删除",
+                "name": "status",
+                "type": "data.enums.common.enums.attachment_status",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "附件访问级别：私有或公开",
+                "name": "visibility",
+                "type": "data.enums.common.enums.attachment_visibility",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "文件内容摘要，用于完整性校验",
+                "name": "sha256",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "附件创建时间",
+                "name": "created_at",
+                "type": "_types.basics.timestamp.long",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "附件归属的业务对象标识",
+                "name": "owner_id",
+                "type": "_types.customs.id",
+                "nullable": true,
+                "edit": false
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -116,7 +177,26 @@ export const pageMeta = {
         {
           "action": "feature.pages.attachment_detail.actions.load_download",
           "from": "returns",
-          "field": "signed"
+          "field": "signed",
+          "schema": {
+            "type": "cap.services.attachment.schemas.SignedURL",
+            "fields": [
+              {
+                "description": "带签名的临时下载地址",
+                "name": "url",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "下载地址失效时间",
+                "name": "expires_at",
+                "type": "_types.basics.timestamp.long",
+                "nullable": true,
+                "edit": false
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -186,7 +266,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回附件列表",
           "views": {
-            "kind": "close_self"
+            "kind": "page_out",
+            "target": "feature.pages.attachment_detail"
           },
           "goto": "$end"
         }
@@ -208,7 +289,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用完成上传接口",
-          "operation": "feature.flows.attachment.operations.complete",
           "input": [
             {
               "id": "id",
@@ -250,6 +330,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.attachment.operations.complete",
           "goto": "refresh_detail"
         },
         {
@@ -282,7 +363,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用删除接口",
-          "operation": "feature.flows.attachment.operations.delete",
           "input": [
             {
               "id": "id",
@@ -308,16 +388,13 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.attachment.operations.delete",
           "goto": "navigate"
         },
         {
           "id": "navigate",
           "kind": "views",
           "summary": "返回附件列表",
-          "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.attachment_list"
-          },
           "input": [
             {
               "id": "id",
@@ -325,6 +402,10 @@ export const pageMeta = {
               "description": "输入 id"
             }
           ],
+          "views": {
+            "kind": "page_in",
+            "target": "feature.pages.attachment_list"
+          },
           "goto": "$end"
         }
       ]
@@ -345,7 +426,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用失败标记接口",
-          "operation": "feature.flows.attachment.operations.fail",
           "input": [
             {
               "id": "id",
@@ -378,6 +458,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.attachment.operations.fail",
           "goto": "refresh_detail"
         },
         {
@@ -426,7 +507,6 @@ export const pageMeta = {
           "id": "load",
           "kind": "operations",
           "summary": "加载附件详情",
-          "operation": "feature.flows.attachment.operations.get",
           "input": [
             {
               "id": "id",
@@ -451,6 +531,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.attachment.operations.get",
           "goto": "$end"
         }
       ]
@@ -479,7 +560,6 @@ export const pageMeta = {
           "id": "load",
           "kind": "operations",
           "summary": "加载下载地址",
-          "operation": "feature.flows.attachment.operations.download",
           "input": [
             {
               "id": "id",
@@ -512,6 +592,23 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.attachment.operations.download",
+          "goto": "$end"
+        }
+      ]
+    },
+    {
+      "name": "open_guide",
+      "summary": "查看上传规范",
+      "steps": [
+        {
+          "id": "open",
+          "kind": "views",
+          "summary": "打开上传规范 iframe",
+          "views": {
+            "kind": "iframe_in",
+            "target": "feature.iframes.attachment_guide"
+          },
           "goto": "$end"
         }
       ]
@@ -607,6 +704,7 @@ export default defineComponent({
     const render_detail_widget = () => isVisible("detail_widget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "original_name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("original_name")), fieldDisplay("original_name", fieldValue("original_name", "detail"))]),h('div', { key: "content_type" }, [h('span', { class: 'ui-text-label' }, fieldLabel("content_type")), fieldDisplay("content_type", fieldValue("content_type", "detail"))]),h('div', { key: "size_bytes" }, [h('span', { class: 'ui-text-label' }, fieldLabel("size_bytes")), fieldDisplay("size_bytes", fieldValue("size_bytes", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "visibility" }, [h('span', { class: 'ui-text-label' }, fieldLabel("visibility")), fieldDisplay("visibility", fieldValue("visibility", "detail"))]),h('div', { key: "sha256" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sha256")), fieldDisplay("sha256", fieldValue("sha256", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),h('div', { key: "owner_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("owner_id")), fieldDisplay("owner_id", fieldValue("owner_id", "detail"))]),]) : null
     const render_download_widget = () => isVisible("download_widget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "url" }, [h('span', { class: 'ui-text-label' }, fieldLabel("url")), fieldDisplay("url", fieldValue("url", "download"))]),h('div', { key: "expires_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("expires_at")), fieldDisplay("expires_at", fieldValue("expires_at", "download"))]),]) : null
     const render_fail_btn = () => isVisible("fail_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.fail", disabled: !isEnabled("fail_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.fail") }, () => "标记失败") : null
+    const render_guide_btn = () => isVisible("guide_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.open_guide", disabled: !isEnabled("guide_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.open_guide") }, () => "查看上传规范") : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "attachment_detail", 'data-presentation': "route", 'data-testid': "page.attachment_detail" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.attachment_detail.element.complete_btn" }, [render_complete_btn()]),
@@ -617,6 +715,7 @@ export default defineComponent({
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.attachment_detail.element.detail_widget" }, [render_detail_widget()]),
         h('div', { 'data-testid': "page.attachment_detail.element.download_widget" }, [render_download_widget()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.guide_btn" }, [render_guide_btn()]),
       ]),
       renderWidget('toast'),
     ])

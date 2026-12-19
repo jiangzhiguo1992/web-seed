@@ -101,7 +101,26 @@ export const pageMeta = {
         {
           "action": "feature.pages.account_security.actions.load_account",
           "from": "returns",
-          "field": "account"
+          "field": "account",
+          "schema": {
+            "type": "data.entities.account",
+            "fields": [
+              {
+                "description": "账号永久编号",
+                "name": "number",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "账号当前生命周期状态",
+                "name": "status",
+                "type": "data.enums.account.enums.account_status",
+                "nullable": true,
+                "edit": false
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -112,7 +131,33 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.account_security.actions.bind_email",
-          "from": "params"
+          "from": "params",
+          "schema": {
+            "type": "_types.structures.object",
+            "fields": [
+              {
+                "description": "密码认证操作类型：创建、修改、启用或停用",
+                "name": "action",
+                "type": "data.enums.account.enums.auth_bind_action",
+                "nullable": false,
+                "edit": true
+              },
+              {
+                "description": "登录用户名",
+                "name": "username",
+                "type": "_types.customs.email_username",
+                "nullable": true,
+                "edit": true
+              },
+              {
+                "description": "待绑定的邮箱地址",
+                "name": "email",
+                "type": "_types.customs.email_domain",
+                "nullable": true,
+                "edit": true
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -123,7 +168,34 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.account_security.actions.bind_phone",
-          "from": "params"
+          "from": "params",
+          "schema": {
+            "type": "_types.structures.object",
+            "fields": [
+              {
+                "description": "密码认证操作类型：创建、修改、启用或停用",
+                "name": "action",
+                "type": "data.enums.account.enums.auth_bind_action",
+                "nullable": false,
+                "edit": true
+              },
+              {
+                "description": "收到的短信验证码",
+                "name": "code",
+                "type": "_types.customs.phone_code",
+                "nullable": true,
+                "edit": true,
+                "autocomplete": "one-time-code"
+              },
+              {
+                "description": "待绑定的手机号",
+                "name": "phone",
+                "type": "_types.customs.phone_number",
+                "nullable": true,
+                "edit": true
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -134,7 +206,35 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.account_security.actions.bind_password",
-          "from": "params"
+          "from": "params",
+          "schema": {
+            "type": "_types.structures.object",
+            "fields": [
+              {
+                "description": "密码认证操作类型：创建、修改、启用或停用",
+                "name": "action",
+                "type": "data.enums.account.enums.auth_password_action",
+                "nullable": false,
+                "edit": true
+              },
+              {
+                "description": "登录用户名",
+                "name": "username",
+                "type": "_types.customs.auth_username",
+                "nullable": true,
+                "edit": true
+              },
+              {
+                "description": "新的登录密码",
+                "name": "password",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": true,
+                "autocomplete": "new-password",
+                "secret": true
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -190,7 +290,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回账号详情",
           "views": {
-            "kind": "close_self"
+            "kind": "page_out",
+            "target": "feature.pages.account_security"
           },
           "goto": "$end"
         }
@@ -232,7 +333,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用邮箱绑定接口",
-          "operation": "feature.flows.auth.operations.bind_email",
           "input": [
             {
               "id": "account_id",
@@ -325,6 +425,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.auth.operations.bind_email",
           "goto": "$end"
         }
       ]
@@ -365,7 +466,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用密码绑定接口",
-          "operation": "feature.flows.auth.operations.bind_password",
           "input": [
             {
               "id": "account_id",
@@ -466,6 +566,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.auth.operations.bind_password",
           "goto": "$end"
         }
       ]
@@ -506,7 +607,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用手机号绑定接口",
-          "operation": "feature.flows.auth.operations.bind_phone",
           "input": [
             {
               "id": "account_id",
@@ -599,6 +699,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.auth.operations.bind_phone",
           "goto": "$end"
         }
       ]
@@ -627,7 +728,6 @@ export const pageMeta = {
           "id": "load",
           "kind": "operations",
           "summary": "加载账号",
-          "operation": "feature.flows.account.operations.view",
           "input": [
             {
               "id": "id",
@@ -662,6 +762,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.account.operations.view",
           "goto": "$end"
         }
       ]

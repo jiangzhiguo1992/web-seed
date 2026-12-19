@@ -103,7 +103,61 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.dictionary_create.actions.submit",
-          "from": "params"
+          "from": "params",
+          "schema": {
+            "type": "_types.structures.object",
+            "fields": [
+              {
+                "description": "父节点 ID",
+                "name": "parent_id",
+                "type": "_types.customs.id",
+                "nullable": true,
+                "edit": true
+              },
+              {
+                "description": "字典编码",
+                "name": "code",
+                "type": "_types.basics.string",
+                "nullable": false,
+                "edit": true
+              },
+              {
+                "description": "展示名",
+                "name": "name",
+                "type": "_types.basics.string",
+                "nullable": false,
+                "edit": true
+              },
+              {
+                "description": "展示颜色",
+                "name": "color",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": true
+              },
+              {
+                "description": "排序",
+                "name": "sort",
+                "type": "_types.basics.integer.32",
+                "nullable": false,
+                "edit": true
+              },
+              {
+                "description": "备注",
+                "name": "remark",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": true
+              },
+              {
+                "description": "扩展元数据",
+                "name": "extra",
+                "type": "_types.basics.json",
+                "nullable": true,
+                "edit": true
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -195,7 +249,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用创建接口",
-          "operation": "feature.flows.dictionary.operations.create",
           "input": [
             {
               "id": "parent_id",
@@ -268,15 +321,13 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.dictionary.operations.create",
           "goto": "close"
         },
         {
           "id": "close",
           "kind": "views",
           "summary": "关闭创建弹窗",
-          "views": {
-            "kind": "close_self"
-          },
           "input": [
             {
               "id": "id",
@@ -301,6 +352,10 @@ export const pageMeta = {
               "nullable": false
             }
           ],
+          "views": {
+            "kind": "page_out",
+            "target": "feature.pages.dictionary_create"
+          },
           "goto": "$end"
         }
       ]

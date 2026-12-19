@@ -1,7 +1,4 @@
-// pages.go 生成 feature.pages 的 info.routes 跨页引用索引。
-//
-// 入边来自 actions.steps 的 navigate/open_page（具体到 step），出边只来自 close_self；
-// 手写内容由 gen-graph 覆盖，checker 与 gen-graph -check 负责双向对账。
+// pages.go 生成 feature.pages/iframes/popups 的 info.routes 跨容器引用索引。
 package graph
 
 import (
@@ -16,210 +13,186 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
-// PageRef 是 info.routes 的一条引用；Target 是 step ID 或固定值 * / index，Value 是 params/returns 签名 key。
+// PageRef 是 info.routes 的一条引用；Target 是 step ID 或固定值 * / index，Value 是签名 key。
 type PageRef struct {
 	Target string
 	Value  string
 }
 
-// PageRefs 是单个页面的跨页关系集合。
+// PageRefs 是单个页面类契约的跨容器关系集合。
 type PageRefs struct {
 	Entry   []PageRef
 	Exit    []PageRef
-	Nav     []PageRef
-	Overlay []PageRef
+	Pages   []PageRef
+	Iframes []PageRef
+	Popups  []PageRef
 }
 
-// computePageRefs 扫描 routes 与 pages，计算 info.routes。
-func computePageRefs(root string) (map[string]PageRefs, map[string]string, error) {
-	pageTarget, err := resolveTarget(root, "feature.pages")
+type pageDoc struct {
+	id   string
+	file string
+	doc  map[string]any
+}
+
+func featureTargets(root string) ([]scanTarget, error) {
+	var out []scanTarget
+	for _, typ := range []string{"feature.pages", "feature.iframes", "feature.popups"} {
+		t, err := resolveTarget(root, typ)
+		if err != nil {
+			// Older small fixtures only declare feature.pages; production has all three.
+			continue
+		}
+		out = append(out, t)
+	}
+	return out, nil
+}
+
+func loadContainerDocs(root string) (map[string]*pageDoc, map[string]string, error) {
+	targets, err := featureTargets(root)
 	if err != nil {
 		return nil, nil, err
 	}
-	if info, err := os.Stat(filepath.Join(root, pageTarget.dir)); err != nil || !info.IsDir() {
-		return nil, nil, fmt.Errorf("%s: missing feature.pages target dir %s", root, pageTarget.dir)
+	docs := map[string]*pageDoc{}
+	files := map[string]string{}
+	for _, t := range targets {
+		for _, f := range glob(root, filepath.Join(t.dir, t.glob)) {
+			if filepath.Base(f) == "_base.yaml" {
+				continue
+			}
+			doc, err := loadYAML(f)
+			if err != nil {
+				return nil, nil, err
+			}
+			id, _ := doc["id"].(string)
+			if id == "" {
+				continue
+			}
+			if _, exists := docs[id]; exists {
+				return nil, nil, fmt.Errorf("duplicate feature container %s", id)
+			}
+			r := rel(root, f)
+			docs[id] = &pageDoc{id: id, file: r, doc: doc}
+			files[id] = r
+		}
 	}
+	return docs, files, nil
+}
 
-	routeToPage := map[string]string{}
+// computePageRefs 扫描 routes 与三类页面容器，计算 info.routes。
+func computePageRefs(root string) (map[string]PageRefs, map[string]string, error) {
+	docs, files, err := loadContainerDocs(root)
+	if err != nil {
+		return nil, nil, err
+	}
 	routes, err := loadYAML(filepath.Join(root, "contracts/features/routes.yaml"))
 	if err != nil {
 		return nil, nil, err
 	}
-	for _, route := range routeItemsWithClient(root, routes) {
-		id, _ := route.Item["id"].(string)
-		page, _ := route.Item["page"].(string)
-		if id == "" || page == "" {
-			continue
+	type sets struct{ entry, exit, pages, iframes, popups map[string]bool }
+	ss := map[string]*sets{}
+	get := func(id string) *sets {
+		if ss[id] == nil {
+			ss[id] = &sets{map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}}
 		}
-		routeToPage["feature.routes."+route.Client+"."+id] = page
+		return ss[id]
 	}
-
-	type pageDoc struct {
-		id   string
-		file string
-		doc  map[string]any
+	addKV := func(m map[string]bool, a, b string) {
+		if a != "" || b != "" {
+			m[a+"\x00"+b] = true
+		}
 	}
-	pages := map[string]*pageDoc{}
-	files := map[string]string{}
-	for _, f := range glob(root, filepath.Join(pageTarget.dir, pageTarget.glob)) {
-		if filepath.Base(f) == "_base.yaml" {
-			continue
-		}
-		doc, err := loadYAML(f)
-		if err != nil {
-			return nil, nil, err
-		}
-		id, _ := doc["id"].(string)
-		if id == "" {
-			continue
-		}
-		pages[id] = &pageDoc{id: id, file: rel(root, f), doc: doc}
-		files[id] = rel(root, f)
-	}
-
-	type pageSets struct {
-		entry   map[string]bool
-		exit    map[string]bool
-		nav     map[string]bool
-		overlay map[string]bool
-	}
-	sets := map[string]*pageSets{}
-	setFor := func(id string) *pageSets {
-		if sets[id] == nil {
-			sets[id] = &pageSets{entry: map[string]bool{}, exit: map[string]bool{}, nav: map[string]bool{}, overlay: map[string]bool{}}
-		}
-		return sets[id]
-	}
-	addEntry := func(target, from, value string) {
-		if target == "" || from == "" {
-			return
-		}
-		setFor(target).entry[from+"\x00"+value] = true
-	}
-	addExit := func(from, action, value string) {
-		if from == "" || action == "" {
-			return
-		}
-		setFor(from).exit[action+"\x00"+value] = true
-	}
-	addEffect := func(from, action, target, kind string) {
-		if from == "" || action == "" || target == "" {
-			return
-		}
-		set := setFor(from).nav
-		if kind == "overlay" {
-			set = setFor(from).overlay
-		}
-		set[target+"\x00"+action] = true
-	}
-
-	for _, page := range pages {
-		actions, _ := asMap(page.doc["actions"])
+	for _, p := range docs {
+		actions, _ := asMap(p.doc["actions"])
 		for actionName, rawAction := range actions {
 			action, _ := asMap(rawAction)
-			from := page.id + ".actions." + actionName
+			from := p.id + ".actions." + actionName
 			for _, rawStep := range asList(action["steps"]) {
 				step, _ := asMap(rawStep)
-				if kind, _ := step["kind"].(string); kind != "views" {
-					continue
-				}
-				view, _ := asMap(step["views"])
-				viewKind, _ := view["kind"].(string)
-				targetID, _ := view["target"].(string)
-				switch viewKind {
-				case "navigate":
-					if target := routeToPage[targetID]; target != "" {
-						if targetPage := pages[target]; targetPage != nil {
-							if stepID, _ := step["id"].(string); stepID != "" {
-								addEntry(target, from+".steps."+stepID, pageParamSignature(targetPage.doc, stepInputIDs(step)))
-								addEffect(page.id, from+".steps."+stepID, targetID, "nav")
-							}
-						}
-					}
-				case "open_page":
-					if targetID != "" {
-						if targetPage := pages[targetID]; targetPage != nil {
-							if stepID, _ := step["id"].(string); stepID != "" {
-								addEntry(targetID, from+".steps."+stepID, pageParamSignature(targetPage.doc, stepInputIDs(step)))
-								addEffect(page.id, from+".steps."+stepID, targetID, "overlay")
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-
-	// 出边只记录 close_self：关闭本页并返回上一页，不包含 navigate/close_page。
-	for _, page := range pages {
-		actions, _ := asMap(page.doc["actions"])
-		for actionName, rawAction := range actions {
-			action, _ := asMap(rawAction)
-			from := page.id + ".actions." + actionName
-			for _, rawStep := range asList(action["steps"]) {
-				step, _ := asMap(rawStep)
-				if kind, _ := step["kind"].(string); kind != "views" {
-					continue
-				}
-				view, _ := asMap(step["views"])
-				if viewKind, _ := view["kind"].(string); viewKind != "close_self" {
+				if stringValue(step["kind"]) != "views" {
 					continue
 				}
 				stepID, _ := step["id"].(string)
 				if stepID == "" {
 					continue
 				}
-				addExit(page.id, from+".steps."+stepID, pageReturnSignature(page.doc, stepOutputIDs(step)))
+				view, _ := asMap(step["views"])
+				kind, _ := view["kind"].(string)
+				targetID, _ := view["target"].(string)
+				stepRef := from + ".steps." + stepID
+				target := docs[targetID]
+				if target == nil {
+					continue
+				}
+				sig := func(wantReturns bool) string {
+					if wantReturns {
+						return pageReturnSignature(target.doc, stepOutputIDs(step))
+					}
+					return pageParamSignature(target.doc, stepInputIDs(step))
+				}
+				switch kind {
+				case "page_in":
+					if strings.HasPrefix(targetID, "feature.pages.") {
+						addKV(get(targetID).entry, stepRef, sig(false))
+						addKV(get(p.id).pages, targetID, stepRef)
+					}
+				case "iframe_in":
+					if strings.HasPrefix(targetID, "feature.iframes.") {
+						addKV(get(targetID).entry, stepRef, sig(false))
+						addKV(get(p.id).iframes, targetID, stepRef)
+					}
+				case "popup_in":
+					if strings.HasPrefix(targetID, "feature.popups.") {
+						addKV(get(targetID).entry, stepRef, sig(false))
+						addKV(get(p.id).popups, targetID, stepRef)
+					}
+				case "page_out":
+					if strings.HasPrefix(targetID, "feature.pages.") {
+						addKV(get(targetID).exit, stepRef, sig(true))
+					}
+				case "iframe_out":
+					if strings.HasPrefix(targetID, "feature.iframes.") {
+						addKV(get(targetID).exit, stepRef, sig(true))
+					}
+				case "popup_out":
+					if strings.HasPrefix(targetID, "feature.popups.") {
+						addKV(get(targetID).exit, stepRef, sig(true))
+					}
+				}
 			}
 		}
 	}
-
-	if index := indexPageID(root, routes); index != "" && pages[index] != nil {
-		addEntry(index, "index", "")
-		addExit(index, "index", "")
+	if index := indexPageID(root, routes); index != "" && docs[index] != nil {
+		addKV(get(index).entry, "index", "")
+		addKV(get(index).exit, "index", "")
 	}
-	if notFound, _ := routes["not_found"].(string); notFound != "" && pages[notFound] != nil {
-		addEntry(notFound, "*", "")
+	if notFound, _ := routes["not_found"].(string); notFound != "" && docs[notFound] != nil {
+		addKV(get(notFound).entry, "*", "")
 	}
-
 	out := map[string]PageRefs{}
-	for id := range pages {
-		entry := pageRefsFromSet(setFor(id).entry)
-		exit := pageRefsFromSet(setFor(id).exit)
-		if pageDeclaresIndex(pages[id].doc, "entry") && !hasPageRef(entry, "index") {
-			entry = append(entry, PageRef{Target: "index"})
-		}
-		if pageDeclaresIndex(pages[id].doc, "exit") && !hasPageRef(exit, "index") {
-			exit = append(exit, PageRef{Target: "index"})
-		}
-		out[id] = PageRefs{
-			Entry:   entry,
-			Exit:    exit,
-			Nav:     pageRefsFromSet(setFor(id).nav),
-			Overlay: pageRefsFromSet(setFor(id).overlay),
-		}
+	for id := range docs {
+		s := get(id)
+		out[id] = PageRefs{Entry: pageRefsFromSet(s.entry), Exit: pageRefsFromSet(s.exit), Pages: pageRefsFromSet(s.pages), Iframes: pageRefsFromSet(s.iframes), Popups: pageRefsFromSet(s.popups)}
 	}
 	return out, files, nil
 }
 
-// indexPageID 从 routes.redirects 的 / 目标解析首页；首页 entry/exit 使用固定值 index。
 func indexPageID(root string, routes map[string]any) string {
 	targetPath := ""
 	for _, raw := range asList(routes["redirects"]) {
 		item, _ := asMap(raw)
-		if from, _ := item["from"].(string); from != "/" {
-			continue
+		if from, _ := item["from"].(string); from == "/" {
+			targetPath, _ = item["to"].(string)
+			break
 		}
-		targetPath, _ = item["to"].(string)
-		break
 	}
 	if targetPath == "" {
 		return ""
 	}
 	for _, route := range routeItemsWithClient(root, routes) {
 		if path, _ := route.Item["path"].(string); path == targetPath {
-			page, _ := route.Item["page"].(string)
-			return page
+			if page, _ := route.Item["page"].(string); page != "" {
+				return page
+			}
 		}
 	}
 	return ""
@@ -227,12 +200,11 @@ func indexPageID(root string, routes map[string]any) string {
 
 func pageRefsFromSet(set map[string]bool) []PageRef {
 	refs := make([]PageRef, 0, len(set))
-	for key := range set {
-		parts := strings.SplitN(key, "\x00", 2)
-		if len(parts) != 2 {
-			continue
+	for k := range set {
+		parts := strings.SplitN(k, "\x00", 2)
+		if len(parts) == 2 {
+			refs = append(refs, PageRef{parts[0], parts[1]})
 		}
-		refs = append(refs, PageRef{Target: parts[0], Value: parts[1]})
 	}
 	sort.Slice(refs, func(i, j int) bool {
 		if refs[i].Target != refs[j].Target {
@@ -242,46 +214,40 @@ func pageRefsFromSet(set map[string]bool) []PageRef {
 	})
 	return refs
 }
-
 func samePageRefs(a, b []PageRef) bool {
 	if len(a) != len(b) {
 		return false
 	}
-	index := map[string]bool{}
-	for _, ref := range a {
-		index[ref.Target+"\x00"+ref.Value] = true
+	m := map[string]bool{}
+	for _, x := range a {
+		m[x.Target+"\x00"+x.Value] = true
 	}
-	for _, ref := range b {
-		if !index[ref.Target+"\x00"+ref.Value] {
+	for _, x := range b {
+		if !m[x.Target+"\x00"+x.Value] {
 			return false
 		}
 	}
 	return true
 }
-
 func formatPageRefs(refs []PageRef) string {
-	out := make([]string, len(refs))
-	for i, ref := range refs {
-		value := ref.Value
-		if value == "" {
-			value = "-"
+	out := make([]string, 0, len(refs))
+	for _, r := range refs {
+		v := r.Value
+		if v == "" {
+			v = "-"
 		}
-		out[i] = ref.Target + ":" + value
+		out = append(out, r.Target+":"+v)
 	}
 	return "[" + strings.Join(out, ", ") + "]"
 }
 
 type graphRouteEntry struct {
-	Client string
-	Item   map[string]any
+	Client, Category string
+	Item             map[string]any
 }
 
-// routeItemsWithClient 展平 feature.routes 顶层 client 键下的路由条目；client 顺序固定。
 func routeItemsWithClient(root string, doc map[string]any) []graphRouteEntry {
-	known := map[string]bool{
-		"id": true, "summary": true, "schema_version": true, "stability": true,
-		"do_not": true, "redirects": true, "not_found": true,
-	}
+	known := map[string]bool{"id": true, "summary": true, "schema_version": true, "stability": true, "do_not": true, "redirects": true, "not_found": true}
 	if schema, _, err := contractspec.LoadSchemaByType(root, "feature.routes"); err == nil {
 		known = map[string]bool{}
 		for _, f := range schema.Fields {
@@ -290,18 +256,21 @@ func routeItemsWithClient(root string, doc map[string]any) []graphRouteEntry {
 			}
 		}
 	}
-	keys := make([]string, 0, len(doc))
-	for key := range doc {
-		if !known[key] {
-			keys = append(keys, key)
+	keys := []string{}
+	for k := range doc {
+		if !known[k] {
+			keys = append(keys, k)
 		}
 	}
 	sort.Strings(keys)
 	var out []graphRouteEntry
-	for _, key := range keys {
-		for _, raw := range asList(doc[key]) {
-			if item, _ := asMap(raw); item != nil {
-				out = append(out, graphRouteEntry{Client: key, Item: item})
+	for _, client := range keys {
+		cats, _ := asMap(doc[client])
+		for _, cat := range []string{"index", "pages", "iframes", "popups"} {
+			for _, raw := range asList(cats[cat]) {
+				if item, _ := asMap(raw); item != nil {
+					out = append(out, graphRouteEntry{client, cat, item})
+				}
 			}
 		}
 	}
@@ -318,56 +287,31 @@ func pageRefsValue(doc map[string]any) (PageRefs, bool) {
 		return PageRefs{}, false
 	}
 	refsMap, _ := asMap(raw)
-	parse := func(key, refKey string) []PageRef {
+	parseEntry := func(key string) []PageRef {
 		var out []PageRef
-		for _, item := range asList(refsMap[key]) {
-			m, _ := asMap(item)
-			target, _ := m[refKey].(string)
-			value, _ := m["value"].(string)
-			if target != "" {
-				out = append(out, PageRef{Target: target, Value: value})
+		for _, it := range asList(refsMap[key]) {
+			m, _ := asMap(it)
+			t, _ := m["action"].(string)
+			v, _ := m["value"].(string)
+			if t != "" {
+				out = append(out, PageRef{t, v})
 			}
 		}
 		return out
 	}
-	parseEffects := func(key string) []PageRef {
+	parseEffect := func(key string) []PageRef {
 		var out []PageRef
-		for _, item := range asList(refsMap[key]) {
-			m, _ := asMap(item)
-			target, _ := m["target"].(string)
-			action, _ := m["action"].(string)
-			if target != "" {
-				out = append(out, PageRef{Target: target, Value: action})
+		for _, it := range asList(refsMap[key]) {
+			m, _ := asMap(it)
+			t, _ := m["target"].(string)
+			a, _ := m["action"].(string)
+			if t != "" {
+				out = append(out, PageRef{t, a})
 			}
 		}
 		return out
 	}
-	return PageRefs{
-		Entry:   parse("entry", "action"),
-		Exit:    parse("exit", "action"),
-		Nav:     parseEffects("nav"),
-		Overlay: parseEffects("overlay"),
-	}, true
-}
-
-func pageDeclaresIndex(doc map[string]any, key string) bool {
-	routes, _ := doc["info"].(map[string]any)["routes"].(map[string]any)
-	for _, raw := range asList(routes[key]) {
-		item, _ := raw.(map[string]any)
-		if item != nil && item["action"] == "index" {
-			return true
-		}
-	}
-	return false
-}
-
-func hasPageRef(refs []PageRef, target string) bool {
-	for _, ref := range refs {
-		if ref.Target == target {
-			return true
-		}
-	}
-	return false
+	return PageRefs{Entry: parseEntry("entry"), Exit: parseEntry("exit"), Pages: parseEffect("pages"), Iframes: parseEffect("iframes"), Popups: parseEffect("popups")}, true
 }
 
 func syncPageRefsFile(path string, refs PageRefs) (bool, error) {
@@ -379,9 +323,8 @@ func syncPageRefsFile(path string, refs PageRefs) (bool, error) {
 	if err := yaml.Unmarshal(src, &doc); err != nil {
 		return false, fmt.Errorf("%s: %w", path, err)
 	}
-	if cur, ok := pageRefsValue(doc); ok &&
-		samePageRefs(cur.Entry, refs.Entry) && samePageRefs(cur.Exit, refs.Exit) &&
-		samePageRefs(cur.Nav, refs.Nav) && samePageRefs(cur.Overlay, refs.Overlay) {
+	cur, ok := pageRefsValue(doc)
+	if ok && samePageRefs(cur.Entry, refs.Entry) && samePageRefs(cur.Exit, refs.Exit) && samePageRefs(cur.Pages, refs.Pages) && samePageRefs(cur.Iframes, refs.Iframes) && samePageRefs(cur.Popups, refs.Popups) {
 		return false, nil
 	}
 	out, err := applyPageRefs(src, refs)
@@ -411,11 +354,10 @@ func applyPageRefs(src []byte, refs PageRefs) ([]byte, error) {
 		return replaceLines(lines, start, end, block), nil
 	}
 	after := "summary"
-	if _, _, ok := mappingKeyRange(info, "params", infoEnd); ok {
-		after = "params"
-	}
-	if _, _, ok := mappingKeyRange(info, "returns", infoEnd); ok {
-		after = "returns"
+	for _, k := range []string{"params", "returns", "exports", "topics", "inits"} {
+		if _, _, ok := mappingKeyRange(info, k, infoEnd); ok {
+			after = k
+		}
 	}
 	return insertLines(lines, mappingInsertLine(info, after, infoEnd), block), nil
 }
@@ -424,81 +366,71 @@ func renderPageRefsBlock(refs PageRefs) []string {
 	lines := []string{"  routes:"}
 	lines = append(lines, renderPageRefList("    entry", "action", refs.Entry)...)
 	lines = append(lines, renderPageRefList("    exit", "action", refs.Exit)...)
-	lines = append(lines, renderPageRefList("    nav", "target", refs.Nav)...)
-	lines = append(lines, renderPageRefList("    overlay", "target", refs.Overlay)...)
+	lines = append(lines, renderPageRefList("    pages", "target", refs.Pages)...)
+	lines = append(lines, renderPageRefList("    iframes", "target", refs.Iframes)...)
+	lines = append(lines, renderPageRefList("    popups", "target", refs.Popups)...)
 	return lines
 }
-
 func renderPageRefList(header, key string, refs []PageRef) []string {
 	if len(refs) == 0 {
 		return []string{header + ": []"}
 	}
 	lines := []string{header + ":"}
 	for _, ref := range refs {
-		value := ""
+		if key == "target" {
+			lines = append(lines, fmt.Sprintf("      - { action: %s, target: %s }", ref.Value, ref.Target))
+			continue
+		}
+		v := ""
 		if ref.Value != "" {
-			value = fmt.Sprintf(", value: %s", ref.Value)
+			v = ", value: " + ref.Value
 		}
 		target := ref.Target
 		if target == "*" {
 			target = `"*"`
 		}
-		if key == "target" {
-			lines = append(lines, fmt.Sprintf("      - { action: %s, target: %s }", ref.Value, target))
-			continue
-		}
-		lines = append(lines, fmt.Sprintf("      - { %s: %s%s }", key, target, value))
+		lines = append(lines, fmt.Sprintf("      - { action: %s%s }", target, v))
 	}
 	return lines
 }
-
-// stepInputIDs 返回 step.input 的 id 列表。
 func stepInputIDs(step map[string]any) []string {
 	var out []string
-	for _, raw := range asList(step["input"]) {
-		item, _ := asMap(raw)
-		if id, _ := item["id"].(string); id != "" {
+	for _, r := range asList(step["input"]) {
+		m, _ := asMap(r)
+		if id, _ := m["id"].(string); id != "" {
 			out = append(out, id)
 		}
 	}
 	return out
 }
-
-// stepOutputIDs 返回 step.output 的 id 列表。
 func stepOutputIDs(step map[string]any) []string {
 	var out []string
-	for _, raw := range asList(step["output"]) {
-		item, _ := asMap(raw)
-		if id, _ := item["id"].(string); id != "" {
+	for _, r := range asList(step["output"]) {
+		m, _ := asMap(r)
+		if id, _ := m["id"].(string); id != "" {
 			out = append(out, id)
 		}
 	}
 	return out
 }
-
-// pageParamSignature 按 input id 选择唯一 params 签名 key。
 func pageParamSignature(doc map[string]any, ids []string) string {
 	info, _ := asMap(doc["info"])
-	signatures, _ := asMap(info["params"])
-	return signatureByKeys(signatures, ids)
+	sigs, _ := asMap(info["params"])
+	return signatureByKeys(sigs, ids)
 }
-
-// pageReturnSignature 按 output id 选择唯一 returns 签名 key。
 func pageReturnSignature(doc map[string]any, ids []string) string {
 	info, _ := asMap(doc["info"])
-	signatures, _ := asMap(info["returns"])
-	return signatureByKeys(signatures, ids)
+	sigs, _ := asMap(info["returns"])
+	return signatureByKeys(sigs, ids)
 }
-
-// signatureByKeys 返回唯一包含全部 id 的签名 key；0 或 1 个签名时直接使用。
 func signatureByKeys(signatures map[string]any, ids []string) string {
 	if len(signatures) == 0 {
 		return ""
 	}
 	if len(ids) == 0 {
-		for key, raw := range signatures {
-			if len(asList(raw)) == 0 {
-				return key
+		for k, r := range signatures {
+			if len(asList(r)) == 0 {
+				return k
 			}
 		}
 		return ""
@@ -508,55 +440,47 @@ func signatureByKeys(signatures map[string]any, ids []string) string {
 		have[id] = true
 	}
 	if len(signatures) == 1 {
-		if !keysContainAll(signatures, have) {
-			return ""
-		}
-		for key := range signatures {
-			return key
-		}
-	}
-	var matches []string
-	for key, raw := range signatures {
-		params := map[string]bool{}
-		for _, item := range asList(raw) {
-			field, _ := asMap(item)
-			if id, _ := field["id"].(string); id != "" {
-				params[id] = true
+		for k, r := range signatures {
+			ok := true
+			ps := map[string]bool{}
+			for _, it := range asList(r) {
+				m, _ := asMap(it)
+				if id, _ := m["id"].(string); id != "" {
+					ps[id] = true
+				}
+			}
+			for id := range have {
+				if !ps[id] {
+					ok = false
+				}
+			}
+			if ok {
+				return k
 			}
 		}
+		return ""
+	}
+	var matches []string
+	for k, r := range signatures {
 		ok := true
+		ps := map[string]bool{}
+		for _, it := range asList(r) {
+			m, _ := asMap(it)
+			if id, _ := m["id"].(string); id != "" {
+				ps[id] = true
+			}
+		}
 		for id := range have {
-			if !params[id] {
+			if !ps[id] {
 				ok = false
-				break
 			}
 		}
 		if ok {
-			matches = append(matches, key)
+			matches = append(matches, k)
 		}
 	}
 	if len(matches) == 1 {
 		return matches[0]
 	}
 	return ""
-}
-
-// keysContainAll 判断单签名是否覆盖全部 id。
-func keysContainAll(signatures map[string]any, ids map[string]bool) bool {
-	for _, raw := range signatures {
-		params := map[string]bool{}
-		for _, item := range asList(raw) {
-			field, _ := asMap(item)
-			if id, _ := field["id"].(string); id != "" {
-				params[id] = true
-			}
-		}
-		for id := range ids {
-			if !params[id] {
-				return false
-			}
-		}
-		return true
-	}
-	return false
 }

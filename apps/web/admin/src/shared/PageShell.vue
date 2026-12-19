@@ -622,28 +622,38 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
         await dispatchTopic(step.broadcast, values)
       } else if (step.kind === 'views' && step.views) {
         const view = step.views
-        if (view.kind === 'navigate' && view.target) {
-          const target = routes[view.target]
-          if (target) navigateTo(target, values, view.target)
-        } else if (view.kind === 'open_page' && view.target) {
-          openDialog(view.target, values)
-          if (step.output && step.output.length > 0) {
-            pendingOpen = { source, action, pageID, name, index: index + 1, outputs, stepID: step.id }
-            return
-          }
-        } else if (view.kind === 'close_self') {
-          if (dialogPage.value) {
-            closeDialog(didCall || Boolean(step.output && step.output.length > 0), step.output && step.output.length > 0 ? values : undefined)
+        const hasReturns = Boolean(step.output && step.output.length > 0)
+        const finishDialog = () => closeDialog(didCall || hasReturns, hasReturns ? values : undefined)
+        if ((view.kind === 'page_in' || view.kind === 'iframe_in' || view.kind === 'popup_in') && view.target) {
+          const routeID = view.kind === 'page_in'
+            ? Object.entries(routes).find(([, target]) => target === view.target)?.[0]
+            : undefined
+          if (routeID) {
+            navigateTo(view.target, values, routeID)
           } else {
-            window.history.back()
+            openDialog(view.target, values)
+            if (hasReturns) {
+              pendingOpen = { source, action, pageID, name, index: index + 1, outputs, stepID: step.id }
+              return
+            }
           }
-        } else if (view.kind === 'close_page' && view.target === dialogPage.value) {
-          closeDialog(didCall || Boolean(step.output && step.output.length > 0), step.output && step.output.length > 0 ? values : undefined)
+        } else if (view.kind === 'page_out' || view.kind === 'iframe_out' || view.kind === 'popup_out') {
+          if (dialogPage.value) finishDialog()
+          else window.history.back()
         } else if (view.kind === 'refresh' && view.target) {
           refreshTargets.push(view.target)
         }
       }
       index = nextIndex(step, values, index, indexByID)
+      if (step.async?.open && step.async.goto && step.async.goto !== '$end') {
+        const asyncIndex = indexByID.get(step.async.goto)
+        if (asyncIndex !== undefined) {
+          const asyncOutputs = { ...outputs }
+          queueMicrotask(() => {
+            void executeAction(source, action, pageID, name, confirmMessage, row, topicPayload, asyncIndex, asyncOutputs)
+          })
+        }
+      }
     }
     await flushRefresh()
     actionOutputs.set(`${pageID}.actions.${name}`, { ...outputs })

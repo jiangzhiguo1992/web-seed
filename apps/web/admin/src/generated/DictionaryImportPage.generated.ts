@@ -86,7 +86,19 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.dictionary_import.actions.submit",
-          "from": "params"
+          "from": "params",
+          "schema": {
+            "type": "_types.structures.object",
+            "fields": [
+              {
+                "description": "导入内容",
+                "name": "input",
+                "type": "cap.services.dictionary.schemas.DictionaryImportInput",
+                "nullable": false,
+                "edit": true
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -130,7 +142,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用导入接口",
-          "operation": "feature.flows.dictionary.operations.import",
           "input": [
             {
               "id": "input",
@@ -172,6 +183,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.dictionary.operations.import",
           "goto": "close"
         },
         {
@@ -179,7 +191,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭导入弹窗",
           "views": {
-            "kind": "close_self"
+            "kind": "page_out",
+            "target": "feature.pages.dictionary_import"
           },
           "goto": "$end"
         }

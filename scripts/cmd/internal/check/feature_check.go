@@ -1,0 +1,1679 @@
+// feature_check.go 是 feature.* 契约重构后的统一校验。
+//
+// 页面（feature.pages）、内联页面（feature.iframes）与弹框（feature.popups）共享
+// 容器模型；规则、路由、主题、widget 使用索引都从这三类容器的事实计算后对账。
+package check
+
+import (
+	"fmt"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
+)
+
+type featureWidgetInfo struct {
+	ID             string
+	Path           string
+	Summary        string
+	Ref            string
+	Group          string
+	Widget         string
+	Bind           []string
+	Triggers       []map[string]any
+	Visible        string
+	OnCreated      string
+	OnDestroyed    string
+	OnRefreshed    string
+	HasContainer   bool
+	ContainerItems []string
+	Children       []*featureWidgetInfo
+	ChildIDs       []string
+}
+
+type featureContainerDoc struct {
+	Family       string
+	TypeID       string
+	Prefix       string
+	Rel          string
+	Doc          map[string]any
+	ID           string
+	OwnerClient  string
+	Info         map[string]any
+	Actions      map[string]any
+	Sources      map[string]any
+	Widgets      []*featureWidgetInfo
+	WidgetByPath map[string]*featureWidgetInfo
+	WidgetByID   map[string]*featureWidgetInfo
+	WidgetPaths  []string
+}
+
+func featureTypeOfFamily(family string) string { return "feature." + family }
+func featureRuleOfFamily(family string) string {
+	switch family {
+	case "iframes":
+		return "iframe-structure"
+	case "popups":
+		return "popup-structure"
+	}
+	return "page-structure"
+}
+
+func (c *Checker) featureStructuref(family, format string, args ...any) {
+	switch family {
+	case "iframes":
+		c.rulef("iframe-structure", format, args...)
+	case "popups":
+		c.rulef("popup-structure", format, args...)
+	default:
+		c.rulef("page-structure", format, args...)
+	}
+}
+
+func featureFamilyOfID(id string) string {
+	for _, family := range []string{"pages", "iframes", "popups"} {
+		if strings.HasPrefix(id, "feature."+family+".") {
+			return family
+		}
+	}
+	return ""
+}
+
+func (c *Checker) loadFeatureDocs() map[string]*featureContainerDoc {
+	if c.featureDocsLoaded {
+		return c.featureDocs
+	}
+	c.featureDocsLoaded = true
+	c.featureDocs = map[string]*featureContainerDoc{}
+	for _, family := range []string{"pages", "iframes", "popups"} {
+		typ := featureTypeOfFamily(family)
+		schema, err := c.loadSchemaByType(typ)
+		if err != nil {
+			continue
+		}
+		for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+			doc, err := loadYAML(file)
+			if err != nil {
+				continue
+			}
+			id, _ := doc["id"].(string)
+			if id == "" {
+				continue
+			}
+			fd := &featureContainerDoc{
+				Family:       family,
+				TypeID:       typ,
+				Prefix:       "feature." + family + ".",
+				Rel:          relPath(c.root, file),
+				Doc:          doc,
+				ID:           id,
+				OwnerClient:  stringValue(doc["owner_client"]),
+				WidgetByPath: map[string]*featureWidgetInfo{},
+				WidgetByID:   map[string]*featureWidgetInfo{},
+			}
+			fd.Info, _ = asMap(doc["info"])
+			fd.Actions, _ = asMap(doc["actions"])
+			fd.Sources, _ = asMap(doc["sources"])
+			parseFeatureWidgets(fd)
+			c.featureDocs[id] = fd
+			c.featureDocOrder = append(c.featureDocOrder, id)
+		}
+	}
+	sort.Strings(c.featureDocOrder)
+	return c.featureDocs
+}
+
+func parseFeatureWidgets(fd *featureContainerDoc) {
+	var walk func(items []any, prefix string, depth int)
+	walk = func(items []any, prefix string, depth int) {
+		for _, raw := range items {
+			m, _ := asMap(raw)
+			if m == nil {
+				continue
+			}
+			id := stringValue(m["id"])
+			if id == "" {
+				continue
+			}
+			path := prefix + "." + id
+			w := &featureWidgetInfo{
+				ID:          id,
+				Path:        path,
+				Summary:     stringValue(m["summary"]),
+				Ref:         stringValue(m["widget"]),
+				Bind:        stringList(m["bind"]),
+				Visible:     stringValue(m["visible"]),
+				OnCreated:   stringValue(m["on_created"]),
+				OnDestroyed: stringValue(m["on_destroyed"]),
+				OnRefreshed: stringValue(m["on_refreshed"]),
+			}
+			if group, widget, _, ok := splitWidgetRef(w.Ref); ok {
+				w.Group, w.Widget = group, widget
+			}
+			for _, rawTrigger := range asList(m["triggers"]) {
+				if trigger, _ := asMap(rawTrigger); trigger != nil {
+					w.Triggers = append(w.Triggers, trigger)
+				}
+			}
+			container, hasContainer := asMap(m["container"])
+			w.HasContainer = hasContainer
+			if hasContainer {
+				for _, rawItem := range asList(container["items"]) {
+					item, _ := asMap(rawItem)
+					w.ContainerItems = append(w.ContainerItems, stringValue(item["id"]))
+				}
+			}
+			for _, rawChild := range asList(m["children"]) {
+				child, _ := asMap(rawChild)
+				if child != nil {
+					w.ChildIDs = append(w.ChildIDs, stringValue(child["id"]))
+				}
+			}
+			fd.Widgets = append(fd.Widgets, w)
+			fd.WidgetPaths = append(fd.WidgetPaths, path)
+			fd.WidgetByPath[path] = w
+			if _, exists := fd.WidgetByID[id]; !exists {
+				fd.WidgetByID[id] = w
+			}
+			if depth >= pages.MaxWidgetDepth {
+				continue
+			}
+			var children []any
+			for _, rawChild := range asList(m["children"]) {
+				if child, _ := asMap(rawChild); child != nil {
+					children = append(children, child)
+					// preserve pointer so we can report nesting independently below
+					_ = child
+				}
+			}
+			start := len(fd.Widgets)
+			walk(children, path+".children", depth+1)
+			for _, child := range fd.Widgets[start:] {
+				// attach direct children after recursive parse
+				for _, cid := range w.ChildIDs {
+					if cid == child.ID {
+						w.Children = append(w.Children, child)
+						break
+					}
+				}
+			}
+		}
+	}
+	if fd.Family == "pages" {
+		ui, _ := asMap(fd.Doc["ui"])
+		for _, slot := range []string{"header", "footer", "nav", "aside", "body"} {
+			walk(asList(ui[slot]), "ui."+slot, 0)
+		}
+		return
+	}
+	walk(asList(fd.Doc["ui"]), "ui", 0)
+}
+
+func (c *Checker) checkFeaturePages() {
+	c.loadWidgetRegistry()
+	c.loadPageTypeFamilies()
+	if !c.widgetRegistryErr {
+		c.checkWidgetRenderers()
+		c.checkWidgetRenders()
+	}
+	c.loadFeatureDocs()
+	for _, family := range []string{"pages", "iframes", "popups"} {
+		c.checkFeatureContainerDocs(family)
+	}
+	for _, id := range c.featureDocOrder {
+		if fd := c.featureDocs[id]; fd != nil {
+			c.checkFeatureContainer(fd)
+		}
+	}
+	c.checkFeatureRoutesCross()
+	c.checkFeatureInfoRoutes()
+}
+
+func (c *Checker) checkFeatureContainerDocs(family string) {
+	typ := featureTypeOfFamily(family)
+	schema, err := c.loadSchemaByType(typ)
+	if err != nil {
+		c.rulef("schema.load", "load %s schema: %v", typ, err)
+		return
+	}
+	c.checkTargets(schema)
+	c.checkRules(schema)
+	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+		rel := relPath(c.root, file)
+		doc, err := loadYAML(file)
+		if err != nil {
+			c.rulef("schema.load", "%s: %v", rel, err)
+			continue
+		}
+		c.validateDoc(doc, schema.Fields, rel)
+		c.checkFieldOrder(rel, schema.Fields, orderRules{})
+		c.checkTargetFileName(schema, filepath.Base(file), rel)
+		c.checkStability(doc, rel)
+		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
+		id := stringValue(doc["id"])
+		if want := schema.Targets.FileID(filepath.Base(file)); id != want {
+			c.featureStructuref(family, "%s: id %q must be %q", rel, id, want)
+		}
+		info, _ := asMap(doc["info"])
+		if name := stringValue(info["name"]); name != stem {
+			c.featureStructuref(family, "%s: info.name %q must be %q", rel, name, stem)
+		}
+	}
+}
+
+func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
+	if fd.OwnerClient == "" {
+		c.featureStructuref(fd.Family, "%s: owner_client is required", fd.Rel)
+	} else if name, ok := clientName(fd.OwnerClient); !ok || !c.clientSet()[name] {
+		c.featureStructuref(fd.Family, "%s: owner_client %s must be a registered platform client", fd.Rel, fd.OwnerClient)
+	}
+	if fd.Family == "pages" {
+		ui, _ := asMap(fd.Doc["ui"])
+		if body := asList(ui["body"]); len(body) == 0 {
+			c.featureStructuref(fd.Family, "%s: ui.body must not be empty", fd.Rel)
+		}
+	} else if len(asList(fd.Doc["ui"])) == 0 {
+		c.featureStructuref(fd.Family, "%s: ui must not be empty", fd.Rel)
+	}
+	seenID := map[string]string{}
+	for _, w := range fd.Widgets {
+		if prev, exists := seenID[w.ID]; exists && prev != w.Path {
+			c.featureStructuref(fd.Family, "%s: duplicate widget id %s at %s and %s", fd.Rel, w.ID, prev, w.Path)
+		} else {
+			seenID[w.ID] = w.Path
+		}
+		if strings.Count(w.Path, ".children.")+1 > pages.MaxWidgetDepth {
+			c.featureStructuref(fd.Family, "%s: widget nesting exceeds %d levels", fd.Rel, pages.MaxWidgetDepth)
+		}
+	}
+	for _, w := range fd.Widgets {
+		if _, _, _, ok := splitWidgetRef(w.Ref); !ok {
+			c.rulef("page-widget-ref", "%s: widget %s has invalid widget reference %q", fd.Rel, w.Path, w.Ref)
+		} else if _, _, _, ok := c.resolveWidgetSelection(w.Ref); !ok {
+			c.rulef("page-widget-ref", "%s: widget %s references unknown widget/variant %s", fd.Rel, w.Path, w.Ref)
+		}
+		hasChildren := len(w.ChildIDs) > 0
+		if w.HasContainer != hasChildren {
+			c.featureStructuref(fd.Family, "%s: widget %s container and children must be declared together", fd.Rel, w.Path)
+		}
+		if w.HasContainer && hasChildren {
+			if !featureSameSequence(w.ContainerItems, w.ChildIDs) {
+				c.featureStructuref(fd.Family, "%s: widget %s container.items must match children ids in order", fd.Rel, w.Path)
+			}
+		}
+		for _, tr := range w.Triggers {
+			for _, field := range []string{"action", "enable"} {
+				ref := stringValue(tr[field])
+				if ref == "" {
+					continue
+				}
+				if !strings.HasPrefix(ref, fd.ID+".actions.") {
+					c.rulef("page-widget-binding", "%s: widget %s trigger %s must reference an action in the same container: %s", fd.Rel, w.Path, field, ref)
+				} else if c.featureAction(fd, ref) == nil {
+					c.rulef("page-widget-binding", "%s: widget %s trigger %s references unknown action %s", fd.Rel, w.Path, field, ref)
+				}
+			}
+		}
+		for _, field := range []string{"Visible", "OnCreated", "OnDestroyed", "OnRefreshed"} {
+			var ref string
+			switch field {
+			case "Visible":
+				ref = w.Visible
+			case "OnCreated":
+				ref = w.OnCreated
+			case "OnDestroyed":
+				ref = w.OnDestroyed
+			case "OnRefreshed":
+				ref = w.OnRefreshed
+			}
+			if ref != "" && (!strings.HasPrefix(ref, fd.ID+".actions.") || c.featureAction(fd, ref) == nil) {
+				c.rulef("page-widget-binding", "%s: widget %s %s references unknown local action %s", fd.Rel, w.Path, field, ref)
+			}
+		}
+		for _, bind := range w.Bind {
+			if bind == "info" {
+				continue
+			}
+			if _, ok := fd.Sources[bind]; !ok {
+				c.rulef("page-widget-binds", "%s: widget %s binds unknown source %s", fd.Rel, w.Path, bind)
+			}
+		}
+	}
+	// sources ↔ widgets 双向
+	for key, raw := range fd.Sources {
+		source, _ := asMap(raw)
+		declaredPaths := stringList(source["widgets"])
+		for _, p := range declaredPaths {
+			w := fd.WidgetByPath[p]
+			if w == nil {
+				c.rulef("page-widget-binds", "%s: source %s lists unknown widget %s", fd.Rel, key, p)
+				continue
+			}
+			if !containsString(w.Bind, key) {
+				c.rulef("page-widget-binds", "%s: source %s lists %s but widget does not bind it", fd.Rel, key, p)
+			}
+		}
+		for _, w := range fd.Widgets {
+			if containsString(w.Bind, key) && !containsString(declaredPaths, w.Path) {
+				c.rulef("page-widget-binds", "%s: widget %s binds source %s but source.widgets omits it", fd.Rel, w.Path, key)
+			}
+		}
+		if len(declaredPaths) == 0 {
+			c.rulef("page-widget-binding", "%s: source %s must be bound by at least one widget", fd.Rel, key)
+		}
+		c.checkFeatureSource(fd, key, source)
+	}
+	for _, w := range fd.Widgets {
+		for _, bind := range w.Bind {
+			if bind == "info" {
+				continue
+			}
+			source, ok := asMap(fd.Sources[bind])
+			if !ok {
+				continue
+			}
+			if !containsString(stringList(source["widgets"]), w.Path) {
+				c.rulef("page-widget-binds", "%s: widget %s binds source %s but source.widgets omits it", fd.Rel, w.Path, bind)
+			}
+		}
+	}
+	c.usedByFromSourcesAndTriggers(fd)
+	c.checkFeatureInfoSignatures(fd)
+	c.checkFeatureActions(fd)
+}
+
+func (c *Checker) usedByFromSourcesAndTriggers(fd *featureContainerDoc) {
+	expected := map[string]map[string]bool{}
+	add := func(action, ref string) {
+		if action == "" || ref == "" {
+			return
+		}
+		if expected[action] == nil {
+			expected[action] = map[string]bool{}
+		}
+		expected[action][ref] = true
+	}
+	for key, raw := range fd.Sources {
+		source, _ := asMap(raw)
+		for _, rawBinding := range asList(source["actions"]) {
+			binding, _ := asMap(rawBinding)
+			if ref := stringValue(binding["action"]); strings.HasPrefix(ref, fd.ID+".actions.") {
+				add(strings.TrimPrefix(ref, fd.ID+".actions."), fd.ID+".sources."+key)
+			}
+		}
+	}
+	for _, w := range fd.Widgets {
+		for _, trigger := range w.Triggers {
+			if ref := stringValue(trigger["action"]); strings.HasPrefix(ref, fd.ID+".actions.") {
+				add(strings.TrimPrefix(ref, fd.ID+".actions."), fd.ID+"."+w.Path)
+			}
+		}
+	}
+	var exports []string
+	for name, raw := range fd.Actions {
+		action, _ := asMap(raw)
+		got := map[string]bool{}
+		for _, ref := range stringList(action["used_by"]) {
+			got[ref] = true
+		}
+		if !sameSet(got, expected[name]) {
+			c.rulef("page-widget-binding", "%s: action %s used_by %v must equal sources/triggers refs %v", fd.Rel, name, sortedSetKeys(got), sortedSetKeys(expected[name]))
+		}
+		if boolValue(action["export"]) {
+			exports = append(exports, fd.ID+".actions."+name)
+		}
+	}
+	sort.Strings(exports)
+	if !sameStringSet(stringList(fd.Info["exports"]), exports) {
+		c.rulef("page-widget-binding", "%s: info.exports %v must equal exported actions %v", fd.Rel, stringList(fd.Info["exports"]), exports)
+	}
+}
+
+func featureSameSequence(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func (c *Checker) featureAction(fd *featureContainerDoc, ref string) map[string]any {
+	prefix := fd.ID + ".actions."
+	if !strings.HasPrefix(ref, prefix) {
+		return nil
+	}
+	name := strings.TrimPrefix(ref, prefix)
+	action, _ := asMap(fd.Actions[name])
+	return action
+}
+
+func featureParamList(action map[string]any, key string) []map[string]any {
+	var out []map[string]any
+	for _, raw := range asList(action[key]) {
+		if item, _ := asMap(raw); item != nil {
+			out = append(out, item)
+		}
+	}
+	return out
+}
+
+func featureFieldByName(items []map[string]any, name string) map[string]any {
+	for _, item := range items {
+		if stringValue(item["id"]) == name {
+			return item
+		}
+	}
+	return nil
+}
+
+func featureParamRequired(p map[string]any) bool {
+	_, hasDefault := p["default"]
+	return !hasDefault
+}
+
+func featureFieldTypeMap(kind string, action map[string]any, field string) (map[string]string, map[string]bool, string, bool) {
+	types := map[string]string{}
+	nullable := map[string]bool{}
+	if kind == "params" {
+		params := featureParamList(action, "params")
+		if field != "" {
+			p := featureFieldByName(params, field)
+			if p == nil {
+				return nil, nil, "", false
+			}
+			return nil, nil, stringValue(p["type"]), true
+		}
+		for _, p := range params {
+			name := stringValue(p["id"])
+			if name != "" {
+				types[name] = stringValue(p["type"])
+				nullable[name] = boolValue(p["nullable"])
+			}
+		}
+		return types, nullable, "_types.structures.object", true
+	}
+	ret := featureFieldByName(featureParamList(action, "returns"), field)
+	if ret == nil {
+		return nil, nil, "", false
+	}
+	return nil, nil, stringValue(ret["type"]), true
+}
+
+func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source map[string]any) {
+	for _, raw := range asList(source["actions"]) {
+		binding, _ := asMap(raw)
+		if binding == nil {
+			continue
+		}
+		actionRef := stringValue(binding["action"])
+		if !strings.HasPrefix(actionRef, fd.ID+".actions.") {
+			c.rulef("page-widget-binds", "%s: source %s action %s must belong to this container", fd.Rel, key, actionRef)
+			continue
+		}
+		action := c.featureAction(fd, actionRef)
+		if action == nil {
+			c.rulef("page-widget-binds", "%s: source %s references unknown action %s", fd.Rel, key, actionRef)
+			continue
+		}
+		from := stringValue(binding["from"])
+		field := stringValue(binding["field"])
+		if from == "returns" && field == "" {
+			c.rulef("page-widget-binds", "%s: source %s returns binding requires field", fd.Rel, key)
+			continue
+		}
+		fields, nullable, expectedType, ok := featureFieldTypeMap(from, action, field)
+		if !ok {
+			c.rulef("page-widget-binds", "%s: source %s references unknown %s field %q", fd.Rel, key, from, field)
+			continue
+		}
+		schema, _ := asMap(binding["schema"])
+		if schema == nil {
+			continue
+		}
+		actualType := stringValue(schema["type"])
+		expectedType = strings.TrimPrefix(expectedType, "*")
+		if expectedType != "" && actualType != expectedType && !c.pageTypeCompatible(actualType, expectedType) {
+			c.rulef("page-widget-binds", "%s: source %s schema.type %s does not match %s type %s", fd.Rel, key, actualType, from, expectedType)
+		}
+		if len(fields) == 0 && expectedType != "" && from == "returns" {
+			fields = map[string]string{}
+			c.collectTypeFieldTypes(expectedType, fields, map[string]bool{})
+			nullable = map[string]bool{}
+		}
+		seenFields := map[string]bool{}
+		for _, rawField := range asList(schema["fields"]) {
+			item, _ := asMap(rawField)
+			name := stringValue(item["name"])
+			if name == "" {
+				continue
+			}
+			if seenFields[name] {
+				c.rulef("page-widget-binds", "%s: source %s schema duplicates field %s", fd.Rel, key, name)
+			}
+			seenFields[name] = true
+			expectedFieldType, exists := fields[name]
+			if !exists && len(fields) > 0 {
+				c.rulef("page-widget-binds", "%s: source %s field %s does not exist in %s", fd.Rel, key, name, actionRef)
+				continue
+			}
+			ft := stringValue(item["type"])
+			expectedFieldType = strings.TrimPrefix(expectedFieldType, "*")
+			if exists && expectedFieldType != "" && ft != expectedFieldType && !c.pageTypeCompatible(ft, expectedFieldType) {
+				c.rulef("page-widget-binds", "%s: source %s field %s type %s does not match %s", fd.Rel, key, name, ft, expectedFieldType)
+			}
+			if exists && nullable[name] && !boolValue(item["nullable"]) {
+				c.rulef("page-widget-binds", "%s: source %s field %s is nullable in source but non-nullable in schema", fd.Rel, key, name)
+			}
+		}
+		// params 的整组来源必须在 schema.fields 中覆盖全部必填动作参数；
+		// 只做“字段存在则校验类型”会放过 schema 漏掉必填字段的对接缺口。
+		if from == "params" && field == "" {
+			for _, rawParam := range asList(action["params"]) {
+				param, _ := asMap(rawParam)
+				paramName := stringValue(param["id"])
+				if paramName == "" || seenFields[paramName] {
+					continue
+				}
+				if _, optional := param["default"]; !optional {
+					c.rulef("page-widget-binds", "%s: source %s schema is missing required action param %s", fd.Rel, key, paramName)
+				}
+			}
+		}
+	}
+}
+
+func (c *Checker) checkFeatureInfoSignatures(fd *featureContainerDoc) {
+	info := fd.Info
+	for key, raw := range asMapValue(info["params"]) {
+		seen := map[string]bool{}
+		for _, item := range asList(raw) {
+			m, _ := asMap(item)
+			name := stringValue(m["id"])
+			if name == "" {
+				continue
+			}
+			if seen[name] {
+				c.rulef("page-structure", "%s: info.params.%s duplicate item %s", fd.Rel, key, name)
+			}
+			seen[name] = true
+		}
+	}
+	for key, raw := range asMapValue(info["returns"]) {
+		seen := map[string]bool{}
+		for _, item := range asList(raw) {
+			m, _ := asMap(item)
+			name := stringValue(m["id"])
+			if name == "" {
+				continue
+			}
+			if seen[name] {
+				c.rulef("page-structure", "%s: info.returns.%s duplicate item %s", fd.Rel, key, name)
+			}
+			seen[name] = true
+		}
+	}
+	for _, raw := range asList(info["inits"]) {
+		ref := stringValue(raw)
+		if !strings.HasPrefix(ref, fd.ID+".actions.") || c.featureAction(fd, ref) == nil {
+			c.rulef("page-structure", "%s: info.inits references unknown local action %s", fd.Rel, ref)
+		}
+	}
+}
+
+type featureStepView struct {
+	Kind   string
+	Target string
+}
+
+type featureStep struct {
+	ID        string
+	Kind      string
+	Action    string
+	Operation string
+	Protocol  string
+	Broadcast string
+	Views     *featureStepView
+	AsyncOpen bool
+	HasAsync  bool
+	AsyncGoto string
+	Goto      string
+	InputIDs  []string
+	OutputIDs []string
+	Outputs   []map[string]any
+	Errors    []map[string]any
+	When      []map[string]any
+	Raw       map[string]any
+}
+
+func parseFeatureStep(raw any) *featureStep {
+	m, _ := asMap(raw)
+	if m == nil {
+		return nil
+	}
+	step := &featureStep{
+		ID: stringValue(m["id"]), Kind: stringValue(m["kind"]),
+		Action: stringValue(m["action"]), Operation: stringValue(m["operation"]), Protocol: stringValue(m["protocol"]),
+		Broadcast: stringValue(m["broadcast"]), Goto: stringValue(m["goto"]), Raw: m,
+	}
+	if v, ok := asMap(m["views"]); ok {
+		step.Views = &featureStepView{Kind: stringValue(v["kind"]), Target: stringValue(v["target"])}
+	}
+	if a, ok := asMap(m["async"]); ok {
+		step.HasAsync = true
+		step.AsyncOpen = boolValue(a["open"])
+		step.AsyncGoto = stringValue(a["goto"])
+	}
+	for _, rawIn := range asList(m["input"]) {
+		if in, _ := asMap(rawIn); in != nil {
+			step.InputIDs = append(step.InputIDs, stringValue(in["id"]))
+		}
+	}
+	for _, rawOut := range asList(m["output"]) {
+		if out, _ := asMap(rawOut); out != nil {
+			step.Outputs = append(step.Outputs, out)
+			step.OutputIDs = append(step.OutputIDs, stringValue(out["id"]))
+		}
+	}
+	for _, rawErr := range asList(m["errors"]) {
+		if e, _ := asMap(rawErr); e != nil {
+			step.Errors = append(step.Errors, e)
+		}
+	}
+	for _, rawWhen := range asList(m["when"]) {
+		if w, _ := asMap(rawWhen); w != nil {
+			step.When = append(step.When, w)
+		}
+	}
+	return step
+}
+
+func (c *Checker) featureStepList(fd *featureContainerDoc, rawAction any) []*featureStep {
+	var out []*featureStep
+	action, _ := asMap(rawAction)
+	for _, raw := range asList(action["steps"]) {
+		if s := parseFeatureStep(raw); s != nil {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
+	for name, rawAction := range fd.Actions {
+		action, _ := asMap(rawAction)
+		steps := c.featureStepList(fd, rawAction)
+		if len(steps) == 0 {
+			c.rulef("page-action-steps", "%s: actions.%s.steps must not be empty", fd.Rel, name)
+			continue
+		}
+		index := map[string]int{}
+		stepByID := map[string]*featureStep{}
+		for i, s := range steps {
+			if _, dup := index[s.ID]; dup {
+				c.rulef("page-action-steps", "%s: actions.%s duplicate step id %s", fd.Rel, name, s.ID)
+			}
+			index[s.ID], stepByID[s.ID] = i, s
+		}
+		for i, s := range steps {
+			where := fmt.Sprintf("%s.actions.%s.steps.%s", fd.Rel, name, s.ID)
+			if s.Kind != "operations" && s.Kind != "actions" && s.Kind != "broadcasts" && s.Kind != "providers" && s.Kind != "views" && s.Kind != "when" {
+				c.rulef("page-action-steps", "%s: unsupported step kind %q", where, s.Kind)
+			}
+			if s.Kind == "operations" {
+				if s.Operation == "" {
+					c.rulef("page-action-steps", "%s: operations step requires operation", where)
+				} else {
+					c.checkFeatureOperationCall(fd, where, s, steps[:i])
+				}
+			}
+			if s.Kind == "actions" {
+				c.checkFeatureContainerActionCall(fd, where, s)
+			}
+			if s.Kind == "broadcasts" && s.Broadcast == "" {
+				c.rulef("page-action-steps", "%s: broadcasts step requires broadcast", where)
+			}
+			if s.Kind == "views" {
+				c.checkFeatureView(fd, where, s)
+			}
+			if s.Kind == "when" && len(s.When) == 0 {
+				c.rulef("page-action-steps", "%s: when step requires branches", where)
+			}
+			if s.HasAsync {
+				c.checkFeatureAsync(where, s, index)
+			}
+			c.checkFeatureStepGoto(where, s, index)
+			for _, rawErr := range s.Errors {
+				code := stringValue(rawErr["error"])
+				if code == "" {
+					c.rulef("page-action-steps", "%s: error is required", where)
+					continue
+				}
+				if !c.featureErrorExists(code) {
+					c.rulef("page-action-steps", "%s: unknown error %s", where, code)
+				}
+				if len(stringList(rawErr["sources"])) == 0 {
+					c.rulef("page-action-steps", "%s: error %s requires non-empty sources", where, code)
+				}
+			}
+		}
+		c.checkFeatureStepReachability(fd.Rel+".actions."+name, steps, index)
+		_ = action
+	}
+}
+
+func (c *Checker) featureFlows() map[string]map[string]any {
+	schema, err := c.loadSchemaByType("feature.flows")
+	if err != nil {
+		return nil
+	}
+	out := map[string]map[string]any{}
+	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+		doc, err := loadYAML(file)
+		if err != nil {
+			continue
+		}
+		flowID := stringValue(doc["id"])
+		for _, raw := range asList(doc["operations"]) {
+			op, _ := asMap(raw)
+			if op == nil {
+				continue
+			}
+			id := stringValue(op["id"])
+			if id != "" {
+				out[flowID+".operations."+id] = op
+			}
+		}
+	}
+	return out
+}
+
+func (c *Checker) checkFeatureOperationCall(fd *featureContainerDoc, where string, step *featureStep, prior []*featureStep) {
+	op := c.featureFlows()[step.Operation]
+	if op == nil {
+		c.rulef("page-protocol", "%s: unknown flow operation %s", where, step.Operation)
+		return
+	}
+	if !boolValue(op["export"]) {
+		c.rulef("page-protocol", "%s: operation %s is not exported (export: true)", where, step.Operation)
+	}
+	params := featureParamList(op, "params")
+	for _, raw := range params {
+		p, _ := asMap(raw)
+		if !featureParamRequired(p) || stringValue(p["id"]) == "access_token" {
+			continue
+		}
+		if !containsString(step.InputIDs, stringValue(p["id"])) {
+			c.rulef("page-protocol", "%s: missing required input %s for %s", where, stringValue(p["id"]), step.Operation)
+		}
+	}
+	for _, id := range step.InputIDs {
+		if featureFieldByName(params, id) == nil && !containsString(step.InputIDs, id) {
+			continue
+		}
+	}
+	ret := map[string]map[string]any{}
+	for _, raw := range featureParamList(op, "returns") {
+		r, _ := asMap(raw)
+		if id := stringValue(r["id"]); id != "" && id != "err" {
+			ret[id] = r
+		}
+	}
+	for _, out := range step.Outputs {
+		id := stringValue(out["id"])
+		r := ret[id]
+		if r == nil {
+			c.rulef("page-protocol", "%s: output %s is not returned by %s", where, id, step.Operation)
+			continue
+		}
+		typ := stringValue(out["type"])
+		if rt := stringValue(r["type"]); typ != "" && rt != "" && typ != rt && !c.pageTypeCompatible(typ, rt) {
+			c.rulef("page-protocol", "%s: output %s type %s does not match %s type %s", where, id, typ, step.Operation, rt)
+		}
+		if boolValue(r["nullable"]) && !boolValue(out["nullable"]) {
+			c.rulef("page-protocol", "%s: output %s cannot narrow nullable return", where, id)
+		}
+	}
+}
+
+func (c *Checker) checkFeatureContainerActionCall(fd *featureContainerDoc, where string, step *featureStep) {
+	if step.Action == "" {
+		c.rulef("page-action-steps", "%s: actions step requires action", where)
+		return
+	}
+	family := featureFamilyOfID(step.Action)
+	if family == "" {
+		c.rulef("page-action-call", "%s: invalid action reference %s", where, step.Action)
+		return
+	}
+	targetID := ""
+	if idx := strings.LastIndex(step.Action, ".actions."); idx > 0 {
+		targetID = step.Action[:idx]
+	}
+	target := c.loadFeatureDocs()[targetID]
+	if target == nil {
+		c.rulef("page-action-call", "%s: unknown action %s", where, step.Action)
+		return
+	}
+	targetDoc := c.featureAction(target, step.Action)
+	if targetDoc == nil {
+		c.rulef("page-action-call", "%s: unknown action %s", where, step.Action)
+		return
+	}
+	if targetID != fd.ID && !boolValue(targetDoc["export"]) {
+		c.rulef("page-action-call", "%s: external action %s must declare export: true", where, step.Action)
+	}
+}
+
+func (c *Checker) checkFeatureView(fd *featureContainerDoc, where string, step *featureStep) {
+	if step.Views == nil {
+		c.rulef("page-action-effects", "%s: views step requires views", where)
+		return
+	}
+	v := step.Views
+	inKinds := map[string]string{"page_in": "pages", "iframe_in": "iframes", "popup_in": "popups"}
+	outKinds := map[string]string{"page_out": "pages", "iframe_out": "iframes", "popup_out": "popups"}
+	if family, ok := inKinds[v.Kind]; ok {
+		target := c.loadFeatureDocs()[v.Target]
+		if target == nil || target.Family != family {
+			c.rulef("page-action-effects", "%s: %s target %s must be an existing %s contract", where, v.Kind, v.Target, family)
+			return
+		}
+		c.checkFeatureTargetSignature(where, target, step.InputIDs, "params")
+	} else if family, ok := outKinds[v.Kind]; ok {
+		target := c.loadFeatureDocs()[v.Target]
+		if target == nil || target.Family != family {
+			c.rulef("page-action-effects", "%s: %s target %s must be an existing %s contract", where, v.Kind, v.Target, family)
+			return
+		}
+		if v.Target != fd.ID {
+			c.rulef("page-action-effects", "%s: %s must target the current container %s, got %s", where, v.Kind, fd.ID, v.Target)
+		}
+		c.checkFeatureTargetSignature(where, target, step.OutputIDs, "returns")
+	} else if v.Kind == "refresh" || v.Kind == "animation" {
+		widgetPath := strings.TrimPrefix(v.Target, fd.ID+".")
+		w := fd.WidgetByPath[widgetPath]
+		if w == nil {
+			c.rulef("page-action-effects", "%s: %s target %s must be a widget path in %s", where, v.Kind, v.Target, fd.ID)
+			return
+		}
+		if v.Kind == "refresh" && w.OnRefreshed == "" {
+			c.rulef("page-action-effects", "%s: refresh target %s must declare on_refreshed", where, v.Target)
+		}
+	} else {
+		c.rulef("page-action-steps", "%s: unknown views.kind %q", where, v.Kind)
+	}
+}
+
+func (c *Checker) checkFeatureTargetSignature(where string, target *featureContainerDoc, ids []string, direction string) {
+	sigs := asMapValue(target.Info[direction])
+	if len(sigs) == 0 {
+		if direction == "params" && len(ids) > 0 {
+			c.rulef("page-action-effects", "%s: target %s declares no params signature", where, target.ID)
+		}
+		if direction == "returns" && len(ids) > 0 {
+			c.rulef("page-returns", "%s: target %s declares no returns signature", where, target.ID)
+		}
+		return
+	}
+	want := map[string]bool{}
+	for _, id := range ids {
+		want[id] = true
+	}
+	matches := 0
+	var matchFields map[string]any
+	for _, raw := range sigs {
+		fields := map[string]any{}
+		for _, item := range asList(raw) {
+			m, _ := asMap(item)
+			if id := stringValue(m["id"]); id != "" {
+				fields[id] = m
+			}
+		}
+		ok := true
+		for id := range want {
+			if _, exists := fields[id]; !exists {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			matches++
+			matchFields = fields
+		}
+	}
+	if matches != 1 {
+		c.rulef("page-action-effects", "%s: inputs/outputs [%s] must select exactly one %s signature of %s", where, strings.Join(ids, ", "), direction, target.ID)
+		return
+	}
+	if direction == "params" || direction == "returns" {
+		for _, raw := range asList(target.Info[direction]) {
+			_ = raw
+		}
+	}
+	_ = matchFields
+}
+
+func (c *Checker) checkFeatureAsync(where string, step *featureStep, index map[string]int) {
+	if !step.AsyncOpen && step.AsyncGoto != "" {
+		c.rulef("page-action-steps", "%s: async.goto requires async.open=true", where)
+		return
+	}
+	if step.AsyncOpen && step.AsyncGoto != "" && step.AsyncGoto != "$end" {
+		next, ok := index[step.AsyncGoto]
+		if !ok || next <= index[step.ID] {
+			c.rulef("page-action-steps", "%s: async.goto %s must target a later step or $end", where, step.AsyncGoto)
+		}
+	}
+}
+
+func (c *Checker) checkFeatureStepGoto(where string, step *featureStep, index map[string]int) {
+	if step.Goto == "" {
+		c.rulef("page-action-steps", "%s: goto is required", where)
+		return
+	}
+	if step.Goto == "$end" {
+		return
+	}
+	next, ok := index[step.Goto]
+	if !ok || next <= index[step.ID] {
+		c.rulef("page-action-steps", "%s: goto %s must target a later step in this action", where, step.Goto)
+	}
+	for _, raw := range step.When {
+		target := stringValue(raw["goto"])
+		if target == "$end" {
+			continue
+		}
+		if next, ok := index[target]; !ok || next <= index[step.ID] {
+			c.rulef("page-action-steps", "%s: when branch goto %s must target a later step", where, target)
+		}
+	}
+}
+
+func (c *Checker) checkFeatureStepReachability(where string, steps []*featureStep, index map[string]int) {
+	if len(steps) == 0 {
+		return
+	}
+	edges := map[string][]string{}
+	add := func(from, to string) {
+		if to == "$end" || to == "" {
+			return
+		}
+		if _, ok := index[to]; ok {
+			edges[from] = append(edges[from], to)
+		}
+	}
+	for _, s := range steps {
+		add(s.ID, s.Goto)
+		for _, raw := range s.When {
+			add(s.ID, stringValue(raw["goto"]))
+		}
+		if s.AsyncOpen {
+			add(s.ID, s.AsyncGoto)
+		}
+	}
+	reachable := map[string]bool{steps[0].ID: true}
+	queue := []string{steps[0].ID}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		for _, next := range edges[cur] {
+			if !reachable[next] {
+				reachable[next] = true
+				queue = append(queue, next)
+			}
+		}
+	}
+	for _, s := range steps {
+		if !reachable[s.ID] {
+			c.rulef("page-action-steps", "%s: step %s is unreachable", where, s.ID)
+		}
+	}
+}
+
+func (c *Checker) featureErrorExists(id string) bool {
+	if c.wireErrSet[id] || c.frontendErrFull[id] || c.backendErrFull[id] {
+		return true
+	}
+	_, _, ok := contractid.SplitError(id)
+	return ok && c.errorCodeDeclared(id)
+}
+
+// ---- routes ----
+
+func (c *Checker) checkFeatureRoutes() {
+	schema, err := c.loadSchemaByType("feature.routes")
+	if err != nil {
+		c.rulef("schema.load", "load feature.routes schema: %v", err)
+		return
+	}
+	if err := checkSingletonTargets(schema); err != nil {
+		c.rulef("schema.targets", "%s: %v", schema.ID, err)
+	}
+	c.checkRules(schema)
+	rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
+	doc, err := loadYAML(filepath.Join(c.root, rel))
+	if err != nil {
+		c.rulef("schema.load", "%s: %v", rel, err)
+		return
+	}
+	c.validateDoc(doc, schema.Fields, rel)
+	c.checkFieldOrder(rel, schema.Fields, orderRules{})
+	c.checkStability(doc, rel)
+	docs := c.loadFeatureDocs()
+	c.routeIDSet = map[string]bool{}
+	c.routePaths = map[string]string{}
+	paths := map[string]bool{}
+	shapes := map[string]string{}
+	notFound := stringValue(doc["not_found"])
+	clients := map[string]bool{}
+	for key, raw := range doc {
+		if schemaFieldName(schema.Fields, key) {
+			continue
+		}
+		group, ok := asMap(raw)
+		if !ok {
+			continue
+		}
+		clients[key] = true
+		if !c.clientSet()[key] {
+			c.rulef("route-structure", "%s: client %s must be registered", rel, key)
+		}
+		seenByClient := map[string]bool{}
+		for _, cat := range []string{"index", "pages", "iframes", "popups"} {
+			for i, rawItem := range asList(group[cat]) {
+				item, _ := asMap(rawItem)
+				if item == nil {
+					continue
+				}
+				where := fmt.Sprintf("%s.%s.%s[%d]", rel, key, cat, i)
+				id, path := stringValue(item["id"]), stringValue(item["path"])
+				full := "feature.routes." + key + "." + cat + "." + id
+				if id == "" || path == "" {
+					continue
+				}
+				if seenByClient[id] {
+					c.rulef("route-structure", "%s: duplicate route id %s in client %s", where, id, key)
+				}
+				seenByClient[id] = true
+				if paths[path] {
+					c.rulef("route-structure", "%s: duplicate route path %s", where, path)
+				}
+				paths[path] = true
+				shape := routeShape(path)
+				if prev, ok := shapes[shape]; ok && prev != path {
+					c.rulef("route-structure", "%s: route pattern %s collides with %s", where, path, prev)
+				}
+				shapes[shape] = path
+				if dup := duplicatePathParams(path); len(dup) > 0 {
+					c.rulef("route-structure", "%s: route path %s repeats parameter %s", where, path, strings.Join(dup, ", "))
+				}
+				c.routeIDSet[full] = true
+				c.routePaths[full] = path
+				targetField := map[string]string{"index": "page", "pages": "page", "iframes": "iframe", "popups": "popup"}[cat]
+				targetID := stringValue(item[targetField])
+				target := docs[targetID]
+				if target == nil {
+					c.rulef("route-structure", "%s: unknown %s target %s", where, targetField, targetID)
+				} else if target.Family != map[string]string{"index": "pages", "pages": "pages", "iframes": "iframes", "popups": "popups"}[cat] {
+					c.rulef("route-structure", "%s: route category %s cannot mount %s", where, cat, targetID)
+				} else if target.OwnerClient != clientRef(key) {
+					c.rulef("route-structure", "%s: %s owner_client %s must equal route client %s", where, targetID, target.OwnerClient, clientRef(key))
+				}
+				if targetID == notFound {
+					c.rulef("route-structure", "%s: not_found page %s must not be mounted", where, notFound)
+				}
+			}
+		}
+		if len(asList(group["index"]))+len(asList(group["pages"]))+len(asList(group["iframes"]))+len(asList(group["popups"])) == 0 {
+			c.rulef("route-structure", "%s: client %s must have at least one route", rel, key)
+		}
+	}
+	c.checkRouteRedirects(rel, doc["redirects"], paths)
+	if notFound == "" || docs[notFound] == nil || docs[notFound].Family != "pages" {
+		c.rulef("route-redirect", "%s: not_found page %s must exist", rel, notFound)
+	}
+	for id, fd := range docs {
+		client, ok := clientName(fd.OwnerClient)
+		if ok && !clients[client] {
+			c.rulef("route-structure", "%s: owner_client %s has no routes group", rel, fd.OwnerClient)
+		}
+		_ = id
+	}
+}
+
+func schemaFieldName(fields []Field, name string) bool {
+	for _, f := range fields {
+		if f.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *Checker) checkFeatureRoutesCross() {
+	// A client group is required for every owner client and vice versa.
+	schema, err := c.loadSchemaByType("feature.routes")
+	if err != nil {
+		return
+	}
+	doc, err := loadYAML(filepath.Join(c.root, schema.Targets.Dir, schema.Targets.Glob))
+	if err != nil {
+		return
+	}
+	routesClients := map[string]bool{}
+	for key, raw := range doc {
+		if schemaFieldName(schema.Fields, key) {
+			continue
+		}
+		if _, ok := asMap(raw); ok {
+			routesClients[key] = true
+		}
+	}
+	ownerClients := map[string]bool{}
+	for _, fd := range c.loadFeatureDocs() {
+		if name, ok := clientName(fd.OwnerClient); ok {
+			ownerClients[name] = true
+		}
+	}
+	for client := range ownerClients {
+		if !routesClients[client] {
+			c.rulef("route-structure", "contracts/features/routes.yaml: client %s has pages but no routes group", client)
+		}
+	}
+	for client := range routesClients {
+		if !ownerClients[client] {
+			c.rulef("route-structure", "contracts/features/routes.yaml: client %s has no feature contract owner", client)
+		}
+	}
+}
+
+// ---- info.routes 生成字段 ----
+
+type featureRefRow struct{ A, B string }
+
+func featureRefKey(list []featureRefRow) []string {
+	out := make([]string, 0, len(list))
+	for _, r := range list {
+		out = append(out, r.A+"\x00"+r.B)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func (c *Checker) checkFeatureInfoRoutes() {
+	docs := c.loadFeatureDocs()
+	rows := map[string]map[string][]featureRefRow{}
+	add := func(id, key, a, b string) {
+		if rows[id] == nil {
+			rows[id] = map[string][]featureRefRow{}
+		}
+		for _, old := range rows[id][key] {
+			if old.A == a && old.B == b {
+				return
+			}
+		}
+		rows[id][key] = append(rows[id][key], featureRefRow{a, b})
+	}
+	for _, fd := range docs {
+		for actionName, rawAction := range fd.Actions {
+			action, _ := asMap(rawAction)
+			for _, rawStep := range asList(action["steps"]) {
+				s := parseFeatureStep(rawStep)
+				if s == nil || s.Kind != "views" || s.Views == nil {
+					continue
+				}
+				v := s.Views
+				stepRef := fd.ID + ".actions." + actionName + ".steps." + s.ID
+				target := docs[v.Target]
+				if target == nil {
+					continue
+				}
+				switch v.Kind {
+				case "page_in":
+					add(target.ID, "entry", stepRef, featureSignature(target.Info, "params", s.InputIDs))
+					add(fd.ID, "pages", stepRef, target.ID)
+				case "iframe_in":
+					add(target.ID, "entry", stepRef, featureSignature(target.Info, "params", s.InputIDs))
+					add(fd.ID, "iframes", stepRef, target.ID)
+				case "popup_in":
+					add(target.ID, "entry", stepRef, featureSignature(target.Info, "params", s.InputIDs))
+					add(fd.ID, "popups", stepRef, target.ID)
+				case "page_out":
+					add(target.ID, "exit", stepRef, featureSignature(target.Info, "returns", s.OutputIDs))
+				case "iframe_out":
+					add(target.ID, "exit", stepRef, featureSignature(target.Info, "returns", s.OutputIDs))
+				case "popup_out":
+					add(target.ID, "exit", stepRef, featureSignature(target.Info, "returns", s.OutputIDs))
+				}
+			}
+		}
+	}
+	// index / not_found
+	routesSchema, err := c.loadSchemaByType("feature.routes")
+	if err == nil {
+		routes, err := loadYAML(filepath.Join(c.root, routesSchema.Targets.Dir, routesSchema.Targets.Glob))
+		if err == nil {
+			targetPath := ""
+			for _, raw := range asList(routes["redirects"]) {
+				m, _ := asMap(raw)
+				if stringValue(m["from"]) == "/" {
+					targetPath = stringValue(m["to"])
+					break
+				}
+			}
+			indexID := ""
+			for key, rawGroup := range routes {
+				if schemaFieldName(routesSchema.Fields, key) {
+					continue
+				}
+				group, _ := asMap(rawGroup)
+				for _, raw := range asList(group["index"]) {
+					item, _ := asMap(raw)
+					if targetPath != "" && stringValue(item["path"]) == targetPath {
+						indexID = stringValue(item["page"])
+						break
+					}
+				}
+			}
+			if indexID != "" {
+				add(indexID, "entry", "index", "")
+				add(indexID, "exit", "index", "")
+			}
+			if notFound := stringValue(routes["not_found"]); notFound != "" {
+				add(notFound, "entry", "*", "")
+			}
+		}
+	}
+	for _, fd := range docs {
+		gotRaw, _ := asMap(fd.Info["routes"])
+		for _, key := range []string{"entry", "exit", "pages", "iframes", "popups"} {
+			var got []featureRefRow
+			for _, raw := range asList(gotRaw[key]) {
+				m, _ := asMap(raw)
+				if key == "entry" || key == "exit" {
+					got = append(got, featureRefRow{stringValue(m["action"]), stringValue(m["value"])})
+				} else {
+					got = append(got, featureRefRow{stringValue(m["action"]), stringValue(m["target"])})
+				}
+			}
+			want := rows[fd.ID][key]
+			gotK, wantK := featureRefKey(got), featureRefKey(want)
+			if strings.Join(gotK, "|") != strings.Join(wantK, "|") {
+				c.rulef("page-refs", "%s: info.routes.%s is stale: got %v, want %v", fd.Rel, key, gotK, wantK)
+			}
+		}
+	}
+}
+
+func featureSignature(info map[string]any, direction string, ids []string) string {
+	sigs := asMapValue(info[direction])
+	if len(sigs) == 0 {
+		return ""
+	}
+	have := map[string]bool{}
+	for _, id := range ids {
+		have[id] = true
+	}
+	if len(sigs) == 1 {
+		for key, raw := range sigs {
+			fields := map[string]bool{}
+			for _, item := range asList(raw) {
+				m, _ := asMap(item)
+				fields[stringValue(m["id"])] = true
+			}
+			ok := true
+			for id := range have {
+				if !fields[id] {
+					ok = false
+					break
+				}
+			}
+			if ok {
+				return key
+			}
+		}
+		return ""
+	}
+	matched := []string{}
+	for key, raw := range sigs {
+		fields := map[string]bool{}
+		for _, item := range asList(raw) {
+			m, _ := asMap(item)
+			fields[stringValue(m["id"])] = true
+		}
+		ok := true
+		for id := range have {
+			if !fields[id] {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			matched = append(matched, key)
+		}
+	}
+	if len(matched) == 1 {
+		return matched[0]
+	}
+	return ""
+}
+
+// ---- widgets usage ----
+
+func (c *Checker) checkFeatureWidgets() {
+	schema, err := c.loadSchemaByType("feature.widgets")
+	if err != nil {
+		c.rulef("schema.load", "load feature.widgets schema: %v", err)
+		return
+	}
+	if err := checkSingletonTargets(schema); err != nil {
+		c.rulef("schema.targets", "%s: %v", schema.ID, err)
+	}
+	c.checkRules(schema)
+	rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
+	doc, err := loadYAML(filepath.Join(c.root, rel))
+	if err != nil {
+		c.rulef("schema.load", "%s: %v", rel, err)
+		return
+	}
+	c.validateDoc(doc, schema.Fields, rel)
+	c.checkFieldOrder(rel, schema.Fields, orderRules{})
+	c.checkStability(doc, rel)
+	c.loadWidgetRegistry()
+	if c.widgetRegistryErr {
+		return
+	}
+	// Expected group → widget → variant.
+	expected := map[string]map[string][]string{}
+	for name, spec := range c.widgetRegistry {
+		group := c.widgetGroup[name]
+		if expected[group] == nil {
+			expected[group] = map[string][]string{}
+		}
+		var variants []string
+		for _, v := range spec.Variants {
+			variants = append(variants, v.Name)
+		}
+		expected[group][name] = variants
+	}
+	// Actual paths from three containers.
+	actual := map[string]map[string]map[string]bool{}
+	add := func(key, variant, path string) {
+		if actual[key] == nil {
+			actual[key] = map[string]map[string]bool{}
+		}
+		if actual[key][variant] == nil {
+			actual[key][variant] = map[string]bool{}
+		}
+		actual[key][variant][path] = true
+	}
+	for _, fd := range c.loadFeatureDocs() {
+		for _, w := range fd.Widgets {
+			parts := strings.Split(strings.TrimPrefix(w.Ref, "_widgets."), ".")
+			if len(parts) < 4 || parts[2] != "variants" {
+				continue
+			}
+			add(parts[0]+"."+parts[1], parts[3], fd.ID+"."+w.Path)
+		}
+	}
+	docWidgets, _ := asMap(doc["widgets"])
+	// Every group/widget/variant must be present with exact key set.
+	for group, widgets := range expected {
+		gotGroup, ok := asMap(docWidgets[group])
+		if !ok {
+			c.rulef("widget-usage-coverage", "%s: missing widget group %s", rel, group)
+			continue
+		}
+		for name, variants := range widgets {
+			gotWidgetRaw, exists := gotGroup[name]
+			if !exists {
+				c.rulef("widget-usage-coverage", "%s: missing widget %s.%s", rel, group, name)
+				continue
+			}
+			key := group + "." + name
+			if len(variants) == 0 {
+				if got, ok := asMap(gotWidgetRaw); !ok || len(got) != 0 {
+					c.rulef("widget-usage-coverage", "%s: %s must be an empty mapping", rel, key)
+				}
+				// No variants: generator paths not tracked.
+				continue
+			}
+			gotVariants, ok := asMap(gotWidgetRaw)
+			if !ok {
+				c.rulef("widget-usage-coverage", "%s: %s must map variants to path lists", rel, key)
+				continue
+			}
+			for _, v := range variants {
+				rawPaths, exists := gotVariants[v]
+				if !exists {
+					c.rulef("widget-usage-coverage", "%s: %s missing variant %s", rel, key, v)
+					continue
+				}
+				paths := stringList(rawPaths)
+				wantSet := actual[key][v]
+				gotSet := map[string]bool{}
+				for _, p := range paths {
+					if gotSet[p] {
+						c.rulef("widget-usage-coverage", "%s: %s.%s duplicate path %s", rel, key, v, p)
+					}
+					gotSet[p] = true
+					fdID, path := featureSplitWidgetPath(p)
+					fd := c.loadFeatureDocs()[fdID]
+					if fd == nil || fd.WidgetByPath[path] == nil {
+						c.rulef("widget-usage-coverage", "%s: %s.%s unknown widget path %s", rel, key, v, p)
+					}
+				}
+				if !sameSet(gotSet, wantSet) {
+					c.rulef("widget-usage-coverage", "%s: %s.%s paths %v do not match actual %v", rel, key, v, sortedSetKeys(gotSet), sortedSetKeys(wantSet))
+				}
+			}
+			for v := range gotVariants {
+				if !containsString(variants, v) {
+					c.rulef("widget-usage-coverage", "%s: %s declares unknown variant %s", rel, key, v)
+				}
+			}
+		}
+		for name := range gotGroup {
+			if _, ok := widgets[name]; !ok {
+				c.rulef("widget-usage-coverage", "%s: unknown widget %s.%s", rel, group, name)
+			}
+		}
+	}
+	for group := range docWidgets {
+		if _, ok := expected[group]; !ok {
+			c.rulef("widget-usage-coverage", "%s: unknown widget group %s", rel, group)
+		}
+	}
+}
+
+func featureSplitWidgetPath(path string) (string, string) {
+	if idx := strings.Index(path, ".ui."); idx > 0 {
+		return path[:idx], path[idx+1:]
+	}
+	return "", ""
+}
+
+// ---- topics ----
+
+func (c *Checker) checkFeatureTopics() {
+	schema, err := c.loadSchemaByType("feature.topics")
+	if err != nil {
+		c.rulef("schema.load", "load feature.topics schema: %v", err)
+		return
+	}
+	if err := checkSingletonTargets(schema); err != nil {
+		c.rulef("schema.targets", "%s: %v", schema.ID, err)
+	}
+	c.checkRules(schema)
+	rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
+	doc, err := loadYAML(filepath.Join(c.root, rel))
+	if err != nil {
+		c.rulef("schema.load", "%s: %v", rel, err)
+		return
+	}
+	c.validateDoc(doc, schema.Fields, rel)
+	c.checkFieldOrder(rel, schema.Fields, orderRules{})
+	c.checkStability(doc, rel)
+	// registry object used by platform.access
+	c.topicRegistry = map[string]*topicInfo{}
+	pubs := map[string]map[string]bool{}
+	subs := map[string]map[string]bool{}
+	for _, raw := range asList(doc["broadcasts"]) {
+		topic, _ := asMap(raw)
+		id := stringValue(topic["id"])
+		if id == "" {
+			continue
+		}
+		c.topicRegistry[id] = &topicInfo{ID: id, Payload: map[string]string{}, PayloadRequired: map[string]bool{}, Publishers: stringList(topic["publishers"]), Subscribers: stringList(topic["subscribers"])}
+		for _, rawField := range asList(topic["payload"]) {
+			field, _ := asMap(rawField)
+			name := stringValue(field["id"])
+			if name != "" {
+				c.topicRegistry[id].Payload[name] = stringValue(field["type"])
+				c.topicRegistry[id].PayloadRequired[name] = boolValue(field["required"])
+			}
+		}
+		pubs[id], subs[id] = map[string]bool{}, map[string]bool{}
+	}
+	for _, fd := range c.loadFeatureDocs() {
+		for actionName, rawAction := range fd.Actions {
+			action, _ := asMap(rawAction)
+			for _, rawStep := range asList(action["steps"]) {
+				s := parseFeatureStep(rawStep)
+				if s != nil && s.Kind == "broadcasts" {
+					tid := strings.TrimPrefix(s.Broadcast, "feature.topics.broadcasts.")
+					if _, ok := c.topicRegistry[tid]; ok {
+						pubs[tid][fd.ID+".actions."+actionName+".steps."+s.ID] = true
+					}
+				}
+			}
+		}
+		for _, rawTopic := range asList(fd.Info["topics"]) {
+			ref, _ := asMap(rawTopic)
+			tid := stringValue(ref["id"])
+			if _, ok := c.topicRegistry[tid]; ok {
+				subs[tid][stringValue(ref["consumer"])] = true
+			}
+		}
+	}
+	for _, raw := range asList(doc["broadcasts"]) {
+		topic, _ := asMap(raw)
+		id := stringValue(topic["id"])
+		if id == "" {
+			continue
+		}
+		declaredPubs := map[string]bool{}
+		for _, p := range stringList(topic["publishers"]) {
+			declaredPubs[p] = true
+		}
+		if !sameSet(declaredPubs, pubs[id]) {
+			c.rulef("topic-structure", "%s: topic %s publishers %v do not match actual %v", rel, id, sortedSetKeys(declaredPubs), sortedSetKeys(pubs[id]))
+		}
+		declaredSubs := map[string]bool{}
+		for _, s := range stringList(topic["subscribers"]) {
+			declaredSubs[s] = true
+		}
+		if !sameSet(declaredSubs, subs[id]) {
+			c.rulef("topic-structure", "%s: topic %s subscribers %v do not match actual %v", rel, id, sortedSetKeys(declaredSubs), sortedSetKeys(subs[id]))
+		}
+		payload := c.topicRegistry[id].Payload
+		for ref := range pubs[id] {
+			step := c.featureStepByFullID(ref)
+			if step == nil {
+				continue
+			}
+			inIDs := map[string]bool{}
+			for _, in := range step.InputIDs {
+				inIDs[in] = true
+			}
+			for name := range payload {
+				if !inIDs[name] {
+					c.rulef("topic-structure", "%s: topic %s publisher %s is missing payload input %s", rel, id, ref, name)
+				}
+			}
+			for name := range inIDs {
+				if _, ok := payload[name]; !ok {
+					c.rulef("topic-structure", "%s: topic %s publisher %s has extra input %s", rel, id, ref, name)
+				}
+			}
+		}
+		for ref := range subs[id] {
+			action := c.featureActionByFullID(ref)
+			if action == nil {
+				c.rulef("topic-structure", "%s: topic %s subscriber %s is not a declared action", rel, id, ref)
+				continue
+			}
+			params := featureParamList(action, "params")
+			for name, payloadType := range payload {
+				p := featureFieldByName(params, name)
+				if p == nil {
+					c.rulef("topic-structure", "%s: topic %s subscriber %s missing payload param %s", rel, id, ref, name)
+					continue
+				}
+				if typ := stringValue(p["type"]); typ != payloadType && !c.pageTypeCompatible(typ, payloadType) {
+					c.rulef("topic-structure", "%s: topic %s subscriber %s param %s type %s does not match payload %s", rel, id, ref, name, typ, payloadType)
+				}
+				if featureParamRequired(p) != c.topicRegistry[id].PayloadRequired[name] {
+					c.rulef("topic-structure", "%s: topic %s subscriber %s param %s required mismatch", rel, id, ref, name)
+				}
+			}
+			for _, p := range params {
+				name := stringValue(p["id"])
+				if _, ok := payload[name]; !ok {
+					c.rulef("topic-structure", "%s: topic %s subscriber %s has extra param %s", rel, id, ref, name)
+				}
+			}
+		}
+	}
+}
+
+func (c *Checker) featureActionByFullID(ref string) map[string]any {
+	if idx := strings.LastIndex(ref, ".actions."); idx > 0 {
+		if fd := c.loadFeatureDocs()[ref[:idx]]; fd != nil {
+			return c.featureAction(fd, ref)
+		}
+	}
+	return nil
+}
+
+func (c *Checker) featureStepByFullID(ref string) *featureStep {
+	const marker = ".steps."
+	idx := strings.LastIndex(ref, marker)
+	if idx < 0 {
+		return nil
+	}
+	actionRef, stepID := ref[:idx], ref[idx+len(marker):]
+	action := c.featureActionByFullID(actionRef)
+	if action == nil {
+		return nil
+	}
+	for _, raw := range asList(action["steps"]) {
+		s := parseFeatureStep(raw)
+		if s != nil && s.ID == stepID {
+			return s
+		}
+	}
+	return nil
+}
+
+// featureErrorCode 在错误码目录中判断是否存在（用于 page/flow step errors）。
+func featureErrorCode(c *Checker, id string) bool {
+	if c.errorCodeDeclared(id) || c.frontendErrFull[id] || c.backendErrFull[id] {
+		return true
+	}
+	_, code, ok := contractid.SplitError(id)
+	if !ok {
+		return false
+	}
+	return c.backendErrSet[code] || c.wireErrSet[id] || c.frontendErrSet[code]
+}
+
+// 保留 strconv 引用供错误码映射扩展使用。
+var _ = strconv.Itoa

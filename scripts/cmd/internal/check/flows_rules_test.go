@@ -140,34 +140,6 @@ func mustReplace(t *testing.T, s, old, new string) string {
 	return strings.Replace(s, old, new, 1)
 }
 
-func TestFlowValid(t *testing.T) {
-	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
-	if len(c.errs) != 0 {
-		t.Fatalf("valid flow reported: %v", c.errs)
-	}
-}
-
-func TestFlowParamValueGrammar(t *testing.T) {
-	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "value: params.id", "value: operation.input.id"))
-	mustContainRule(t, c.errs, "flow-step-io")
-}
-
-func TestFlowOperationAndRuleUsedBy(t *testing.T) {
-	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "implemented_by: [ feature.pages.x.actions.submit.steps.call ]", "implemented_by: [ feature.pages.other ]"))
-	mustContainRule(t, c.errs, "flow-operation-used-by")
-
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "used_by: [ cap.services.x.services.create.steps.create, feature.flows.x.operations.create.steps.create ]", "used_by: [ feature.flows.x.operations.other ]"))
-	mustContainRule(t, c.errs, "flow-rule-anchor")
-}
-
-func TestFlowBackendRuleAnchor(t *testing.T) {
-	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "implemented_by: [ cap.services.x.services.create.steps.create ]", "implemented_by: [ cap.services.x.services.create.steps.other ]"))
-	mustContainRule(t, c.errs, "flow-operation-rule-anchor")
-}
-
 func TestFlowRulesClosureIncludesOtherFlows(t *testing.T) {
 	c := &Checker{
 		serviceRules: map[string]map[string]bool{
@@ -335,27 +307,6 @@ actions:
         operation: feature.flows.x.operations.create
         goto: $end
 `
-}
-
-func TestFlowFrontendRule(t *testing.T) {
-	c := newFlowChecker(t, validFrontendFlowYAML(), validFrontendPageYAML())
-	c.pageParamTypes["cap.services.x.services.create"] = map[string]string{"name": "_types.basics.string"}
-	c.serviceStepRules["cap.services.x.services.create.steps.create"] = map[string]bool{"feature.flows.x.rules.r2": true}
-	c.errs = nil
-	c.pages = nil
-	c.checkFeatureFlows()
-	if len(c.errs) != 0 {
-		t.Fatalf("valid frontend flow reported: %v", c.errs)
-	}
-
-	reloadFlow(t, c, mustReplace(t, validFrontendFlowYAML(), "          - { rule: feature.flows.x.rules.r1, implemented_by: [ self ] }", "          - { rule: feature.flows.x.rules.r1, implemented_by: [ cap.services.x.services.create.steps.create ] }"))
-	c.pageParamTypes["cap.services.x.services.create"] = map[string]string{"name": "_types.basics.string"}
-	c.serviceStepRules["cap.services.x.services.create.steps.create"] = map[string]bool{"feature.flows.x.rules.r2": true}
-	c.errs = nil
-	c.pages = nil
-	c.checkFeatureFlows()
-	mustContainRule(t, c.errs, "flow-operation-rule-anchor")
-
 }
 
 func TestFlowStepErrors(t *testing.T) {
@@ -670,25 +621,6 @@ func TestSplitFlowRootIndex(t *testing.T) {
 	}
 }
 
-func TestFlowParamDefaultNullRequiresNullable(t *testing.T) {
-	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(),
-		`{ id: id, type: _types.customs.id, description: "x" }`,
-		`{ id: id, type: _types.customs.id, nullable: false, default: null, description: "x" }`))
-	mustContainRule(t, c.errs, "schema.type")
-}
-
-func TestFlowServiceRefMustBeInOperationClosure(t *testing.T) {
-	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
-	c.serviceStepReturns = map[string]map[string]returnType{
-		"cap.services.other.services.get": {"result": {typ: "_types.basics.string"}},
-	}
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(),
-		"value: feature.flows.x.operations.create.steps.create.output.result",
-		"value: cap.services.other.services.get.steps.fetch.output.result"))
-	mustContainRule(t, c.errs, "flow-step-io")
-}
-
 func TestFlowReturnTypeUsesFieldTypes(t *testing.T) {
 	c := &Checker{
 		entities: map[string]*entityInfo{
@@ -730,12 +662,6 @@ func TestFlowOperationIOConflictingParamTypes(t *testing.T) {
 		"cap.services.b.services.y": true,
 	})
 	mustContainRule(t, c.errs, "flow-operation-io")
-}
-
-func TestFlowReturnMustCoverNullableStepOutput(t *testing.T) {
-	flow := mustReplace(t, validFlowYAML(), "output:\n          - { id: result, type: _types.basics.string, nullable: false", "output:\n          - { id: result, type: _types.basics.string, nullable: true")
-	c := newFlowChecker(t, flow, validFlowPageYAML())
-	mustContainRule(t, c.errs, "flow-step-io")
 }
 
 func TestFlowOperationCycle(t *testing.T) {
@@ -977,5 +903,41 @@ func TestCheckFlowPipelinesCycle(t *testing.T) {
 	mustContainRule(t, c.errs, "flow-structure")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "forms a cycle") {
 		t.Fatalf("cycle not reported: %v", c.errs)
+	}
+}
+
+func TestFlowModelGotoAndAsync(t *testing.T) {
+	c := newFlowModelChecker(t, mustReplace(t, validFlowModelYAML(), "        goto: $end", "        async: { open: true, goto: create }\n        goto: $end"))
+	mustContainRule(t, c.errs, "flow-step-goto")
+}
+
+func TestFlowModelUsedByAndUnknownRule(t *testing.T) {
+	c := newFlowModelChecker(t, mustReplace(t, validFlowModelYAML(), "    used_by: [feature.pages.x.actions.submit.steps.call]", "    used_by: []"))
+	mustContainRule(t, c.errs, "flow-operation-used-by")
+	c = newFlowModelChecker(t, mustReplace(t, validFlowModelYAML(), "feature.flows.x.rules.r1", "feature.flows.missing.rules.r1"))
+	mustContainRule(t, c.errs, "flow-structure")
+}
+
+func TestFlowModelUnknownOperation(t *testing.T) {
+	flow := mustReplace(t, validFlowModelYAML(), "        rules:", "        operation: feature.flows.x.operations.ghost\n        rules:")
+	c := newFlowModelChecker(t, flow)
+	mustContainRule(t, c.errs, "flow-step-operation")
+}
+
+func TestFlowModelProtocolsInfo(t *testing.T) {
+	c := newFlowModelChecker(t, mustReplace(t, validFlowModelYAML(), "  protocols: []", "  protocols: [cap.protocols.http.x.paths.admin.v1.x.post]"))
+	mustContainRule(t, c.errs, "flow-info")
+}
+
+func TestFlowModelErrorSourceCode(t *testing.T) {
+	flow := mustReplace(t, validFlowModelYAML(), "        errors: []", "        errors:\n          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND\n            sources:\n              - code: 99999\n                err: platform.i18n.account.strings.not_found")
+	// Backend step with a protocol and code-bearing error source.
+	flow = mustReplace(t, flow, "        kind: frontend", "        kind: backend\n        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.get")
+	c := newFlowModelChecker(t, flow)
+	c.httpOps = map[string]httpOpInfo{"cap.protocols.http.account.paths.admin.v1.account/{id}.get": {Codes: map[string]bool{"platform.errors.account.errors.ACCOUNT_NOT_FOUND": true}, StatusErrors: map[int]map[string]bool{404: {"platform.errors.account.errors.ACCOUNT_NOT_FOUND": true}}}}
+	c.errs = nil
+	c.checkFeatureFlows()
+	if len(c.errs) == 0 {
+		t.Fatal("bad protocol error source code was not reported")
 	}
 }

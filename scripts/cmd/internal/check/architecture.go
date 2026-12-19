@@ -336,7 +336,7 @@ func (c *Checker) expandArchImplicitFiles(t *archTree) {
 		}
 		for _, entry := range entries {
 			name := entry.Name()
-			if name == ".gitkeep" {
+			if isIgnoredArchLocalFile(name) {
 				continue
 			}
 			if entry.IsDir() {
@@ -377,7 +377,7 @@ func (c *Checker) expandArchImplicitFiles(t *archTree) {
 		if entries, err := os.ReadDir(filepath.Join(c.root, n.Path)); err == nil {
 			for _, entry := range entries {
 				name := entry.Name()
-				if name == ".gitkeep" || declared[name] {
+				if isIgnoredArchLocalFile(name) || declared[name] {
 					continue
 				}
 				if entry.IsDir() {
@@ -507,7 +507,7 @@ func (c *Checker) checkArchTree(t *archTree) {
 			declared[ch.ID] = ch
 		}
 		for _, entry := range entries {
-			if entry.Name() == ".gitkeep" {
+			if isIgnoredArchLocalFile(entry.Name()) {
 				continue
 			}
 			if _, ok := declared[entry.Name()]; !ok {
@@ -1287,7 +1287,7 @@ func archWalkFiles(root, relDir string) []string {
 			}
 			return nil
 		}
-		if d.Name() == ".gitkeep" || d.Name() == ".DS_Store" {
+		if isIgnoredArchLocalFile(d.Name()) {
 			return nil
 		}
 		rel, e := filepath.Rel(fullDir, p)
@@ -1299,6 +1299,12 @@ func archWalkFiles(root, relDir string) []string {
 	})
 	sort.Strings(out)
 	return out
+}
+
+// isIgnoredArchLocalFile 忽略不属于架构声明的本地占位/系统产物。
+// 这类文件已被 .gitignore 排除，不能因出现于开发者工作树而改变架构校验结果。
+func isIgnoredArchLocalFile(name string) bool {
+	return name == ".gitkeep" || name == ".DS_Store"
 }
 
 func archListFiles(root, relDir string) []string {

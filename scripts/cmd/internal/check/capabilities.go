@@ -107,6 +107,7 @@ type payloadField struct {
 func (c *Checker) checkCapabilities() {
 	c.validationRefs = map[string]map[string]bool{}
 	c.serviceStepIDs = map[string]bool{}
+	c.flowStepIDs = map[string]bool{}
 	c.serviceOwner = map[string]string{}
 	c.serviceStepReturns = map[string]map[string]returnType{}
 	c.stepService = map[string]string{}
@@ -691,6 +692,44 @@ func (c *Checker) checkCapabilities() {
 	}
 
 	c.checkServiceCycles(serviceEdges)
+
+	// feature.flows 的 step.validations/lifecycles 与 service step 共用同一组反向锚点。
+	if flowSchema, err := c.loadSchemaByType("feature.flows"); err == nil {
+		for _, file := range glob(c.root, filepath.Join(flowSchema.Targets.Dir, flowSchema.Targets.Glob)) {
+			doc, err := loadYAML(file)
+			if err != nil {
+				continue
+			}
+			flowID, _ := doc["id"].(string)
+			for _, rawOp := range asList(doc["operations"]) {
+				op, _ := asMap(rawOp)
+				opID, _ := op["id"].(string)
+				for _, rawStep := range asList(op["steps"]) {
+					step, _ := asMap(rawStep)
+					sid, _ := step["id"].(string)
+					if flowID == "" || opID == "" || sid == "" {
+						continue
+					}
+					stepID := flowID + ".operations." + opID + ".steps." + sid
+					stepIDs[stepID] = true
+					c.flowStepIDs[stepID] = true
+					for _, rawV := range asList(step["validations"]) {
+						vid, _ := rawV.(string)
+						if vid == "" {
+							continue
+						}
+						if c.validationRefs[vid] == nil {
+							c.validationRefs[vid] = map[string]bool{}
+						}
+						c.validationRefs[vid][stepID] = true
+					}
+					for _, lc := range stepLifecycleRefs(step["lifecycles"]) {
+						stepLifecycle[stepID] = append(stepLifecycle[stepID], lc)
+					}
+				}
+			}
+		}
+	}
 
 	// pass 4：states / queues / crons；feature.flows 文档由 checkFeatureFlows 统一校验。
 	for _, file := range glob(c.root, filepath.Join(lifecycleSchema.Targets.Dir, lifecycleSchema.Targets.Glob)) {

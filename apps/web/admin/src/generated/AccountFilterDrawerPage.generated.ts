@@ -14,7 +14,7 @@ const renderWidget = (widget: string, attrs?: Record<string, unknown> | null, ch
 }
 
 const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; control: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "summary": { label: "筛选抽屉标题文案", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
+  "summary": { label: "页面标题", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: false, default: null },
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
@@ -73,7 +73,7 @@ const widgetEnable: Record<string, string> = {}
 const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
 
 export const pageMeta = {
-  "id": "feature.pages.account_filter_drawer",
+  "id": "feature.popups.account_filter_drawer",
   "inits": [],
   "params": {
     "default": []
@@ -91,7 +91,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭筛选抽屉",
           "views": {
-            "kind": "close_self"
+            "kind": "popup_out",
+            "target": "feature.popups.account_filter_drawer"
           },
           "goto": "$end"
         }
@@ -106,7 +107,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭筛选抽屉",
           "views": {
-            "kind": "close_self"
+            "kind": "popup_out",
+            "target": "feature.popups.account_filter_drawer"
           },
           "goto": "$end"
         }
@@ -197,15 +199,13 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_apply_btn = () => isVisible("apply_btn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.pages.account_filter_drawer.actions.apply", disabled: !isEnabled("apply_btn", 'click'), onClick: () => emit('action', "feature.pages.account_filter_drawer.actions.apply") }, () => "应用筛选") : null
-    const render_cancel_btn = () => isVisible("cancel_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.pages.account_filter_drawer.actions.cancel", disabled: !isEnabled("cancel_btn", 'click'), onClick: () => emit('action', "feature.pages.account_filter_drawer.actions.cancel") }, () => "取消") : null
+    const render_apply_btn = () => isVisible("apply_btn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.popups.account_filter_drawer.actions.apply", disabled: !isEnabled("apply_btn", 'click'), onClick: () => emit('action', "feature.popups.account_filter_drawer.actions.apply") }, () => "应用筛选") : null
+    const render_cancel_btn = () => isVisible("cancel_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.popups.account_filter_drawer.actions.cancel", disabled: !isEnabled("cancel_btn", 'click'), onClick: () => emit('action', "feature.popups.account_filter_drawer.actions.cancel") }, () => "取消") : null
     const render_title_copy = () => isVisible("title_copy") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
     return () => renderWidget('page', { as: "div", class: "ui-dialog", 'data-page': "account_filter_drawer", 'data-presentation': "dialog", 'data-testid': "page.account_filter_drawer" }, [
-      h('section', { 'data-region': "footer" }, [
+      h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_filter_drawer.element.cancel_btn" }, [render_cancel_btn()]),
         h('div', { 'data-testid': "page.account_filter_drawer.element.apply_btn" }, [render_apply_btn()]),
-      ]),
-      h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_filter_drawer.element.title_copy" }, [render_title_copy()]),
       ]),
       renderWidget('toast'),

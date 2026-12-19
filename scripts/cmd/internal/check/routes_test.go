@@ -22,95 +22,85 @@ func TestPageOwnerClientRegistered(t *testing.T) {
 	}
 }
 
-func TestFeatureRoutesOwnerClientMismatch(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/features/pages/account_list.yaml", `id: feature.pages.account_list
+func writeTestPageContract(t *testing.T, root, id, name, owner string) {
+	t.Helper()
+	writeCapFile(t, root, "contracts/features/pages/"+name+".yaml", `id: `+id+`
 summary: "x"
-owner_client: platform.registry.clients.admin
+owner_client: `+owner+`
 schema_version: 1
 stability: draft
 do_not: []
 info:
-  name: account_list
-  summary: "x"
+  name: `+name+`
   params: {}
   returns: {}
-  routes: {entry: [], exit: [], nav: [], overlay: []}
+  exports: []
   topics: []
   inits: []
+  routes: {entry: [], exit: [], pages: [], iframes: [], popups: []}
+ui: {header: [], footer: [], nav: [], aside: [], body: [{id: title, summary: "x", widget: _widgets.display.text.variants.body, bind: [info]}]}
+sources: {}
+actions: {}
 `)
-	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
+}
+
+func newRouteFixtureDoc(admin, other string) string {
+	return `id: feature.routes
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: ["x"]
-not_found: feature.pages.account_list
+not_found: feature.pages.missing
 redirects: []
+admin:
+  index: []
+  pages:
+` + admin + `  iframes: []
+  popups: []
 web-other:
-  - {title: "x", id: account_list, path: /account, page: feature.pages.account_list}
-`)
-	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
-  admin: { }
-  web-other: { }
-`)
+  index: []
+  pages:
+` + other + `  iframes: []
+  popups: []
+`
+}
+
+func TestFeatureRoutesOwnerClientMismatch(t *testing.T) {
+	root := t.TempDir()
+	writeTestPageContract(t, root, "feature.pages.account_list", "account_list", "platform.registry.clients.admin")
+	writeCapFile(t, root, "contracts/features/routes.yaml", newRouteFixtureDoc(
+		"    - {title: \"x\", id: account_list, path: /account, page: feature.pages.account_list, deprecated: false}\n",
+		"    - {title: \"x\", id: account_other, path: /other, page: feature.pages.account_list, deprecated: false}\n"))
+	writeCapFile(t, root, "contracts/platform/registry.yaml", "clients:\n  admin: {}\n  web-other: {}\n")
 	copyMeta(t, root, "feature.routes")
 	copyMeta(t, root, "feature.pages")
 	c := &Checker{root: root}
 	c.checkFeatureRoutes()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "owner_client platform.registry.clients.admin must equal route client web-other") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "owner_client platform.registry.clients.admin must equal route client platform.registry.clients.web-other") {
 		t.Fatalf("owner mismatch not reported: %v", c.errs)
 	}
 }
 
 func TestFeatureRoutes(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/features/pages/account_list.yaml", `id: feature.pages.account_list
-summary: "x"
-schema_version: 1
-stability: draft
-do_not: []
-owner_client: platform.registry.clients.admin
-info:
-  name: account_list
-  summary: "x"
-  params: {}
-  returns: {}
-  routes: {entry: [], exit: [], nav: [], overlay: []}
-  topics: []
-  inits: []
-`)
-	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
-summary: "x"
-schema_version: 1
-stability: draft
-do_not: ["x"]
-not_found: feature.pages.missing
-redirects:
-  - { from: /, to: /account }
-admin:
-  - {title: "账号列表", id: account_list, path: /account, page: feature.pages.account_list}
-  - {title: "x", id: missing, path: /missing, page: feature.pages.missing}
-  - {title: "x", id: shape_a, path: /account/:id, page: feature.pages.account_list}
-  - {title: "x", id: shape_b, path: /account/:name, page: feature.pages.account_list}
-  - {title: "x", id: repeated, path: /repeated/:id/:id, page: feature.pages.account_list}
-web-other:
-  - {title: "x", id: orphan, path: /orphan, page: feature.pages.missing}
-`)
-	writeCapFile(t, root, "contracts/project.yaml", `apps:
-  admin-web: { kind: web, routes: feature.routes }
-`)
-	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
-  admin: { }
-  web-other: { }
-`)
+	writeTestPageContract(t, root, "feature.pages.account_list", "account_list", "platform.registry.clients.admin")
+	writeCapFile(t, root, "contracts/features/routes.yaml", newRouteFixtureDoc(
+		`    - {title: "账号列表", id: account_list, path: /account, page: feature.pages.account_list, deprecated: false}
+    - {title: "缺失", id: missing, path: /missing, page: feature.pages.missing, deprecated: false}
+    - {title: "形状A", id: shape_a, path: /account/:id, page: feature.pages.account_list, deprecated: false}
+    - {title: "形状B", id: shape_b, path: /account/:name, page: feature.pages.account_list, deprecated: false}
+    - {title: "重复参数", id: repeated, path: /repeated/:id/:id, page: feature.pages.account_list, deprecated: false}
+`, `    - {title: "孤儿", id: orphan, path: /orphan, page: feature.pages.missing, deprecated: false}
+`))
+	writeCapFile(t, root, "contracts/platform/registry.yaml", "clients:\n  admin: {}\n  web-other: {}\n")
 	copyMeta(t, root, "feature.routes")
 	copyMeta(t, root, "feature.pages")
 	c := &Checker{root: root}
 	c.checkFeatureRoutes()
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"unknown page feature.pages.missing",
-		"unknown not_found page feature.pages.missing",
+		"unknown page target feature.pages.missing",
+		"not_found page feature.pages.missing must exist",
 		"route pattern /account/:name collides with /account/:id",
 		"route path /repeated/:id/:id repeats parameter id",
 		"[route-structure]", "[route-redirect]",
@@ -123,22 +113,28 @@ web-other:
 
 func TestFeatureRoutesRequiresWebClient(t *testing.T) {
 	root := t.TempDir()
+	writeTestPageContract(t, root, "feature.pages.account", "account", "platform.registry.clients.admin")
 	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: ["x"]
+not_found: feature.pages.not_found
 redirects: []
-not_found: feature.pages.missing
 admin:
-  - {id: account, path: /account, page: feature.pages.account}
+  index: []
+  pages:
+    - {title: "x", id: account, path: /account, page: feature.pages.account, deprecated: false}
+  iframes: []
+  popups: []
 `)
-	writeCapFile(t, root, "contracts/project.yaml", "apps: {}\n")
+	writeCapFile(t, root, "contracts/platform/registry.yaml", "clients: {}\n")
 	copyMeta(t, root, "feature.routes")
+	copyMeta(t, root, "feature.pages")
 	c := &Checker{root: root}
 	c.checkFeatureRoutes()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "platform.registry.clients must declare a client") {
-		t.Fatalf("missing web client not reported: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "client admin must be registered") {
+		t.Fatalf("missing client registration not reported: %v", c.errs)
 	}
 }
 

@@ -74,7 +74,7 @@ func (c *Checker) checkReferenceOwners() {
 	pageActionOps := map[string]map[string]map[string]bool{}
 	pageActionCalls := map[string]map[string][]pageActionRef{}
 	for id, doc := range docs {
-		if strings.HasPrefix(id, "feature.pages.") {
+		if featureFamilyOfID(id) != "" {
 			ops, calls := pageActionRefs(doc)
 			pageActionOps[id] = ops
 			pageActionCalls[id] = calls
@@ -113,7 +113,7 @@ func (c *Checker) checkReferenceOwners() {
 		if mods, ok := flowModules[fileID]; ok {
 			return mods
 		}
-		if strings.HasPrefix(fileID, "feature.pages.") {
+		if featureFamilyOfID(fileID) != "" {
 			return resolvePage(fileID)
 		}
 		doc := docs[fileID]
@@ -224,9 +224,8 @@ func pageActionRefs(doc map[string]any) (map[string]map[string]bool, map[string]
 				ops[actionID][op] = true
 			}
 			if target, _ := step["action"].(string); target != "" {
-				parts := strings.Split(target, ".")
-				if len(parts) == 5 && parts[0] == "feature" && parts[1] == "pages" && parts[3] == "actions" {
-					calls[actionID] = append(calls[actionID], pageActionRef{Page: strings.Join(parts[:3], "."), Action: parts[4]})
+				if idx := strings.LastIndex(target, ".actions."); idx > 0 && featureFamilyOfID(target[:idx]) != "" {
+					calls[actionID] = append(calls[actionID], pageActionRef{Page: target[:idx], Action: target[idx+len(".actions."):]})
 				}
 			}
 		}

@@ -14,7 +14,7 @@ const renderWidget = (widget: string, attrs?: Record<string, unknown> | null, ch
 }
 
 const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; control: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "summary": { label: "删除确认标题文案", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
+  "summary": { label: "页面标题", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: false, default: null },
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
@@ -73,7 +73,7 @@ const widgetEnable: Record<string, string> = {}
 const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
 
 export const pageMeta = {
-  "id": "feature.pages.account_delete_confirm",
+  "id": "feature.popups.account_delete_confirm",
   "inits": [],
   "params": {
     "default": [
@@ -105,7 +105,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭确认弹窗",
           "views": {
-            "kind": "close_self"
+            "kind": "popup_out",
+            "target": "feature.popups.account_delete_confirm"
           },
           "goto": "$end"
         }
@@ -119,11 +120,10 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用删除接口",
-          "operation": "feature.flows.account.operations.delete",
           "input": [
             {
               "id": "id",
-              "value": "feature.pages.account_delete_confirm.info.params.default.id",
+              "value": "feature.popups.account_delete_confirm.info.params.default.id",
               "description": "输入 id"
             }
           ],
@@ -177,20 +177,21 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.account.operations.delete",
           "goto": "notify"
         },
         {
           "id": "notify",
           "kind": "broadcasts",
           "summary": "广播账号删除",
-          "broadcast": "feature.topics.broadcasts.account_deleted",
           "input": [
             {
               "id": "id",
-              "value": "feature.pages.account_delete_confirm.info.params.default.id",
+              "value": "feature.popups.account_delete_confirm.info.params.default.id",
               "description": "输入 id"
             }
           ],
+          "broadcast": "feature.topics.broadcasts.account_deleted",
           "goto": "close"
         },
         {
@@ -198,7 +199,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "关闭确认弹窗",
           "views": {
-            "kind": "close_self"
+            "kind": "popup_out",
+            "target": "feature.popups.account_delete_confirm"
           },
           "goto": "$end"
         }
@@ -289,18 +291,16 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_cancel_btn = () => isVisible("cancel_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.feature.pages.account_delete_confirm.actions.cancel", disabled: !isEnabled("cancel_btn", 'click'), onClick: () => emit('action', "feature.pages.account_delete_confirm.actions.cancel") }, () => "取消") : null
-    const render_confirm_btn = () => isVisible("confirm_btn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.feature.pages.account_delete_confirm.actions.confirm", disabled: !isEnabled("confirm_btn", 'click'), onClick: () => emit('action', "feature.pages.account_delete_confirm.actions.confirm") }, () => "确认删除") : null
+    const render_cancel_btn = () => isVisible("cancel_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.feature.popups.account_delete_confirm.actions.cancel", disabled: !isEnabled("cancel_btn", 'click'), onClick: () => emit('action', "feature.popups.account_delete_confirm.actions.cancel") }, () => "取消") : null
+    const render_confirm_btn = () => isVisible("confirm_btn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.feature.popups.account_delete_confirm.actions.confirm", disabled: !isEnabled("confirm_btn", 'click'), onClick: () => emit('action', "feature.popups.account_delete_confirm.actions.confirm") }, () => "确认删除") : null
     const render_description_copy = () => isVisible("description_copy") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
     const render_dialog_error = () => isVisible("dialog_error") ? renderWidget('alert', { class: alertClass("error") }, stateMessage("error")) : null
     const render_dialog_forbidden = () => isVisible("dialog_forbidden") ? renderWidget('alert', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_title_copy = () => isVisible("title_copy") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
     return () => renderWidget('page', { as: "div", class: "ui-dialog", 'data-page': "account_delete_confirm", 'data-presentation': "dialog", 'data-testid': "page.account_delete_confirm" }, [
-      h('section', { 'data-region': "footer" }, [
+      h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_delete_confirm.element.cancel_btn" }, [render_cancel_btn()]),
         h('div', { 'data-testid': "page.account_delete_confirm.element.confirm_btn" }, [render_confirm_btn()]),
-      ]),
-      h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_delete_confirm.element.title_copy" }, [render_title_copy()]),
         h('div', { 'data-testid': "page.account_delete_confirm.element.description_copy" }, [render_description_copy()]),
         h('div', { 'data-testid': "page.account_delete_confirm.element.dialog_error" }, [render_dialog_error()]),

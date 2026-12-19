@@ -79,6 +79,7 @@ const widgetEnable: Record<string, string> = {}
 const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
 
 const columns_dictionary_table: TableColumn[] = [
+  { key: "items", label: fieldSpecs["items"]?.label || "items" },
   { key: "code", label: fieldSpecs["code"]?.label || "code" },
   { key: "name", label: fieldSpecs["name"]?.label || "name" },
   { key: "status", label: fieldSpecs["status"]?.label || "status" },
@@ -100,7 +101,54 @@ export const pageMeta = {
         {
           "action": "feature.pages.dictionary_list.actions.load_list",
           "from": "returns",
-          "field": "page"
+          "field": "page",
+          "schema": {
+            "type": "cap.services.dictionary.schemas.DictionaryPage",
+            "fields": [
+              {
+                "description": "当前页字典节点",
+                "name": "items",
+                "type": "data.entities.dictionary",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "字典节点唯一编码",
+                "name": "code",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "字典节点展示名称",
+                "name": "name",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "字典节点启停状态",
+                "name": "status",
+                "type": "data.enums.common.enums.dictionary_status",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "同级字典节点排序值",
+                "name": "sort",
+                "type": "_types.basics.integer.32",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "字典节点创建时间",
+                "name": "created_at",
+                "type": "_types.basics.timestamp.long",
+                "nullable": true,
+                "edit": false
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -130,7 +178,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回账号列表",
           "views": {
-            "kind": "close_self"
+            "kind": "page_out",
+            "target": "feature.pages.dictionary_list"
           },
           "goto": "$end"
         }
@@ -168,7 +217,6 @@ export const pageMeta = {
           "id": "load",
           "kind": "operations",
           "summary": "加载字典列表",
-          "operation": "feature.flows.dictionary.operations.list",
           "input": [
             {
               "id": "offset",
@@ -190,6 +238,7 @@ export const pageMeta = {
               "nullable": false
             }
           ],
+          "operation": "feature.flows.dictionary.operations.list",
           "goto": "$end"
         }
       ]
@@ -202,10 +251,6 @@ export const pageMeta = {
           "id": "navigate",
           "kind": "views",
           "summary": "进入编码详情",
-          "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.dictionary_code_detail"
-          },
           "input": [
             {
               "id": "code",
@@ -213,6 +258,10 @@ export const pageMeta = {
               "description": "输入 code"
             }
           ],
+          "views": {
+            "kind": "page_in",
+            "target": "feature.pages.dictionary_code_detail"
+          },
           "goto": "$end"
         }
       ]
@@ -226,7 +275,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "打开新建字典弹窗",
           "views": {
-            "kind": "open_page",
+            "kind": "page_in",
             "target": "feature.pages.dictionary_create"
           },
           "goto": "$end"
@@ -241,10 +290,6 @@ export const pageMeta = {
           "id": "navigate",
           "kind": "views",
           "summary": "进入字典详情",
-          "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.dictionary_detail"
-          },
           "input": [
             {
               "id": "id",
@@ -252,6 +297,10 @@ export const pageMeta = {
               "description": "输入 id"
             }
           ],
+          "views": {
+            "kind": "page_in",
+            "target": "feature.pages.dictionary_detail"
+          },
           "goto": "$end"
         }
       ]
@@ -265,7 +314,7 @@ export const pageMeta = {
           "kind": "views",
           "summary": "打开批量导入弹窗",
           "views": {
-            "kind": "open_page",
+            "kind": "page_in",
             "target": "feature.pages.dictionary_import"
           },
           "goto": "$end"

@@ -9,7 +9,7 @@
 | 维度 | 数量 |
 |---|---:|
 | permissions | 14 |
-| requirements.actions | 1 |
+| requirements.actions | 0 |
 | requirements.protocols | 31 |
 | requirements.services | 1 |
 
@@ -43,7 +43,6 @@
 
 | action | permissions |
 |---|---|
-| `feature.pages.account_list.actions.activate.steps.require_permission` | platform.rbac.permissions.account_update |
 
 ## requirements.protocols
 

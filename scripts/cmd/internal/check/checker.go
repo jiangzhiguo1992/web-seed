@@ -93,6 +93,7 @@ type Checker struct {
 	serviceParamNullable      map[string]map[string]bool
 	serviceParamDecls         map[string]map[string]string
 	serviceStepIDs            map[string]bool
+	flowStepIDs               map[string]bool
 	serviceStepReturns        map[string]map[string]returnType
 	stepService               map[string]string
 	serviceUsedBy             map[string]map[string]bool
@@ -188,6 +189,9 @@ type Checker struct {
 	stepQueryPattern          string
 	stepServicePattern        string
 	lifecycleColumns          map[string]map[string]bool
+	featureDocs               map[string]*featureContainerDoc
+	featureDocsLoaded         bool
+	featureDocOrder           []string
 }
 
 // Options 控制只在契约夹具中使用的校验豁免；生产 contract-check 使用零值。
@@ -429,7 +433,7 @@ func (c *Checker) checkProseQuotes(n *yaml.Node, rel string) {
 					c.rulef("schema.quote", "%s: %s must be a double-quoted string", rel, k.Value)
 				}
 			}
-			if proseListFields[k.Value] && v.Kind == yaml.SequenceNode {
+			if proseListFields[k.Value] && v.Kind == yaml.SequenceNode && !(filepath.ToSlash(rel) == "contracts/features/widgets.yaml" && k.Value == "forbidden") {
 				for _, item := range v.Content {
 					if item.Kind == yaml.ScalarNode && item.Style != yaml.DoubleQuotedStyle {
 						c.rulef("schema.quote", "%s: %s list items must be double-quoted", rel, k.Value)

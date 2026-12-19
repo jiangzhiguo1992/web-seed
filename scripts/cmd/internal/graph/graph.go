@@ -479,6 +479,39 @@ func Compute(root string) (*Snapshot, error) {
 		}
 	}
 
+	// validation：flow step 与 service step 共用 data.entities.validation.used_by 反向索引。
+	if flowTarget, err := resolveTarget(root, "feature.flows"); err == nil {
+		for _, f := range glob(root, filepath.Join(flowTarget.dir, flowTarget.glob)) {
+			doc, err := loadYAML(f)
+			if err != nil {
+				return nil, err
+			}
+			flowID, _ := doc["id"].(string)
+			for _, rawOp := range asList(doc["operations"]) {
+				op, _ := asMap(rawOp)
+				opID, _ := op["id"].(string)
+				for _, rawStep := range asList(op["steps"]) {
+					step, _ := asMap(rawStep)
+					stepID, _ := step["id"].(string)
+					if flowID == "" || opID == "" || stepID == "" {
+						continue
+					}
+					fullStepID := flowID + ".operations." + opID + ".steps." + stepID
+					for _, rawV := range asList(step["validations"]) {
+						vid, _ := rawV.(string)
+						if vid == "" {
+							continue
+						}
+						if validationServices[vid] == nil {
+							return nil, fmt.Errorf("%s: flow step %s validations %s is not a data.entities.* validation", rel(root, f), fullStepID, vid)
+						}
+						validationServices[vid][fullStepID] = true
+					}
+				}
+			}
+		}
+	}
+
 	anchors, err := computeAnchors(root, serviceTarget)
 	if err != nil {
 		return nil, err
@@ -770,6 +803,11 @@ func (s *Snapshot) Write(root string) ([]string, error) {
 	} else if ok {
 		changed = append(changed, accessFile)
 	}
+	featureChanged, err := writeFeatureDerived(root)
+	if err != nil {
+		return changed, err
+	}
+	changed = append(changed, featureChanged...)
 	return changed, nil
 }
 
@@ -929,10 +967,10 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		want := s.Pages[id]
 		got, present := pageRefsValue(doc)
 		if !present || !samePageRefs(got.Entry, want.Entry) || !samePageRefs(got.Exit, want.Exit) ||
-			!samePageRefs(got.Nav, want.Nav) || !samePageRefs(got.Overlay, want.Overlay) {
-			drift = append(drift, fmt.Sprintf("%s: %s.routes must be entry=%s exit=%s nav=%s overlay=%s, got entry=%s exit=%s nav=%s overlay=%s; run make gen-graph",
-				file, id, formatPageRefs(want.Entry), formatPageRefs(want.Exit), formatPageRefs(want.Nav), formatPageRefs(want.Overlay),
-				formatPageRefs(got.Entry), formatPageRefs(got.Exit), formatPageRefs(got.Nav), formatPageRefs(got.Overlay)))
+			!samePageRefs(got.Pages, want.Pages) || !samePageRefs(got.Iframes, want.Iframes) || !samePageRefs(got.Popups, want.Popups) {
+			drift = append(drift, fmt.Sprintf("%s: %s.routes must be entry=%s exit=%s pages=%s iframes=%s popups=%s, got entry=%s exit=%s pages=%s iframes=%s popups=%s; run make gen-graph",
+				file, id, formatPageRefs(want.Entry), formatPageRefs(want.Exit), formatPageRefs(want.Pages), formatPageRefs(want.Iframes), formatPageRefs(want.Popups),
+				formatPageRefs(got.Entry), formatPageRefs(got.Exit), formatPageRefs(got.Pages), formatPageRefs(got.Iframes), formatPageRefs(got.Popups)))
 		}
 	}
 	if s.Anchors != nil {
@@ -957,6 +995,11 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		return nil, err
 	}
 	drift = append(drift, accessStorageDrift...)
+	featureDrift, err := checkFeatureDerived(root)
+	if err != nil {
+		return nil, err
+	}
+	drift = append(drift, featureDrift...)
 	return drift, nil
 }
 

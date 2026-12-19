@@ -35,6 +35,15 @@ var legacyTerms = []legacyTerm{
 	{"bind.to", "字段绑定不再写 bind.to", ""},
 	{"minLength", "页面契约不再声明 minLength", ""},
 	{"page.fields", "页面没有顶层 fields", ""},
+	{"routes.nav", "页面路由引用已更名为 routes.pages", "pages"},
+	{"routes.overlay", "页面弹框引用已更名为 routes.popups", "pages"},
+	{"page_widget.props", "页面 widget 已改用 bind，类型与字段位于 sources.actions[].schema", ""},
+	{"props.fields", "页面 widget 不再声明 props.fields", "pages"},
+	{"kind=perm", "页面动作不再使用 kind=perm，权限由 feature.flows step.permissions 承载", "pages"},
+	{"steps.permissions", "页面动作步骤已移除 permissions", "pages"},
+	{"close_self", "关闭当前页面使用 views.kind=page_out/iframe_out/popup_out", ""},
+	{"close_page", "关闭其他页面使用 views.kind=page_out/iframe_out/popup_out", ""},
+	{"open_page", "打开页面、iframe、弹框分别使用 page_in/iframe_in/popup_in", ""},
 }
 
 var externalRoots = map[string]bool{
@@ -124,6 +133,11 @@ func main() {
 					continue
 				}
 				if pathMatches(segs, s.fields) {
+					continue
+				}
+				// key_patterns / min_items 等约束键不是字段，但合法地写在字段路径末尾：
+				// 只有前缀确实匹配当前类型字段时才抑制，不能因为末段是 specKey 就全局放过。
+				if len(segs) > 1 && specKeys[strings.ToLower(segs[len(segs)-1])] && pathMatches(segs[:len(segs)-1], s.fields) {
 					continue
 				}
 				if pathMatches(segs, global) {
@@ -262,6 +276,11 @@ func normalizeToken(token string) ([]string, bool) {
 			return nil, false
 		}
 	}
+	// package.json、go.mod、*.sh 等文件名不是字段路径。
+	switch strings.ToLower(segs[len(segs)-1]) {
+	case "json", "yaml", "yml", "toml", "mod", "sum", "sh", "md", "ts", "vue", "go":
+		return nil, false
+	}
 	return segs, true
 }
 
@@ -275,9 +294,13 @@ func skipToken(segs []string, enumValues map[string]bool) bool {
 			return true
 		}
 	}
-	last := strings.ToLower(segs[len(segs)-1])
-	if specKeys[last] || enumValues[last] || enumValues[singular(last)] {
-		return true
+	// specKeys/enum 值只用于抑制单词枚举或字段名，不能用于抑制多段路径。
+	// 否则 routes.description、steps.state 这类已经失效的路径会因为末段恰好是通用字段名而被静默放过。
+	if len(segs) == 1 {
+		last := strings.ToLower(segs[0])
+		if specKeys[last] || enumValues[last] || enumValues[singular(last)] {
+			return true
+		}
 	}
 	return false
 }

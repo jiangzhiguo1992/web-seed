@@ -551,24 +551,9 @@ func (c *Checker) checkAccessFrontendAudit(rel, where string, audit accessAudit,
 
 // checkAccessFrontendAction 校验 page action step 引用存在，且是广播 event topic 的 broadcasts step。
 func (c *Checker) checkAccessFrontendAction(rel, where, event, ref string) {
-	pageID, actionName, stepID, ok := contractid.SplitPageActionStepID(ref)
-	if !ok {
-		c.rulef("access-audit", "%s: %s: frontend action %q must be a page action step ID (feature.pages.<page>.actions.<action>.steps.<step>)", rel, where, ref)
-		return
-	}
-	page := c.loadPageIndex()[pageID]
-	if page == nil {
-		c.rulef("access-audit", "%s: %s: frontend action %q references unknown page %s", rel, where, ref, pageID)
-		return
-	}
-	action, ok := page.Actions[actionName]
-	if !ok {
-		c.rulef("access-audit", "%s: %s: frontend action %q references unknown action %s", rel, where, ref, actionName)
-		return
-	}
-	step := pageActionStep(action, stepID)
+	step := c.featureStepByFullID(ref)
 	if step == nil {
-		c.rulef("access-audit", "%s: %s: frontend action %q references unknown step %s", rel, where, ref, stepID)
+		c.rulef("access-audit", "%s: %s: frontend action %q must reference a declared feature action step", rel, where, ref)
 		return
 	}
 	if step.Kind != "broadcasts" || step.Broadcast != event {

@@ -1271,7 +1271,7 @@ func (c *Checker) checkEntityValidation(e *entityInfo) {
 }
 
 // checkEntityValidationUsedBy 对账 validation.used_by：它由 gen-graph 从
-// service step 的 validations[] 反向生成，这里只校验声明值自洽且与生成集合一致。
+// service/flow step 的 validations[] 反向生成，这里只校验声明值自洽且与生成集合一致。
 func (c *Checker) checkEntityValidationUsedBy(e *entityInfo, m map[string]any, where, name string) {
 	raw, present := m["used_by"]
 	declared := stringSet(asList(raw))
@@ -1280,8 +1280,15 @@ func (c *Checker) checkEntityValidationUsedBy(e *entityInfo, m map[string]any, w
 	}
 	bad := false
 	for stepID := range declared {
+		if strings.HasPrefix(stepID, "feature.flows.") {
+			if c.flowStepIDs != nil && !c.flowStepIDs[stepID] {
+				c.rulef("entity-validation-used-by", "%s: unknown flow step %s", where, stepID)
+				bad = true
+			}
+			continue
+		}
 		if !strings.HasPrefix(stepID, "cap.services.") || !strings.Contains(stepID, ".steps.") {
-			c.rulef("entity-validation-used-by", "%s: used_by must be cap.services.* step IDs, got %s", where, stepID)
+			c.rulef("entity-validation-used-by", "%s: used_by must be cap.services.* or feature.flows.* step IDs, got %s", where, stepID)
 			bad = true
 			continue
 		}
@@ -1344,6 +1351,12 @@ func (c *Checker) checkValidationRefs() {
 			continue
 		}
 		for stepID := range steps {
+			if strings.HasPrefix(stepID, "feature.flows.") {
+				if c.flowStepIDs != nil && !c.flowStepIDs[stepID] {
+					c.rulef("entity-validation-ref", "%s: unknown flow step %s", vid, stepID)
+				}
+				continue
+			}
 			if c.serviceStepIDs != nil && !c.serviceStepIDs[stepID] {
 				c.rulef("entity-validation-ref", "%s: unknown step %s", vid, stepID)
 				continue

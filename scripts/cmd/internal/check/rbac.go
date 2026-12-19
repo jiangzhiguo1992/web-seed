@@ -53,7 +53,7 @@ func (c *Checker) checkRbac() {
 // checkRbacRequirementShape 校验 requirements 三组的重复目标与空 permissions 集合。
 func (c *Checker) checkRbacRequirementShape(doc map[string]any, rel string) {
 	requirements, _ := asMap(doc["requirements"])
-	for _, group := range []struct{ name, field string }{{"actions", "action"}, {"protocols", "protocol"}, {"services", "service"}} {
+	for _, group := range []struct{ name, field string }{{"flows", "flow"}, {"protocols", "protocol"}, {"services", "service"}} {
 		seen := map[string]bool{}
 		for i, raw := range asList(requirements[group.name]) {
 			item, _ := asMap(raw)
@@ -100,7 +100,7 @@ func (c *Checker) checkPermissionCatalog(doc map[string]any, rel string) {
 	}
 	usedPermission := map[string]bool{}
 	requirements, _ := asMap(doc["requirements"])
-	for _, group := range []string{"actions", "protocols", "services"} {
+	for _, group := range []string{"flows", "protocols", "services"} {
 		for i, raw := range asList(requirements[group]) {
 			item, _ := asMap(raw)
 			permissions := stringList(item["permissions"])
@@ -132,7 +132,7 @@ func (c *Checker) checkPermissionCatalog(doc map[string]any, rel string) {
 func (c *Checker) checkPermissionUsedCount(doc map[string]any, rel string) {
 	counts := map[string]int{}
 	requirements, _ := asMap(doc["requirements"])
-	for _, group := range []string{"actions", "protocols", "services"} {
+	for _, group := range []string{"flows", "protocols", "services"} {
 		for _, raw := range asList(requirements[group]) {
 			item, _ := asMap(raw)
 			for _, permission := range stringList(item["permissions"]) {
@@ -163,16 +163,16 @@ func (c *Checker) checkRbacRequirements() {
 		return
 	}
 	requirements, _ := asMap(doc["requirements"])
-	actionRequirements := rbacRequirementSet(requirements["actions"], "action")
+	flowRequirements := rbacRequirementSet(requirements["flows"], "flow")
 	protocolRequirements := rbacRequirementSet(requirements["protocols"], "protocol")
 	serviceRequirements := rbacRequirementSet(requirements["services"], "service")
 
-	actionCarriers := c.rbacActionCarriers()
+	flowCarriers := c.rbacFlowCarriers()
 	serviceCarriers := c.rbacServiceCarriers()
-	c.syncRbacRequirements(rel, "requirements.actions", "feature.pages kind=perm step", actionRequirements, actionCarriers)
+	c.syncRbacRequirements(rel, "requirements.flows", "feature.flows permission step", flowRequirements, flowCarriers)
 	c.syncRbacRequirements(rel, "requirements.services", "cap.services permission step", serviceRequirements, serviceCarriers)
 	c.checkRbacProtocolRequirements(rel, protocolRequirements)
-	c.checkRbacCarrierPermissions(rel, actionCarriers)
+	c.checkRbacCarrierPermissions(rel, flowCarriers)
 	c.checkRbacCarrierPermissions(rel, serviceCarriers)
 	c.checkRbacMiddleware()
 }
@@ -303,26 +303,26 @@ func (c *Checker) checkRbacCarrierPermissions(rel string, carriers map[string]ma
 	}
 }
 
-// rbacActionCarriers 读取 feature.pages 中 kind=perm 的 action step：全限定 step ID → permissions。
-func (c *Checker) rbacActionCarriers() map[string]map[string]bool {
+// rbacFlowCarriers 读取 feature.flows 中声明 permissions 的任意 kind step。
+func (c *Checker) rbacFlowCarriers() map[string]map[string]bool {
 	out := map[string]map[string]bool{}
-	for _, file := range glob(c.root, "contracts/features/pages/*.yaml") {
+	for _, file := range glob(c.root, "contracts/features/flows/*.yaml") {
 		doc, err := loadYAML(file)
 		if err != nil {
 			continue
 		}
-		pageID, _ := doc["id"].(string)
-		actions, _ := asMap(doc["actions"])
-		for actionName, rawAction := range actions {
-			action, _ := asMap(rawAction)
-			for _, rawStep := range asList(action["steps"]) {
+		flowID, _ := doc["id"].(string)
+		for _, rawOp := range asList(doc["operations"]) {
+			op, _ := asMap(rawOp)
+			opID, _ := op["id"].(string)
+			for _, rawStep := range asList(op["steps"]) {
 				step, _ := asMap(rawStep)
-				if kind, _ := step["kind"].(string); kind != "perm" {
+				perms := stringSetFromAny(step["permissions"])
+				if len(perms) == 0 {
 					continue
 				}
 				stepID, _ := step["id"].(string)
-				id := pageID + ".actions." + actionName + ".steps." + stepID
-				out[id] = stringSetFromAny(step["permissions"])
+				out[flowID+".operations."+opID+".steps."+stepID] = perms
 			}
 		}
 	}

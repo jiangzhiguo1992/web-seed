@@ -90,7 +90,36 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.login.actions.submit",
-          "from": "params"
+          "from": "params",
+          "schema": {
+            "type": "_types.structures.object",
+            "fields": [
+              {
+                "description": "认证方式",
+                "name": "auth_type",
+                "type": "data.enums.account.enums.auth_type",
+                "nullable": false,
+                "edit": true
+              },
+              {
+                "description": "账号标识",
+                "name": "identifier",
+                "type": "_types.customs.auth_identifier",
+                "nullable": false,
+                "edit": true,
+                "autocomplete": "username"
+              },
+              {
+                "description": "密码",
+                "name": "password",
+                "type": "_types.basics.string",
+                "nullable": false,
+                "edit": true,
+                "autocomplete": "current-password",
+                "secret": true
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -101,7 +130,50 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.login.actions.verify_code",
-          "from": "params"
+          "from": "params",
+          "schema": {
+            "type": "_types.structures.object",
+            "fields": [
+              {
+                "description": "认证方式",
+                "name": "auth_type",
+                "type": "data.enums.account.enums.auth_type",
+                "nullable": false,
+                "edit": true
+              },
+              {
+                "description": "账号标识",
+                "name": "identifier",
+                "type": "_types.customs.verification_target",
+                "nullable": false,
+                "edit": true,
+                "autocomplete": "username"
+              },
+              {
+                "description": "验证用途",
+                "name": "purpose",
+                "type": "data.enums.account.enums.verification_purpose",
+                "nullable": false,
+                "edit": true
+              },
+              {
+                "description": "账号 ID",
+                "name": "account_id",
+                "type": "_types.customs.id",
+                "nullable": true,
+                "edit": true
+              },
+              {
+                "description": "验证码",
+                "name": "code",
+                "type": "_types.customs.verification_code",
+                "nullable": false,
+                "edit": true,
+                "autocomplete": "one-time-code",
+                "secret": true
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -139,7 +211,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回上一页",
           "views": {
-            "kind": "close_self"
+            "kind": "page_out",
+            "target": "feature.pages.login"
           },
           "goto": "$end"
         }
@@ -187,7 +260,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用发送验证码接口",
-          "operation": "feature.flows.auth.operations.send_code",
           "input": [
             {
               "id": "auth_type",
@@ -284,6 +356,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.auth.operations.send_code",
           "goto": "$end"
         }
       ]
@@ -337,7 +410,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用登录接口",
-          "operation": "feature.flows.auth.operations.login",
           "input": [
             {
               "id": "auth_type",
@@ -445,6 +517,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.auth.operations.login",
           "goto": "navigate"
         },
         {
@@ -452,8 +525,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "进入账号列表",
           "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.account_list"
+            "kind": "page_in",
+            "target": "feature.pages.account_list"
           },
           "goto": "$end"
         }
@@ -507,7 +580,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用校验验证码接口",
-          "operation": "feature.flows.auth.operations.verify_code",
           "input": [
             {
               "id": "auth_type",
@@ -631,6 +703,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.auth.operations.verify_code",
           "goto": "$end"
         }
       ]

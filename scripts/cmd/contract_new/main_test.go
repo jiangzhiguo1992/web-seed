@@ -40,7 +40,7 @@ func addPageWidgetUsage(t *testing.T, root string, page []byte) {
 			ref, _ := item["widget"].(string)
 			parts := strings.Split(ref, ".")
 			if len(parts) >= 5 && parts[0] == "_widgets" {
-				key := parts[1] + "." + parts[2]
+				key := parts[1] + "." + parts[2] + "." + parts[4]
 				refs[key] = append(refs[key], pageID+"."+path)
 			}
 			children, _ := item["children"].([]any)
@@ -63,10 +63,11 @@ func addPageWidgetUsage(t *testing.T, root string, page []byte) {
 	}
 	widgetsNode := yamlMappingValue(&doc, "widgets")
 	for key, paths := range refs {
-		group, widget, ok := strings.Cut(key, ".")
-		if !ok {
+		parts := strings.Split(key, ".")
+		if len(parts) != 3 {
 			t.Fatalf("bad widget key %s", key)
 		}
+		group, widget, variant := parts[0], parts[1], parts[2]
 		groupNode := yamlMappingValue(widgetsNode, group)
 		if groupNode == nil {
 			groupNode = &yaml.Node{Kind: yaml.MappingNode}
@@ -74,11 +75,16 @@ func addPageWidgetUsage(t *testing.T, root string, page []byte) {
 		}
 		widgetNode := yamlMappingValue(groupNode, widget)
 		if widgetNode == nil {
-			widgetNode = &yaml.Node{Kind: yaml.SequenceNode}
+			widgetNode = &yaml.Node{Kind: yaml.MappingNode}
 			groupNode.Content = append(groupNode.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: widget}, widgetNode)
 		}
+		variantNode := yamlMappingValue(widgetNode, variant)
+		if variantNode == nil {
+			variantNode = &yaml.Node{Kind: yaml.SequenceNode}
+			widgetNode.Content = append(widgetNode.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: variant}, variantNode)
+		}
 		for _, widgetPath := range paths {
-			appendYAMLString(widgetNode, widgetPath)
+			appendYAMLString(variantNode, widgetPath)
 		}
 	}
 	out, err := yaml.Marshal(&doc)
@@ -432,7 +438,6 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 		t.Fatal(err)
 	}
 	rb = []byte(strings.ReplaceAll(string(rb), "TODO", "说明"))
-	rb = []byte(strings.ReplaceAll(string(rb), "implemented_by: []", "implemented_by: [ feature.pages.scaffold.actions.load.steps.load ]"))
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/flows/scaffold.yaml"), rb, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -446,51 +451,67 @@ info:
   name: scaffold
   params: {}
   returns: {}
-  routes:
-    entry: []
-    exit: []
-    nav: []
-    overlay: []
+  exports: []
   topics: []
   inits:
     - feature.pages.scaffold.actions.load
+  routes:
+    entry: []
+    exit: []
+    pages: []
+    iframes: []
+    popups: []
 ui:
   header: []
   footer: []
   nav: []
   aside: []
   body:
-    - id: detail_widget
-      summary: "详情"
-      widget: _widgets.display.detail.variants.default
-      props:
-        - bind: detail
-          type: cap.services.scaffold.schemas.GetInput
-          fields:
-            - { description: "输入", name: input, type: cap.services.scaffold.schemas.GetInput, nullable: true, edit: false }
-
-sources:
-  detail:
-    actions:
-      - { action: feature.pages.scaffold.actions.load, from: params, field: input }
-    widgets: [ui.body.detail_widget]
+    - id: title_copy
+      summary: "标题"
+      widget: _widgets.display.text.variants.body
+      bind:
+        - info
+sources: {}
 actions:
   load:
     summary: "加载"
-    params:
-      - { id: id, type: _types.customs.id, nullable: false, description: "主键" }
-      - { id: input, type: cap.services.scaffold.schemas.GetInput, nullable: false, description: "输入" }
+    params: []
     returns: []
     steps:
-      - id: load
+      - id: call
         kind: operations
-        summary: "加载"
-        input:
-          - { id: id, value: params.id, description: "主键" }
-          - { id: input, value: params.input, description: "输入" }
+        summary: "调用流程"
+        input: []
         output: []
         errors: []
         operation: feature.flows.scaffold.operations.example
+        goto: $end
+  open:
+    summary: "打开自身"
+    params: []
+    returns: []
+    steps:
+      - id: open
+        kind: views
+        summary: "打开自身"
+        input: []
+        output: []
+        errors: []
+        views: {kind: page_in, target: feature.pages.scaffold}
+        goto: $end
+  close:
+    summary: "关闭自身"
+    params: []
+    returns: []
+    steps:
+      - id: close
+        kind: views
+        summary: "关闭自身"
+        input: []
+        output: []
+        errors: []
+        views: {kind: page_out, target: feature.pages.scaffold}
         goto: $end
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
@@ -724,7 +745,6 @@ func TestScaffoldCheckRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	rb = []byte(strings.ReplaceAll(string(rb), "TODO", "说明"))
-	rb = []byte(strings.ReplaceAll(string(rb), "implemented_by: []", "implemented_by: [ feature.pages.scaffold.actions.load.steps.load ]"))
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/flows/scaffold.yaml"), rb, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -738,51 +758,67 @@ info:
   name: scaffold
   params: {}
   returns: {}
-  routes:
-    entry: []
-    exit: []
-    nav: []
-    overlay: []
+  exports: []
   topics: []
   inits:
     - feature.pages.scaffold.actions.load
+  routes:
+    entry: []
+    exit: []
+    pages: []
+    iframes: []
+    popups: []
 ui:
   header: []
   footer: []
   nav: []
   aside: []
   body:
-    - id: detail_widget
-      summary: "详情"
-      widget: _widgets.display.detail.variants.default
-      props:
-        - bind: detail
-          type: cap.services.scaffold.schemas.GetInput
-          fields:
-            - { description: "输入", name: input, type: cap.services.scaffold.schemas.GetInput, nullable: true, edit: false }
-
-sources:
-  detail:
-    actions:
-      - { action: feature.pages.scaffold.actions.load, from: params, field: input }
-    widgets: [ui.body.detail_widget]
+    - id: title_copy
+      summary: "标题"
+      widget: _widgets.display.text.variants.body
+      bind:
+        - info
+sources: {}
 actions:
   load:
     summary: "加载"
-    params:
-      - { id: id, type: _types.customs.id, nullable: false, description: "主键" }
-      - { id: input, type: cap.services.scaffold.schemas.GetInput, nullable: false, description: "输入" }
+    params: []
     returns: []
     steps:
-      - id: load
+      - id: call
         kind: operations
-        summary: "加载"
-        input:
-          - { id: id, value: params.id, description: "主键" }
-          - { id: input, value: params.input, description: "输入" }
+        summary: "调用流程"
+        input: []
         output: []
         errors: []
         operation: feature.flows.scaffold.operations.example
+        goto: $end
+  open:
+    summary: "打开自身"
+    params: []
+    returns: []
+    steps:
+      - id: open
+        kind: views
+        summary: "打开自身"
+        input: []
+        output: []
+        errors: []
+        views: {kind: page_in, target: feature.pages.scaffold}
+        goto: $end
+  close:
+    summary: "关闭自身"
+    params: []
+    returns: []
+    steps:
+      - id: close
+        kind: views
+        summary: "关闭自身"
+        input: []
+        output: []
+        errors: []
+        views: {kind: page_out, target: feature.pages.scaffold}
         goto: $end
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
@@ -886,8 +922,7 @@ paths:
                   kind: json
                   type: cap.services.scaffold.schemas.GetOutput
                   from: cap.services.scaffold.services.get.returns.value
-          used_by:
-            - feature.flows.scaffold.operations.example.steps.example
+          used_by: []
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/capabilities/protocols/http/scaffold.yaml"), []byte(httpContract), 0o644); err != nil {
 		t.Fatal(err)
@@ -910,7 +945,7 @@ paths:
 	replaceFile("contracts/platform/access.yaml", "limits:\n", "limits:\n  - { id: scaffold_limit, kind: global, count: 100, window_seconds: 60, protocols: [ cap.protocols.http.scaffold.paths.admin.v1.scaffold.get ] }\n")
 	replaceFile("contracts/capabilities/routes.yaml", "  admin:\n    v1:\n", "  admin:\n    v1:\n      scaffold:\n        get: { auth: Bearer }\n")
 	replaceFile("contracts/platform/access.yaml", "auths:\n  http:\n", "auths:\n  http:\n    - cap.protocols.http.scaffold.paths.admin.v1.scaffold.get\n")
-	replaceFile("contracts/features/routes.yaml", "admin:\n", "admin:\n  - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold}\n")
+	replaceFile("contracts/features/routes.yaml", "admin:\n  index:\n", "admin:\n  index:\n    - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold, deprecated: false}\n")
 	for field, id := range map[string]string{
 		"pages": "feature.pages.scaffold", "flows": "feature.flows.scaffold",
 	} {
@@ -954,6 +989,14 @@ paths:
 	}
 	if err := os.WriteFile(i18nPath, []byte(i18nText), 0o644); err != nil {
 		t.Fatal(err)
+	}
+
+	snap, err = graph.Compute(tmp)
+	if err != nil {
+		t.Fatalf("gen-graph compute: %v", err)
+	}
+	if _, err := snap.Write(tmp); err != nil {
+		t.Fatalf("gen-graph write: %v", err)
 	}
 
 	var unexpected []string
@@ -1030,6 +1073,14 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	snap, err := graph.Compute(tmp)
+	if err != nil {
+		t.Fatalf("gen-graph compute: %v", err)
+	}
+	if _, err := snap.Write(tmp); err != nil {
+		t.Fatalf("gen-graph write: %v", err)
+	}
+
 	var unexpected []string
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true, SkipCodeLayout: true}) {
 		if strings.Contains(err, "[page-container]") ||
@@ -1103,6 +1154,13 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	indexText := strings.Replace(string(indexBytes), "\n  # ---------- platform ----------", "\n"+entries+"\n  # ---------- platform ----------", 1)
 	if err := os.WriteFile(indexPath, []byte(indexText), 0o644); err != nil {
 		t.Fatal(err)
+	}
+	snap, err := graph.Compute(tmp)
+	if err != nil {
+		t.Fatalf("gen-graph compute: %v", err)
+	}
+	if _, err := snap.Write(tmp); err != nil {
+		t.Fatalf("gen-graph write: %v", err)
 	}
 	var unexpected []string
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true, SkipCodeLayout: true}) {

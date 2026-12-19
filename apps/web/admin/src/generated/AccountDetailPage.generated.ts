@@ -15,7 +15,7 @@ const renderWidget = (widget: string, attrs?: Record<string, unknown> | null, ch
 
 const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; control: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
   "created_at": { label: "账号创建时间", render: "date", enum: "", widget: "string", control: "date", required: false, autocomplete: "", edit: false, default: null },
-  "nickname": { label: "账号对外展示的昵称", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
+  "nickname": { label: "账号对外展示的昵称", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
   "number": { label: "账号的永久业务编号，用于检索与审计", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "reason": { label: "封禁账号的业务原因，便于审计追溯", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
   "status": { label: "账号当前生命周期状态：待激活、正常、封禁或已删除", render: "badge", enum: "data.enums.account.enums.account_status", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
@@ -99,7 +99,54 @@ export const pageMeta = {
         {
           "action": "feature.pages.account_detail.actions.load_detail",
           "from": "returns",
-          "field": "account"
+          "field": "account",
+          "schema": {
+            "type": "data.entities.account",
+            "fields": [
+              {
+                "description": "账号的永久业务编号，用于检索与审计",
+                "name": "number",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "账号当前生命周期状态：待激活、正常、封禁或已删除",
+                "name": "status",
+                "type": "data.enums.account.enums.account_status",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "账号对外展示的昵称",
+                "name": "nickname",
+                "type": "_types.customs.account_nickname",
+                "nullable": false,
+                "edit": true
+              },
+              {
+                "description": "账号关联的用户标识",
+                "name": "user_id",
+                "type": "_types.customs.id",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "账号创建时间",
+                "name": "created_at",
+                "type": "_types.basics.timestamp.long",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "账号资料最近更新时间",
+                "name": "updated_at",
+                "type": "_types.basics.timestamp.long",
+                "nullable": true,
+                "edit": false
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -113,7 +160,19 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.account_detail.actions.suspend",
-          "from": "params"
+          "from": "params",
+          "schema": {
+            "type": "_types.structures.object",
+            "fields": [
+              {
+                "description": "封禁账号的业务原因，便于审计追溯",
+                "name": "reason",
+                "type": "_types.customs.account_suspend_reason",
+                "nullable": false,
+                "edit": true
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -195,7 +254,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用激活接口",
-          "operation": "feature.flows.account.operations.activate",
           "input": [
             {
               "id": "id",
@@ -239,6 +297,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.account.operations.activate",
           "goto": "$end"
         }
       ]
@@ -252,7 +311,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回账号列表",
           "views": {
-            "kind": "close_self"
+            "kind": "page_out",
+            "target": "feature.pages.account_detail"
           },
           "goto": "$end"
         }
@@ -266,7 +326,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用删除接口",
-          "operation": "feature.flows.account.operations.delete",
           "input": [
             {
               "id": "id",
@@ -324,6 +383,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.account.operations.delete",
           "goto": "navigate"
         },
         {
@@ -331,8 +391,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回账号列表",
           "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.account_list"
+            "kind": "page_in",
+            "target": "feature.pages.account_list"
           },
           "goto": "$end"
         }
@@ -362,7 +422,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用更新接口",
-          "operation": "feature.flows.account.operations.update",
           "input": [
             {
               "id": "id",
@@ -425,6 +484,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.account.operations.update",
           "goto": "$end"
         }
       ]
@@ -485,7 +545,6 @@ export const pageMeta = {
           "id": "load",
           "kind": "operations",
           "summary": "加载账号详情",
-          "operation": "feature.flows.account.operations.view",
           "input": [
             {
               "id": "id",
@@ -520,6 +579,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.account.operations.view",
           "goto": "$end"
         }
       ]
@@ -532,10 +592,6 @@ export const pageMeta = {
           "id": "navigate",
           "kind": "views",
           "summary": "进入附件列表",
-          "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.attachment_list"
-          },
           "input": [
             {
               "id": "id",
@@ -543,6 +599,10 @@ export const pageMeta = {
               "description": "输入 id"
             }
           ],
+          "views": {
+            "kind": "page_in",
+            "target": "feature.pages.attachment_list"
+          },
           "goto": "$end"
         }
       ]
@@ -555,10 +615,6 @@ export const pageMeta = {
           "id": "open",
           "kind": "views",
           "summary": "打开删除确认弹窗",
-          "views": {
-            "kind": "open_page",
-            "target": "feature.pages.account_delete_confirm"
-          },
           "input": [
             {
               "id": "id",
@@ -566,6 +622,10 @@ export const pageMeta = {
               "description": "输入 id"
             }
           ],
+          "views": {
+            "kind": "popup_in",
+            "target": "feature.popups.account_delete_confirm"
+          },
           "goto": "$end"
         }
       ]
@@ -578,10 +638,6 @@ export const pageMeta = {
           "id": "navigate",
           "kind": "views",
           "summary": "进入账号安全",
-          "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.account_security"
-          },
           "input": [
             {
               "id": "id",
@@ -589,6 +645,10 @@ export const pageMeta = {
               "description": "输入 id"
             }
           ],
+          "views": {
+            "kind": "page_in",
+            "target": "feature.pages.account_security"
+          },
           "goto": "$end"
         }
       ]
@@ -609,7 +669,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "actions",
           "summary": "调用加载详情动作",
-          "action": "feature.pages.account_detail.actions.load_detail",
           "input": [
             {
               "id": "id",
@@ -635,6 +694,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "action": "feature.pages.account_detail.actions.load_detail",
           "goto": "$end"
         }
       ]
@@ -663,7 +723,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用封禁接口",
-          "operation": "feature.flows.account.operations.suspend",
           "input": [
             {
               "id": "id",
@@ -712,6 +771,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.account.operations.suspend",
           "goto": "$end"
         }
       ]
@@ -807,13 +867,13 @@ export default defineComponent({
     const render_delete_btn = () => isVisible("delete_btn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.delete", disabled: !isEnabled("delete_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.delete") }, () => "删除") : null
     const render_delete_confirm_btn = () => isVisible("delete_confirm_btn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.open_delete_confirm", disabled: !isEnabled("delete_confirm_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.open_delete_confirm") }, () => "删除（弹窗确认）") : null
     const render_detail_error = () => isVisible("detail_error") ? renderWidget('alert', { class: alertClass("error") }, stateMessage("error")) : null
-    const render_detail_fields = () => isVisible("detail_fields") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "nickname" }, [h('span', { class: 'ui-text-label' }, fieldLabel("nickname")), fieldDisplay("nickname", fieldValue("nickname", "detail"))]),h('div', { key: "user_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("user_id")), fieldDisplay("user_id", fieldValue("user_id", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),h('div', { key: "updated_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("updated_at")), fieldDisplay("updated_at", fieldValue("updated_at", "detail"))]),]) : null
+    const render_detail_fields = () => isVisible("detail_fields") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "nickname" }, [h('span', { class: 'ui-text-label' }, fieldLabel("nickname")), fieldDisplay("nickname", fieldValue("nickname", "detail"))]),h('div', { key: "user_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("user_id")), fieldDisplay("user_id", fieldValue("user_id", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),h('div', { key: "updated_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("updated_at")), fieldDisplay("updated_at", fieldValue("updated_at", "detail"))]),]) : null
     const render_detail_forbidden = () => isVisible("detail_forbidden") ? renderWidget('alert', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_edit_form = () => isVisible("edit_form") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions.edit") } }, [fieldBlock("nickname"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("edit_form", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.edit" }, () => '提交')]) : null
     const render_loading_skeleton = () => isVisible("loading_skeleton") ? renderWidget('skeleton', { class: "ui-skeleton ui-skeleton--detail" }) : null
     const render_number_title = () => isVisible("number_title") ? renderWidget('field', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "detail"))]) : null
     const render_security_btn = () => isVisible("security_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.open_security", disabled: !isEnabled("security_btn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.open_security") }, () => "账号安全") : null
-    const render_status_badge = () => isVisible("status_badge") ? renderWidget('field', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]) : null
+    const render_status_badge = () => isVisible("status_badge") ? renderWidget('field', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "detail"))]) : null
     const render_suspend_form = () => isVisible("suspend_form") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions.suspend") } }, [fieldBlock("reason"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("suspend_form", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.suspend" }, () => '提交')]) : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "account_detail", 'data-presentation': "route", 'data-testid': "page.account_detail" }, [
       h('section', { 'data-region': "header" }, [

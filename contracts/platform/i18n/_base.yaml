@@ -157,6 +157,7 @@ strings:
       - { locale: en, text: "Forbidden" }
     used_by:
       - { id: cap.protocols.http.account, count: 2 }
+      - { id: feature.flows.account, count: 5 }
       - { id: platform.errors.base, count: 1 }
 
   - id: gone
@@ -174,6 +175,8 @@ strings:
       - { id: cap.protocols.http.account, count: 1 }
       - { id: cap.protocols.http.auth, count: 9 }
       - { id: cap.protocols.http.unit, count: 1 }
+      - { id: feature.flows.account, count: 1 }
+      - { id: feature.flows.auth, count: 13 }
       - { id: platform.errors.base, count: 1 }
 
   - id: loop_exhausted

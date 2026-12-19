@@ -15,10 +15,10 @@ errors:
     used_by:
       - { id: cap.services.account, count: 5 }
       - { id: feature.flows.account, count: 10 }
-      - { id: feature.pages.account_delete_confirm, count: 1 }
       - { id: feature.pages.account_detail, count: 6 }
       - { id: feature.pages.account_list, count: 2 }
       - { id: feature.pages.account_security, count: 1 }
+      - { id: feature.popups.account_delete_confirm, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: ACCOUNT_NUMBER_TAKEN
@@ -75,11 +75,11 @@ errors:
       - { id: feature.flows.account, count: 7 }
       - { id: feature.flows.auth, count: 5 }
       - { id: feature.pages.account_create, count: 1 }
-      - { id: feature.pages.account_delete_confirm, count: 1 }
       - { id: feature.pages.account_detail, count: 3 }
       - { id: feature.pages.account_list, count: 2 }
       - { id: feature.pages.account_security, count: 3 }
       - { id: feature.pages.login, count: 1 }
+      - { id: feature.popups.account_delete_confirm, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: ACCOUNT_ALREADY_DELETED
@@ -92,10 +92,10 @@ errors:
       - { id: cap.services.auth, count: 8 }
       - { id: feature.flows.account, count: 8 }
       - { id: feature.flows.auth, count: 6 }
-      - { id: feature.pages.account_delete_confirm, count: 1 }
       - { id: feature.pages.account_detail, count: 4 }
       - { id: feature.pages.account_list, count: 2 }
       - { id: feature.pages.account_security, count: 3 }
+      - { id: feature.popups.account_delete_confirm, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: ACCOUNT_NOTIFIER_UNAVAILABLE
@@ -150,11 +150,11 @@ errors:
       - { id: data.tables.auth_phone, count: 2 }
       - { id: feature.flows.account, count: 1 }
       - { id: feature.flows.auth, count: 4 }
-      - { id: feature.pages.account_delete_confirm, count: 1 }
       - { id: feature.pages.account_detail, count: 1 }
       - { id: feature.pages.account_list, count: 1 }
       - { id: feature.pages.account_security, count: 1 }
       - { id: feature.pages.login, count: 3 }
+      - { id: feature.popups.account_delete_confirm, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_EMAIL_TAKEN
@@ -168,11 +168,11 @@ errors:
       - { id: data.tables.auth_email, count: 2 }
       - { id: feature.flows.account, count: 1 }
       - { id: feature.flows.auth, count: 4 }
-      - { id: feature.pages.account_delete_confirm, count: 1 }
       - { id: feature.pages.account_detail, count: 1 }
       - { id: feature.pages.account_list, count: 1 }
       - { id: feature.pages.account_security, count: 1 }
       - { id: feature.pages.login, count: 3 }
+      - { id: feature.popups.account_delete_confirm, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: AUTH_PHONE_INVALID

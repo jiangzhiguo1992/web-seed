@@ -526,8 +526,8 @@ queues:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(flowText), "    implemented_by: []") {
-		t.Fatalf("flow missing operation implemented_by block:\n%s", flowText)
+	if !strings.Contains(string(flowText), "    used_by: []") {
+		t.Fatalf("flow missing operation used_by block:\n%s", flowText)
 	}
 	lifecycle, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/lifecycles/x.yaml"))
 	if err != nil {

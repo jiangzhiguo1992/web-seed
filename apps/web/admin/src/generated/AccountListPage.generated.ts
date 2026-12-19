@@ -79,6 +79,7 @@ const widgetEnable: Record<string, string> = {}
 const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
 
 const columns_account_table: TableColumn[] = [
+  { key: "items", label: fieldSpecs["items"]?.label || "items" },
   { key: "number", label: fieldSpecs["number"]?.label || "number" },
   { key: "nickname", label: fieldSpecs["nickname"]?.label || "nickname" },
   { key: "status", label: fieldSpecs["status"]?.label || "status" },
@@ -98,7 +99,19 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.account_list.actions.load_list",
-          "from": "params"
+          "from": "params",
+          "schema": {
+            "type": "_types.structures.object",
+            "fields": [
+              {
+                "description": "按账号生命周期状态筛选",
+                "name": "status",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": true
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -110,7 +123,47 @@ export const pageMeta = {
         {
           "action": "feature.pages.account_list.actions.load_list",
           "from": "returns",
-          "field": "page"
+          "field": "page",
+          "schema": {
+            "type": "cap.services.account.schemas.AccountPage",
+            "fields": [
+              {
+                "description": "当前页账号记录",
+                "name": "items",
+                "type": "data.entities.account",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "账号永久编号",
+                "name": "number",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "账号昵称",
+                "name": "nickname",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "账号当前状态",
+                "name": "status",
+                "type": "data.enums.account.enums.account_status",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "账号创建时间",
+                "name": "created_at",
+                "type": "_types.basics.timestamp.long",
+                "nullable": true,
+                "edit": false
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -151,15 +204,6 @@ export const pageMeta = {
       "summary": "激活账号",
       "steps": [
         {
-          "id": "require_permission",
-          "kind": "perm",
-          "summary": "校验账号更新权限",
-          "permissions": [
-            "platform.rbac.permissions.account_update"
-          ],
-          "goto": "check"
-        },
-        {
           "id": "check",
           "kind": "when",
           "summary": "仅待激活账号执行激活",
@@ -183,7 +227,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用激活接口",
-          "operation": "feature.flows.account.operations.activate",
           "input": [
             {
               "id": "id",
@@ -220,6 +263,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.account.operations.activate",
           "goto": "$end"
         }
       ]
@@ -233,8 +277,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "进入新建账号页",
           "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.account_create"
+            "kind": "page_in",
+            "target": "feature.pages.account_create"
           },
           "goto": "$end"
         }
@@ -248,7 +292,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用删除接口",
-          "operation": "feature.flows.account.operations.delete",
           "input": [
             {
               "id": "id",
@@ -306,6 +349,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.account.operations.delete",
           "goto": "$end"
         }
       ]
@@ -348,7 +392,6 @@ export const pageMeta = {
           "id": "load",
           "kind": "operations",
           "summary": "加载账号列表",
-          "operation": "feature.flows.account.operations.browse",
           "input": [
             {
               "id": "status",
@@ -375,6 +418,7 @@ export const pageMeta = {
               "nullable": false
             }
           ],
+          "operation": "feature.flows.account.operations.browse",
           "goto": "$end"
         }
       ]
@@ -388,8 +432,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "进入当前账号",
           "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.current_account"
+            "kind": "page_in",
+            "target": "feature.pages.current_account"
           },
           "goto": "$end"
         }
@@ -404,8 +448,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "进入字典管理",
           "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.dictionary_list"
+            "kind": "page_in",
+            "target": "feature.pages.dictionary_list"
           },
           "goto": "$end"
         }
@@ -420,8 +464,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "打开筛选抽屉",
           "views": {
-            "kind": "open_page",
-            "target": "feature.pages.account_filter_drawer"
+            "kind": "popup_in",
+            "target": "feature.popups.account_filter_drawer"
           },
           "goto": "$end"
         }

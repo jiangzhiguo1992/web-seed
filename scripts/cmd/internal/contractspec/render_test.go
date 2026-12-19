@@ -694,8 +694,8 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 				}
 				step := steps[0].(map[string]any)
 				views, _ := step["views"].(map[string]any)
-				if step["kind"] != "views" || views["kind"] != "close_self" {
-					t.Fatalf("dialog cancel must close the dialog: %#v", steps)
+				if step["kind"] != "views" || views["kind"] != "page_out" || views["target"] != "feature.pages.probe_dialog" {
+					t.Fatalf("dialog cancel must close the dialog with typed page_out: %#v", steps)
 				}
 			}
 		})

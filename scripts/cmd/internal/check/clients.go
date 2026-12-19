@@ -121,7 +121,7 @@ func (c *Checker) checkClientModules() {
 	}
 }
 
-// checkClientBindings 校验 routes / pages 的 client 双向绑定。
+// checkClientBindings 校验 routes / 三类功能容器的 client 双向绑定。
 func (c *Checker) checkClientBindings() {
 	registered := c.clientSet()
 	routes, _, err := c.featureRoutesDoc()
@@ -130,35 +130,40 @@ func (c *Checker) checkClientBindings() {
 	}
 	routesRel := "contracts/features/routes.yaml"
 	routesClients := map[string]bool{}
-	for key := range rootMapEntries(routes, mustFields(c, "feature.routes")) {
-		routesClients[key] = true
+	for key := range routes {
+		if key == "id" || key == "summary" || key == "schema_version" || key == "stability" || key == "do_not" || key == "not_found" || key == "redirects" {
+			continue
+		}
+		if _, ok := asMap(routes[key]); ok {
+			routesClients[key] = true
+		}
 		if !registered[key] {
 			c.rulef("client-binding", "%s: routes client %s must be a registered platform client", routesRel, key)
 		}
 	}
-	pageClients := map[string]bool{}
-	for pageID, page := range c.pages {
-		if page.OwnerClient == "" {
+	ownerClients := map[string]bool{}
+	for id, fd := range c.loadFeatureDocs() {
+		if fd.OwnerClient == "" {
 			continue
 		}
-		client, ok := clientName(page.OwnerClient)
+		client, ok := clientName(fd.OwnerClient)
 		if !ok {
-			c.rulef("client-binding", "%s: owner_client %s must be a full platform.registry.clients.<name> ID", pageID, page.OwnerClient)
+			c.rulef("client-binding", "%s: owner_client %s must be a full platform.registry.clients.<name> ID", id, fd.OwnerClient)
 			continue
 		}
-		pageClients[client] = true
+		ownerClients[client] = true
 		if !registered[client] {
-			c.rulef("client-binding", "%s: owner_client %s is not a registered platform client", pageID, page.OwnerClient)
+			c.rulef("client-binding", "%s: owner_client %s is not a registered platform client", id, fd.OwnerClient)
 		}
 	}
 	for _, client := range sortedKeys(routesClients) {
-		if !pageClients[client] {
-			c.rulef("client-binding", "%s: routes client %s is not used by any page owner_client", routesRel, client)
+		if !ownerClients[client] {
+			c.rulef("client-binding", "%s: routes client %s is not used by any feature contract owner_client", routesRel, client)
 		}
 	}
-	for _, client := range sortedKeys(pageClients) {
+	for _, client := range sortedKeys(ownerClients) {
 		if !routesClients[client] {
-			c.rulef("client-binding", "contracts/features/routes.yaml: client %s has pages but no routes group", client)
+			c.rulef("client-binding", "contracts/features/routes.yaml: client %s has feature contracts but no routes group", client)
 		}
 	}
 }

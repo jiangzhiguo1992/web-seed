@@ -32,7 +32,7 @@
 | cap.lifecycles | lifecycle-state-order | lifecycle-state-order | 1 | 0 |
 | cap.lifecycles | lifecycle-requires | lifecycle-requires | 4 | 1 |
 | cap.lifecycles | lifecycle-gates | lifecycle-gates | 2 | 1 |
-| cap.lifecycles | lifecycle-anchors | lifecycle-anchors | 3 | 1 |
+| cap.lifecycles | lifecycle-anchors | lifecycle-anchors | 4 | 1 |
 | cap.protocols.external | external-protocol | external-protocol | 5 | 0 |
 | cap.protocols.external | external-protocol-ref | external-protocol-ref | 2 | 0 |
 | cap.protocols.http | http-file | http-file | 1 | 1 |
@@ -131,7 +131,7 @@
 | data.entities | entity-validation | entity-validation | 1 | 0 |
 | data.entities | entity-error-owner | entity-error-owner | 1 | 0 |
 | data.entities | entity-validation-ref | entity-validation-ref | 2 | 0 |
-| data.entities | entity-validation-used-by | entity-validation-used-by | 1 | 0 |
+| data.entities | entity-validation-used-by | entity-validation-used-by | 2 | 0 |
 | data.entities | entity-used-by | entity-used-by | 1 | 0 |
 | data.entities | entity-included-by | entity-included-by | 1 | 1 |
 | data.entities | entity-relation-arity | entity-relation-arity | 1 | 0 |
@@ -232,24 +232,25 @@
 | data.tables | default-vs-default-sql | default-vs-default-sql | 1 | 0 |
 | data.tables | physical-primary-key | physical-primary-key | 1 | 0 |
 | data.tables | do-not-specific | do-not-specific | 1 | 0 |
-| feature.flows | flow-structure | flow-structure, schema.unique, schema.range | 1 | 0 |
-| feature.flows | flow-info | flow-info | 3 | 0 |
+| feature.flows | flow-structure | flow-structure, schema.unique, schema.range | 2 | 0 |
+| feature.flows | flow-info | flow-info | 5 | 0 |
 | feature.flows | flow-operation-steps | flow-operation-steps | 0 | 0 |
-| feature.flows | flow-step-io | flow-step-io, flow-step-protocol | 3 | 0 |
+| feature.flows | flow-step-io | flow-step-io, flow-step-protocol | 0 | 0 |
 | feature.flows | flow-step-protocol | flow-step-protocol | 0 | 0 |
-| feature.flows | flow-step-operation | flow-step-operation | 2 | 0 |
+| feature.flows | flow-step-operation | flow-step-operation | 3 | 0 |
 | feature.flows | flow-step-when | flow-step-when | 1 | 0 |
-| feature.flows | flow-step-goto | flow-step-goto | 1 | 0 |
+| feature.flows | flow-step-goto | flow-step-goto | 2 | 0 |
 | feature.flows | flow-operation-io | flow-operation-io, schema.type | 1 | 0 |
 | feature.flows | flow-operation-rules | flow-operation-rules | 0 | 0 |
-| feature.flows | flow-operation-rule-anchor | flow-operation-rule-anchor | 2 | 0 |
+| feature.flows | flow-operation-rule-anchor | flow-operation-rule-anchor | 0 | 0 |
 | feature.flows | flow-rule-usage | flow-rule-usage | 1 | 0 |
-| feature.flows | flow-rule-anchor | flow-rule-anchor | 1 | 0 |
+| feature.flows | flow-rule-anchor | flow-rule-anchor | 0 | 0 |
 | feature.flows | flow-operation-used-by | flow-operation-used-by | 1 | 0 |
-| feature.flows | flow-step-errors | flow-step-errors | 4 | 0 |
+| feature.flows | flow-step-errors | flow-step-errors | 5 | 0 |
 | feature.flows | flow-refs | flow-refs | 0 | 0 |
 | feature.flows | flow-data-boundary | flow-data-boundary | 0 | 0 |
-| feature.pages | page-structure | page-structure, schema.unique, schema.range | 1 | 0 |
+| feature.iframes | iframe-structure | iframe-structure | 1 | 0 |
+| feature.pages | page-structure | page-structure, schema.unique, schema.range | 2 | 0 |
 | feature.pages | page-copy | page-copy | 1 | 0 |
 | feature.pages | page-container | page-container | 1 | 0 |
 | feature.pages | page-widget-registry | page-widget-registry | 1 | 0 |
@@ -258,25 +259,26 @@
 | feature.pages | page-renderer | page-renderer | 1 | 0 |
 | feature.pages | page-widget-ref | page-widget-ref | 1 | 0 |
 | feature.pages | page-widget-shape | page-widget-shape, schema.unique | 2 | 0 |
-| feature.pages | page-widget-binds | page-widget-binds | 3 | 0 |
-| feature.pages | page-widget-binding | page-widget-binding | 1 | 0 |
+| feature.pages | page-widget-binds | page-widget-binds | 4 | 0 |
+| feature.pages | page-widget-binding | page-widget-binding | 2 | 0 |
 | feature.pages | page-field-binding | page-field-binding | 1 | 0 |
 | feature.pages | page-action-flow | page-action-flow | 1 | 0 |
-| feature.pages | page-action-steps | page-action-steps | 4 | 0 |
+| feature.pages | page-action-steps | page-action-steps | 6 | 0 |
 | feature.pages | page-action-call | page-action-call | 1 | 0 |
 | feature.pages | page-returns | page-returns | 4 | 0 |
 | feature.pages | page-topics | page-topics, schema.unique | 2 | 0 |
-| feature.pages | page-action-effects | page-action-effects | 1 | 0 |
+| feature.pages | page-action-effects | page-action-effects | 2 | 0 |
 | feature.pages | page-params | page-params | 1 | 0 |
-| feature.pages | page-protocol | page-protocol | 1 | 0 |
+| feature.pages | page-protocol | page-protocol | 2 | 0 |
 | feature.pages | page-refs | page-refs | 3 | 0 |
 | feature.pages | page-lifecycle | page-lifecycle | 1 | 0 |
 | feature.pages | page-field-refs | page-field-refs | 1 | 0 |
 | feature.pages | page-field-sensitivity | page-field-sensitivity | 1 | 0 |
-| feature.routes | route-structure | route-structure, schema.range | 2 | 0 |
+| feature.popups | popup-structure | popup-structure | 2 | 0 |
+| feature.routes | route-structure | route-structure, schema.range | 3 | 0 |
 | feature.routes | route-redirect | route-redirect | 1 | 0 |
-| feature.topics | topic-structure | topic-structure, schema.range, schema.pattern | 2 | 0 |
-| feature.widgets | widget-usage-coverage | widget-usage-coverage | 4 | 0 |
+| feature.topics | topic-structure | topic-structure, schema.range, schema.pattern | 3 | 0 |
+| feature.widgets | widget-usage-coverage | widget-usage-coverage | 5 | 0 |
 | platform.access | access-audit | access-audit | 6 | 2 |
 | platform.access | access-coverage | access-coverage | 3 | 1 |
 | platform.access | access-audit-policy | access-audit-policy | 4 | 1 |
@@ -335,7 +337,7 @@
 | platform.rbac | permission-code-shape | permission-code-shape | 1 | 0 |
 | platform.rbac | permission-used-count | permission-used-count | 1 | 1 |
 | platform.rbac | permission-catalog | permission-catalog | 4 | 0 |
-| platform.rbac | permission-requirement-sync | permission-requirement-sync | 8 | 1 |
+| platform.rbac | permission-requirement-sync | permission-requirement-sync | 9 | 1 |
 | platform.rbac | permission-step | permission-step | 3 | 0 |
 | platform.rbac | permission-middleware | permission-middleware | 2 | 0 |
 | platform.registry | client-module-binding | client-module-binding | 5 | 0 |

@@ -12,8 +12,8 @@ permissions:
   - { id: x_read, resource: x, action: read, description: "x" }
   - { id: x_update, resource: x, action: update, description: "x" }
 requirements:
-  actions:
-    - { action: feature.pages.p.actions.a.steps.s, permissions: [ platform.rbac.permissions.x_read ] }
+  flows:
+    - { flow: feature.pages.p.actions.a.steps.s, permissions: [ platform.rbac.permissions.x_read ] }
   protocols:
     - { protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.put', permissions: [ platform.rbac.permissions.x_update, platform.rbac.permissions.x_read ] }
   services: [ ]
@@ -86,7 +86,7 @@ func TestPermissionUsedCountEdgeCases(t *testing.T) {
 
 	t.Run("removed requirement drops count to zero", func(t *testing.T) {
 		body := strings.Replace(rbacCountFixture,
-			"    - { action: feature.pages.p.actions.a.steps.s, permissions: [ platform.rbac.permissions.x_read ] }\n", "", 1)
+			"    - { flow: feature.pages.p.actions.a.steps.s, permissions: [ platform.rbac.permissions.x_read ] }\n", "", 1)
 		if body == rbacCountFixture {
 			t.Fatal("action requirement fixture not removed")
 		}
@@ -136,7 +136,7 @@ func TestPermissionUsedCountEdgeCases(t *testing.T) {
 	})
 
 	t.Run("duplicate requirement target counts both entries", func(t *testing.T) {
-		line := "    - { action: feature.pages.p.actions.a.steps.s, permissions: [ platform.rbac.permissions.x_read ] }\n"
+		line := "    - { flow: feature.pages.p.actions.a.steps.s, permissions: [ platform.rbac.permissions.x_read ] }\n"
 		body := strings.Replace(rbacCountFixture, line, line+line, 1)
 		_, counts := write(t, body)
 		if got := counts["platform.rbac.permissions.x_read"]; got != 3 {
@@ -145,7 +145,7 @@ func TestPermissionUsedCountEdgeCases(t *testing.T) {
 	})
 
 	t.Run("empty permission catalog", func(t *testing.T) {
-		body := "permissions: [ ]\nrequirements:\n  actions: [ ]\n  protocols: [ ]\n  services: [ ]\n"
+		body := "permissions: [ ]\nrequirements:\n  flows: [ ]\n  protocols: [ ]\n  services: [ ]\n"
 		root, counts := write(t, body)
 		if len(counts) != 0 {
 			t.Fatalf("empty permission catalog counts = %v", counts)

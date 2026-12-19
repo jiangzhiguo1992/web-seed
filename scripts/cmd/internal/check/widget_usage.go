@@ -8,28 +8,6 @@ import (
 	"strings"
 )
 
-func (c *Checker) checkFeatureWidgets() {
-	schema, err := c.loadSchemaByType("feature.widgets")
-	if err != nil {
-		c.rulef("schema.load", "load feature.widgets schema: %v", err)
-		return
-	}
-	if err := checkSingletonTargets(schema); err != nil {
-		c.rulef("schema.targets", "%s: %v", schema.ID, err)
-	}
-	c.checkRules(schema)
-	rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
-	doc, err := loadYAML(filepath.Join(c.root, rel))
-	if err != nil {
-		c.rulef("schema.load", "%s: %v", rel, err)
-		return
-	}
-	c.validateDoc(doc, schema.Fields, rel)
-	c.checkFieldOrder(rel, schema.Fields, orderRules{})
-	c.checkStability(doc, rel)
-	c.checkWidgetUsageRegistry(rel, doc)
-}
-
 // checkWidgetUsageRegistry 校验 widgets 列出全部 _widgets 条目，值为完整页面 widget 路径集合。
 func (c *Checker) checkWidgetUsageRegistry(rel string, doc map[string]any) {
 	c.loadWidgetRegistry()

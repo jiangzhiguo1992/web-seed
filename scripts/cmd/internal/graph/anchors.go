@@ -432,6 +432,14 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				for _, rawStep := range asList(operation["steps"]) {
 					step, _ := asMap(rawStep)
 					stepID, _ := step["id"].(string)
+					fullStepID := opID + ".steps." + stepID
+					for _, lc := range parseStepLifecycleRefs(step["lifecycles"]) {
+						if strings.Contains(lc, ".gates.") {
+							a.addLifecycleGate(lc, fullStepID)
+							continue
+						}
+						a.addLifecycleStep(lc, fullStepID)
+					}
 					entry := anchorFlowStep{ID: stepID, Kind: stringValue(step["kind"]), Protocol: stringValue(step["protocol"]), Operation: stringValue(step["operation"])}
 					for _, rawRule := range asList(step["rules"]) {
 						rule, _ := asMap(rawRule)
@@ -861,7 +869,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			}
 			flowID, _ := doc["id"].(string)
 			full := flowID + ".operations." + id
-			ok, err := syncItemFieldBlock(filepath.Join(root, file), "operations", "id", id, "implemented_by", a.FlowOperationUsedBy[full])
+			ok, err := syncItemFieldBlock(filepath.Join(root, file), "operations", "id", id, "used_by", a.FlowOperationUsedBy[full])
 			if err != nil {
 				return changed, err
 			}
@@ -1069,9 +1077,9 @@ func (a *Anchors) Check(root string) ([]string, error) {
 				continue
 			}
 			full := flowID + ".operations." + id
-			got := stringList(operation["implemented_by"])
+			got := stringList(operation["used_by"])
 			if !sameSet(got, a.FlowOperationUsedBy[full]) {
-				drift = append(drift, fmt.Sprintf("%s: %s.implemented_by must be %v, got %v", file, id, a.FlowOperationUsedBy[full], got))
+				drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", file, id, a.FlowOperationUsedBy[full], got))
 			}
 		}
 	}
@@ -1894,7 +1902,8 @@ func yamlScalar(value string) string {
 
 // syncStepRuleField 写回 operations[].steps[].rules[] 的 implemented_by 列表。
 func syncStepRuleField(path, operationID, stepID, ruleID string, implementedBy []string) (bool, error) {
-	b, err := os.ReadFile(path)
+	yamlPath := path
+	b, err := os.ReadFile(yamlPath)
 	if err != nil {
 		return false, err
 	}
@@ -1920,7 +1929,7 @@ func syncStepRuleField(path, operationID, stepID, ruleID string, implementedBy [
 	}
 	opEnd := len(lines)
 	for j := opStart + 1; j < len(lines); j++ {
-		if strings.HasPrefix(lines[j], "  - ") || (strings.TrimSpace(lines[j]) != "" && !strings.HasPrefix(lines[j], " ")) {
+		if strings.HasPrefix(lines[j], "  - id: ") || (strings.TrimSpace(lines[j]) != "" && !strings.HasPrefix(lines[j], " ")) {
 			opEnd = j
 			break
 		}
@@ -1942,44 +1951,63 @@ func syncStepRuleField(path, operationID, stepID, ruleID string, implementedBy [
 			break
 		}
 	}
-	rendered := "          - { rule: " + ruleID
-	if len(implementedBy) > 0 {
-		rendered += ", implemented_by: " + renderFlowList(implementedBy)
-	}
-	rendered += " }"
 	for j := stepStart + 1; j < stepEnd; j++ {
-		line := lines[j]
-		if !strings.HasPrefix(line, "          - ") {
-			continue
-		}
-		if strings.HasPrefix(line, "          - { rule: ") {
-			rest := strings.TrimPrefix(line, "          - { rule: ")
-			rest = strings.TrimSuffix(rest, " }")
-			id := strings.TrimSpace(strings.SplitN(rest, ",", 2)[0])
-			if id != ruleID {
-				continue
+		trimmed := strings.TrimSpace(lines[j])
+		if !isFlowItemStart(lines[j]) && strings.HasPrefix(trimmed, "- rule: ") && strings.TrimSpace(strings.TrimPrefix(trimmed, "- rule: ")) == ruleID {
+			indent := lines[j][:len(lines[j])-len(strings.TrimLeft(lines[j], " "))]
+			end := j + 1
+			for end < stepEnd && (strings.TrimSpace(lines[end]) == "" || len(lines[end])-len(strings.TrimLeft(lines[end], " ")) > len(indent)) {
+				end++
 			}
-			if line == rendered {
-				return false, nil
-			}
-			lines[j] = rendered
-			out := strings.Join(lines, "\n") + "\n"
-			return true, os.WriteFile(path, []byte(out), 0o644)
-		}
-		if line == "          - rule: "+ruleID {
-			itemEnd := j + 1
-			for itemEnd < stepEnd && len(lines[itemEnd])-len(strings.TrimLeft(lines[itemEnd], " ")) > 10 {
-				itemEnd++
-			}
-			lines = append(lines[:j], append([]string{rendered}, lines[itemEnd:]...)...)
+			rendered := indent + "- { rule: " + ruleID + ", implemented_by: " + renderFlowList(implementedBy) + " }"
+			lines = append(lines[:j], append([]string{rendered}, lines[end:]...)...)
 			out := strings.Join(lines, "\n") + "\n"
 			if out == string(b) {
 				return false, nil
 			}
 			return true, os.WriteFile(path, []byte(out), 0o644)
 		}
+		if !isFlowItemStart(lines[j]) {
+			continue
+		}
+		joined := lines[j]
+		end := j
+		open := strings.Index(joined, "{")
+		for flowClose(joined, open) < 0 && end+1 < stepEnd {
+			end++
+			joined += "\n" + lines[end]
+		}
+		close := flowClose(joined, open)
+		if close < 0 {
+			continue
+		}
+		matched := false
+		for _, e := range flowEntries(joined[open+1 : close]) {
+			if flowScalar(e.key) == "rule" && flowScalar(e.value) == ruleID {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			j = end
+			continue
+		}
+		newText, _, err := syncFlowRaw(joined, "rule", ruleID, "implemented_by", renderFlowList(implementedBy))
+		if err != nil {
+			return false, err
+		}
+		if newText == joined {
+			return false, nil
+		}
+		replaced := strings.Split(newText, "\n")
+		lines = append(lines[:j], append(replaced, lines[end+1:]...)...)
+		out := strings.Join(lines, "\n") + "\n"
+		if out == string(b) {
+			return false, nil
+		}
+		return true, os.WriteFile(path, []byte(out), 0o644)
 	}
-	return false, fmt.Errorf("%s: operation %s step %s rule %s not found", path, operationID, stepID, ruleID)
+	return false, fmt.Errorf("%s: step %s rule %s not found", path, stepID, ruleID)
 }
 
 // flowRuleImplSteps 返回被调用 operation 中携带指定规则的 step，递归穿透 operation 调用。
@@ -2057,12 +2085,15 @@ func refsFromCountMap(counts map[string]int) []i18nusage.Ref {
 // pageOperationConsumers 返回 flow operation → 引用它的页面 action step 集合。
 // 页面目录优先取 feature.pages targets；测试夹具没有 _meta 时回退到规范路径。
 func pageOperationConsumers(root string) map[string][]string {
-	dir, pattern := "contracts/features/pages", "*.yaml"
-	if target, err := resolveTarget(root, "feature.pages"); err == nil {
-		dir, pattern = target.dir, target.glob
-	}
 	out := map[string][]string{}
-	files := glob(root, filepath.Join(dir, pattern))
+	var files []string
+	if targets, err := featureTargets(root); err == nil {
+		for _, target := range targets {
+			files = append(files, glob(root, filepath.Join(target.dir, target.glob))...)
+		}
+	} else {
+		files = glob(root, "contracts/features/pages/*.yaml")
+	}
 	for _, file := range files {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -2088,6 +2119,36 @@ func pageOperationConsumers(root string) map[string][]string {
 				ref := pageID + ".actions." + actionName + ".steps." + stepID
 				if !contains(out[operation], ref) {
 					out[operation] = append(out[operation], ref)
+				}
+			}
+		}
+	}
+	// Cross-flow operation calls are operation consumers too (used_by includes both
+	// container action steps and caller flow operation steps).
+	if flowTarget, err := resolveTarget(root, "feature.flows"); err == nil {
+		for _, file := range glob(root, filepath.Join(flowTarget.dir, flowTarget.glob)) {
+			doc, err := loadYAML(file)
+			if err != nil {
+				continue
+			}
+			flowID, _ := doc["id"].(string)
+			for _, rawOp := range asList(doc["operations"]) {
+				op, _ := asMap(rawOp)
+				opID := stringValue(op["id"])
+				if flowID == "" || opID == "" {
+					continue
+				}
+				for _, rawStep := range asList(op["steps"]) {
+					step, _ := asMap(rawStep)
+					target := stringValue(step["operation"])
+					stepID := stringValue(step["id"])
+					if target == "" || stepID == "" {
+						continue
+					}
+					ref := flowID + ".operations." + opID + ".steps." + stepID
+					if !contains(out[target], ref) {
+						out[target] = append(out[target], ref)
+					}
 				}
 			}
 		}

@@ -64,28 +64,6 @@ func (c *Checker) loadTopics() map[string]*topicInfo {
 	return out
 }
 
-func (c *Checker) checkFeatureTopics() {
-	schema, err := c.loadSchemaByType("feature.topics")
-	if err != nil {
-		c.rulef("schema.load", "load feature.topics schema: %v", err)
-		return
-	}
-	if err := checkSingletonTargets(schema); err != nil {
-		c.rulef("schema.targets", "%s: %v", schema.ID, err)
-	}
-	c.checkRules(schema)
-	rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
-	doc, err := loadYAML(filepath.Join(c.root, rel))
-	if err != nil {
-		c.rulef("schema.load", "%s: %v", rel, err)
-		return
-	}
-	c.validateDoc(doc, schema.Fields, rel)
-	c.checkFieldOrder(rel, schema.Fields, orderRules{})
-	c.checkStability(doc, rel)
-	c.checkTopicParticipants(rel)
-}
-
 // checkTopicParticipants 双向核对 topic 注册表与页面事实：
 // publishers 必须对应页面动作的 broadcasts step，subscribers 必须对应页面 info.topics 的消费入口 step。
 func (c *Checker) checkTopicParticipants(rel string) {

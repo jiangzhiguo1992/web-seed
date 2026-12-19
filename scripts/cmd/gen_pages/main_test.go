@@ -51,14 +51,16 @@ func TestRenderCurrentAccountComponent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries, err := os.ReadDir(filepath.Join(root, "contracts/features/pages"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	want := 0
-	for _, entry := range entries {
-		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".yaml") {
-			want++
+	for _, family := range []string{"pages", "iframes", "popups"} {
+		entries, err := os.ReadDir(filepath.Join(root, "contracts/features", family))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, entry := range entries {
+			if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".yaml") {
+				want++
+			}
 		}
 	}
 	if len(files) != want {
@@ -159,7 +161,7 @@ func TestRenderDeleteConfirmComponent(t *testing.T) {
 		`render_confirm_btn`,
 		`"确认删除"`,
 		`"kind": "views"`,
-		`"kind": "close_self"`,
+		`"kind": "popup_out"`,
 		`ACCOUNT_NOT_FOUND`,
 	} {
 		if !strings.Contains(body, want) {
@@ -194,7 +196,7 @@ func TestRenderPageEnumsAndRegistry(t *testing.T) {
 	registryText := string(registry.Body)
 	for _, id := range []string{
 		"feature.pages.account_list",
-		"feature.pages.account_delete_confirm",
+		"feature.popups.account_delete_confirm",
 		"feature.pages.current_account",
 	} {
 		if !strings.Contains(registryText, id) {

@@ -70,7 +70,7 @@ func (c *Checker) checkArchDerivedEntries(rel string, n *archNode, expected map[
 	covered := map[string]bool{}
 	for _, entry := range entries {
 		name := entry.Name()
-		if name == ".gitkeep" {
+		if isIgnoredArchLocalFile(name) {
 			continue
 		}
 		id, ok := archDerivedEntryID(n.Derived, name, entry.IsDir())
@@ -166,7 +166,17 @@ func (c *Checker) archDerivedExpected(kind string) (map[string]bool, error) {
 	case "flow":
 		return archDerivedFileStems(c.root, "contracts/features/flows/*.yaml")
 	case "page":
-		return archDerivedFileStems(c.root, "contracts/features/pages/*.yaml")
+		out := map[string]bool{}
+		for _, family := range []string{"pages", "iframes", "popups"} {
+			ids, err := archDerivedFileStems(c.root, "contracts/features/"+family+"/*.yaml")
+			if err != nil {
+				return nil, err
+			}
+			for id := range ids {
+				out[id] = true
+			}
+		}
+		return out, nil
 	case "widget":
 		return c.archDerivedWidgets()
 	case "module", "client":

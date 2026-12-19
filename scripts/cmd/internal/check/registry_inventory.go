@@ -81,7 +81,7 @@ func (c *Checker) checkModuleInventory() {
 		}
 	}
 	for kind, items := range actual {
-		if kind == "pages" || kind == "flows" {
+		if kind == "pages" || kind == "flows" || kind == "iframes" || kind == "popups" {
 			continue
 		}
 		for id := range items {
@@ -130,8 +130,10 @@ func (c *Checker) checkClientInventory() {
 				c.rulef("client-inventory", "%s: %s.%s %s owner_client %s does not match client %s", rel, where, kind, id, item.Client, client)
 			}
 		}
-		for _, id := range stringList(raw["pages"]) {
-			checkItem("pages", id)
+		for _, kind := range []string{"pages", "iframes", "popups"} {
+			for _, id := range stringList(raw[kind]) {
+				checkItem(kind, id)
+			}
 		}
 		for _, id := range stringList(raw["flows"]) {
 			checkItem("flows", id)
@@ -146,7 +148,7 @@ func (c *Checker) checkClientInventory() {
 			}
 		}
 	}
-	for _, kind := range []string{"pages", "flows", "protocols"} {
+	for _, kind := range []string{"pages", "iframes", "popups", "flows", "protocols"} {
 		for id := range actual[kind] {
 			if seen[kind] == nil || seen[kind][id] == "" {
 				c.rulef("client-inventory", "%s: %s %s is missing from clients.*.%s", rel, kind, id, kind)
@@ -183,6 +185,8 @@ func (c *Checker) loadRegistryItems() map[string]map[string]registryItem {
 		}
 	}
 	scan("pages", "contracts/features/pages")
+	scan("iframes", "contracts/features/iframes")
+	scan("popups", "contracts/features/popups")
 	scan("flows", "contracts/features/flows")
 	for _, file := range walkYAML(c.root, "contracts/capabilities/protocols") {
 		if strings.Contains(filepath.ToSlash(file), "/protocols/external/") {

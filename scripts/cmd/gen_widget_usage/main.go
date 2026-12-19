@@ -17,7 +17,8 @@ import (
 )
 
 type widgetDef struct {
-	Name string
+	Name     string
+	Variants []string
 }
 
 type groupDef struct {
@@ -100,7 +101,25 @@ func loadWidgets(path string) ([]groupDef, error) {
 			if strings.HasPrefix(name, "$") {
 				continue
 			}
-			group.Widgets = append(group.Widgets, widgetDef{Name: name})
+			wd := widgetDef{Name: name}
+			wn := groupNode.Content[j+1]
+			if wn.Kind == yaml.MappingNode {
+				for k := 0; k+1 < len(wn.Content); k += 2 {
+					if wn.Content[k].Value != "variants" {
+						continue
+					}
+					vn := wn.Content[k+1]
+					if vn.Kind == yaml.MappingNode {
+						for m := 0; m+1 < len(vn.Content); m += 2 {
+							v := vn.Content[m].Value
+							if !strings.HasPrefix(v, "$") {
+								wd.Variants = append(wd.Variants, v)
+							}
+						}
+					}
+				}
+			}
+			group.Widgets = append(group.Widgets, wd)
 		}
 		out = append(out, group)
 	}
@@ -109,23 +128,31 @@ func loadWidgets(path string) ([]groupDef, error) {
 
 func loadUsage(root string) (map[string]*usage, error) {
 	out := map[string]*usage{}
-	files, err := filepath.Glob(filepath.Join(root, "contracts/features/pages/*.yaml"))
-	if err != nil {
-		return nil, err
-	}
-	for _, file := range files {
-		raw, err := os.ReadFile(file)
-		if err != nil {
-			return nil, err
-		}
-		var doc map[string]any
-		if err := yaml.Unmarshal(raw, &doc); err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
-		}
-		pageID, _ := doc["id"].(string)
-		ui, _ := doc["ui"].(map[string]any)
-		for _, slot := range []string{"header", "footer", "nav", "aside", "body"} {
-			walkUsage(ui[slot], pageID, "ui."+slot, out)
+	for _, typ := range []string{"feature.pages", "feature.iframes", "feature.popups"} {
+		dir := "contracts/features/" + strings.TrimPrefix(typ, "feature.")
+		files, _ := filepath.Glob(filepath.Join(root, dir, "*.yaml"))
+		for _, file := range files {
+			raw, err := os.ReadFile(file)
+			if err != nil {
+				return nil, err
+			}
+			var doc map[string]any
+			if err := yaml.Unmarshal(raw, &doc); err != nil {
+				return nil, fmt.Errorf("%s: %w", file, err)
+			}
+			id, _ := doc["id"].(string)
+			ui, _ := doc["ui"].(map[string]any)
+			if typ == "feature.pages" {
+				for _, slot := range []string{"header", "footer", "nav", "aside", "body"} {
+					walkUsage(ui[slot], id, "ui."+slot, out)
+				}
+			} else {
+				if list, ok := doc["ui"].([]any); ok {
+					walkUsage(list, id, "ui", out)
+				} else if ui != nil {
+					return nil, fmt.Errorf("%s: ui must be a list", file)
+				}
+			}
 		}
 	}
 	return out, nil
@@ -141,8 +168,8 @@ func walkUsage(raw any, pageID, prefix string, out map[string]*usage) {
 		path := prefix + "." + id
 		ref, _ := entry["widget"].(string)
 		parts := strings.Split(ref, ".")
-		if len(parts) >= 5 && parts[0] == "_widgets" {
-			key := parts[1] + "." + parts[2]
+		if len(parts) >= 5 && parts[0] == "_widgets" && parts[3] == "variants" {
+			key := parts[1] + "." + parts[2] + "." + parts[4]
 			if out[key] == nil {
 				out[key] = &usage{paths: map[string]bool{}}
 			}
@@ -163,16 +190,22 @@ func render(groups []groupDef, used map[string]*usage) []byte {
 	for _, group := range groups {
 		fmt.Fprintf(&b, "  %s:\n", group.Name)
 		for _, widget := range group.Widgets {
-			key := group.Name + "." + widget.Name
-			u := used[key]
-			paths := sortedKeys(u)
-			if len(paths) == 0 {
-				fmt.Fprintf(&b, "    %s: [ ]\n", widget.Name)
+			if len(widget.Variants) == 0 {
+				fmt.Fprintf(&b, "    %s: {}\n", widget.Name)
 				continue
 			}
 			fmt.Fprintf(&b, "    %s:\n", widget.Name)
-			for _, path := range paths {
-				fmt.Fprintf(&b, "      - %s\n", path)
+			for _, variant := range widget.Variants {
+				key := group.Name + "." + widget.Name + "." + variant
+				paths := sortedKeys(used[key])
+				if len(paths) == 0 {
+					fmt.Fprintf(&b, "      %s: [ ]\n", variant)
+					continue
+				}
+				fmt.Fprintf(&b, "      %s:\n", variant)
+				for _, path := range paths {
+					fmt.Fprintf(&b, "        - %s\n", path)
+				}
 			}
 		}
 		b.WriteString("\n")

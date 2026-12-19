@@ -1,0 +1,500 @@
+package graph
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"go.yaml.in/yaml/v4"
+)
+
+type derivedLists map[string]map[string][]string // file -> dotted path -> values
+
+func containerBaseFiles(root string) ([]string, error) {
+	var out []string
+	targets, err := featureTargets(root)
+	if err != nil {
+		return nil, err
+	}
+	for _, t := range targets {
+		out = append(out, glob(root, filepath.Join(t.dir, t.glob))...)
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
+func flowFiles(root string) []string {
+	t, err := resolveTarget(root, "feature.flows")
+	if err != nil {
+		return nil
+	}
+	return glob(root, filepath.Join(t.dir, t.glob))
+}
+
+func derivedFeatureLists(root string) (derivedLists, error) {
+	out := derivedLists{}
+	docs := map[string]map[string]any{}
+	filesBases, err := containerBaseFiles(root)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range filesBases {
+		d, e := loadYAML(f)
+		if e != nil {
+			return nil, e
+		}
+		id, _ := d["id"].(string)
+		if id == "" {
+			continue
+		}
+		docs[id] = d
+		relf := rel(root, f)
+		out[relf] = map[string][]string{}
+	}
+	flows := map[string]map[string]any{}
+	flowByFile := map[string]string{}
+	for _, f := range flowFiles(root) {
+		d, e := loadYAML(f)
+		if e != nil {
+			return nil, e
+		}
+		id, _ := d["id"].(string)
+		if id == "" {
+			continue
+		}
+		flows[id] = d
+		flowByFile[id] = rel(root, f)
+		out[rel(root, f)] = map[string][]string{}
+	}
+	// container exports + used_by
+	for id, d := range docs {
+		relf := rel(root, filesBases[0]) // overwritten below
+		_ = relf
+		file := ""
+		for _, f := range filesBases {
+			dd, _ := loadYAML(f)
+			if dd["id"] == id {
+				file = rel(root, f)
+				break
+			}
+		}
+		actions, _ := asMap(d["actions"])
+		var exports []string
+		used := map[string]map[string]bool{}
+		add := func(action, ref string) {
+			if action == "" {
+				return
+			}
+			if idx := strings.LastIndex(action, ".actions."); idx >= 0 {
+				action = action[idx+len(".actions."):]
+			}
+			if used[action] == nil {
+				used[action] = map[string]bool{}
+			}
+			used[action][ref] = true
+		}
+		sources, _ := asMap(d["sources"])
+		for k, rs := range sources {
+			sm, _ := asMap(rs)
+			for _, ra := range asList(sm["actions"]) {
+				am, _ := asMap(ra)
+				a, _ := am["action"].(string)
+				if strings.HasPrefix(a, id+".actions.") {
+					add(a, id+".sources."+k)
+				}
+			}
+		}
+		slist := []string{"header", "footer", "nav", "aside", "body"}
+		if strings.HasPrefix(id, "feature.iframes.") || strings.HasPrefix(id, "feature.popups.") {
+			slist = []string{""}
+		}
+		var walk func([]any, string)
+		walk = func(xs []any, prefix string) {
+			for _, raw := range xs {
+				m, _ := asMap(raw)
+				wid, _ := m["id"].(string)
+				path := prefix + "." + wid
+				if prefix == "" {
+					path = "ui." + wid
+				}
+				for _, rt := range asList(m["triggers"]) {
+					tm, _ := asMap(rt)
+					a, _ := tm["action"].(string)
+					if strings.HasPrefix(a, id+".actions.") {
+						add(a, id+"."+path)
+					}
+				}
+				walk(asList(m["children"]), path+".children")
+			}
+		}
+		if strings.HasPrefix(id, "feature.iframes.") || strings.HasPrefix(id, "feature.popups.") {
+			walk(asList(d["ui"]), "")
+		} else {
+			ui, _ := asMap(d["ui"])
+			for _, s := range slist {
+				walk(asList(ui[s]), "ui."+s)
+			}
+		}
+		for an, ra := range actions {
+			am, _ := asMap(ra)
+			exp, _ := am["export"].(bool)
+			if exp {
+				exports = append(exports, id+".actions."+an)
+			}
+			vals := []string{}
+			for v := range used[an] {
+				vals = append(vals, v)
+			}
+			sort.Strings(vals)
+			out[file]["actions."+an+".used_by"] = vals
+		}
+		sort.Strings(exports)
+		out[file]["info.exports"] = exports
+	}
+	// flow derived
+	for id, d := range flows {
+		file := flowByFile[id]
+		pages := map[string]bool{}
+		ifs := map[string]bool{}
+		pops := map[string]bool{}
+		protos := map[string]bool{}
+		opused := map[string]map[string]bool{}
+		var exports []string
+		operations := asList(d["operations"])
+		for _, ro := range operations {
+			om, _ := asMap(ro)
+			oid, _ := om["id"].(string)
+			opid := id + ".operations." + oid
+			if exp, _ := om["export"].(bool); exp {
+				exports = append(exports, opid)
+			}
+			for _, rs := range asList(om["steps"]) {
+				sm, _ := asMap(rs)
+				if p, _ := sm["protocol"].(string); p != "" {
+					protos[p] = true
+				}
+				if target, _ := sm["operation"].(string); target != "" {
+					if opused[target] == nil {
+						opused[target] = map[string]bool{}
+					}
+					opused[target][opid+".steps."+stringValue(sm["id"])] = true
+				}
+			}
+		}
+		for cid, cd := range docs {
+			actions, _ := asMap(cd["actions"])
+			for an, ra := range actions {
+				am, _ := asMap(ra)
+				for _, rs := range asList(am["steps"]) {
+					sm, _ := asMap(rs)
+					if stringValue(sm["kind"]) != "operations" {
+						continue
+					}
+					op := stringValue(sm["operation"])
+					if !strings.HasPrefix(op, id+".operations.") {
+						continue
+					}
+					switch {
+					case strings.HasPrefix(cid, "feature.pages."):
+						pages[cid] = true
+					case strings.HasPrefix(cid, "feature.iframes."):
+						ifs[cid] = true
+					case strings.HasPrefix(cid, "feature.popups."):
+						pops[cid] = true
+					}
+					if opused[op] == nil {
+						opused[op] = map[string]bool{}
+					}
+					opused[op][cid+".actions."+an+".steps."+stringValue(sm["id"])] = true
+				}
+			}
+		}
+		lists := map[string][]string{}
+		for k, m := range map[string]map[string]bool{"pages": pages, "iframes": ifs, "popups": pops, "protocols": protos} {
+			v := []string{}
+			for x := range m {
+				v = append(v, x)
+			}
+			sort.Strings(v)
+			lists[k] = v
+		}
+		sort.Strings(exports)
+		out[file]["info.pages"] = lists["pages"]
+		out[file]["info.iframes"] = lists["iframes"]
+		out[file]["info.popups"] = lists["popups"]
+		out[file]["info.protocols"] = lists["protocols"]
+		out[file]["info.exports"] = exports
+		for _, ro := range operations {
+			om, _ := asMap(ro)
+			oid, _ := om["id"].(string)
+			opid := id + ".operations." + oid
+			v := []string{}
+			for x := range opused[opid] {
+				v = append(v, x)
+			}
+			sort.Strings(v)
+			out[file]["operations."+oid+".used_by"] = v
+		}
+	}
+	// topics publishers/subscribers
+	topicsDoc, err := loadYAML(filepath.Join(root, "contracts/features/topics.yaml"))
+	if err == nil {
+		tfile := rel(root, filepath.Join(root, "contracts/features/topics.yaml"))
+		out[tfile] = map[string][]string{}
+		for _, rt := range asList(topicsDoc["broadcasts"]) {
+			tm, _ := asMap(rt)
+			tid, _ := tm["id"].(string)
+			pubs := map[string]bool{}
+			subs := map[string]bool{}
+			for cid, cd := range docs {
+				actions, _ := asMap(cd["actions"])
+				for an, ra := range actions {
+					am, _ := asMap(ra)
+					for _, rs := range asList(am["steps"]) {
+						sm, _ := asMap(rs)
+						if stringValue(sm["kind"]) == "broadcasts" && stringValue(sm["broadcast"]) == "feature.topics.broadcasts."+tid {
+							pubs[cid+".actions."+an+".steps."+stringValue(sm["id"])] = true
+						}
+					}
+				}
+				info, _ := asMap(cd["info"])
+				for _, rt := range asList(info["topics"]) {
+					tm, _ := asMap(rt)
+					if stringValue(tm["id"]) == tid {
+						subs[stringValue(tm["consumer"])] = true
+					}
+				}
+			}
+			pv := []string{}
+			for x := range pubs {
+				pv = append(pv, x)
+			}
+			sort.Strings(pv)
+			sv := []string{}
+			for x := range subs {
+				sv = append(sv, x)
+			}
+			sort.Strings(sv)
+			out[tfile]["broadcasts."+tid+".publishers"] = pv
+			out[tfile]["broadcasts."+tid+".subscribers"] = sv
+		}
+	}
+	return out, nil
+}
+
+func nodeMap(n *yaml.Node) map[string]*yaml.Node {
+	out := map[string]*yaml.Node{}
+	if n != nil && n.Kind == yaml.MappingNode {
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			out[n.Content[i].Value] = n.Content[i+1]
+		}
+	}
+	return out
+}
+func nodeSeqValues(n *yaml.Node) []string {
+	var out []string
+	if n != nil {
+		for _, x := range n.Content {
+			if x.Kind == yaml.ScalarNode {
+				out = append(out, x.Value)
+			}
+		}
+	}
+	return out
+}
+func setNodeSeq(m *yaml.Node, key string, vals []string) {
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			n := m.Content[i+1]
+			if len(vals) == 0 {
+				n.Kind = yaml.SequenceNode
+				n.Style = yaml.FlowStyle
+				n.Content = nil
+			} else {
+				n.Kind = yaml.SequenceNode
+				n.Style = 0
+				n.Content = nil
+				for _, v := range vals {
+					n.Content = append(n.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: v})
+				}
+			}
+			return
+		}
+	}
+	m.Content = append(m.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key})
+	n := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
+	if len(vals) == 0 {
+		n.Style = yaml.FlowStyle
+	} else {
+		for _, v := range vals {
+			n.Content = append(n.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: v})
+		}
+	}
+	m.Content = append(m.Content, n)
+}
+func syncDerivedRoot(root string, check bool) ([]string, error) {
+	lists, err := derivedFeatureLists(root)
+	if err != nil {
+		return nil, err
+	}
+	var changed, drift []string
+	for file, pathvals := range lists {
+		p := filepath.Join(root, file)
+		src, err := os.ReadFile(p)
+		if err != nil {
+			return nil, err
+		}
+		var doc yaml.Node
+		if err := yaml.Unmarshal(src, &doc); err != nil {
+			return nil, err
+		}
+		rootNode := doc.Content[0]
+		for path, vals := range pathvals {
+			_ = setDerivedValue(rootNode, strings.Split(path, "."), vals)
+		}
+		b, err := marshalDerivedNode(&doc)
+		if err != nil {
+			return nil, err
+		}
+		// check semantic path values via reload instead of byte compare in check mode
+		if check {
+			var cur yaml.Node
+			_ = yaml.Unmarshal(src, &cur)
+			for path, vals := range pathvals {
+				n := findNodePath(&cur, path)
+				if !nodeSeqEquals(n, vals) {
+					drift = append(drift, fmt.Sprintf("%s: %s must be %v, got %v; run make gen-graph", file, path, vals, nodeSeqValues(n)))
+				}
+			}
+			continue
+		}
+		// compare canonical output to current: if same skip
+		var curCanon yaml.Node
+		_ = yaml.Unmarshal(src, &curCanon)
+		curB, _ := marshalDerivedNode(&curCanon)
+		if string(curB) == string(b) {
+			continue
+		}
+		if err := writeAtomic(p, b); err != nil {
+			return nil, err
+		}
+		changed = append(changed, file)
+	}
+	return func() []string {
+		if check {
+			return drift
+		}
+		return changed
+	}(), nil
+}
+
+// marshalDerivedNode keeps the two-space block style used by source contracts.
+func marshalDerivedNode(n *yaml.Node) ([]byte, error) {
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(n); err != nil {
+		return nil, err
+	}
+	if err := enc.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+func nodeSeqEquals(n *yaml.Node, vals []string) bool {
+	a := nodeSeqValues(n)
+	if len(a) != len(vals) {
+		return false
+	}
+	for i := range a {
+		if a[i] != vals[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func derivedSequenceNode(vals []string) *yaml.Node {
+	seq := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
+	if len(vals) == 0 {
+		seq.Style = yaml.FlowStyle
+	} else {
+		for _, v := range vals {
+			seq.Content = append(seq.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: v})
+		}
+	}
+	return seq
+}
+
+// lookupDerivedChild supports both mapping keys and sequences of objects keyed by `id`.
+func lookupDerivedChild(n *yaml.Node, key string) *yaml.Node {
+	if n == nil {
+		return nil
+	}
+	if n.Kind == yaml.MappingNode {
+		return nodeMap(n)[key]
+	}
+	if n.Kind == yaml.SequenceNode {
+		for _, item := range n.Content {
+			if item.Kind != yaml.MappingNode {
+				continue
+			}
+			if id := nodeMap(item)["id"]; id != nil && id.Value == key {
+				return item
+			}
+		}
+	}
+	return nil
+}
+func setDerivedValue(node *yaml.Node, parts []string, vals []string) bool {
+	if len(parts) == 0 {
+		return false
+	}
+	if len(parts) == 1 {
+		if node.Kind != yaml.MappingNode {
+			return false
+		}
+		for j := 0; j+1 < len(node.Content); j += 2 {
+			if node.Content[j].Value != parts[0] {
+				continue
+			}
+			if nodeSeqEquals(node.Content[j+1], vals) {
+				return false
+			}
+			node.Content[j+1] = derivedSequenceNode(vals)
+			return true
+		}
+		// The contract may intentionally omit a generated field in a fresh scaffold.
+		node.Content = append(node.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: parts[0]}, derivedSequenceNode(vals))
+		return true
+	}
+	child := lookupDerivedChild(node, parts[0])
+	if child == nil {
+		return false
+	}
+	return setDerivedValue(child, parts[1:], vals)
+}
+func findNodePath(doc *yaml.Node, path string) *yaml.Node {
+	if len(doc.Content) == 0 {
+		return nil
+	}
+	n := doc.Content[0]
+	for _, p := range strings.Split(path, ".") {
+		n = lookupDerivedChild(n, p)
+		if n == nil {
+			return nil
+		}
+	}
+	return n
+}
+func checkFeatureDerived(root string) ([]string, error) {
+	d, e := syncDerivedRoot(root, true)
+	return d, e
+}
+func writeFeatureDerived(root string) ([]string, error) {
+	d, e := syncDerivedRoot(root, false)
+	return d, e
+}

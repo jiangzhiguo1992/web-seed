@@ -505,6 +505,7 @@ func TestArchitectureExplicitDirectoryPromotesOutOfRuleZone(t *testing.T) {
 func TestArchitectureGitkeepIgnoredAndForbiddenInTree(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "apps/src/.gitkeep", "")
+	writeCapFile(t, root, "apps/src/.DS_Store", "finder metadata")
 	writeCapFile(t, root, "apps/src/ok.go", "package src\n")
 	dir := archSet(archTestNode("src", "dir"),
 		"can_create_files", true,
@@ -516,10 +517,13 @@ func TestArchitectureGitkeepIgnoredAndForbiddenInTree(t *testing.T) {
 	tr := c.loadExpandedArchTree(doc)
 	c.checkArchTree(tr)
 	if len(c.errs) != 0 {
-		t.Fatalf(".gitkeep must be ignored by tree/expansion checks: %v", c.errs)
+		t.Fatalf(".gitkeep and .DS_Store must be ignored by tree/expansion checks: %v", c.errs)
 	}
 	if _, ok := tr.byPath["apps/src/.gitkeep"]; ok {
 		t.Fatal(".gitkeep must not be counted in expanded tree")
+	}
+	if _, ok := tr.byPath["apps/src/.DS_Store"]; ok {
+		t.Fatal(".DS_Store must not be counted in expanded tree")
 	}
 	// tree 中显式声明 .gitkeep 必须报错。
 	badDir := archSet(archTestNode("src", "dir"),

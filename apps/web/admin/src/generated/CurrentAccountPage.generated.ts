@@ -88,7 +88,26 @@ export const pageMeta = {
         {
           "action": "feature.pages.current_account.actions.load_current",
           "from": "returns",
-          "field": "account"
+          "field": "account",
+          "schema": {
+            "type": "data.entities.account",
+            "fields": [
+              {
+                "description": "当前账号的永久编号",
+                "name": "number",
+                "type": "_types.basics.string",
+                "nullable": true,
+                "edit": false
+              },
+              {
+                "description": "当前账号生命周期状态",
+                "name": "status",
+                "type": "data.enums.account.enums.account_status",
+                "nullable": true,
+                "edit": false
+              }
+            ]
+          }
         }
       ],
       "widgets": [
@@ -123,7 +142,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回上一页",
           "views": {
-            "kind": "close_self"
+            "kind": "page_out",
+            "target": "feature.pages.current_account"
           },
           "goto": "$end"
         }
@@ -138,8 +158,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回登录页",
           "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.login"
+            "kind": "page_in",
+            "target": "feature.pages.login"
           },
           "goto": "$end"
         }
@@ -161,7 +181,6 @@ export const pageMeta = {
           "id": "load",
           "kind": "operations",
           "summary": "加载当前账号",
-          "operation": "feature.flows.auth.operations.profile",
           "output": [
             {
               "id": "account",
@@ -195,6 +214,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.auth.operations.profile",
           "goto": "$end"
         }
       ]
@@ -220,7 +240,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用退出接口",
-          "operation": "feature.flows.auth.operations.logout",
           "input": [
             {
               "id": "refresh_token",
@@ -246,6 +265,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.auth.operations.logout",
           "goto": "navigate"
         },
         {
@@ -253,8 +273,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回登录页",
           "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.login"
+            "kind": "page_in",
+            "target": "feature.pages.login"
           },
           "goto": "$end"
         }
@@ -289,7 +309,6 @@ export const pageMeta = {
           "id": "call",
           "kind": "operations",
           "summary": "调用刷新令牌接口",
-          "operation": "feature.flows.auth.operations.refresh",
           "input": [
             {
               "id": "refresh_token",
@@ -331,6 +350,7 @@ export const pageMeta = {
               ]
             }
           ],
+          "operation": "feature.flows.auth.operations.refresh",
           "goto": "$end"
         }
       ]

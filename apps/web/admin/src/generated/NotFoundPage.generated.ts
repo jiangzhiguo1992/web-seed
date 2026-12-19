@@ -14,7 +14,7 @@ const renderWidget = (widget: string, attrs?: Record<string, unknown> | null, ch
 }
 
 const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; control: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "summary": { label: "404 提示标题文案", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
+  "summary": { label: "页面标题", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: false, default: null },
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
@@ -88,7 +88,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回上一页",
           "views": {
-            "kind": "close_self"
+            "kind": "page_out",
+            "target": "feature.pages.not_found"
           },
           "goto": "$end"
         }
@@ -103,8 +104,8 @@ export const pageMeta = {
           "kind": "views",
           "summary": "返回账号列表",
           "views": {
-            "kind": "navigate",
-            "target": "feature.routes.admin.account_list"
+            "kind": "page_in",
+            "target": "feature.pages.account_list"
           },
           "goto": "$end"
         }

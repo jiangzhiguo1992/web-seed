@@ -16,9 +16,9 @@ permissions:
   - { id: x_update, resource: x, action: update, description: "x", used_count: 2 }
   - { id: x_delete, resource: x, action: delete, description: "x", used_count: 1 }
 requirements:
-  actions:
-    - { action: feature.pages.x.actions.a.steps.p, permissions: [ platform.rbac.permissions.x_create ] }
-    - { action: feature.pages.x.actions.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }
+  flows:
+    - { flow: feature.flows.x.operations.a.steps.p, permissions: [ platform.rbac.permissions.x_create ] }
+    - { flow: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }
   protocols:
     - { protocol: 'cap.protocols.http.x.paths.admin.v1.x.post', permissions: [ platform.rbac.permissions.x_update ] }
   services:
@@ -26,12 +26,12 @@ requirements:
     - { service: cap.services.x.services.s.steps.q, permissions: [ platform.rbac.permissions.x_update ] }
 `
 
-const rbacPageCarriers = `id: feature.pages.x
-actions:
-  a:
+const rbacFlowCarriers = `id: feature.flows.x
+operations:
+  - id: a
     steps:
-      - { id: p, kind: perm, permissions: [ platform.rbac.permissions.x_create ] }
-      - { id: q, kind: perm, permissions: [ platform.rbac.permissions.x_delete ] }
+      - { id: p, kind: frontend, permissions: [ platform.rbac.permissions.x_create ] }
+      - { id: q, kind: frontend, permissions: [ platform.rbac.permissions.x_delete ] }
 `
 
 const rbacServiceCarriers = `id: cap.services.x
@@ -45,7 +45,7 @@ services:
 func writeRbacFixture(t *testing.T, root, doc string) {
 	t.Helper()
 	writeCapFile(t, root, "contracts/platform/rbac.yaml", doc)
-	writeCapFile(t, root, "contracts/features/pages/x.yaml", rbacPageCarriers)
+	writeCapFile(t, root, "contracts/features/flows/x.yaml", rbacFlowCarriers)
 	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", rbacServiceCarriers)
 }
 
@@ -80,7 +80,7 @@ func TestRBACPermissionCatalog(t *testing.T) {
 		"permissions: [ platform.rbac.permissions.x_update ] }\n  services:",
 		"permissions: [ platform.rbac.permissions.missing ] }\n  services:", 1)
 	body = strings.Replace(body,
-		"    - { action: feature.pages.x.actions.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }\n", "", 1)
+		"    - { flow: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }\n", "", 1)
 	c := newRbacChecker(t, body)
 	c.checkRbac()
 	mustContainRule(t, c.errs, "permission-catalog")
@@ -117,7 +117,7 @@ summary: "x"
 do_not: [ "x" ]
 permissions: [ ]
 requirements:
-  actions: [ ]
+  flows: [ ]
   protocols: [ ]
   services: [ ]
 `
@@ -139,12 +139,12 @@ func TestRBACRequirementSyncActionsAndServices(t *testing.T) {
 		c := newRbacChecker(t, rbacBaseDoc)
 		c.checkRbacRequirements()
 		// remove the page carrier by making the requirement target unbacked
-		writeCapFile(t, c.root, "contracts/features/pages/x.yaml", strings.Replace(rbacPageCarriers,
-			"id: q, kind: perm, permissions: [ platform.rbac.permissions.x_delete ]", "id: other, kind: logic", 1))
+		writeCapFile(t, c.root, "contracts/features/flows/x.yaml", strings.Replace(rbacFlowCarriers,
+			"id: q, kind: frontend, permissions: [ platform.rbac.permissions.x_delete ]", "id: other, kind: frontend", 1))
 		c.errs = nil
 		c.checkRbacRequirements()
 		mustContainRule(t, c.errs, "permission-requirement-sync")
-		if !strings.Contains(strings.Join(c.errs, "\n"), "has no matching feature.pages kind=perm step") {
+		if !strings.Contains(strings.Join(c.errs, "\n"), "has no matching feature.flows permission step") {
 			t.Fatalf("missing action carrier not reported: %v", c.errs)
 		}
 	})
@@ -163,11 +163,11 @@ func TestRBACRequirementSyncActionsAndServices(t *testing.T) {
 
 	t.Run("missing requirement entry", func(t *testing.T) {
 		body := strings.Replace(rbacBaseDoc,
-			"    - { action: feature.pages.x.actions.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }\n", "", 1)
+			"    - { flow: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }\n", "", 1)
 		c := newRbacChecker(t, body)
 		c.checkRbacRequirements()
 		mustContainRule(t, c.errs, "permission-requirement-sync")
-		if !strings.Contains(strings.Join(c.errs, "\n"), "are not listed in requirements.actions") {
+		if !strings.Contains(strings.Join(c.errs, "\n"), "are not listed in requirements.flows") {
 			t.Fatalf("unlisted action step not reported: %v", c.errs)
 		}
 	})
@@ -272,8 +272,8 @@ func TestRBACPermissionStep(t *testing.T) {
 func TestRBACRequirementEdgeCases(t *testing.T) {
 	t.Run("empty permissions", func(t *testing.T) {
 		body := strings.Replace(rbacBaseDoc,
-			"permissions: [ platform.rbac.permissions.x_create ] }\n    - { action: feature.pages.x.actions.a.steps.q",
-			"permissions: [ ] }\n    - { action: feature.pages.x.actions.a.steps.q", 1)
+			"permissions: [ platform.rbac.permissions.x_create ] }\n    - { flow: feature.flows.x.operations.a.steps.q",
+			"permissions: [ ] }\n    - { flow: feature.flows.x.operations.a.steps.q", 1)
 		c := newRbacChecker(t, body)
 		c.checkRbac()
 		mustContainRule(t, c.errs, "permission-catalog")
@@ -283,7 +283,7 @@ func TestRBACRequirementEdgeCases(t *testing.T) {
 	})
 
 	t.Run("duplicate requirement target", func(t *testing.T) {
-		line := "    - { action: feature.pages.x.actions.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }\n"
+		line := "    - { flow: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }\n"
 		c := newRbacChecker(t, strings.Replace(rbacBaseDoc, line, line+line, 1))
 		c.checkRbac()
 		mustContainRule(t, c.errs, "permission-requirement-sync")
@@ -294,8 +294,8 @@ func TestRBACRequirementEdgeCases(t *testing.T) {
 
 	t.Run("duplicate requirement permission", func(t *testing.T) {
 		body := strings.Replace(rbacBaseDoc,
-			"permissions: [ platform.rbac.permissions.x_create ] }\n    - { action: feature.pages.x.actions.a.steps.q",
-			"permissions: [ platform.rbac.permissions.x_create, platform.rbac.permissions.x_create ] }\n    - { action: feature.pages.x.actions.a.steps.q", 1)
+			"permissions: [ platform.rbac.permissions.x_create ] }\n    - { flow: feature.flows.x.operations.a.steps.q",
+			"permissions: [ platform.rbac.permissions.x_create, platform.rbac.permissions.x_create ] }\n    - { flow: feature.flows.x.operations.a.steps.q", 1)
 		c := newRbacChecker(t, body)
 		c.checkRbac()
 		mustContainRule(t, c.errs, "permission-catalog")
@@ -306,9 +306,9 @@ func TestRBACRequirementEdgeCases(t *testing.T) {
 
 	t.Run("empty requirement groups valid without carriers", func(t *testing.T) {
 		body := strings.Replace(rbacBaseDoc, `requirements:
-  actions:
-    - { action: feature.pages.x.actions.a.steps.p, permissions: [ platform.rbac.permissions.x_create ] }
-    - { action: feature.pages.x.actions.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }
+  flows:
+    - { flow: feature.flows.x.operations.a.steps.p, permissions: [ platform.rbac.permissions.x_create ] }
+    - { flow: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }
   protocols:
     - { protocol: 'cap.protocols.http.x.paths.admin.v1.x.post', permissions: [ platform.rbac.permissions.x_update ] }
   services:

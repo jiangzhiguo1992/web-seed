@@ -684,6 +684,7 @@ func isGeneratedDriftError(e string) bool {
 		"[service-errors]",
 		"[service-rule-closure]",
 		"[error-used-by]",
+		"[i18n-used-by]",
 		"[table-entities]",
 		"[table-queries-generated]",
 		"[table-queries-single-file]",
@@ -693,10 +694,20 @@ func isGeneratedDriftError(e string) bool {
 		"[index-used-by-ref]",
 		"[query-index-used-by]",
 		"[schema.generated-range]",
+		"[page-refs]",
+		"[flow-info]",
+		"[flow-operation-used-by]",
+		"[topic-structure]",
+		"[widget-usage-coverage]",
+		"[page-widget-binding]",
 	} {
 		if strings.Contains(e, rule) {
 			return true
 		}
+	}
+	// info.routes 的 generated 块尚未写回时，它会先触发 schema.pattern/schema.unique。
+	if strings.Contains(e, "info.routes") && (strings.Contains(e, "[schema.pattern]") || strings.Contains(e, "[schema.unique]")) {
+		return true
 	}
 	return false
 }

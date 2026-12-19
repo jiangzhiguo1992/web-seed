@@ -105,14 +105,6 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	dir := filepath.Join(root, "contracts/features/pages")
-	if schema, _, err := contractspec.LoadSchemaByType(root, "feature.pages"); err == nil {
-		dir = filepath.Join(root, schema.Targets.Dir)
-	}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, err
-	}
 	routes, notFound, err := loadPageRoutes(root)
 	if err != nil {
 		return nil, err
@@ -121,26 +113,46 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	var pages []pageFile
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".yaml") {
-			continue
+	type containerSource struct{ family, dir string }
+	var containers []containerSource
+	for _, family := range []string{"pages", "iframes", "popups"} {
+		dir := filepath.Join(root, "contracts/features", family)
+		if schema, _, err := contractspec.LoadSchemaByType(root, "feature."+family); err == nil {
+			dir = filepath.Join(root, schema.Targets.Dir)
 		}
-		raw, err := os.ReadFile(filepath.Join(dir, entry.Name()))
+		containers = append(containers, containerSource{family, dir})
+	}
+	var pages []pageFile
+	for _, container := range containers {
+		entries, err := os.ReadDir(container.dir)
 		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
 			return nil, err
 		}
-		var file pageFile
-		if err := yaml.Unmarshal(raw, &file); err != nil {
-			return nil, fmt.Errorf("%s: %w", entry.Name(), err)
+		for _, entry := range entries {
+			if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".yaml") {
+				continue
+			}
+			raw, err := os.ReadFile(filepath.Join(container.dir, entry.Name()))
+			if err != nil {
+				return nil, err
+			}
+			var file pageFile
+			if err := yaml.Unmarshal(raw, &file); err != nil {
+				return nil, fmt.Errorf("%s: %w", entry.Name(), err)
+			}
+			file.ContainerFamily = container.family
+			file.Display = display
+			file.hydrateBindings()
+			pages = append(pages, file)
 		}
-		file.Display = display
-		pages = append(pages, file)
 	}
 	var out []pageComponentFile
 	for _, file := range pages {
 		route := routes[file.ID]
-		isRoute := route.ID != "" || file.ID == notFound
+		isRoute := (file.ContainerFamily == "pages" && route.ID != "") || file.ID == notFound
 		body, err := pageComponentSource(file, enums, axes, fieldControls, isRoute, operations, maxDepth)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file.Info.Name, err)
@@ -807,6 +819,9 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	tag := "div"
 	class := jsString("ui-dialog")
 	dataPresentation := jsString("dialog")
+	if file.ContainerFamily == "iframes" {
+		dataPresentation = jsString("iframe")
+	}
 	if isRoute {
 		tag = "main"
 		class = jsString("ui-page")
@@ -1566,9 +1581,14 @@ export type PageStepWhen = {
 }
 
 export type PageStepViews = {
-  kind: 'navigate' | 'open_page' | 'close_page' | 'close_self' | 'refresh' | 'other'
+  kind: 'page_in' | 'page_out' | 'iframe_in' | 'iframe_out' | 'popup_in' | 'popup_out' | 'refresh' | 'animation'
   target?: string
   description?: string
+}
+
+export type PageStepAsync = {
+  open: boolean
+  goto?: string
 }
 
 export type PageError = {
@@ -1580,7 +1600,7 @@ export type PageError = {
 
 export type PageStep = {
   id: string
-  kind: 'operations' | 'actions' | 'broadcasts' | 'views' | 'when' | 'providers' | 'perm'
+  kind: 'operations' | 'actions' | 'broadcasts' | 'views' | 'when' | 'providers'
   summary: string
   operation?: string
   action?: string
@@ -1590,7 +1610,7 @@ export type PageStep = {
   output?: readonly PageStepOutput[]
   errors?: readonly PageError[]
   when?: readonly PageStepWhen[]
-  permissions?: readonly string[]
+  async?: PageStepAsync
   goto: string
 }
 
@@ -1621,10 +1641,28 @@ export type PageTopic = {
   consumer: string
 }
 
+export type PageSourceField = {
+  description: string
+  name: string
+  type: string
+  nullable: boolean
+  default?: unknown
+  expr?: string
+  edit?: boolean
+  autocomplete?: string
+  secret?: boolean
+}
+
+export type PageSourceSchema = {
+  type: string
+  fields: readonly PageSourceField[]
+}
+
 export type PageSourceAction = {
   action: string
   from: 'params' | 'returns'
   field?: string
+  schema: PageSourceSchema
 }
 
 export type PageSource = {

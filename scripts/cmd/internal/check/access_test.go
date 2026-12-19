@@ -1,6 +1,7 @@
 package check
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -278,6 +279,14 @@ const accessAuditFrontendColumns = `columns:
 
 func writeAccessSupport(t *testing.T, root string) {
 	t.Helper()
+	actualRoot := repoRoot(t)
+	for _, name := range []string{"feature.pages.yaml", "feature.iframes.yaml", "feature.popups.yaml"} {
+		b, err := os.ReadFile(filepath.Join(actualRoot, "contracts/_meta", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeCapFile(t, root, "contracts/_meta/"+name, string(b))
+	}
 	writeCapFile(t, root, "contracts/data/tables/audit_backend_log.yaml", "table:\n  name: audit_backend_log\n"+accessAuditBackendColumns)
 	writeCapFile(t, root, "contracts/data/tables/audit_frontend_log.yaml", "table:\n  name: audit_frontend_log\n"+accessAuditFrontendColumns)
 	writeCapFile(t, root, "contracts/capabilities/services/audit.yaml", accessAuditSchema)
@@ -590,25 +599,25 @@ func TestAccessFrontendActions(t *testing.T) {
 			name: "action step must be specific to step",
 			old:  "action: feature.pages.p.actions.notify.steps.notifying",
 			new:  "action: feature.pages.p.actions.notify",
-			want: "must be a page action step ID",
+			want: "must reference a declared feature action step",
 		},
 		{
 			name: "unknown page",
 			old:  "action: feature.pages.p.actions.notify.steps.notifying",
 			new:  "action: feature.pages.ghost.actions.notify.steps.notifying",
-			want: "references unknown page",
+			want: "must reference a declared feature action step",
 		},
 		{
 			name: "unknown action",
 			old:  "action: feature.pages.p.actions.notify.steps.notifying",
 			new:  "action: feature.pages.p.actions.ghost.steps.notifying",
-			want: "references unknown action",
+			want: "must reference a declared feature action step",
 		},
 		{
 			name: "unknown step",
 			old:  "action: feature.pages.p.actions.notify.steps.notifying",
 			new:  "action: feature.pages.p.actions.notify.steps.ghost",
-			want: "references unknown step",
+			want: "must reference a declared feature action step",
 		},
 		{
 			name: "action must not be empty",
