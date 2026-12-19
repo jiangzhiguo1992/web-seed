@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/yamlstyle"
 
 	"go.yaml.in/yaml/v4"
 )
@@ -866,7 +867,7 @@ func marshal2(v any) ([]byte, error) {
 	if err := enc.Close(); err != nil {
 		return nil, err
 	}
-	return buf.Bytes(), nil
+	return yamlstyle.SpaceEmptyCollections(buf.Bytes()), nil
 }
 
 var scaffoldProseKeys = map[string]bool{

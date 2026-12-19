@@ -191,7 +191,7 @@ func render(groups []groupDef, used map[string]*usage) []byte {
 		fmt.Fprintf(&b, "  %s:\n", group.Name)
 		for _, widget := range group.Widgets {
 			if len(widget.Variants) == 0 {
-				fmt.Fprintf(&b, "    %s: {}\n", widget.Name)
+				fmt.Fprintf(&b, "    %s: { }\n", widget.Name)
 				continue
 			}
 			fmt.Fprintf(&b, "    %s:\n", widget.Name)

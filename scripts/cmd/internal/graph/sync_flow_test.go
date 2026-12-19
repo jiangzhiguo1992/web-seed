@@ -74,7 +74,7 @@ func TestSyncItemFieldBlockFlow(t *testing.T) {
 		t.Fatal("expected flow item empty update")
 	}
 	got = read()
-	if !strings.Contains(got, "used_by: []") {
+	if !strings.Contains(got, "used_by: [ ]") {
 		t.Fatalf("flow used_by not emptied:\n%s", got)
 	}
 }

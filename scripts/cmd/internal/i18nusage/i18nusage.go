@@ -299,7 +299,7 @@ func syncFile(path string, usage map[string][]Ref) (bool, error) {
 	lines := strings.Split(string(b), "\n")
 	start := -1
 	for i, line := range lines {
-		if line == "strings: []" {
+		if line == "strings: []" || line == "strings: [ ]" {
 			return false, nil
 		}
 		if line == "strings:" {

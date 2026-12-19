@@ -29,7 +29,7 @@ func TestMigrateErrorUsedBy(t *testing.T) {
 	}
 	b, _ := os.ReadFile(path)
 	got := string(b)
-	if !strings.Contains(got, `- { id: A, message: "a", used_by: [] }`) {
+	if !strings.Contains(got, `- { id: A, message: "a", used_by: [ ] }`) {
 		t.Fatalf("missing used_by not inserted:\n%s", got)
 	}
 	if strings.Count(got, "used_by:") != 2 {
@@ -117,7 +117,7 @@ func TestMigrateEnumLifecycles(t *testing.T) {
 	}
 	b, _ := os.ReadFile(path)
 	got := string(b)
-	if !strings.Contains(got, "  - id: status\n    description: \"x\"\n    lifecycles: []\n    values: []") {
+	if !strings.Contains(got, "  - id: status\n    description: \"x\"\n    lifecycles: [ ]\n    values: []") {
 		t.Fatalf("lifecycles not inserted after description:\n%s", got)
 	}
 	if strings.Count(got, "lifecycles:") != 2 {

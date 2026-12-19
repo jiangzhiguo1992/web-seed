@@ -16,7 +16,7 @@ func TestRenderWritesAllWidgetsAndFullPaths(t *testing.T) {
 	body := string(render(groups, used))
 	for _, want := range []string{
 		"widgets:\n  action:\n    button:\n      default:\n        - feature.pages.account_list.ui.body.actions",
-		"toggle: {}",
+		"toggle: { }",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("render output missing %q:\n%s", want, body)

@@ -719,7 +719,7 @@ func sameRefs(a, b []i18nusage.Ref) bool {
 // renderUseRefs 渲染 errors[].used_by 的 { id, count } flow 列表。
 func renderUseRefs(refs []i18nusage.Ref) string {
 	if len(refs) == 0 {
-		return "[]"
+		return "[ ]"
 	}
 	parts := make([]string, 0, len(refs))
 	for _, ref := range refs {
@@ -1359,7 +1359,7 @@ func sortedLifecycleFileKeys(m map[string][]lifecycleFileAction) []string {
 func syncNestedField(path, objectKey, field string, values []string) (bool, error) {
 	rendered := []string{"  " + field + ":"}
 	if len(values) == 0 {
-		rendered = []string{"  " + field + ": []"}
+		rendered = []string{"  " + field + ": [ ]"}
 	} else {
 		for _, value := range values {
 			rendered = append(rendered, "    - "+value)
@@ -1462,7 +1462,7 @@ func syncItemField(path, listKey, itemKey, itemValue, field string, values []str
 			break
 		}
 	}
-	rendered := []string{"    " + field + ": []"}
+	rendered := []string{"    " + field + ": [ ]"}
 	if len(values) > 0 {
 		rendered = []string{"    " + field + ":"}
 		for _, value := range values {
@@ -1588,7 +1588,7 @@ func syncItemFieldBlock(path, listKey, itemKey, itemValue, field string, values 
 	}
 	rendered := []string{"    " + field + ":"}
 	if len(values) == 0 {
-		rendered = []string{"    " + field + ": []"}
+		rendered = []string{"    " + field + ": [ ]"}
 	} else {
 		for _, value := range values {
 			rendered = append(rendered, "      - "+yamlBlockScalar(value))
@@ -1868,7 +1868,7 @@ func sameLines(a, b []string) bool {
 
 func renderFlowList(values []string) string {
 	if len(values) == 0 {
-		return "[]"
+		return "[ ]"
 	}
 	quoted := make([]string, 0, len(values))
 	for _, value := range values {

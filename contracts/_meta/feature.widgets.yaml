@@ -40,11 +40,11 @@ fields:
     description: "实例级负向约束"
 
   - name: widgets
-    type: _types.basics.any
+    type: _types.structures.map<_types.structures.map<_types.structures.map<_types.structures.list<_types.basics.string>>>>
     required: true
-    description: "按 _widgets 全量列出 group.widget；每个值是该 widget 在页面中的完整实例路径 list；未使用为空列表；widget 定义与 renders 由 _meta/_widgets.yaml 持有"
+    description: "按 _widgets 的 group → widget → variant 三级分类全量列出，叶值为完整实例路径列表；未使用为空列表；由 gen-widget-usage 写回"
 
 rules:
   - id: widget-usage-coverage
-    text: "widgets 必须列出 _widgets 的全部 group.widget；每个值必须是该 widget 所有页面实例的完整路径 list，路径从 feature.pages.<page>.ui 开始并包含全部父 children 节点；路径集合必须与页面 ui 精确一致；未使用 widget 为空列表"
+    text: "widgets 必须完整列出 _widgets 的全部 group→widget→variant；每个 variant 的值为使用它的 feature.pages/feature.iframes/feature.popups 完整 widget 路径列表；路径集合必须与三类 ui 精确一致；未使用 variant 为空列表；全部由 gen-widget-usage 生成"
     implemented_by: [ widget-usage-coverage ]

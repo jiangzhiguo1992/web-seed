@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/yamlstyle"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -402,7 +403,7 @@ func marshalDerivedNode(n *yaml.Node) ([]byte, error) {
 	if err := enc.Close(); err != nil {
 		return nil, err
 	}
-	return buf.Bytes(), nil
+	return yamlstyle.SpaceEmptyCollections(buf.Bytes()), nil
 }
 func nodeSeqEquals(n *yaml.Node, vals []string) bool {
 	a := nodeSeqValues(n)

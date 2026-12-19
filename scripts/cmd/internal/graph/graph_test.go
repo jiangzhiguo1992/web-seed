@@ -341,7 +341,7 @@ func TestWriteAndCheck(t *testing.T) {
 	if !strings.Contains(string(a), "queries:\n    - data.queries.q.queries.get_a") {
 		t.Fatalf("table a queries not written:\n%s", a)
 	}
-	if !strings.Contains(string(a), "references: []") {
+	if !strings.Contains(string(a), "references: [ ]") {
 		t.Fatalf("table a references not written:\n%s", a)
 	}
 	if !strings.Contains(string(a), "referenced_by:\n    - data.tables.b.columns.account_id") {
@@ -371,7 +371,7 @@ func TestWriteAndCheck(t *testing.T) {
 		t.Fatalf("validation used_by not written:\n%s", e1)
 	}
 	e2, _ := os.ReadFile(filepath.Join(root, "contracts/data/entities/e2.yaml"))
-	if !strings.Contains(string(e2), "includes: []") {
+	if !strings.Contains(string(e2), "includes: [ ]") {
 		t.Fatalf("entity e2 empty includes not written:\n%s", e2)
 	}
 	if !strings.Contains(string(e2), "{ entity: data.entities.e1, field: E2, cardinality: one_to_one }") {
@@ -538,11 +538,11 @@ validation:
 		t.Fatal(err)
 	}
 	table, _ := os.ReadFile(filepath.Join(root, "contracts/data/tables/a.yaml"))
-	if !strings.Contains(string(table), "used_by: []") {
+	if !strings.Contains(string(table), "used_by: [ ]") {
 		t.Fatalf("orphan constraint used_by not written:\n%s", table)
 	}
 	entity, _ := os.ReadFile(filepath.Join(root, "contracts/data/entities/e1.yaml"))
-	if !strings.Contains(string(entity), "used_by: []") {
+	if !strings.Contains(string(entity), "used_by: [ ]") {
 		t.Fatalf("orphan validation used_by not written:\n%s", entity)
 	}
 	drift, err := snap.Check(root)
@@ -618,14 +618,14 @@ func TestApplyNestedListReplacesAndInserts(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(out)
-	if !strings.Contains(text, "entities: []\n  queries:\n    - data.queries.q.queries.get_a\n\ncolumns: []") {
+	if !strings.Contains(text, "entities: [ ]\n  queries:\n    - data.queries.q.queries.get_a\n\ncolumns: [ ]") {
 		t.Fatalf("nested queries not inserted after entities:\n%s", text)
 	}
 	out, err = applyNestedList(out, "table", "entities", "queries", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(out), "queries: []") {
+	if !strings.Contains(string(out), "queries: [ ]") {
 		t.Fatalf("nested queries not replaced with empty list:\n%s", out)
 	}
 	if !strings.HasSuffix(string(out), "\n") {

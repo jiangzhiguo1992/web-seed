@@ -17,6 +17,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/check"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/yamlstyle"
 )
 
 type TableUsedBy struct {
@@ -1172,6 +1173,7 @@ func syncEnumFieldsFile(path string, lifecycles, usedBy [][]string) (bool, error
 }
 
 func writeAtomic(path string, out []byte) error {
+	out = yamlstyle.SpaceEmptyCollections(out)
 	info, err := os.Stat(path)
 	if err != nil {
 		return err
@@ -1265,9 +1267,9 @@ func applyNestedList(src []byte, parentKey, afterKey, childKey string, values []
 	block := renderListBlock("  ", childKey, values)
 	lines := strings.Split(strings.TrimSuffix(string(src), "\n"), "\n")
 	if found {
-		return replaceLines(lines, start, end, block), nil
+		return yamlstyle.SpaceEmptyCollections(replaceLines(lines, start, end, block)), nil
 	}
-	return insertLines(lines, mappingInsertLine(parent, afterKey, parentEnd), block), nil
+	return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(parent, afterKey, parentEnd), block)), nil
 }
 
 // applyListItemUsedBy 在 parentKey[itemIndex] 的 item 内替换或插入 used_by。
@@ -1416,7 +1418,7 @@ func insertLines(lines []string, at int, block []string) []byte {
 
 func renderListBlock(indent, key string, values []string) []string {
 	if len(values) == 0 {
-		return []string{indent + key + ": []"}
+		return []string{indent + key + ": [ ]"}
 	}
 	out := []string{indent + key + ":"}
 	for _, v := range values {

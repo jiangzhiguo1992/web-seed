@@ -11,6 +11,7 @@ import (
 	"go.yaml.in/yaml/v4"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/yamlstyle"
 )
 
 // PageRef 是 info.routes 的一条引用；Target 是 step ID 或固定值 * / index，Value 是签名 key。
@@ -351,7 +352,7 @@ func applyPageRefs(src []byte, refs PageRefs) ([]byte, error) {
 	start, end, found := mappingKeyRange(info, "routes", infoEnd)
 	block := renderPageRefsBlock(refs)
 	if found {
-		return replaceLines(lines, start, end, block), nil
+		return yamlstyle.SpaceEmptyCollections(replaceLines(lines, start, end, block)), nil
 	}
 	after := "summary"
 	for _, k := range []string{"params", "returns", "exports", "topics", "inits"} {
@@ -359,7 +360,7 @@ func applyPageRefs(src []byte, refs PageRefs) ([]byte, error) {
 			after = k
 		}
 	}
-	return insertLines(lines, mappingInsertLine(info, after, infoEnd), block), nil
+	return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(info, after, infoEnd), block)), nil
 }
 
 func renderPageRefsBlock(refs PageRefs) []string {
@@ -373,7 +374,7 @@ func renderPageRefsBlock(refs PageRefs) []string {
 }
 func renderPageRefList(header, key string, refs []PageRef) []string {
 	if len(refs) == 0 {
-		return []string{header + ": []"}
+		return []string{header + ": [ ]"}
 	}
 	lines := []string{header + ":"}
 	for _, ref := range refs {

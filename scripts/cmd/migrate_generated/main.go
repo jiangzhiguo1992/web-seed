@@ -230,7 +230,7 @@ func insertMissingBlockKeys(path, block string, keys []string, nextKey string) (
 }
 
 // migrateErrorUsedBy 处理 errors 项的 flow mapping：
-// - { id: X, ..., used_by: [...] } 已有则跳过；缺失则在收尾 } 前插入 ", used_by: []"。
+// - { id: X, ..., used_by: [...] } 已有则跳过；缺失则在收尾 } 前插入 ", used_by: [ ]"。
 func migrateErrorUsedBy(path string) (bool, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -257,7 +257,7 @@ func migrateErrorUsedBy(path string) (bool, error) {
 		if close < 0 {
 			continue
 		}
-		lines[i] = line[:close] + ", used_by: []" + line[close:]
+		lines[i] = line[:close] + ", used_by: [ ]" + line[close:]
 		changed = true
 	}
 	if !changed {
@@ -267,7 +267,7 @@ func migrateErrorUsedBy(path string) (bool, error) {
 }
 
 // migrateEnumLifecycles 处理 data.enums 的块状 enum 项：
-// 在 description 之后、values 之前插入 lifecycles: []；已有则跳过。
+// 在 description 之后、values 之前插入 lifecycles: [ ]；已有则跳过。
 func migrateEnumLifecycles(path string) (bool, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -293,7 +293,7 @@ func migrateEnumLifecycles(path string) (bool, error) {
 		if insert < 0 {
 			return
 		}
-		out = append(out[:insert], append([]string{"    lifecycles: []"}, out[insert:]...)...)
+		out = append(out[:insert], append([]string{"    lifecycles: [ ]"}, out[insert:]...)...)
 		changed = true
 	}
 	for _, line := range lines {

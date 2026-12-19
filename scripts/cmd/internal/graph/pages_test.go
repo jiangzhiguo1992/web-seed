@@ -140,20 +140,20 @@ ui:
 	}
 	want := `info:
   name: host
-  params: {}
-  returns: {}
-  inits: []
+  params: { }
+  returns: { }
+  inits: [ ]
   routes:
     entry:
       - { action: feature.pages.host.actions.open.steps.open, value: default }
-    exit: []
+    exit: [ ]
     pages:
       - { action: feature.pages.host.actions.open.steps.open, target: feature.pages.dialog }
-    iframes: []
-    popups: []
+    iframes: [ ]
+    popups: [ ]
 
 ui:
-  body: []
+  body: [ ]
 `
 	if string(out) != want {
 		t.Fatalf("unexpected refs block:\n%s", out)
