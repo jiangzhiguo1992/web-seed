@@ -7,7 +7,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "不要在契约、日志或请求里写真实 app_key/app_secret；凭据只从环境变量 HUAWEI_SMS_APP_KEY / HUAWEI_SMS_APP_SECRET 注入"
-  - "本文件是出站外部协议，不是本项目实现的入站 HTTP 接口；不要登记到 cap.http_route 或 clients.protocols.http"
+  - "本文件是出站外部协议，不是本项目实现的入站 HTTP 接口；不要登记到 cap.routes 或 clients.protocols.http"
   - "不要跳过 templateId/templateParas 校验直接发送；模板必须先在华为云申请并审核通过"
   - "不要在验证码日志里输出完整手机号或验证码原文"
 

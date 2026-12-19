@@ -69,10 +69,10 @@ fields:
         type: _types.structures.list<_types.structures.object>
         required: true
         unique_key: protocol
-        description: "协议入口权限要求索引；对应 cap.http_route 的 route_policy.permissions"
+        description: "协议入口权限要求索引；对应 cap.routes.http 的 route_policy.permissions"
         item_fields:
           - { name: protocol, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}:-]+$', description: "HTTP operation 全限定 ID（具体到 path 与 method）；该 operation 必须存在且 auth=Bearer" }
-          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "该 operation 的权限点全限定 ID 集合（全部满足，AND）；必须与 cap.http_route 同路径 route_policy.permissions 完全一致" }
+          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "该 operation 的权限点全限定 ID 集合（全部满足，AND）；必须与 cap.routes.http 同路径 route_policy.permissions 完全一致" }
 
       - name: services
         type: _types.structures.list<_types.structures.object>
@@ -87,6 +87,6 @@ rules:
   - { id: permission-code-shape, text: "permissions[].id 必须等于 <resource>_<action>；permissions[].action 只能是 create/read/update/delete", implemented_by: [ permission-code-shape ] }
   - { id: permission-used-count, text: "permissions[].used_count 必须等于 requirements.actions/protocols/services[].permissions 中引用该权限的次数；由 gen-graph 写入，禁止手改；min_count=1", implemented_by: [ permission-used-count ] }
   - { id: permission-catalog, text: "requirements.actions/protocols/services[].permissions 与三类载体 step/route_policy 的 permissions 必须引用已声明权限；每个 permission 至少被 requirements 中一条引用（used_count >= 1）", implemented_by: [ permission-catalog ] }
-  - { id: permission-requirement-sync, text: "platform.rbac.requirements 与三类权限载体双向一致：actions ↔ feature.pages 的 kind=perm step、services ↔ cap.services 中声明 permissions 的任意 kind step、protocols ↔ cap.http_route 的 route_policy（operation 必须存在且 auth=Bearer）；每个载体与每条 requirement 恰好互相出现一次，permissions 集合完全相等；不允许悬空引用、漏登记或漂移", implemented_by: [ permission-requirement-sync ] }
+  - { id: permission-requirement-sync, text: "platform.rbac.requirements 与三类权限载体双向一致：actions ↔ feature.pages 的 kind=perm step、services ↔ cap.services 中声明 permissions 的任意 kind step、protocols ↔ cap.routes.http 的 route_policy（operation 必须存在且 auth=Bearer）；每个载体与每条 requirement 恰好互相出现一次，permissions 集合完全相等；不允许悬空引用、漏登记或漂移", implemented_by: [ permission-requirement-sync ] }
   - { id: permission-step, text: "feature.pages 的 kind=perm step 必须声明非空 permissions 集合；page 的 when 只允许 kind=when 或 kind=perm；kind=perm 不得声明本 kind 的 target 字段（action/operation/broadcast/views）；page kind=perm 的 output/errors 必须为空；其他 page kind 不得声明 permissions。cap.services 的 permissions 可声明在任意 kind 的 step 上；声明时集合必须非空、不重复且引用已登记权限；service 的 when 只允许 kind=when", implemented_by: [ permission-step ] }
   - { id: permission-middleware, text: "platform.protocol.http.middleware.chain 必须同时包含 authentication、authorization、permission 三个中间件；顺序必须为 authentication 在 authorization 之前、authorization 在 permission 之前；authorization 负责用户认证与授权主体，permission 负责按 route_policy.permissions 做权限验证", implemented_by: [ permission-middleware ] }

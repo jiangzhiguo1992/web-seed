@@ -5,7 +5,7 @@ summary: "HTTP 请求管线：中间件顺序与逐项执行规则"
 schema_version: 1
 stability: draft
 do_not:
-  - "认证只负责验签与注入 account_id/access_token；权限由 permission 中间件读取 cap.http_route 的 route_policy.permissions"
+  - "认证只负责验签与注入 account_id/access_token；权限由 permission 中间件读取 cap.routes.http 的 route_policy.permissions"
   - "限流机制只在本文件描述；platform.access.limits 只声明协议入口（protocol）、限流级别（kind）与计数（count），不重复写算法、响应头与错误"
   - "证书与私钥不进仓库；证书由平台/边缘注入"
   - "API 不产生 3xx 重定向；HTTPS 跳转只在边缘层"
@@ -110,10 +110,10 @@ chain:
   - id: permission
     description: "权限验证：按 route_policy.permissions 判定"
     rules:
-      - "依赖 authorization 装载的当前用户有效权限集合，按当前 operation 读取 cap.http_route 的 route_policy.permissions。"
+      - "依赖 authorization 装载的当前用户有效权限集合，按当前 operation 读取 cap.routes.http 的 route_policy.permissions。"
       - "permissions 为空表示无权限要求（仅认证或公开）；非空时必须全部满足（AND），缺任一权限默认拒绝并返回 403 platform.errors.base.errors.COMMON_FORBIDDEN。"
       - "auth=None 的公开路径跳过权限检查。"
-      - "权限要求只在 cap.http_route 的 route_policy.permissions 声明，并与 platform.rbac.requirements.protocols 双向对账；认证方式只在 cap.http_route.auth 声明。"
+      - "权限要求只在 cap.routes.http 的 route_policy.permissions 声明，并与 platform.rbac.requirements.protocols 双向对账；认证方式只在 cap.routes.http 声明。"
 
   - id: rate_limit
     description: "协议入口限流"

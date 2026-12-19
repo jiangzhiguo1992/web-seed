@@ -10,6 +10,7 @@ do_not:
   - "精确传递依赖由 go.sum 与 pnpm-lock.yaml 锁定，不在本文件逐条重复"
   - "项目自有版本（project.version、HTTP API vN、契约 schema_version）与尚未选定引擎的外部端点不登记"
   - "托管第三方服务只在 third_parties 登记，不写成 services；services 只登记自建或可部署的外部运行时引擎"
+  - "libraries 只定义 apps/ 下清单的依赖版本约束；scripts/cmd 等非 apps 工具链清单不登记为 libraries 组"
 
 toolchains:
   - { id: go, description: "Go 后端编译与测试工具链", version: 1.27.0, manifests: [ apps/api/go.mod, scripts/cmd/go.mod ] }
@@ -69,14 +70,3 @@ libraries:
     - { id: vite, description: "前端开发与构建服务器", source: "vite", version: ^7.0.0, manifests: [ apps/web/admin/package.json ], forbidden: [ { name: webpack, reason: "配置链复杂且冷启动慢，开发体验与 Vue 插件接入不如现有 Vite" }, { name: rspack, reason: "Rust 加速但插件生态与 Vue SFC 集成复杂度高，当前项目体量无需替换" }, { name: parcel, reason: "零配置但构建可控性与插件生态不如 Vite，迁移带不来相应收益" } ] }
     - { id: vue, description: "Vue 前端应用框架", source: "vue", version: ^3.5.0, manifests: [ apps/web/admin/package.json, apps/web/packages/ui-kit/package.json ], forbidden: [ { name: react, reason: "生态更大但组件模型与现有 Vue UI Kit 和团队技术栈不一致，迁移成本不可接受" }, { name: svelte, reason: "编译式框架体积小但组件库与现有 Vue 资产不足，重写成本高" }, { name: angular, reason: "全家桶与依赖注入体系更重，与当前轻量组合式 Vue 架构不匹配" }, { name: solidjs, reason: "细粒度响应性能好但生态与组件库规模小于 Vue，团队熟悉度不足" } ] }
     - { id: vue_tsc, description: "Vue 单文件组件类型检查", source: "vue-tsc", version: ^3.0.0, manifests: [ apps/web/package.json ], forbidden: [ ] }
-
-  scripts.cmd:
-    - { id: kin_openapi, description: "OpenAPI 加载与校验", source: "github.com/getkin/kin-openapi", version: v0.153.0, manifests: [ scripts/cmd/go.mod ], forbidden: [ { name: github.com/pb33f/libopenapi, reason: "新式模型更完整但 API 演进快、体积大，当前只需 OpenAPI 3.1 加载与校验，保留 kin-openapi" }, { name: github.com/go-openapi/spec, reason: "Swagger 2.0 时代模型对 OpenAPI 3.1 支持不足，无法替代当前加载器" }, { name: github.com/swaggo/swag, reason: "从注释生成文档的工具链，不承担运行时 OpenAPI 加载与校验，定位不同" } ] }
-    - { id: jsonpointer, description: "JSON Pointer 指针求值", source: "github.com/go-openapi/jsonpointer", version: v0.22.5, manifests: [ scripts/cmd/go.mod ], forbidden: [ { name: github.com/tidwall/gjson, reason: "高性能路径读取但只读、仅 JSON 且路径语法非 RFC 6901，当前需要标准 JSON Pointer 求值" }, { name: github.com/PaesslerAG/jsonpath, reason: "JSONPath 语法更宽泛，不是标准 JSON Pointer，当前场景无需引入表达式解析器" } ] }
-    - { id: swag_jsonname, description: "Swagger JSON 字段名解析", source: "github.com/go-openapi/swag/jsonname", version: v0.25.5, manifests: [ scripts/cmd/go.mod ], forbidden: [ ] }
-    - { id: pgx, description: "PostgreSQL 驱动与连接管理", source: "github.com/jackc/pgx/v5", version: v5.13.0, manifests: [ scripts/cmd/go.mod ], forbidden: [ { name: github.com/lib/pq, reason: "已进入维护模式，新特性与安全修复节奏不足，pgx 同时提供 database/sql 兼容驱动" }, { name: github.com/jmoiron/sqlx, reason: "sqlx 是 database/sql 的扫描扩展而非驱动，可与 pgx/stdlib 叠加，当前手写扫描很少暂不引入；若未来只用 MySQL 应先更换 MySQL 驱动再评估" }, { name: gorm.io/gorm, reason: "全功能 ORM 隐式行为多，SQL 可控性与性能不如显式 SQL 与 pgx" }, { name: entgo.io/ent, reason: "引入 schema DSL 与代码生成链，与当前契约生成和手写 SQL 的边界冲突" }, { name: github.com/uptrace/bun, reason: "查询 DSL 与模型绑定较重，当前直接使用 pgx 与 SQL 更透明" } ] }
-    - { id: pgpassfile, description: "PostgreSQL 密码文件解析", source: "github.com/jackc/pgpassfile", version: v1.0.0, manifests: [ scripts/cmd/go.mod ], forbidden: [ ] }
-    - { id: pgservicefile, description: "PostgreSQL 服务配置解析", source: "github.com/jackc/pgservicefile", version: v0.0.0-20240606120523-5a60cdf6a761, manifests: [ scripts/cmd/go.mod ], forbidden: [ ] }
-    - { id: jsonschema, description: "JSON Schema 数据校验", source: "github.com/santhosh-tekuri/jsonschema/v6", version: v6.0.3, manifests: [ scripts/cmd/go.mod ], forbidden: [ { name: github.com/xeipuuv/gojsonschema, reason: "老牌实现支持的 JSON Schema draft 较旧，新规范覆盖与校验能力不如 jsonschema/v6" }, { name: github.com/qri-io/jsonschema, reason: "较旧实现对新 draft 支持不足，无法满足当前契约校验需求" } ] }
-    - { id: x_text, description: "Go 文本编码与语言支持", source: "golang.org/x/text", version: v0.41.0, manifests: [ scripts/cmd/go.mod ], forbidden: [ ] }
-    - { id: yaml_v4, description: "Go YAML v4 解析与序列化", source: "go.yaml.in/yaml/v4", version: v4.0.0, manifests: [ scripts/cmd/go.mod ], forbidden: [ { name: github.com/goccy/go-yaml, reason: "新式 YAML 库但 AST 与节点模型不同，现有生成器与校验器基于 go.yaml.in/yaml/v4 节点，替换解析器需重写顺序与位置逻辑" } ] }

@@ -42,7 +42,6 @@ fields:
   - name: broadcasts
     type: _types.structures.list<_types.structures.object>
     required: true
-    min_items: 1
     unique_key: id
     description: "项目内全部广播 topic 的注册表"
     item_fields:

@@ -43,7 +43,7 @@ fields:
     type: _types.structures.map<_types.structures.list<_types.basics.string>>
     required: true
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-    description: "需要用户认证的协议 operation 清单：协议类型 → 具体 operation ID 数组；当前只实现 http，auths.http 必须与 cap.http_route 中 auth=Bearer 的 HTTP operation 全集合双向精确一致，auth=None 不得出现"
+    description: "需要用户认证的协议 operation 清单：协议类型 → 具体 operation ID 数组；当前只实现 http，auths.http 必须与 cap.routes.http 中 auth=Bearer 的 HTTP operation 全集合双向精确一致，auth=None 不得出现"
 
   - name: limits
     type: _types.structures.list<_types.structures.object>
@@ -215,5 +215,5 @@ rules:
   - { id: audit-policy, text: "storage.records 必须仅包含 backend 与 frontend 两个分组；每组的 required/optional/forbidden 各自无重复且三集合两两不交；required 字段必须同时是该端审计表的非空列，optional 必须同时是该端审计表的可空列，forbidden 不得是该端审计表的列；required 与 optional 的并集必须精确等于该端审计表声明的全部列（不得遗漏或多出）；backend.required 必须覆盖 event_id/actor_id/action/module/sub_module/target_type/target_id/result/request_id/occurred_at/trace_id/operation/method/path/status/duration_ms/client/auth_mode；frontend.required 必须覆盖 event_id/actor_id/action/module/sub_module/target_type/target_id/result/request_id/occurred_at/count/client/page/page_action/action_step；两端 forbidden 必须覆盖 password/password_hash/token/access_token/refresh_token/authorization/cookie/secret/verification_code/email/phone；审计只追加，写入失败只记日志、不影响业务结果", implemented_by: [ audit-policy ] }
   - { id: access-record-wiring, text: "storage.records.backend 的 required 与 optional 必须与 cap.services.audit.schemas.AuditEvent 的 properties 一一对应：required 字段在 schema 中 required:true，optional 字段在 schema 中 nullable:true；frontend 必须与 cap.services.audit.schemas.AuditReportInput 一一对应（actor_id 由认证注入，不在前端输入 schema）；两端审计写入 service step 的 input 必须为每个 records 字段提供来源赋值，insert 查询的参数与 tables[].columns 必须覆盖每个 records 字段且没有多余字段（id 除外）", implemented_by: [ access-record-wiring ] }
   - { id: access-limit, text: "limits[].id 唯一且为 snake_case；limits[].protocols 每项必须是已存在的具体 HTTP operation ID（cap.protocols.<proto>.<file>.paths.<...>.<method>），不得写协议类型或协议文件契约 ID，数组内 operation 共享本项规则与计数；每个已声明 HTTP operation 必须至少出现在一条 limits 中；同一 (operation, kind) 唯一；kind 取 global/ip/account/device；count 与 window_seconds 均为正整数；window_seconds 不得省略", implemented_by: [ access-limit ] }
-  - { id: access-auth, text: "auths 的协议 key 必须且只能是已实现认证来源的 http；auths.http 每项必须是已存在且声明 auth=Bearer 的 HTTP operation ID，去重；auths.http 必须精确等于 cap.http_route 中所有 auth=Bearer 的 HTTP operation 全集合：Bearer 操作遗漏、auth=None 或未知操作列入、悬空或重复均报错", implemented_by: [ access-auth ] }
+  - { id: access-auth, text: "auths 的协议 key 必须且只能是已实现认证来源的 http；auths.http 每项必须是已存在且声明 auth=Bearer 的 HTTP operation ID，去重；auths.http 必须精确等于 cap.routes.http 中所有 auth=Bearer 的 HTTP operation 全集合：Bearer 操作遗漏、auth=None 或未知操作列入、悬空或重复均报错", implemented_by: [ access-auth ] }
   - { id: access-rate-limit-policy, text: "limits 非空时 platform.protocol.http.middleware 的 chain 必须包含 id=rate_limit 的中间件，且该中间件的 rules 必须引用 platform.access.limits；限流算法/响应头/错误只在 middleware 定义", implemented_by: [ access-rate-limit-policy ] }

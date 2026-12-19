@@ -1,4 +1,4 @@
-# 出站外部协议契约：外部微服务 RPC 与三方云服务 API 的协议定义及对接方式（不是入站入口，不进入 cap.http_route）。
+# 出站外部协议契约：外部微服务 RPC 与三方云服务 API 的协议定义及对接方式（不是入站入口，不进入 cap.routes）。
 
 id: meta.cap.protocols.external
 title: "外部协议契约"
