@@ -10,10 +10,24 @@ do_not:
   - "verify 的成功/不匹配在同一事务写 verification_action；失败尝试由 record_failure 独立事务写入"
   - "换绑、解绑或停用认证绑定必须调用 revoke_by_auth"
   - "send / verify 必须先读取 account 并校验 status ∈ (pending, active)"
-  - "send 使用 tx_mode=none：create/mark_sent/mark_failed 各自提交；发送失败必须保留 failed，不能因整体回滚丢失"
+  - "send 的各 query 显式声明 tx=none（单条 query 按自身原子提交）；发送失败必须保留 failed，不能因整体回滚丢失"
   - "send 的 create 与 mark_sent 非原子；mark_sent 失败会留下 pending，由 verification cleanup 按 expire_at 清理"
   - "record_failure 是独立事务；审计写入失败不得覆盖 verify 的原始错误码，由监控告警"
   - "send 步骤不要直接返回错误；发送失败必须输出 delivered=false，由 mark_failed 落 failed"
+
+mount:
+  handlers:
+    - cap.services.verification.services.send
+    - cap.services.verification.services.verify
+  publics:
+    - cap.services.verification.services.cleanup
+    - cap.services.verification.services.revoke_by_account
+    - cap.services.verification.services.revoke_by_auth
+  internals:
+    - cap.services.verification.services.record_failure
+  transactions: [ ]
+  crons: [ ]
+  queues: [ ]
 
 schemas:
   SendVerificationInput:
@@ -51,8 +65,7 @@ schemas:
 services:
   - id: send
     summary: "发送短信/邮件验证码"
-    visibility: public
-    tx_mode: none
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.verification.schemas.SendVerificationInput }
@@ -94,11 +107,11 @@ services:
           - { id: status, type: data.enums.account.enums.auth_status, description: "认证绑定状态" }
         errors:
           - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-          - { error: platform.errors.account.errors.AUTH_PHONE_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
           - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.resolve_verification_target ] }
+          - { error: platform.errors.account.errors.AUTH_PHONE_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
           - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-        query: data.queries.auth.queries.resolve_verification_target
+          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
+        query: { ref: data.queries.auth.queries.resolve_verification_target, tx: none }
         rules: [ ]
         goto: resolve_auth_id
       - id: resolve_auth_id
@@ -134,7 +147,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: none }
         rules: [ ]
         goto: check_account
       - id: check_account
@@ -235,7 +248,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.revoke_active_verifications_by_auth ] }
-        query: data.queries.verification.queries.revoke_active_verifications_by_auth
+        query: { ref: data.queries.verification.queries.revoke_active_verifications_by_auth, tx: none }
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
           - cap.lifecycles.verification.gates.from_pending_sent
@@ -259,7 +272,7 @@ services:
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.lifecycles.verification.create ] }
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ data.queries.verification.queries.create_verification ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.create_verification ] }
-        query: data.queries.verification.queries.create_verification
+        query: { ref: data.queries.verification.queries.create_verification, tx: none }
         lifecycles:
           - cap.lifecycles.verification.create
         rules:
@@ -277,7 +290,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.lifecycles.verification.transitions.send ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.mark_verification_sent ] }
-        query: data.queries.verification.queries.mark_verification_sent
+        query: { ref: data.queries.verification.queries.mark_verification_sent, tx: none }
         lifecycles:
           - cap.lifecycles.verification.transitions.send
           - cap.lifecycles.verification.gates.from_pending
@@ -434,7 +447,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.lifecycles.verification.transitions.fail ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.set_verification_status ] }
-        query: data.queries.verification.queries.set_verification_status
+        query: { ref: data.queries.verification.queries.set_verification_status, tx: none }
         lifecycles:
           - cap.lifecycles.verification.transitions.fail
           - cap.lifecycles.verification.gates.from_sent
@@ -456,8 +469,7 @@ services:
 
   - id: verify
     summary: "校验并消费验证码，记录每次校验动作"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.verification.schemas.VerifyCodeInput }
@@ -499,11 +511,11 @@ services:
           - { id: status, type: data.enums.account.enums.auth_status, description: "认证绑定状态" }
         errors:
           - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-          - { error: platform.errors.account.errors.AUTH_PHONE_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
           - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.resolve_verification_target ] }
+          - { error: platform.errors.account.errors.AUTH_PHONE_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
           - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-        query: data.queries.auth.queries.resolve_verification_target
+          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
+        query: { ref: data.queries.auth.queries.resolve_verification_target, tx: none }
         rules: [ ]
         goto: resolve_auth_id
       - id: resolve_auth_id
@@ -533,7 +545,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: none }
         rules: [ ]
         goto: check_account
       - id: check_account
@@ -558,7 +570,7 @@ services:
         output:
           - { id: row, type: data.entities.verification_body }
         errors: [ ]
-        query: data.queries.verification.queries.get_latest_verification
+        query: { ref: data.queries.verification.queries.get_latest_verification, tx: none }
         rules: [ ]
         goto: now
       - id: now
@@ -704,7 +716,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.create_verification_action ] }
-        query: data.queries.verification.queries.create_verification_action
+        query: { ref: data.queries.verification.queries.create_verification_action, tx: none }
         rules: [ ]
         goto: record_after_log
       - id: record_after_log
@@ -768,7 +780,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.lifecycles.verification.transitions.consume, data.queries.verification.queries.consume_verification ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.consume_verification ] }
-        query: data.queries.verification.queries.consume_verification
+        query: { ref: data.queries.verification.queries.consume_verification, tx: none }
         lifecycles:
           - cap.lifecycles.verification.transitions.consume
           - cap.lifecycles.verification.gates.from_sent
@@ -785,7 +797,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.increment_verification_attempt ] }
-        query: data.queries.verification.queries.increment_verification_attempt
+        query: { ref: data.queries.verification.queries.increment_verification_attempt, tx: none }
         lifecycles:
           - cap.lifecycles.verification.gates.from_sent
         rules: [ ]
@@ -890,7 +902,7 @@ services:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_phone_status ] }
-        query: data.queries.auth.queries.set_auth_phone_status
+        query: { ref: data.queries.auth.queries.set_auth_phone_status, tx: none }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.verify
           - cap.lifecycles.auth_contact.gates.from_unverified
@@ -910,7 +922,7 @@ services:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_email_status ] }
-        query: data.queries.auth.queries.set_auth_email_status
+        query: { ref: data.queries.auth.queries.set_auth_email_status, tx: none }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.verify
           - cap.lifecycles.auth_contact.gates.from_unverified
@@ -923,8 +935,7 @@ services:
 
   - id: record_failure
     summary: "独立事务记录失败校验动作"
-    visibility: internal
-    tx_mode: none
+    kind: internal
     params:
       - { id: ctx, type: context.Context }
       - { id: verification_id, type: _types.customs.id }
@@ -961,7 +972,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.create_verification_action ] }
-        query: data.queries.verification.queries.create_verification_action
+        query: { ref: data.queries.verification.queries.create_verification_action, tx: none }
         rules: [ ]
         goto: $end
     used_by:
@@ -969,8 +980,7 @@ services:
 
   - id: cleanup
     summary: "批量把过期或尝试超限的验证体置为终态"
-    visibility: internal
-    tx_mode: none
+    kind: public
     params:
       - { id: ctx, type: context.Context }
     returns:
@@ -1034,7 +1044,7 @@ services:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.expire_stale_verifications ] }
-        query: data.queries.verification.queries.expire_stale_verifications
+        query: { ref: data.queries.verification.queries.expire_stale_verifications, tx: none }
         lifecycles:
           - cap.lifecycles.verification.transitions.expire
           - cap.lifecycles.verification.gates.from_pending_sent
@@ -1051,7 +1061,7 @@ services:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.revoke_exhausted_verifications ] }
-        query: data.queries.verification.queries.revoke_exhausted_verifications
+        query: { ref: data.queries.verification.queries.revoke_exhausted_verifications, tx: none }
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
           - cap.lifecycles.verification.gates.from_pending_sent
@@ -1062,8 +1072,7 @@ services:
 
   - id: revoke_by_auth
     summary: "换绑/解绑/停用认证绑定时作废对应未消费验证体"
-    visibility: public
-    tx_mode: none
+    kind: public
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_type, type: data.enums.account.enums.auth_type }
@@ -1113,7 +1122,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.revoke_active_verifications_by_auth ] }
-        query: data.queries.verification.queries.revoke_active_verifications_by_auth
+        query: { ref: data.queries.verification.queries.revoke_active_verifications_by_auth, tx: none }
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
           - cap.lifecycles.verification.gates.from_pending_sent
@@ -1126,8 +1135,7 @@ services:
 
   - id: revoke_by_account
     summary: "作废账号的全部未消费验证体"
-    visibility: public
-    tx_mode: none
+    kind: public
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
@@ -1153,7 +1161,7 @@ services:
         errors:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.revoke_active_verifications_by_account ] }
-        query: data.queries.verification.queries.revoke_active_verifications_by_account
+        query: { ref: data.queries.verification.queries.revoke_active_verifications_by_account, tx: none }
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
           - cap.lifecycles.verification.gates.from_pending_sent

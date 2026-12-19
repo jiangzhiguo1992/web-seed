@@ -10,6 +10,16 @@ do_not:
   - "audit 服务只写不读；不要新增审计查询、修改或删除历史记录的服务"
   - "AuditEvent 不得包含密码、令牌、密钥、邮箱、手机号等敏感原文"
 
+mount:
+  handlers:
+    - cap.services.audit.services.report
+  publics:
+    - cap.services.audit.services.record
+  internals: [ ]
+  transactions: [ ]
+  crons: [ ]
+  queues: [ ]
+
 schemas:
   AuditEvent:
     kind: _types.schemas.object
@@ -84,8 +94,7 @@ schemas:
 services:
   - id: record
     summary: "消费 audit_event，写入后端审计日志"
-    visibility: internal
-    tx_mode: none
+    kind: public
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.basics.string }
@@ -143,7 +152,7 @@ services:
           - { id: target_version, value: params.record.target_version, description: "目标数据版本或乐观锁值快照" }
         output: [ ]
         errors: [ ]
-        query: data.queries.audit.queries.insert_audit_backend_log
+        query: { ref: data.queries.audit.queries.insert_audit_backend_log, tx: none }
         rules: [ ]
         goto: $end
     used_by:
@@ -151,8 +160,7 @@ services:
 
   - id: report
     summary: "接收前端审计上报并写入前端审计日志"
-    visibility: public
-    tx_mode: none
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
@@ -218,7 +226,7 @@ services:
           - { id: error_code, value: params.input.error_code, description: "失败时的错误码" }
         output: [ ]
         errors: [ ]
-        query: data.queries.audit.queries.insert_audit_frontend_log
+        query: { ref: data.queries.audit.queries.insert_audit_frontend_log, tx: none }
         rules: [ ]
         goto: $end
     used_by:

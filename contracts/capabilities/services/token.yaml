@@ -10,6 +10,27 @@ do_not:
   - "verify 只校验 access JWT；refresh JWT 只在 refresh/logout 中使用"
   - "access/refresh JWT 的 sub 必须是 account_id，jti 必须是 token 表 id 的字符串形式"
 
+mount:
+  handlers:
+    - cap.services.token.services.logout
+    - cap.services.token.services.refresh
+    - cap.services.token.services.verify
+  publics:
+    - cap.services.token.services.expire
+    - cap.services.token.services.issue
+    - cap.services.token.services.purge_expired
+    - cap.services.token.services.record_issued
+    - cap.services.token.services.revoke_by_account
+  internals: [ ]
+  transactions:
+    - [ cap.services.token.services.issue.steps.load_account, cap.services.token.services.issue.steps.create_token ]
+    - [ cap.services.token.services.logout.steps.get_token_by_refresh, cap.services.token.services.logout.steps.revoke_token ]
+    - [ cap.services.token.services.refresh.steps.load_account, cap.services.token.services.refresh.steps.create_token, cap.services.token.services.refresh.steps.revoke_token ]
+    - [ cap.services.token.services.verify.steps.load_token, cap.services.token.services.verify.steps.get_account ]
+  crons: [ ]
+  queues:
+    - cap.queues.queues.token_issued
+
 schemas:
   TokenPair:
     kind: _types.schemas.object
@@ -43,8 +64,7 @@ schemas:
 services:
   - id: issue
     summary: "为账号签发 access + refresh 令牌对"
-    visibility: public
-    tx_mode: required
+    kind: public
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
@@ -61,7 +81,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: write }
         rules: [ ]
         goto: check_account
       - id: check_account
@@ -121,7 +141,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ cap.lifecycles.token.create ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.create_token ] }
-        query: data.queries.token.queries.create_token
+        query: { ref: data.queries.token.queries.create_token, tx: close }
         lifecycles:
           - cap.lifecycles.token.create
         rules:
@@ -155,8 +175,7 @@ services:
 
   - id: refresh
     summary: "用刷新令牌换取新令牌对"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.token.schemas.RefreshInput }
@@ -183,7 +202,7 @@ services:
           - { id: row, type: data.entities.token }
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_refresh ] }
-        query: data.queries.token.queries.get_token_by_refresh
+        query: { ref: data.queries.token.queries.get_token_by_refresh, tx: none }
         rules: [ ]
         goto: check_reuse
       - id: check_reuse
@@ -229,7 +248,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: write }
         rules: [ ]
         goto: check_account
       - id: check_account
@@ -331,7 +350,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ cap.lifecycles.token.create ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.create_token ] }
-        query: data.queries.token.queries.create_token
+        query: { ref: data.queries.token.queries.create_token, tx: write }
         lifecycles:
           - cap.lifecycles.token.create
         rules:
@@ -349,7 +368,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ data.queries.token.queries.revoke_token ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_token ] }
-        query: data.queries.token.queries.revoke_token
+        query: { ref: data.queries.token.queries.revoke_token, tx: close }
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
           - cap.lifecycles.token.gates.from_active
@@ -371,8 +390,7 @@ services:
 
   - id: logout
     summary: "吊销刷新令牌"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.token.schemas.RefreshInput }
@@ -416,7 +434,7 @@ services:
           - { id: row, type: data.entities.token }
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_refresh ] }
-        query: data.queries.token.queries.get_token_by_refresh
+        query: { ref: data.queries.token.queries.get_token_by_refresh, tx: write }
         rules: [ ]
         goto: validate
       - id: validate
@@ -441,7 +459,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ data.queries.token.queries.revoke_token ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_token ] }
-        query: data.queries.token.queries.revoke_token
+        query: { ref: data.queries.token.queries.revoke_token, tx: close }
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
           - cap.lifecycles.token.gates.from_active
@@ -452,8 +470,7 @@ services:
 
   - id: revoke_by_account
     summary: "吊销账号的全部令牌"
-    visibility: public
-    tx_mode: none
+    kind: public
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
@@ -499,7 +516,7 @@ services:
         errors:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_tokens_by_account ] }
-        query: data.queries.token.queries.revoke_tokens_by_account
+        query: { ref: data.queries.token.queries.revoke_tokens_by_account, tx: none }
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
           - cap.lifecycles.token.gates.from_active
@@ -514,8 +531,7 @@ services:
 
   - id: expire
     summary: "把过期令牌置为 expired"
-    visibility: internal
-    tx_mode: none
+    kind: public
     params:
       - { id: ctx, type: context.Context }
     returns:
@@ -560,7 +576,7 @@ services:
           - { id: affected_rows, type: _types.basics.integer.32 }
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.expire_tokens ] }
-        query: data.queries.token.queries.expire_tokens
+        query: { ref: data.queries.token.queries.expire_tokens, tx: none }
         lifecycles:
           - cap.lifecycles.token.transitions.expire
           - cap.lifecycles.token.gates.from_active
@@ -571,8 +587,7 @@ services:
 
   - id: verify
     summary: "校验 access JWT 与令牌记录并返回账号"
-    visibility: public
-    tx_mode: read_only
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: access_token, type: _types.basics.string }
@@ -599,7 +614,7 @@ services:
           - { id: row, type: data.entities.token }
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_access ] }
-        query: data.queries.token.queries.get_token_by_access
+        query: { ref: data.queries.token.queries.get_token_by_access, tx: read }
         rules: [ ]
         goto: get_account
       - id: get_account
@@ -610,7 +625,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: close }
         rules: [ ]
         goto: verify
       - id: verify
@@ -633,8 +648,7 @@ services:
 
   - id: purge_expired
     summary: "清理已过期令牌"
-    visibility: internal
-    tx_mode: none
+    kind: public
     params:
       - { id: ctx, type: context.Context }
     returns:
@@ -660,7 +674,7 @@ services:
         errors:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.delete_expired_tokens ] }
-        query: data.queries.token.queries.delete_expired_tokens
+        query: { ref: data.queries.token.queries.delete_expired_tokens, tx: none }
         rules: [ ]
         goto: $end
     used_by:
@@ -668,8 +682,7 @@ services:
 
   - id: record_issued
     summary: "消费 token_issued，记录签发审计"
-    visibility: internal
-    tx_mode: none
+    kind: public
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }

@@ -11,6 +11,31 @@ do_not:
   - "code 创建后不可变；更新只改展示字段"
   - "import 的 items 由 DictionaryImportInput.items -> DictionaryImportItem 强类型约束；不要在 handler 里另造字段"
 
+mount:
+  handlers:
+    - cap.services.dictionary.services.create
+    - cap.services.dictionary.services.delete
+    - cap.services.dictionary.services.get
+    - cap.services.dictionary.services.get_by_id
+    - cap.services.dictionary.services.import
+    - cap.services.dictionary.services.list_children
+    - cap.services.dictionary.services.list_roots
+    - cap.services.dictionary.services.move
+    - cap.services.dictionary.services.set_status
+    - cap.services.dictionary.services.update
+  publics: [ ]
+  internals: [ ]
+  transactions:
+    - [ cap.services.dictionary.services.create.steps.exists_code, cap.services.dictionary.services.create.steps.create_dictionary ]
+    - [ cap.services.dictionary.services.create.steps.exists_code, cap.services.dictionary.services.create.steps.load_parent, cap.services.dictionary.services.create.steps.create_dictionary ]
+    - [ cap.services.dictionary.services.delete.steps.get_dictionary, cap.services.dictionary.services.delete.steps.exists_children, cap.services.dictionary.services.delete.steps.soft_delete_dictionary ]
+    - [ cap.services.dictionary.services.move.steps.get_dictionary, cap.services.dictionary.services.move.steps.load_parent, cap.services.dictionary.services.move.steps.move_dictionary ]
+    - [ cap.services.dictionary.services.move.steps.get_dictionary, cap.services.dictionary.services.move.steps.move_dictionary ]
+    - [ cap.services.dictionary.services.set_status.steps.get_dictionary, cap.services.dictionary.services.set_status.steps.set_dictionary_status ]
+    - [ cap.services.dictionary.services.update.steps.get_dictionary, cap.services.dictionary.services.update.steps.update_dictionary ]
+  crons: [ ]
+  queues: [ ]
+
 schemas:
   DictionaryPage:
     kind: _types.schemas.object
@@ -72,8 +97,7 @@ schemas:
 services:
   - id: list_roots
     summary: "分页列出顶级字典节点"
-    visibility: public
-    tx_mode: read_only
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: offset, type: _types.customs.page_offset }
@@ -91,7 +115,7 @@ services:
         output:
           - { id: dictionaries, type: _types.structures.list<data.entities.dictionary>, description: "顶级字典节点列表" }
         errors: [ ]
-        query: data.queries.dictionary.queries.list_root_dictionaries
+        query: { ref: data.queries.dictionary.queries.list_root_dictionaries, tx: none }
         rules: [ ]
         goto: paginate
       - id: paginate
@@ -112,8 +136,7 @@ services:
 
   - id: list_children
     summary: "按父节点列出子节点"
-    visibility: public
-    tx_mode: read_only
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: parent_id, type: _types.customs.id }
@@ -133,7 +156,7 @@ services:
         output:
           - { id: children, type: _types.structures.list<data.entities.dictionary>, description: "子节点列表" }
         errors: [ ]
-        query: data.queries.dictionary.queries.list_dictionary_children
+        query: { ref: data.queries.dictionary.queries.list_dictionary_children, tx: none }
         rules: [ ]
         goto: paginate
       - id: paginate
@@ -154,8 +177,7 @@ services:
 
   - id: get
     summary: "按编码读取字典节点"
-    visibility: public
-    tx_mode: read_only
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string }
@@ -172,7 +194,7 @@ services:
           - { id: dictionary, type: data.entities.dictionary, description: "字典节点；不存在时为 null", nullable: true }
         errors:
           - { error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN, sources: [ data.queries.dictionary.queries.get_dictionary ] }
-        query: data.queries.dictionary.queries.get_dictionary
+        query: { ref: data.queries.dictionary.queries.get_dictionary, tx: none }
         rules: [ ]
         goto: check
       - id: check
@@ -191,8 +213,7 @@ services:
 
   - id: get_by_id
     summary: "按 ID 读取字典节点"
-    visibility: public
-    tx_mode: read_only
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -208,7 +229,7 @@ services:
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "字典节点；不存在时为 null", nullable: true }
         errors: [ ]
-        query: data.queries.dictionary.queries.get_dictionary_by_id
+        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: none }
         rules: [ ]
         goto: check
       - id: check
@@ -227,8 +248,7 @@ services:
 
   - id: create
     summary: "创建字典节点"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.dictionary.schemas.CreateDictionaryInput }
@@ -278,7 +298,7 @@ services:
           - { id: exists, type: _types.basics.boolean }
         errors:
           - { error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN, sources: [ data.queries.dictionary.queries.exists_dictionary_code ] }
-        query: data.queries.dictionary.queries.exists_dictionary_code
+        query: { ref: data.queries.dictionary.queries.exists_dictionary_code, tx: write }
         rules: [ ]
         goto: check_code
       - id: check_code
@@ -313,7 +333,7 @@ services:
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "父节点；不存在时为 null", nullable: true }
         errors: [ ]
-        query: data.queries.dictionary.queries.get_dictionary_by_id
+        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: none }
         rules: [ ]
         goto: check_parent
       - id: check_parent
@@ -346,7 +366,7 @@ services:
           - { error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN, sources: [ data.queries.dictionary.queries.create_dictionary ] }
           - { error: platform.errors.common.errors.DICTIONARY_INVALID, sources: [ data.queries.dictionary.queries.create_dictionary ] }
           - { error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID, sources: [ data.queries.dictionary.queries.create_dictionary ] }
-        query: data.queries.dictionary.queries.create_dictionary
+        query: { ref: data.queries.dictionary.queries.create_dictionary, tx: close }
         lifecycles:
           - cap.lifecycles.dictionary.create
         rules: [ ]
@@ -356,8 +376,7 @@ services:
 
   - id: update
     summary: "更新字典展示字段"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -374,7 +393,7 @@ services:
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "当前字典；不存在时为 null", nullable: true }
         errors: [ ]
-        query: data.queries.dictionary.queries.get_dictionary_by_id
+        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: write }
         rules: [ ]
         goto: check
       - id: check
@@ -415,7 +434,7 @@ services:
           - { id: dictionary, type: data.entities.dictionary }
         errors:
           - { error: platform.errors.common.errors.DICTIONARY_INVALID, sources: [ data.queries.dictionary.queries.update_dictionary ] }
-        query: data.queries.dictionary.queries.update_dictionary
+        query: { ref: data.queries.dictionary.queries.update_dictionary, tx: close }
         rules: [ ]
         goto: $end
     used_by:
@@ -423,8 +442,7 @@ services:
 
   - id: set_status
     summary: "启用或停用字典"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -441,7 +459,7 @@ services:
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "当前字典；不存在时为 null", nullable: true }
         errors: [ ]
-        query: data.queries.dictionary.queries.get_dictionary_by_id
+        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: write }
         rules: [ ]
         goto: check
       - id: check
@@ -476,7 +494,7 @@ services:
           - { id: dictionary, type: data.entities.dictionary }
         errors:
           - { error: platform.errors.common.errors.DICTIONARY_ILLEGAL_TRANSITION, sources: [ data.queries.dictionary.queries.set_dictionary_status ] }
-        query: data.queries.dictionary.queries.set_dictionary_status
+        query: { ref: data.queries.dictionary.queries.set_dictionary_status, tx: close }
         lifecycles:
           - cap.lifecycles.dictionary.transitions.enable
           - cap.lifecycles.dictionary.transitions.disable
@@ -488,8 +506,7 @@ services:
 
   - id: delete
     summary: "软删字典"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -504,7 +521,7 @@ services:
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "当前字典；不存在时为 null", nullable: true }
         errors: [ ]
-        query: data.queries.dictionary.queries.get_dictionary_by_id
+        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: write }
         rules: [ ]
         goto: check
       - id: check
@@ -526,7 +543,7 @@ services:
         output:
           - { id: exists, type: _types.basics.boolean }
         errors: [ ]
-        query: data.queries.dictionary.queries.exists_dictionary_children
+        query: { ref: data.queries.dictionary.queries.exists_dictionary_children, tx: write }
         rules: [ ]
         goto: check_children
       - id: check_children
@@ -558,7 +575,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.DICTIONARY_HAS_CHILDREN, sources: [ data.queries.dictionary.queries.soft_delete_dictionary ] }
-        query: data.queries.dictionary.queries.soft_delete_dictionary
+        query: { ref: data.queries.dictionary.queries.soft_delete_dictionary, tx: close }
         lifecycles:
           - cap.lifecycles.dictionary.destroy
           - cap.lifecycles.dictionary.gates.from_disabled_enabled
@@ -569,8 +586,7 @@ services:
 
   - id: move
     summary: "移动字典节点"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -587,7 +603,7 @@ services:
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "当前字典；不存在时为 null", nullable: true }
         errors: [ ]
-        query: data.queries.dictionary.queries.get_dictionary_by_id
+        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: write }
         rules: [ ]
         goto: check
       - id: check
@@ -622,7 +638,7 @@ services:
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "新父节点；不存在时为 null", nullable: true }
         errors: [ ]
-        query: data.queries.dictionary.queries.get_dictionary_by_id
+        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: write }
         rules: [ ]
         goto: check_parent
       - id: check_parent
@@ -658,7 +674,7 @@ services:
           - { id: dictionary, type: data.entities.dictionary }
         errors:
           - { error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID, sources: [ data.queries.dictionary.queries.move_dictionary ] }
-        query: data.queries.dictionary.queries.move_dictionary
+        query: { ref: data.queries.dictionary.queries.move_dictionary, tx: close }
         rules: [ ]
         goto: $end
     used_by:
@@ -666,8 +682,7 @@ services:
 
   - id: import
     summary: "批量导入字典"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.dictionary.schemas.DictionaryImportInput }
@@ -697,7 +712,7 @@ services:
           - { error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN, sources: [ data.queries.dictionary.queries.bulk_create_dictionaries ] }
           - { error: platform.errors.common.errors.DICTIONARY_INVALID, sources: [ data.queries.dictionary.queries.bulk_create_dictionaries ] }
           - { error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID, sources: [ data.queries.dictionary.queries.bulk_create_dictionaries ] }
-        query: data.queries.dictionary.queries.bulk_create_dictionaries
+        query: { ref: data.queries.dictionary.queries.bulk_create_dictionaries, tx: none }
         rules: [ ]
         goto: build_result
       - id: build_result

@@ -10,6 +10,28 @@ do_not:
   - "不要在 interface 里暴露 *sql.Tx 或 HTTP 类型"
   - "写操作前必须先完成校验；不要把校验逻辑放在写查询之后"
 
+mount:
+  handlers:
+    - cap.services.account.services.activate
+    - cap.services.account.services.create
+    - cap.services.account.services.delete
+    - cap.services.account.services.get
+    - cap.services.account.services.list
+    - cap.services.account.services.suspend
+    - cap.services.account.services.update
+  publics:
+    - cap.services.account.services.notify_deleted
+  internals: [ ]
+  transactions:
+    - [ cap.services.account.services.activate.steps.get_account, cap.services.account.services.activate.steps.set_account_status ]
+    - [ cap.services.account.services.create.steps.exists_account_number, cap.services.account.services.create.steps.create_account ]
+    - [ cap.services.account.services.delete.steps.get_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account, cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account, cap.services.account.services.delete.steps.soft_delete_account ]
+    - [ cap.services.account.services.suspend.steps.get_account, cap.services.account.services.suspend.steps.set_account_status ]
+    - [ cap.services.account.services.update.steps.get_account, cap.services.account.services.update.steps.update_account ]
+  crons: [ ]
+  queues:
+    - cap.queues.queues.notify_deleted
+
 schemas:
   CreateAccountInput:
     kind: _types.schemas.object
@@ -36,8 +58,7 @@ schemas:
 services:
   - id: get
     summary: "按 ID 获取账号"
-    visibility: public
-    tx_mode: required_lock_r
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -53,7 +74,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: none }
         rules: [ ]
         goto: load
       - id: load
@@ -73,8 +94,7 @@ services:
 
   - id: list
     summary: "列出账号（游标分页）"
-    visibility: public
-    tx_mode: read_only
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: status, type: data.enums.account.enums.account_status, nullable: true }
@@ -94,7 +114,7 @@ services:
         output:
           - { id: accounts, type: _types.structures.list<data.entities.account> }
         errors: [ ]
-        query: data.queries.account.queries.list_accounts
+        query: { ref: data.queries.account.queries.list_accounts, tx: none }
         rules: [ ]
         goto: paginate
       - id: paginate
@@ -115,8 +135,7 @@ services:
 
   - id: create
     summary: "创建账号"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.account.schemas.CreateAccountInput }
@@ -165,7 +184,7 @@ services:
           - { id: exists, type: _types.basics.boolean }
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, sources: [ data.queries.account.queries.exists_account_number ] }
-        query: data.queries.account.queries.exists_account_number
+        query: { ref: data.queries.account.queries.exists_account_number, tx: write }
         rules: [ ]
         goto: check_unique
       - id: check_unique
@@ -191,9 +210,9 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, sources: [ data.queries.account.queries.create_account ] }
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ data.queries.account.queries.create_account ] }
-        query: data.queries.account.queries.create_account
+          - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, sources: [ data.queries.account.queries.create_account ] }
+        query: { ref: data.queries.account.queries.create_account, tx: close }
         lifecycles:
           - cap.lifecycles.account.create
         rules: [ ]
@@ -203,8 +222,7 @@ services:
 
   - id: update
     summary: "更新账号资料"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -221,7 +239,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: write }
         permissions: [ platform.rbac.permissions.account_update ]
         rules: [ ]
         goto: validate
@@ -251,7 +269,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.update_account
+        query: { ref: data.queries.account.queries.update_account, tx: close }
         rules: [ ]
         goto: $end
     used_by:
@@ -259,8 +277,7 @@ services:
 
   - id: delete
     summary: "软删账号，并清理认证绑定、验证体与令牌"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -275,7 +292,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: write }
         rules: [ ]
         goto: check
       - id: check
@@ -303,9 +320,9 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens, cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens, cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
           - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account ] }
           - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens, cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
         service: cap.services.auth.services.revoke_all_for_account
         rules:
           - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, source: [ cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
@@ -337,7 +354,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ data.queries.account.queries.soft_delete_account ] }
-        query: data.queries.account.queries.soft_delete_account
+        query: { ref: data.queries.account.queries.soft_delete_account, tx: close }
         lifecycles:
           - cap.lifecycles.account.destroy
           - cap.lifecycles.account.gates.from_active_pending_suspended
@@ -361,8 +378,7 @@ services:
 
   - id: activate
     summary: "激活或解封账号"
-    visibility: public
-    tx_mode: required_lock_w
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -378,7 +394,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: write_exclusive }
         rules: [ ]
         goto: check
       - id: check
@@ -413,7 +429,7 @@ services:
           - { id: account, type: data.entities.account }
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ data.queries.account.queries.set_account_status ] }
-        query: data.queries.account.queries.set_account_status
+        query: { ref: data.queries.account.queries.set_account_status, tx: close }
         lifecycles:
           - cap.lifecycles.account.transitions.activate
           - cap.lifecycles.account.transitions.reactivate
@@ -425,8 +441,7 @@ services:
 
   - id: suspend
     summary: "封禁账号"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }
@@ -443,7 +458,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: write }
         rules: [ ]
         goto: check
       - id: check
@@ -479,7 +494,7 @@ services:
           - { id: account, type: data.entities.account }
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ data.queries.account.queries.set_account_status ] }
-        query: data.queries.account.queries.set_account_status
+        query: { ref: data.queries.account.queries.set_account_status, tx: close }
         lifecycles:
           - cap.lifecycles.account.transitions.suspend
           - cap.lifecycles.account.gates.from_active
@@ -490,8 +505,7 @@ services:
 
   - id: notify_deleted
     summary: "异步通知账号注销"
-    visibility: internal
-    tx_mode: none
+    kind: public
     params:
       - { id: ctx, type: context.Context }
       - { id: id, type: _types.customs.id }

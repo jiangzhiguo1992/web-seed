@@ -35,7 +35,7 @@ fields:
     - { name: service, type: _types.basics.string, pii: false, note: "service 项 ID：cap.services.<file>.services.<id>" }
     - { name: step, type: _types.basics.string, pii: false, note: "service step ID：<service ID>.steps.<step id>" }
     - { name: step_kind, type: _types.basics.string, enum: [ query, service, queue, cron_start, cron_stop, protocol, when, logic ], pii: false, note: "service step 类型；取自 steps[].kind" }
-    - { name: tx_mode, type: _types.basics.string, enum: [ required, read_only, none ], pii: false, note: "service 事务模式；取自 services[].tx_mode" }
+    - { name: tx, type: _types.basics.string, enum: [ read, write, read_shared, write_exclusive, close, none ], pii: false, note: "当前 query step 声明的事务模型；取自 steps[].query.tx" }
     - { name: attempt, type: _types.basics.integer.32, pii: false, note: "当前执行尝试次数；队列消费重试时递增" }
     - { name: job, type: _types.basics.string, pii: false, note: "后台作业名；由 cron 或队列消费者触发的 service 执行携带" }
     - { name: app, type: _types.basics.string, pii: false, note: "应用名；取自 project.apps 的 key" }

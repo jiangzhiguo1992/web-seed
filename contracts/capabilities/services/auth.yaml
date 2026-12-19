@@ -11,6 +11,33 @@ do_not:
   - "登录失败计数必须先于错误返回写入；login 不使用整体事务"
   - "bind_email / bind_phone / bind_password 必须先读取 account 并校验 status ∈ (pending, active)"
 
+mount:
+  handlers:
+    - cap.services.auth.services.bind_email
+    - cap.services.auth.services.bind_password
+    - cap.services.auth.services.bind_phone
+    - cap.services.auth.services.login
+  publics:
+    - cap.services.auth.services.revoke_all_for_account
+  internals:
+    - cap.services.auth.services.record_login_failure
+    - cap.services.auth.services.record_login_success
+  transactions:
+    - [ cap.services.auth.services.bind_email.steps.create_auth_email, cap.services.auth.services.bind_email.steps.load ]
+    - [ cap.services.auth.services.bind_email.steps.disable_email_status, cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth, cap.services.auth.services.bind_email.steps.load ]
+    - [ cap.services.auth.services.bind_email.steps.enable_email_status, cap.services.auth.services.bind_email.steps.load ]
+    - [ cap.services.auth.services.bind_email.steps.replace_soft_delete, cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth, cap.services.auth.services.bind_email.steps.replace_create, cap.services.auth.services.bind_email.steps.load ]
+    - [ cap.services.auth.services.bind_password.steps.create_auth_pwd, cap.services.auth.services.bind_password.steps.load ]
+    - [ cap.services.auth.services.bind_password.steps.disable_pwd_status, cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth, cap.services.auth.services.bind_password.steps.load ]
+    - [ cap.services.auth.services.bind_password.steps.enable_pwd_status, cap.services.auth.services.bind_password.steps.load ]
+    - [ cap.services.auth.services.bind_password.steps.update_auth_pwd_hash, cap.services.auth.services.bind_password.steps.load ]
+    - [ cap.services.auth.services.bind_phone.steps.create_auth_phone, cap.services.auth.services.bind_phone.steps.load ]
+    - [ cap.services.auth.services.bind_phone.steps.disable_phone_status, cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth, cap.services.auth.services.bind_phone.steps.load ]
+    - [ cap.services.auth.services.bind_phone.steps.enable_phone_status, cap.services.auth.services.bind_phone.steps.load ]
+    - [ cap.services.auth.services.bind_phone.steps.replace_soft_delete, cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth, cap.services.auth.services.bind_phone.steps.replace_create, cap.services.auth.services.bind_phone.steps.load ]
+  crons: [ ]
+  queues: [ ]
+
 schemas:
   LoginInput:
     kind: _types.schemas.object
@@ -70,8 +97,7 @@ schemas:
 services:
   - id: login
     summary: "登录：校验认证绑定，签发令牌"
-    visibility: public
-    tx_mode: none
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: input, type: cap.services.auth.schemas.LoginInput }
@@ -134,7 +160,7 @@ services:
           - { id: row, type: data.entities.auth_pwd }
         errors:
           - { error: platform.errors.account.errors.AUTH_USERNAME_TAKEN, sources: [ data.queries.auth.queries.get_auth_pwd_by_username ] }
-        query: data.queries.auth.queries.get_auth_pwd_by_username
+        query: { ref: data.queries.auth.queries.get_auth_pwd_by_username, tx: none }
         rules: [ ]
         goto: load
       - id: get_auth_phone_by_number
@@ -147,7 +173,7 @@ services:
           - { id: row, type: data.entities.auth_phone }
         errors:
           - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.get_auth_phone_by_number ] }
-        query: data.queries.auth.queries.get_auth_phone_by_number
+        query: { ref: data.queries.auth.queries.get_auth_phone_by_number, tx: none }
         rules: [ ]
         goto: load
       - id: get_auth_email_by_username_domain
@@ -160,7 +186,7 @@ services:
           - { id: row, type: data.entities.auth_email }
         errors:
           - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.get_auth_email_by_username_domain ] }
-        query: data.queries.auth.queries.get_auth_email_by_username_domain
+        query: { ref: data.queries.auth.queries.get_auth_email_by_username_domain, tx: none }
         rules: [ ]
         goto: load
       - id: load
@@ -191,7 +217,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: none }
         rules: [ ]
         goto: check
       - id: check
@@ -345,8 +371,7 @@ services:
 
   - id: bind_password
     summary: "创建、修改或启停密码认证绑定"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
@@ -363,7 +388,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: none }
         rules: [ ]
         goto: check_account
       - id: check_account
@@ -471,7 +496,7 @@ services:
           - { error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS, sources: [ data.queries.auth.queries.create_auth_pwd ] }
           - { error: platform.errors.account.errors.AUTH_USERNAME_TAKEN, sources: [ data.queries.auth.queries.create_auth_pwd ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_pwd ] }
-        query: data.queries.auth.queries.create_auth_pwd
+        query: { ref: data.queries.auth.queries.create_auth_pwd, tx: write }
         lifecycles:
           - cap.lifecycles.auth_pwd.create
         rules:
@@ -507,7 +532,7 @@ services:
           - { id: password_hash, value: cap.services.auth.services.bind_password.steps.hash_update.output.password_hash, description: "密码哈希" }
         output: [ ]
         errors: [ ]
-        query: data.queries.auth.queries.update_auth_pwd_hash
+        query: { ref: data.queries.auth.queries.update_auth_pwd_hash, tx: write }
         rules: [ ]
         goto: load
       - id: enable_status
@@ -529,7 +554,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_pwd.transitions.enable ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_pwd_status ] }
-        query: data.queries.auth.queries.set_auth_pwd_status
+        query: { ref: data.queries.auth.queries.set_auth_pwd_status, tx: write }
         lifecycles:
           - cap.lifecycles.auth_pwd.transitions.enable
           - cap.lifecycles.auth_pwd.gates.from_disabled
@@ -556,7 +581,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_pwd.transitions.disable ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_pwd_status ] }
-        query: data.queries.auth.queries.set_auth_pwd_status
+        query: { ref: data.queries.auth.queries.set_auth_pwd_status, tx: write }
         lifecycles:
           - cap.lifecycles.auth_pwd.transitions.disable
           - cap.lifecycles.auth_pwd.gates.from_verified
@@ -587,7 +612,7 @@ services:
         output:
           - { id: row, type: data.entities.auth_pwd }
         errors: [ ]
-        query: data.queries.auth.queries.get_auth_pwd_by_id
+        query: { ref: data.queries.auth.queries.get_auth_pwd_by_id, tx: close }
         rules: [ ]
         goto: to_binding
       - id: to_binding
@@ -630,8 +655,7 @@ services:
 
   - id: bind_phone
     summary: "创建、换绑或启停手机号认证绑定"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
@@ -648,7 +672,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: none }
         rules: [ ]
         goto: check_account
       - id: check_account
@@ -739,9 +763,9 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
           - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
-        query: data.queries.auth.queries.soft_delete_auth_phone_by_account
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
+        query: { ref: data.queries.auth.queries.soft_delete_auth_phone_by_account, tx: write }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         rules:
@@ -786,7 +810,7 @@ services:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
           - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.create_auth_phone ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_phone ] }
-        query: data.queries.auth.queries.create_auth_phone
+        query: { ref: data.queries.auth.queries.create_auth_phone, tx: write }
         lifecycles:
           - cap.lifecycles.auth_contact.create
         rules:
@@ -840,7 +864,7 @@ services:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.create ] }
           - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.create_auth_phone ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_phone ] }
-        query: data.queries.auth.queries.create_auth_phone
+        query: { ref: data.queries.auth.queries.create_auth_phone, tx: write }
         lifecycles:
           - cap.lifecycles.auth_contact.create
         rules:
@@ -866,7 +890,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.enable ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_phone_status ] }
-        query: data.queries.auth.queries.set_auth_phone_status
+        query: { ref: data.queries.auth.queries.set_auth_phone_status, tx: write }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.enable
           - cap.lifecycles.auth_contact.gates.from_disabled
@@ -893,7 +917,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.disable ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_phone_status ] }
-        query: data.queries.auth.queries.set_auth_phone_status
+        query: { ref: data.queries.auth.queries.set_auth_phone_status, tx: write }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.disable
           - cap.lifecycles.auth_contact.gates.from_verified
@@ -936,7 +960,7 @@ services:
         output:
           - { id: row, type: data.entities.auth_phone }
         errors: [ ]
-        query: data.queries.auth.queries.get_auth_phone_by_id
+        query: { ref: data.queries.auth.queries.get_auth_phone_by_id, tx: close }
         rules: [ ]
         goto: to_binding
       - id: to_binding
@@ -979,8 +1003,7 @@ services:
 
   - id: bind_email
     summary: "创建、换绑或启停邮箱认证绑定"
-    visibility: public
-    tx_mode: required
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
@@ -997,7 +1020,7 @@ services:
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: data.queries.account.queries.get_account
+        query: { ref: data.queries.account.queries.get_account, tx: none }
         rules: [ ]
         goto: check_account
       - id: check_account
@@ -1104,9 +1127,9 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
           - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
-        query: data.queries.auth.queries.soft_delete_auth_email_by_account
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
+        query: { ref: data.queries.auth.queries.soft_delete_auth_email_by_account, tx: write }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         rules:
@@ -1144,7 +1167,7 @@ services:
           - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.create_auth_email ] }
           - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.create_auth_email ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_email ] }
-        query: data.queries.auth.queries.create_auth_email
+        query: { ref: data.queries.auth.queries.create_auth_email, tx: write }
         lifecycles:
           - cap.lifecycles.auth_contact.create
         rules:
@@ -1206,7 +1229,7 @@ services:
           - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.create_auth_email ] }
           - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.create_auth_email ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.create_auth_email ] }
-        query: data.queries.auth.queries.create_auth_email
+        query: { ref: data.queries.auth.queries.create_auth_email, tx: write }
         lifecycles:
           - cap.lifecycles.auth_contact.create
         rules:
@@ -1232,7 +1255,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.enable ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_email_status ] }
-        query: data.queries.auth.queries.set_auth_email_status
+        query: { ref: data.queries.auth.queries.set_auth_email_status, tx: write }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.enable
           - cap.lifecycles.auth_contact.gates.from_disabled
@@ -1259,7 +1282,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.disable ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_email_status ] }
-        query: data.queries.auth.queries.set_auth_email_status
+        query: { ref: data.queries.auth.queries.set_auth_email_status, tx: write }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.disable
           - cap.lifecycles.auth_contact.gates.from_verified
@@ -1302,7 +1325,7 @@ services:
         output:
           - { id: row, type: data.entities.auth_email }
         errors: [ ]
-        query: data.queries.auth.queries.get_auth_email_by_id
+        query: { ref: data.queries.auth.queries.get_auth_email_by_id, tx: close }
         rules: [ ]
         goto: to_binding
       - id: to_binding
@@ -1345,8 +1368,7 @@ services:
 
   - id: record_login_success
     summary: "记录密码登录成功"
-    visibility: internal
-    tx_mode: required
+    kind: internal
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_pwd_id, type: _types.customs.id, nullable: true }
@@ -1386,7 +1408,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
-        query: data.queries.auth.queries.record_auth_pwd_login_success
+        query: { ref: data.queries.auth.queries.record_auth_pwd_login_success, tx: none }
         rules: [ ]
         goto: $end
     used_by:
@@ -1394,8 +1416,7 @@ services:
 
   - id: record_login_failure
     summary: "记录密码登录失败"
-    visibility: internal
-    tx_mode: required
+    kind: internal
     params:
       - { id: ctx, type: context.Context }
       - { id: auth_pwd_id, type: _types.customs.id }
@@ -1436,7 +1457,7 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
-        query: data.queries.auth.queries.record_auth_pwd_login_failure
+        query: { ref: data.queries.auth.queries.record_auth_pwd_login_failure, tx: none }
         rules: [ ]
         goto: $end
     used_by:
@@ -1444,8 +1465,7 @@ services:
 
   - id: revoke_all_for_account
     summary: "软删账号的认证绑定，并吊销令牌、作废验证体"
-    visibility: public
-    tx_mode: none
+    kind: public
     params:
       - { id: ctx, type: context.Context }
       - { id: account_id, type: _types.customs.id }
@@ -1461,7 +1481,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_pwd.destroy ] }
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_pwd_by_account ] }
-        query: data.queries.auth.queries.soft_delete_auth_pwd_by_account
+        query: { ref: data.queries.auth.queries.soft_delete_auth_pwd_by_account, tx: none }
         lifecycles:
           - cap.lifecycles.auth_pwd.destroy
         rules:
@@ -1475,9 +1495,9 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
           - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
-        query: data.queries.auth.queries.soft_delete_auth_phone_by_account
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_phone_by_account ] }
+        query: { ref: data.queries.auth.queries.soft_delete_auth_phone_by_account, tx: none }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         rules:
@@ -1491,9 +1511,9 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.lifecycles.auth_contact.destroy ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
           - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
-        query: data.queries.auth.queries.soft_delete_auth_email_by_account
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.soft_delete_auth_email_by_account ] }
+        query: { ref: data.queries.auth.queries.soft_delete_auth_email_by_account, tx: none }
         lifecycles:
           - cap.lifecycles.auth_contact.destroy
         rules:

@@ -8,6 +8,17 @@ stability: draft
 do_not:
   - "本服务只读 unit；写入通过种子/管理迁移维护，不在运行时暴露 CRUD"
 
+mount:
+  handlers:
+    - cap.services.unit.services.get
+    - cap.services.unit.services.list
+    - cap.services.unit.services.list_children
+  publics: [ ]
+  internals: [ ]
+  transactions: [ ]
+  crons: [ ]
+  queues: [ ]
+
 schemas:
   UnitPage:
     kind: _types.schemas.object
@@ -20,8 +31,7 @@ schemas:
 services:
   - id: get
     summary: "按编码读取计量单位"
-    visibility: public
-    tx_mode: read_only
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: code, type: _types.basics.string }
@@ -39,7 +49,7 @@ services:
           - { id: unit, type: data.entities.unit, description: "单位", nullable: true }
         errors:
           - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.unit.queries.get_unit_by_code ] }
-        query: data.queries.unit.queries.get_unit_by_code
+        query: { ref: data.queries.unit.queries.get_unit_by_code, tx: none }
         rules: [ ]
         goto: check
       - id: check
@@ -58,8 +68,7 @@ services:
 
   - id: list
     summary: "按量纲分页列出计量单位"
-    visibility: public
-    tx_mode: read_only
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: dimension, type: _types.basics.string, nullable: true }
@@ -79,7 +88,7 @@ services:
         output:
           - { id: units, type: _types.structures.list<data.entities.unit>, description: "单位列表" }
         errors: [ ]
-        query: data.queries.unit.queries.list_units
+        query: { ref: data.queries.unit.queries.list_units, tx: none }
         rules: [ ]
         goto: paginate
       - id: paginate
@@ -99,8 +108,7 @@ services:
 
   - id: list_children
     summary: "按父单位列出直接子单位"
-    visibility: public
-    tx_mode: read_only
+    kind: protocol
     params:
       - { id: ctx, type: context.Context }
       - { id: parent_id, type: _types.customs.id }
@@ -120,7 +128,7 @@ services:
         output:
           - { id: units, type: _types.structures.list<data.entities.unit>, description: "直接子单位列表" }
         errors: [ ]
-        query: data.queries.unit.queries.list_unit_children
+        query: { ref: data.queries.unit.queries.list_unit_children, tx: none }
         rules: [ ]
         goto: paginate
       - id: paginate
