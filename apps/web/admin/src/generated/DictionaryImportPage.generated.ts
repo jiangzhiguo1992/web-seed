@@ -86,24 +86,24 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.dictionary_import.actions.submit",
-          "from": "params",
-          "schema": {
-            "type": "_types.structures.object",
-            "fields": [
-              {
-                "description": "导入内容",
-                "name": "input",
-                "type": "cap.services.dictionary.schemas.DictionaryImportInput",
-                "nullable": false,
-                "edit": true
-              }
-            ]
-          }
+          "from": "params"
         }
       ],
       "widgets": [
         "ui.body.import_form"
-      ]
+      ],
+      "schema": {
+        "type": "_types.structures.object",
+        "fields": [
+          {
+            "description": "导入内容",
+            "name": "input",
+            "type": "cap.services.dictionary.schemas.DictionaryImportInput",
+            "nullable": false,
+            "edit": true
+          }
+        ]
+      }
     }
   },
   "operations": {

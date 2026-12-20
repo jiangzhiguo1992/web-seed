@@ -17,8 +17,8 @@ permissions:
   - { id: x_delete, resource: x, action: delete, description: "x", used_count: 1 }
 requirements:
   flows:
-    - { flow: feature.flows.x.operations.a.steps.p, permissions: [ platform.rbac.permissions.x_create ] }
-    - { flow: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }
+    - { operation: feature.flows.x.operations.a.steps.p, permissions: [ platform.rbac.permissions.x_create ] }
+    - { operation: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }
   protocols:
     - { protocol: 'cap.protocols.http.x.paths.admin.v1.x.post', permissions: [ platform.rbac.permissions.x_update ] }
   services:
@@ -80,7 +80,7 @@ func TestRBACPermissionCatalog(t *testing.T) {
 		"permissions: [ platform.rbac.permissions.x_update ] }\n  services:",
 		"permissions: [ platform.rbac.permissions.missing ] }\n  services:", 1)
 	body = strings.Replace(body,
-		"    - { flow: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }\n", "", 1)
+		"    - { operation: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }\n", "", 1)
 	c := newRbacChecker(t, body)
 	c.checkRbac()
 	mustContainRule(t, c.errs, "permission-catalog")
@@ -163,7 +163,7 @@ func TestRBACRequirementSyncActionsAndServices(t *testing.T) {
 
 	t.Run("missing requirement entry", func(t *testing.T) {
 		body := strings.Replace(rbacBaseDoc,
-			"    - { flow: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }\n", "", 1)
+			"    - { operation: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }\n", "", 1)
 		c := newRbacChecker(t, body)
 		c.checkRbacRequirements()
 		mustContainRule(t, c.errs, "permission-requirement-sync")
@@ -272,8 +272,8 @@ func TestRBACPermissionStep(t *testing.T) {
 func TestRBACRequirementEdgeCases(t *testing.T) {
 	t.Run("empty permissions", func(t *testing.T) {
 		body := strings.Replace(rbacBaseDoc,
-			"permissions: [ platform.rbac.permissions.x_create ] }\n    - { flow: feature.flows.x.operations.a.steps.q",
-			"permissions: [ ] }\n    - { flow: feature.flows.x.operations.a.steps.q", 1)
+			"permissions: [ platform.rbac.permissions.x_create ] }\n    - { operation: feature.flows.x.operations.a.steps.q",
+			"permissions: [ ] }\n    - { operation: feature.flows.x.operations.a.steps.q", 1)
 		c := newRbacChecker(t, body)
 		c.checkRbac()
 		mustContainRule(t, c.errs, "permission-catalog")
@@ -283,7 +283,7 @@ func TestRBACRequirementEdgeCases(t *testing.T) {
 	})
 
 	t.Run("duplicate requirement target", func(t *testing.T) {
-		line := "    - { flow: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }\n"
+		line := "    - { operation: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }\n"
 		c := newRbacChecker(t, strings.Replace(rbacBaseDoc, line, line+line, 1))
 		c.checkRbac()
 		mustContainRule(t, c.errs, "permission-requirement-sync")
@@ -294,8 +294,8 @@ func TestRBACRequirementEdgeCases(t *testing.T) {
 
 	t.Run("duplicate requirement permission", func(t *testing.T) {
 		body := strings.Replace(rbacBaseDoc,
-			"permissions: [ platform.rbac.permissions.x_create ] }\n    - { flow: feature.flows.x.operations.a.steps.q",
-			"permissions: [ platform.rbac.permissions.x_create, platform.rbac.permissions.x_create ] }\n    - { flow: feature.flows.x.operations.a.steps.q", 1)
+			"permissions: [ platform.rbac.permissions.x_create ] }\n    - { operation: feature.flows.x.operations.a.steps.q",
+			"permissions: [ platform.rbac.permissions.x_create, platform.rbac.permissions.x_create ] }\n    - { operation: feature.flows.x.operations.a.steps.q", 1)
 		c := newRbacChecker(t, body)
 		c.checkRbac()
 		mustContainRule(t, c.errs, "permission-catalog")
@@ -307,14 +307,14 @@ func TestRBACRequirementEdgeCases(t *testing.T) {
 	t.Run("empty requirement groups valid without carriers", func(t *testing.T) {
 		body := strings.Replace(rbacBaseDoc, `requirements:
   flows:
-    - { flow: feature.flows.x.operations.a.steps.p, permissions: [ platform.rbac.permissions.x_create ] }
-    - { flow: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }
+    - { operation: feature.flows.x.operations.a.steps.p, permissions: [ platform.rbac.permissions.x_create ] }
+    - { operation: feature.flows.x.operations.a.steps.q, permissions: [ platform.rbac.permissions.x_delete ] }
   protocols:
     - { protocol: 'cap.protocols.http.x.paths.admin.v1.x.post', permissions: [ platform.rbac.permissions.x_update ] }
   services:
     - { service: cap.services.x.services.s.steps.p, permissions: [ platform.rbac.permissions.x_read ] }
     - { service: cap.services.x.services.s.steps.q, permissions: [ platform.rbac.permissions.x_update ] }
-`, "requirements:\n  actions: [ ]\n  protocols: [ ]\n  services: [ ]\n", 1)
+`, "requirements:\n  flows: [ ]\n  protocols: [ ]\n  services: [ ]\n", 1)
 		if body == rbacBaseDoc {
 			t.Fatal("requirements fixture not replaced")
 		}

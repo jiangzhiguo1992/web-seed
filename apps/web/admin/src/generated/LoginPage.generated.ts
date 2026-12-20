@@ -90,95 +90,95 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.login.actions.submit",
-          "from": "params",
-          "schema": {
-            "type": "_types.structures.object",
-            "fields": [
-              {
-                "description": "认证方式",
-                "name": "auth_type",
-                "type": "data.enums.account.enums.auth_type",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "账号标识",
-                "name": "identifier",
-                "type": "_types.customs.auth_identifier",
-                "nullable": false,
-                "edit": true,
-                "autocomplete": "username"
-              },
-              {
-                "description": "密码",
-                "name": "password",
-                "type": "_types.basics.string",
-                "nullable": false,
-                "edit": true,
-                "autocomplete": "current-password",
-                "secret": true
-              }
-            ]
-          }
+          "from": "params"
         }
       ],
       "widgets": [
         "ui.body.password_form"
-      ]
+      ],
+      "schema": {
+        "type": "_types.structures.object",
+        "fields": [
+          {
+            "description": "认证方式",
+            "name": "auth_type",
+            "type": "data.enums.account.enums.auth_type",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "账号标识",
+            "name": "identifier",
+            "type": "_types.customs.auth_identifier",
+            "nullable": false,
+            "edit": true,
+            "autocomplete": "username"
+          },
+          {
+            "description": "密码",
+            "name": "password",
+            "type": "_types.basics.string",
+            "nullable": false,
+            "edit": true,
+            "autocomplete": "current-password",
+            "secret": true
+          }
+        ]
+      }
     },
     "verify_code_form": {
       "actions": [
         {
           "action": "feature.pages.login.actions.verify_code",
-          "from": "params",
-          "schema": {
-            "type": "_types.structures.object",
-            "fields": [
-              {
-                "description": "认证方式",
-                "name": "auth_type",
-                "type": "data.enums.account.enums.auth_type",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "账号标识",
-                "name": "identifier",
-                "type": "_types.customs.verification_target",
-                "nullable": false,
-                "edit": true,
-                "autocomplete": "username"
-              },
-              {
-                "description": "验证用途",
-                "name": "purpose",
-                "type": "data.enums.account.enums.verification_purpose",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "账号 ID",
-                "name": "account_id",
-                "type": "_types.customs.id",
-                "nullable": true,
-                "edit": true
-              },
-              {
-                "description": "验证码",
-                "name": "code",
-                "type": "_types.customs.verification_code",
-                "nullable": false,
-                "edit": true,
-                "autocomplete": "one-time-code",
-                "secret": true
-              }
-            ]
-          }
+          "from": "params"
         }
       ],
       "widgets": [
         "ui.body.code_form"
-      ]
+      ],
+      "schema": {
+        "type": "_types.structures.object",
+        "fields": [
+          {
+            "description": "认证方式",
+            "name": "auth_type",
+            "type": "data.enums.account.enums.auth_type",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "账号标识",
+            "name": "identifier",
+            "type": "_types.customs.verification_target",
+            "nullable": false,
+            "edit": true,
+            "autocomplete": "username"
+          },
+          {
+            "description": "验证用途",
+            "name": "purpose",
+            "type": "data.enums.account.enums.verification_purpose",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "账号 ID",
+            "name": "account_id",
+            "type": "_types.customs.id",
+            "nullable": true,
+            "edit": true
+          },
+          {
+            "description": "验证码",
+            "name": "code",
+            "type": "_types.customs.verification_code",
+            "nullable": false,
+            "edit": true,
+            "autocomplete": "one-time-code",
+            "secret": true
+          }
+        ]
+      }
     }
   },
   "operations": {

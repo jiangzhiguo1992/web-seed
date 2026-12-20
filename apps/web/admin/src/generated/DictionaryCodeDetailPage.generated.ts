@@ -99,66 +99,66 @@ export const pageMeta = {
         {
           "action": "feature.pages.dictionary_code_detail.actions.load_detail",
           "from": "returns",
-          "field": "dictionary",
-          "schema": {
-            "type": "data.entities.dictionary",
-            "fields": [
-              {
-                "description": "字典项唯一编码",
-                "name": "code",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "字典项展示名称",
-                "name": "name",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "字典项启停状态",
-                "name": "status",
-                "type": "data.enums.common.enums.dictionary_status",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "字典项展示颜色",
-                "name": "color",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "同级字典项排序值",
-                "name": "sort",
-                "type": "_types.basics.integer.32",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "字典项业务备注",
-                "name": "remark",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "字典项创建时间",
-                "name": "created_at",
-                "type": "_types.basics.timestamp.long",
-                "nullable": true,
-                "edit": false
-              }
-            ]
-          }
+          "field": "dictionary"
         }
       ],
       "widgets": [
         "ui.body.detail_widget"
-      ]
+      ],
+      "schema": {
+        "type": "data.entities.dictionary",
+        "fields": [
+          {
+            "description": "字典项唯一编码",
+            "name": "code",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "字典项展示名称",
+            "name": "name",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "字典项启停状态",
+            "name": "status",
+            "type": "data.enums.common.enums.dictionary_status",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "字典项展示颜色",
+            "name": "color",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "同级字典项排序值",
+            "name": "sort",
+            "type": "_types.basics.integer.32",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "字典项业务备注",
+            "name": "remark",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "字典项创建时间",
+            "name": "created_at",
+            "type": "_types.basics.timestamp.long",
+            "nullable": true,
+            "edit": false
+          }
+        ]
+      }
     }
   },
   "operations": {

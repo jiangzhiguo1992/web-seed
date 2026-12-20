@@ -463,7 +463,19 @@ info:
     - feature.pages.scaffold.actions.load
 ui:
   header: []
-  footer: []
+  footer:
+    - id: open_btn
+      summary: "打开自身"
+      widget: _widgets.action.button.variants.secondary
+      bind: []
+      triggers:
+        - { event: click, action: feature.pages.scaffold.actions.open, summary: "打开自身" }
+    - id: close_btn
+      summary: "关闭自身"
+      widget: _widgets.action.button.variants.secondary
+      bind: []
+      triggers:
+        - { event: click, action: feature.pages.scaffold.actions.close, summary: "关闭自身" }
   nav: []
   aside: []
   body:
@@ -770,7 +782,19 @@ info:
     - feature.pages.scaffold.actions.load
 ui:
   header: []
-  footer: []
+  footer:
+    - id: open_btn
+      summary: "打开自身"
+      widget: _widgets.action.button.variants.secondary
+      bind: []
+      triggers:
+        - { event: click, action: feature.pages.scaffold.actions.open, summary: "打开自身" }
+    - id: close_btn
+      summary: "关闭自身"
+      widget: _widgets.action.button.variants.secondary
+      bind: []
+      triggers:
+        - { event: click, action: feature.pages.scaffold.actions.close, summary: "关闭自身" }
   nav: []
   aside: []
   body:
@@ -945,7 +969,7 @@ paths:
 	replaceFile("contracts/platform/access.yaml", "limits:\n", "limits:\n  - { id: scaffold_limit, kind: global, count: 100, window_seconds: 60, protocols: [ cap.protocols.http.scaffold.paths.admin.v1.scaffold.get ] }\n")
 	replaceFile("contracts/capabilities/routes.yaml", "  admin:\n    v1:\n", "  admin:\n    v1:\n      scaffold:\n        get: { auth: Bearer }\n")
 	replaceFile("contracts/platform/access.yaml", "auths:\n  http:\n", "auths:\n  http:\n    - cap.protocols.http.scaffold.paths.admin.v1.scaffold.get\n")
-	replaceFile("contracts/features/routes.yaml", "admin:\n  index:\n", "admin:\n  index:\n    - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold, deprecated: false}\n")
+	replaceFile("contracts/features/routes.yaml", "  pages:\n    - { title: \"字典列表\"", "  pages:\n    - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold, deprecated: false}\n    - { title: \"字典列表\"")
 	for field, id := range map[string]string{
 		"pages": "feature.pages.scaffold", "flows": "feature.flows.scaffold",
 	} {

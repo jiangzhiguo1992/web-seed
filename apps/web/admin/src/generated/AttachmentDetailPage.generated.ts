@@ -104,104 +104,104 @@ export const pageMeta = {
         {
           "action": "feature.pages.attachment_detail.actions.load_detail",
           "from": "returns",
-          "field": "attachment",
-          "schema": {
-            "type": "data.entities.attachment",
-            "fields": [
-              {
-                "description": "上传时的原始文件名",
-                "name": "original_name",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "浏览器上报的 MIME 类型",
-                "name": "content_type",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "文件字节大小",
-                "name": "size_bytes",
-                "type": "_types.customs.byte_size",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "附件生命周期状态：上传中、可用、失败或已删除",
-                "name": "status",
-                "type": "data.enums.common.enums.attachment_status",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "附件访问级别：私有或公开",
-                "name": "visibility",
-                "type": "data.enums.common.enums.attachment_visibility",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "文件内容摘要，用于完整性校验",
-                "name": "sha256",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "附件创建时间",
-                "name": "created_at",
-                "type": "_types.basics.timestamp.long",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "附件归属的业务对象标识",
-                "name": "owner_id",
-                "type": "_types.customs.id",
-                "nullable": true,
-                "edit": false
-              }
-            ]
-          }
+          "field": "attachment"
         }
       ],
       "widgets": [
         "ui.body.detail_widget"
-      ]
+      ],
+      "schema": {
+        "type": "data.entities.attachment",
+        "fields": [
+          {
+            "description": "上传时的原始文件名",
+            "name": "original_name",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "浏览器上报的 MIME 类型",
+            "name": "content_type",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "文件字节大小",
+            "name": "size_bytes",
+            "type": "_types.customs.byte_size",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "附件生命周期状态：上传中、可用、失败或已删除",
+            "name": "status",
+            "type": "data.enums.common.enums.attachment_status",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "附件访问级别：私有或公开",
+            "name": "visibility",
+            "type": "data.enums.common.enums.attachment_visibility",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "文件内容摘要，用于完整性校验",
+            "name": "sha256",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "附件创建时间",
+            "name": "created_at",
+            "type": "_types.basics.timestamp.long",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "附件归属的业务对象标识",
+            "name": "owner_id",
+            "type": "_types.customs.id",
+            "nullable": true,
+            "edit": false
+          }
+        ]
+      }
     },
     "download": {
       "actions": [
         {
           "action": "feature.pages.attachment_detail.actions.load_download",
           "from": "returns",
-          "field": "signed",
-          "schema": {
-            "type": "cap.services.attachment.schemas.SignedURL",
-            "fields": [
-              {
-                "description": "带签名的临时下载地址",
-                "name": "url",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "下载地址失效时间",
-                "name": "expires_at",
-                "type": "_types.basics.timestamp.long",
-                "nullable": true,
-                "edit": false
-              }
-            ]
-          }
+          "field": "signed"
         }
       ],
       "widgets": [
         "ui.body.download_widget"
-      ]
+      ],
+      "schema": {
+        "type": "cap.services.attachment.schemas.SignedURL",
+        "fields": [
+          {
+            "description": "带签名的临时下载地址",
+            "name": "url",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "下载地址失效时间",
+            "name": "expires_at",
+            "type": "_types.basics.timestamp.long",
+            "nullable": true,
+            "edit": false
+          }
+        ]
+      }
     }
   },
   "operations": {

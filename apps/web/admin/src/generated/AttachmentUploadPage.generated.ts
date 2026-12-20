@@ -96,87 +96,87 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.attachment_upload.actions.submit",
-          "from": "params",
-          "schema": {
-            "type": "_types.structures.object",
-            "fields": [
-              {
-                "description": "所有者表名",
-                "name": "owner_table_name",
-                "type": "_types.basics.string",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "所有者 ID",
-                "name": "owner_id",
-                "type": "_types.customs.id",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "用途",
-                "name": "purpose",
-                "type": "_types.basics.string",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "排序",
-                "name": "sort",
-                "type": "_types.basics.integer.32",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "原始文件名",
-                "name": "original_name",
-                "type": "_types.basics.string",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "MIME 类型",
-                "name": "content_type",
-                "type": "_types.basics.string",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "大小（字节）",
-                "name": "size_bytes",
-                "type": "_types.customs.byte_size",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "SHA-256",
-                "name": "sha256",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": true
-              },
-              {
-                "description": "访问级别",
-                "name": "visibility",
-                "type": "data.enums.common.enums.attachment_visibility",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "替换附件 ID",
-                "name": "replaces_id",
-                "type": "_types.customs.id",
-                "nullable": true,
-                "edit": true
-              }
-            ]
-          }
+          "from": "params"
         }
       ],
       "widgets": [
         "ui.body.upload_form"
-      ]
+      ],
+      "schema": {
+        "type": "_types.structures.object",
+        "fields": [
+          {
+            "description": "所有者表名",
+            "name": "owner_table_name",
+            "type": "_types.basics.string",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "所有者 ID",
+            "name": "owner_id",
+            "type": "_types.customs.id",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "用途",
+            "name": "purpose",
+            "type": "_types.basics.string",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "排序",
+            "name": "sort",
+            "type": "_types.basics.integer.32",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "原始文件名",
+            "name": "original_name",
+            "type": "_types.basics.string",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "MIME 类型",
+            "name": "content_type",
+            "type": "_types.basics.string",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "大小（字节）",
+            "name": "size_bytes",
+            "type": "_types.customs.byte_size",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "SHA-256",
+            "name": "sha256",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": true
+          },
+          {
+            "description": "访问级别",
+            "name": "visibility",
+            "type": "data.enums.common.enums.attachment_visibility",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "替换附件 ID",
+            "name": "replaces_id",
+            "type": "_types.customs.id",
+            "nullable": true,
+            "edit": true
+          }
+        ]
+      }
     }
   },
   "operations": {

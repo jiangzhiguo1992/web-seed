@@ -101,12 +101,12 @@ export type PageSourceAction = {
   action: string
   from: 'params' | 'returns'
   field?: string
-  schema: PageSourceSchema
 }
 
 export type PageSource = {
   actions: readonly PageSourceAction[]
   widgets: readonly string[]
+  schema: PageSourceSchema
 }
 
 export type PageOperationBinding = {

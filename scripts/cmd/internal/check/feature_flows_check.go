@@ -558,89 +558,62 @@ func (c *Checker) checkFlowStepErrors(f *featureFlowDoc, op *featureFlowOp, s *f
 		sourceItems := asList(e["sources"])
 		if len(sourceItems) == 0 {
 			c.rulef("flow-step-errors", "%s: error %s requires non-empty sources", where, code)
-			continue
+		}
+		biz, hasCode := e["code"]
+		if hasCode {
+			v, ok := toInt(biz)
+			if !ok {
+				c.rulef("flow-step-errors", "%s: error %s code must be integer", where, code)
+			}
+			if want, known := c.errorBizCode[errorCodeName(code)]; known && ok && v != want {
+				c.rulef("flow-step-errors", "%s: error %s code %d must be %d", where, code, v, want)
+			}
+		} else if s.Kind == "backend" && s.Protocol != "" {
+			if want, known := c.errorBizCode[errorCodeName(code)]; known && want != 0 {
+				info, ok := c.httpOps[s.Protocol]
+				if ok && info.Codes[code] {
+					c.rulef("flow-step-errors", "%s: protocol error %s requires code %d", where, code, want)
+				}
+			}
 		}
 		for _, rawSource := range sourceItems {
-			src, ok := asMap(rawSource)
-			if !ok {
-				c.rulef("flow-step-errors", "%s: error %s source must be {err[, code]}", where, code)
+			src := stringValue(rawSource)
+			if src == "" {
+				c.rulef("flow-step-errors", "%s: error %s source must be a non-empty ID string", where, code)
 				continue
 			}
-			errRef := stringValue(src["err"])
-			if errRef == "" {
-				c.rulef("flow-step-errors", "%s: error %s source err is required", where, code)
-				continue
-			}
-			_, hasCode := src["code"]
-			if s.Kind == "backend" {
-				if !hasCode {
-					c.rulef("flow-step-errors", "%s: backend error %s source requires code", where, code)
-					continue
-				}
-				biz, _ := toInt(src["code"])
-				short := errorCodeName(code)
-				if want, ok := c.errorBizCode[short]; ok && biz != want {
-					c.rulef("flow-step-errors", "%s: error %s source code %d must be %d", where, code, biz, want)
-				}
-				if want := c.errorI18n[code]; want != "" && errRef != want {
-					c.rulef("flow-step-errors", "%s: error %s source err %s must be %s", where, code, errRef, want)
-				}
-				if info, ok := c.httpOps[s.Protocol]; ok && !info.Codes[code] {
-					c.rulef("flow-step-errors", "%s: error %s is not declared in protocol %s", where, code, s.Protocol)
+			if strings.HasPrefix(src, "cap.protocols.") {
+				if s.Protocol == "" || !strings.HasPrefix(src, s.Protocol+".response.") {
+					c.rulef("flow-step-errors", "%s: error %s protocol source %s does not belong to step protocol %s", where, code, src, s.Protocol)
 				}
 				continue
 			}
-			if hasCode {
-				c.rulef("flow-step-errors", "%s: non-backend error %s source must omit code", where, code)
+			if src == "self" {
+				continue
 			}
-			allowed := errRef == "self"
-			for _, rawRule := range asList(s.Raw["rules"]) {
-				r, _ := asMap(rawRule)
-				if stringValue(r["rule"]) == errRef {
-					allowed = true
-				}
-			}
-			if strings.HasPrefix(errRef, "feature.flows.") {
-				// A called operation's step is a valid frontend source.
-				if idx := strings.Index(errRef, ".steps."); idx > 0 {
-					if _, _, _, ok := contractidSplitFlowStep(errRef); ok {
+			if strings.HasPrefix(src, "feature.flows.") {
+				allowed := false
+				for _, rr := range asList(s.Raw["rules"]) {
+					r, _ := asMap(rr)
+					if stringValue(r["rule"]) == src {
 						allowed = true
 					}
 				}
-			}
-			if !allowed {
-				c.rulef("flow-step-errors", "%s: error %s source %s is not self, a step rule, or a flow step", where, code, errRef)
-			}
-		}
-	}
-	if s.Kind == "backend" && s.Protocol != "" {
-		if info, ok := c.httpOps[s.Protocol]; ok {
-			for _, statusErrs := range info.StatusErrors {
-				for errID := range statusErrs {
-					found := false
-					for _, raw := range s.Errors {
-						e, _ := asMap(raw)
-						if stringValue(e["error"]) != errID {
-							continue
-						}
-						for _, rawSource := range asList(e["sources"]) {
-							src, _ := asMap(rawSource)
-							if _, has := src["code"]; has && stringValue(src["err"]) == c.errorI18n[errID] {
-								found = true
-							}
-						}
-					}
-					if !found {
-						c.rulef("flow-step-errors", "%s: missing error %s from protocol %s", where, errID, s.Protocol)
+				if idx := strings.Index(src, ".steps."); idx > 0 {
+					if _, _, _, ok := contractidSplitFlowStep(src); ok {
+						allowed = true
 					}
 				}
+				if !allowed {
+					c.rulef("flow-step-errors", "%s: error %s source %s is not a declared rule or flow step", where, code, src)
+				}
+				continue
 			}
+			c.rulef("flow-step-errors", "%s: error %s source %s is not a valid source ID", where, code, src)
 		}
 	}
 }
 
-// contractidSplitFlowStep avoids importing contractid in multiple places while keeping
-// the source-shape check explicit.
 func contractidSplitFlowStep(ref string) (string, string, string, bool) {
 	const marker = ".operations."
 	idx := strings.Index(ref, marker)

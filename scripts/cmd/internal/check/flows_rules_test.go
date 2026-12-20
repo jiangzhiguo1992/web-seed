@@ -310,23 +310,14 @@ actions:
 }
 
 func TestFlowStepErrors(t *testing.T) {
-	c := newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
-	proto := "cap.protocols.http.x.paths.admin.v1.x.post"
-	op := c.httpOps[proto]
-	op.StatusErrors = map[int]map[string]bool{201: {"platform.errors.base.errors.COMMON_INTERNAL": true}}
-	c.httpOps[proto] = op
-	c.errCodeSet = map[string]bool{"COMMON_INTERNAL": true}
-	c.pages = nil
-	c.errs = nil
-	c.checkFeatureFlows()
+	flow := mustReplace(t, validFlowModelYAML(), "        errors: []", "        errors: [ { error: platform.errors.base.errors.MISSING, sources: [ self ] } ]")
+	c := newFlowModelChecker(t, flow)
 	mustContainRule(t, c.errs, "flow-step-errors")
 
+	c = newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
 	c.errorUsedBy = map[string][]i18nusage.Ref{"platform.errors.base.errors.COMMON_INTERNAL": {{ID: "wrong", Count: 1}}}
 	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "        errors: []", "        errors: [ { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ 'cap.protocols.http.x.paths.admin.v1.x.post.response.201' ] } ]"))
 	c.errCodeSet = map[string]bool{"COMMON_INTERNAL": true}
-	op = c.httpOps[proto]
-	op.StatusErrors = map[int]map[string]bool{201: {"platform.errors.base.errors.COMMON_INTERNAL": true}}
-	c.httpOps[proto] = op
 	c.errorUsedBy = map[string][]i18nusage.Ref{"platform.errors.base.errors.COMMON_INTERNAL": {{ID: "wrong", Count: 1}}}
 	c.errs = nil
 	c.checkErrorUsedBy()

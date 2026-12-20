@@ -53,7 +53,7 @@ func (c *Checker) checkRbac() {
 // checkRbacRequirementShape 校验 requirements 三组的重复目标与空 permissions 集合。
 func (c *Checker) checkRbacRequirementShape(doc map[string]any, rel string) {
 	requirements, _ := asMap(doc["requirements"])
-	for _, group := range []struct{ name, field string }{{"flows", "flow"}, {"protocols", "protocol"}, {"services", "service"}} {
+	for _, group := range []struct{ name, field string }{{"flows", "operation"}, {"protocols", "protocol"}, {"services", "service"}} {
 		seen := map[string]bool{}
 		for i, raw := range asList(requirements[group.name]) {
 			item, _ := asMap(raw)
@@ -163,7 +163,7 @@ func (c *Checker) checkRbacRequirements() {
 		return
 	}
 	requirements, _ := asMap(doc["requirements"])
-	flowRequirements := rbacRequirementSet(requirements["flows"], "flow")
+	flowRequirements := rbacRequirementSet(requirements["flows"], "operation")
 	protocolRequirements := rbacRequirementSet(requirements["protocols"], "protocol")
 	serviceRequirements := rbacRequirementSet(requirements["services"], "service")
 

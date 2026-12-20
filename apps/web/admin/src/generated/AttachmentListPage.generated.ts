@@ -110,67 +110,67 @@ export const pageMeta = {
         {
           "action": "feature.pages.attachment_list.actions.load_list",
           "from": "returns",
-          "field": "page",
-          "schema": {
-            "type": "cap.services.attachment.schemas.AttachmentPage",
-            "fields": [
-              {
-                "description": "当前页附件记录",
-                "name": "items",
-                "type": "data.entities.attachment",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "上传时的原始文件名",
-                "name": "original_name",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "浏览器上报的 MIME 类型",
-                "name": "content_type",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "文件字节大小",
-                "name": "size_bytes",
-                "type": "_types.customs.byte_size",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "附件生命周期状态：上传中、可用、失败或已删除",
-                "name": "status",
-                "type": "data.enums.common.enums.attachment_status",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "附件访问级别：私有或公开",
-                "name": "visibility",
-                "type": "data.enums.common.enums.attachment_visibility",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "附件创建时间",
-                "name": "created_at",
-                "type": "_types.basics.timestamp.long",
-                "nullable": true,
-                "edit": false
-              }
-            ]
-          }
+          "field": "page"
         }
       ],
       "widgets": [
         "ui.footer.pager",
         "ui.body.attachment_table"
-      ]
+      ],
+      "schema": {
+        "type": "cap.services.attachment.schemas.AttachmentPage",
+        "fields": [
+          {
+            "description": "当前页附件记录",
+            "name": "items",
+            "type": "data.entities.attachment",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "上传时的原始文件名",
+            "name": "original_name",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "浏览器上报的 MIME 类型",
+            "name": "content_type",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "文件字节大小",
+            "name": "size_bytes",
+            "type": "_types.customs.byte_size",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "附件生命周期状态：上传中、可用、失败或已删除",
+            "name": "status",
+            "type": "data.enums.common.enums.attachment_status",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "附件访问级别：私有或公开",
+            "name": "visibility",
+            "type": "data.enums.common.enums.attachment_visibility",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "附件创建时间",
+            "name": "created_at",
+            "type": "_types.basics.timestamp.long",
+            "nullable": true,
+            "edit": false
+          }
+        ]
+      }
     }
   },
   "operations": {

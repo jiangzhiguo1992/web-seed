@@ -99,54 +99,7 @@ export const pageMeta = {
         {
           "action": "feature.pages.account_detail.actions.load_detail",
           "from": "returns",
-          "field": "account",
-          "schema": {
-            "type": "data.entities.account",
-            "fields": [
-              {
-                "description": "账号的永久业务编号，用于检索与审计",
-                "name": "number",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "账号当前生命周期状态：待激活、正常、封禁或已删除",
-                "name": "status",
-                "type": "data.enums.account.enums.account_status",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "账号对外展示的昵称",
-                "name": "nickname",
-                "type": "_types.customs.account_nickname",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "账号关联的用户标识",
-                "name": "user_id",
-                "type": "_types.customs.id",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "账号创建时间",
-                "name": "created_at",
-                "type": "_types.basics.timestamp.long",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "账号资料最近更新时间",
-                "name": "updated_at",
-                "type": "_types.basics.timestamp.long",
-                "nullable": true,
-                "edit": false
-              }
-            ]
-          }
+          "field": "account"
         }
       ],
       "widgets": [
@@ -154,30 +107,77 @@ export const pageMeta = {
         "ui.header.status_badge",
         "ui.body.detail_fields",
         "ui.body.edit_form"
-      ]
+      ],
+      "schema": {
+        "type": "data.entities.account",
+        "fields": [
+          {
+            "description": "账号的永久业务编号，用于检索与审计",
+            "name": "number",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "账号当前生命周期状态：待激活、正常、封禁或已删除",
+            "name": "status",
+            "type": "data.enums.account.enums.account_status",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "账号对外展示的昵称",
+            "name": "nickname",
+            "type": "_types.customs.account_nickname",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "账号关联的用户标识",
+            "name": "user_id",
+            "type": "_types.customs.id",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "账号创建时间",
+            "name": "created_at",
+            "type": "_types.basics.timestamp.long",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "账号资料最近更新时间",
+            "name": "updated_at",
+            "type": "_types.basics.timestamp.long",
+            "nullable": true,
+            "edit": false
+          }
+        ]
+      }
     },
     "form": {
       "actions": [
         {
           "action": "feature.pages.account_detail.actions.suspend",
-          "from": "params",
-          "schema": {
-            "type": "_types.structures.object",
-            "fields": [
-              {
-                "description": "封禁账号的业务原因，便于审计追溯",
-                "name": "reason",
-                "type": "_types.customs.account_suspend_reason",
-                "nullable": false,
-                "edit": true
-              }
-            ]
-          }
+          "from": "params"
         }
       ],
       "widgets": [
         "ui.body.suspend_form"
-      ]
+      ],
+      "schema": {
+        "type": "_types.structures.object",
+        "fields": [
+          {
+            "description": "封禁账号的业务原因，便于审计追溯",
+            "name": "reason",
+            "type": "_types.customs.account_suspend_reason",
+            "nullable": false,
+            "edit": true
+          }
+        ]
+      }
     }
   },
   "topics": [

@@ -85,38 +85,38 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.account_create.actions.submit",
-          "from": "params",
-          "schema": {
-            "type": "_types.structures.object",
-            "fields": [
-              {
-                "description": "账号编号",
-                "name": "number",
-                "type": "_types.customs.account_number",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "昵称",
-                "name": "nickname",
-                "type": "_types.customs.account_nickname",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "关联用户",
-                "name": "user_id",
-                "type": "_types.customs.id",
-                "nullable": true,
-                "edit": true
-              }
-            ]
-          }
+          "from": "params"
         }
       ],
       "widgets": [
         "ui.body.create_form"
-      ]
+      ],
+      "schema": {
+        "type": "_types.structures.object",
+        "fields": [
+          {
+            "description": "账号编号",
+            "name": "number",
+            "type": "_types.customs.account_number",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "昵称",
+            "name": "nickname",
+            "type": "_types.customs.account_nickname",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "关联用户",
+            "name": "user_id",
+            "type": "_types.customs.id",
+            "nullable": true,
+            "edit": true
+          }
+        ]
+      }
     }
   },
   "operations": {

@@ -101,60 +101,60 @@ export const pageMeta = {
         {
           "action": "feature.pages.dictionary_list.actions.load_list",
           "from": "returns",
-          "field": "page",
-          "schema": {
-            "type": "cap.services.dictionary.schemas.DictionaryPage",
-            "fields": [
-              {
-                "description": "当前页字典节点",
-                "name": "items",
-                "type": "data.entities.dictionary",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "字典节点唯一编码",
-                "name": "code",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "字典节点展示名称",
-                "name": "name",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "字典节点启停状态",
-                "name": "status",
-                "type": "data.enums.common.enums.dictionary_status",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "同级字典节点排序值",
-                "name": "sort",
-                "type": "_types.basics.integer.32",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "字典节点创建时间",
-                "name": "created_at",
-                "type": "_types.basics.timestamp.long",
-                "nullable": true,
-                "edit": false
-              }
-            ]
-          }
+          "field": "page"
         }
       ],
       "widgets": [
         "ui.footer.pager",
         "ui.body.dictionary_table"
-      ]
+      ],
+      "schema": {
+        "type": "cap.services.dictionary.schemas.DictionaryPage",
+        "fields": [
+          {
+            "description": "当前页字典节点",
+            "name": "items",
+            "type": "data.entities.dictionary",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "字典节点唯一编码",
+            "name": "code",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "字典节点展示名称",
+            "name": "name",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "字典节点启停状态",
+            "name": "status",
+            "type": "data.enums.common.enums.dictionary_status",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "同级字典节点排序值",
+            "name": "sort",
+            "type": "_types.basics.integer.32",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "字典节点创建时间",
+            "name": "created_at",
+            "type": "_types.basics.timestamp.long",
+            "nullable": true,
+            "edit": false
+          }
+        ]
+      }
     }
   },
   "operations": {

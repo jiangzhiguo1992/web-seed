@@ -88,31 +88,31 @@ export const pageMeta = {
         {
           "action": "feature.pages.current_account.actions.load_current",
           "from": "returns",
-          "field": "account",
-          "schema": {
-            "type": "data.entities.account",
-            "fields": [
-              {
-                "description": "当前账号的永久编号",
-                "name": "number",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "当前账号生命周期状态",
-                "name": "status",
-                "type": "data.enums.account.enums.account_status",
-                "nullable": true,
-                "edit": false
-              }
-            ]
-          }
+          "field": "account"
         }
       ],
       "widgets": [
         "ui.body.account_info"
-      ]
+      ],
+      "schema": {
+        "type": "data.entities.account",
+        "fields": [
+          {
+            "description": "当前账号的永久编号",
+            "name": "number",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "当前账号生命周期状态",
+            "name": "status",
+            "type": "data.enums.account.enums.account_status",
+            "nullable": true,
+            "edit": false
+          }
+        ]
+      }
     }
   },
   "operations": {

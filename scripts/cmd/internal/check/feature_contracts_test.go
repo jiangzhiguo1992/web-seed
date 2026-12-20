@@ -103,8 +103,8 @@ func TestFeatureReverseDestructiveGuards(t *testing.T) {
 }
 
 func TestFlowStepAnchorGuards(t *testing.T) {
-	const anchor = "\n                err: platform.i18n.account.strings.auth.locked\n        rules:"
-	const withRefs = "\n                err: platform.i18n.account.strings.auth.locked\n        validations: [ data.entities.auth_pwd.validation.lock_consistency ]\n        lifecycles: [ cap.lifecycles.account.transitions.activate ]\n        rules:"
+	const anchor = "\n          - error: platform.errors.account.errors.AUTH_LOCKED\n            code: 60009\n            sources:\n              - self\n        rules:"
+	const withRefs = "\n          - error: platform.errors.account.errors.AUTH_LOCKED\n            code: 60009\n            sources:\n              - self\n        validations: [ data.entities.auth_pwd.validation.lock_consistency ]\n        lifecycles: [ cap.lifecycles.account.transitions.activate ]\n        rules:"
 
 	t.Run("missing reverse anchors are reported", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
@@ -122,7 +122,7 @@ func TestFlowStepAnchorGuards(t *testing.T) {
 	})
 
 	t.Run("unknown validation and lifecycle references are reported", func(t *testing.T) {
-		bad := "\n                err: platform.i18n.account.strings.auth.locked\n        validations: [ data.entities.auth_pwd.validation.missing ]\n        lifecycles: [ cap.lifecycles.account.transitions.missing ]\n        rules:"
+		bad := "\n          - error: platform.errors.account.errors.AUTH_LOCKED\n            code: 60009\n            sources:\n              - self\n        validations: [ data.entities.auth_pwd.validation.missing ]\n        lifecycles: [ cap.lifecycles.account.transitions.missing ]\n        rules:"
 		errs := mutateFeatureRepo(t, []featureMutation{
 			{"contracts/features/flows/auth.yaml", anchor, bad},
 		})

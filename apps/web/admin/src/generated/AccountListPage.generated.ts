@@ -99,77 +99,77 @@ export const pageMeta = {
       "actions": [
         {
           "action": "feature.pages.account_list.actions.load_list",
-          "from": "params",
-          "schema": {
-            "type": "_types.structures.object",
-            "fields": [
-              {
-                "description": "按账号生命周期状态筛选",
-                "name": "status",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": true
-              }
-            ]
-          }
+          "from": "params"
         }
       ],
       "widgets": [
         "ui.header.filters"
-      ]
+      ],
+      "schema": {
+        "type": "_types.structures.object",
+        "fields": [
+          {
+            "description": "按账号生命周期状态筛选",
+            "name": "status",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": true
+          }
+        ]
+      }
     },
     "list": {
       "actions": [
         {
           "action": "feature.pages.account_list.actions.load_list",
           "from": "returns",
-          "field": "page",
-          "schema": {
-            "type": "cap.services.account.schemas.AccountPage",
-            "fields": [
-              {
-                "description": "当前页账号记录",
-                "name": "items",
-                "type": "data.entities.account",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "账号永久编号",
-                "name": "number",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "账号昵称",
-                "name": "nickname",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "账号当前状态",
-                "name": "status",
-                "type": "data.enums.account.enums.account_status",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "账号创建时间",
-                "name": "created_at",
-                "type": "_types.basics.timestamp.long",
-                "nullable": true,
-                "edit": false
-              }
-            ]
-          }
+          "field": "page"
         }
       ],
       "widgets": [
         "ui.footer.pager",
         "ui.body.account_table"
-      ]
+      ],
+      "schema": {
+        "type": "cap.services.account.schemas.AccountPage",
+        "fields": [
+          {
+            "description": "当前页账号记录",
+            "name": "items",
+            "type": "data.entities.account",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "账号永久编号",
+            "name": "number",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "账号昵称",
+            "name": "nickname",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "账号当前状态",
+            "name": "status",
+            "type": "data.enums.account.enums.account_status",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "账号创建时间",
+            "name": "created_at",
+            "type": "_types.basics.timestamp.long",
+            "nullable": true,
+            "edit": false
+          }
+        ]
+      }
     }
   },
   "operations": {

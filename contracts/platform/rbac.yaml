@@ -38,7 +38,7 @@ permissions:
 
 requirements:
   flows:
-    - { flow: feature.flows.account.operations.activate.steps.activate, permissions: [ platform.rbac.permissions.account_update ] }
+    - { operation: feature.flows.account.operations.activate.steps.activate, permissions: [ platform.rbac.permissions.account_update ] }
 
   protocols:
     # ---------- dictionary ----------

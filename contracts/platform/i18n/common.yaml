@@ -15,7 +15,6 @@ strings:
       - { locale: en, text: "Dictionary code already in use" }
     used_by:
       - { id: cap.protocols.http.dictionary, count: 3 }
-      - { id: feature.flows.dictionary, count: 3 }
       - { id: platform.errors.common, count: 1 }
 
   - id: dictionary.has_children
@@ -24,7 +23,6 @@ strings:
       - { locale: en, text: "Dictionary has children and cannot be deleted" }
     used_by:
       - { id: cap.protocols.http.dictionary, count: 1 }
-      - { id: feature.flows.dictionary, count: 1 }
       - { id: platform.errors.common, count: 1 }
 
   - id: dictionary.illegal_transition
@@ -33,7 +31,6 @@ strings:
       - { locale: en, text: "Operation not allowed in current state" }
     used_by:
       - { id: cap.protocols.http.dictionary, count: 1 }
-      - { id: feature.flows.dictionary, count: 1 }
       - { id: platform.errors.common, count: 1 }
 
   - id: dictionary.invalid
@@ -42,7 +39,6 @@ strings:
       - { locale: en, text: "Invalid dictionary field" }
     used_by:
       - { id: cap.protocols.http.dictionary, count: 3 }
-      - { id: feature.flows.dictionary, count: 5 }
       - { id: platform.errors.common, count: 1 }
 
   - id: dictionary.not_found
@@ -51,7 +47,6 @@ strings:
       - { locale: en, text: "Dictionary not found" }
     used_by:
       - { id: cap.protocols.http.dictionary, count: 6 }
-      - { id: feature.flows.dictionary, count: 6 }
       - { id: platform.errors.common, count: 1 }
 
   - id: dictionary.parent_invalid
@@ -60,7 +55,6 @@ strings:
       - { locale: en, text: "Parent dictionary not found or unavailable" }
     used_by:
       - { id: cap.protocols.http.dictionary, count: 3 }
-      - { id: feature.flows.dictionary, count: 3 }
       - { id: platform.errors.common, count: 1 }
 
   - id: attachment.illegal_transition
@@ -69,7 +63,6 @@ strings:
       - { locale: en, text: "Operation not allowed in current state" }
     used_by:
       - { id: cap.protocols.http.attachment, count: 4 }
-      - { id: feature.flows.attachment, count: 4 }
       - { id: platform.errors.common, count: 1 }
 
   - id: attachment.invalid
@@ -78,7 +71,6 @@ strings:
       - { locale: en, text: "Invalid attachment field" }
     used_by:
       - { id: cap.protocols.http.attachment, count: 2 }
-      - { id: feature.flows.attachment, count: 3 }
       - { id: platform.errors.common, count: 1 }
 
   - id: attachment.not_found
@@ -87,7 +79,6 @@ strings:
       - { locale: en, text: "Attachment not found" }
     used_by:
       - { id: cap.protocols.http.attachment, count: 5 }
-      - { id: feature.flows.attachment, count: 5 }
       - { id: platform.errors.common, count: 1 }
 
   - id: attachment.object_key_taken
@@ -96,7 +87,6 @@ strings:
       - { locale: en, text: "Object key already in use" }
     used_by:
       - { id: cap.protocols.http.attachment, count: 1 }
-      - { id: feature.flows.attachment, count: 2 }
       - { id: platform.errors.common, count: 1 }
 
   - id: attachment.owner_invalid
@@ -105,7 +95,6 @@ strings:
       - { locale: en, text: "Attachment owner not found or unavailable" }
     used_by:
       - { id: cap.protocols.http.attachment, count: 1 }
-      - { id: feature.flows.attachment, count: 1 }
       - { id: platform.errors.common, count: 1 }
 
   - id: unit.not_found

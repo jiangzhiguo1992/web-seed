@@ -123,13 +123,13 @@ type pageSources map[string]pageSource
 type pageSource struct {
 	Actions []pageSourceAction `yaml:"actions" json:"actions"`
 	Widgets []string           `yaml:"widgets" json:"widgets"`
+	Schema  pageSourceSchema   `yaml:"schema" json:"schema"`
 }
 
 type pageSourceAction struct {
-	Action string           `yaml:"action" json:"action"`
-	From   string           `yaml:"from" json:"from"`
-	Field  string           `yaml:"field" json:"field,omitempty"`
-	Schema pageSourceSchema `yaml:"schema" json:"schema"`
+	Action string `yaml:"action" json:"action"`
+	From   string `yaml:"from" json:"from"`
+	Field  string `yaml:"field" json:"field,omitempty"`
 }
 
 type pageSourceSchema struct {
@@ -286,9 +286,7 @@ func (f *pageFile) hydrateBindings() {
 					if !ok {
 						continue
 					}
-					for _, action := range source.Actions {
-						w.Props = append(w.Props, pageProp{Bind: bind, Type: action.Schema.Type, Fields: action.Schema.Fields})
-					}
+					w.Props = append(w.Props, pageProp{Bind: bind, Type: source.Schema.Type, Fields: source.Schema.Fields})
 				}
 			}
 			walk(w.Children)

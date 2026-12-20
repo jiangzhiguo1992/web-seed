@@ -28,19 +28,19 @@ export const pageRoutes = {
   "feature.routes.admin.index.account_list": "feature.pages.account_list",
   "feature.routes.admin.pages.account_security": "feature.pages.account_security",
   "feature.routes.admin.pages.attachment_detail": "feature.pages.attachment_detail",
-  "feature.routes.admin.index.attachment_list": "feature.pages.attachment_list",
+  "feature.routes.admin.pages.attachment_list": "feature.pages.attachment_list",
   "feature.routes.admin.pages.current_account": "feature.pages.current_account",
   "feature.routes.admin.pages.dictionary_code_detail": "feature.pages.dictionary_code_detail",
   "feature.routes.admin.pages.dictionary_detail": "feature.pages.dictionary_detail",
-  "feature.routes.admin.index.dictionary_list": "feature.pages.dictionary_list",
+  "feature.routes.admin.pages.dictionary_list": "feature.pages.dictionary_list",
   "feature.routes.admin.pages.login": "feature.pages.login",
   "feature.routes.admin.popups.account_delete_confirm": "feature.popups.account_delete_confirm",
   "feature.routes.admin.popups.account_filter_drawer": "feature.popups.account_filter_drawer",
 } as const
 
 export const pageRoutePaths = {
-  "feature.routes.admin.index.attachment_list": "/account/:id/attachments",
   "feature.routes.admin.pages.account_security": "/account/:id/security",
+  "feature.routes.admin.pages.attachment_list": "/account/:id/attachments",
   "feature.routes.admin.pages.dictionary_code_detail": "/dictionary/code/:code",
   "feature.routes.admin.popups.account_delete_confirm": "/account/:id/delete",
   "feature.routes.admin.iframes.attachment_guide": "/attachment/guide",
@@ -50,7 +50,7 @@ export const pageRoutePaths = {
   "feature.routes.admin.pages.attachment_detail": "/attachment/:id",
   "feature.routes.admin.pages.dictionary_detail": "/dictionary/:id",
   "feature.routes.admin.index.account_list": "/account",
-  "feature.routes.admin.index.dictionary_list": "/dictionary",
   "feature.routes.admin.pages.current_account": "/me",
+  "feature.routes.admin.pages.dictionary_list": "/dictionary",
   "feature.routes.admin.pages.login": "/login",
 } as const

@@ -407,9 +407,29 @@ func (c *Checker) usedByFromSourcesAndTriggers(fd *featureContainerDoc) {
 	}
 	for _, w := range fd.Widgets {
 		for _, trigger := range w.Triggers {
-			if ref := stringValue(trigger["action"]); strings.HasPrefix(ref, fd.ID+".actions.") {
+			for _, k := range []string{"action", "enable"} {
+				if ref := stringValue(trigger[k]); strings.HasPrefix(ref, fd.ID+".actions.") {
+					add(strings.TrimPrefix(ref, fd.ID+".actions."), fd.ID+"."+w.Path)
+				}
+			}
+		}
+		for _, ref := range []string{w.Visible, w.OnCreated, w.OnDestroyed, w.OnRefreshed} {
+			if strings.HasPrefix(ref, fd.ID+".actions.") {
 				add(strings.TrimPrefix(ref, fd.ID+".actions."), fd.ID+"."+w.Path)
 			}
+		}
+	}
+	for _, rawInit := range asList(fd.Info["inits"]) {
+		ref, _ := rawInit.(string)
+		if strings.HasPrefix(ref, fd.ID+".actions.") {
+			add(strings.TrimPrefix(ref, fd.ID+".actions."), fd.ID+".info.inits."+strings.TrimPrefix(ref, fd.ID+".actions."))
+		}
+	}
+	for _, rawTopic := range asList(fd.Info["topics"]) {
+		topic, _ := asMap(rawTopic)
+		ref := stringValue(topic["consumer"])
+		if strings.HasPrefix(ref, fd.ID+".actions.") {
+			add(strings.TrimPrefix(ref, fd.ID+".actions."), fd.ID+".info.topics."+stringValue(topic["id"]))
 		}
 	}
 	var exports []string
@@ -507,6 +527,7 @@ func featureFieldTypeMap(kind string, action map[string]any, field string) (map[
 }
 
 func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source map[string]any) {
+	schema, _ := asMap(source["schema"])
 	for _, raw := range asList(source["actions"]) {
 		binding, _ := asMap(raw)
 		if binding == nil {
@@ -533,7 +554,6 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 			c.rulef("page-widget-binds", "%s: source %s references unknown %s field %q", fd.Rel, key, from, field)
 			continue
 		}
-		schema, _ := asMap(binding["schema"])
 		if schema == nil {
 			continue
 		}
@@ -757,6 +777,40 @@ func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
 				}
 				if !c.featureErrorExists(code) {
 					c.rulef("page-action-steps", "%s: unknown error %s", where, code)
+				}
+				rawCode, hasCode := rawErr["code"]
+				if hasCode {
+					if v, ok := toInt(rawCode); ok {
+						if want, known := c.errorBizCode[errorCodeName(code)]; known && v != want {
+							c.rulef("page-action-steps", "%s: error %s code %d must be %d", where, code, v, want)
+						}
+					} else {
+						c.rulef("page-action-steps", "%s: error %s code must be integer", where, code)
+					}
+				}
+				if s.Kind == "operations" && s.Operation != "" {
+					for _, fd2 := range c.loadFeatureFlowDocs() {
+						for _, op := range fd2.Ops {
+							if op.FullID != s.Operation {
+								continue
+							}
+							for _, fstep := range op.Steps {
+								for _, ferr := range fstep.Errors {
+									if stringValue(ferr["error"]) != code {
+										continue
+									}
+									if fc, ok := ferr["code"]; ok && fc != nil {
+										fcv, _ := toInt(fc)
+										if !hasCode {
+											c.rulef("page-action-steps", "%s: error %s must declare code %d from flow", where, code, fcv)
+										} else if pv, _ := toInt(rawCode); pv != fcv {
+											c.rulef("page-action-steps", "%s: error %s code %d must equal flow code %d", where, code, pv, fcv)
+										}
+									}
+								}
+							}
+						}
+					}
 				}
 				if len(stringList(rawErr["sources"])) == 0 {
 					c.rulef("page-action-steps", "%s: error %s requires non-empty sources", where, code)

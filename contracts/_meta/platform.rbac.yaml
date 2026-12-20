@@ -59,10 +59,10 @@ fields:
       - name: flows
         type: _types.structures.list<_types.structures.object>
         required: true
-        unique_key: flow
+        unique_key: operation
         description: "功能流程 step 权限要求索引；对应 feature.flows 中各 operation 的 step 中声明 permissions 的 step"
         item_fields:
-          - { name: flow, type: _types.basics.string, required: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "流程 operation step 全限定 ID" }
+          - { name: operation, type: _types.basics.string, required: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "流程 operation step 全限定 ID" }
           - { name: permissions, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "本入口要求的权限点全限定 ID 集合（全部满足，AND）；必须与对应 step 的 permissions 完全一致" }
 
       - name: protocols

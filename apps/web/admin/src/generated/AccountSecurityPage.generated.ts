@@ -101,145 +101,145 @@ export const pageMeta = {
         {
           "action": "feature.pages.account_security.actions.load_account",
           "from": "returns",
-          "field": "account",
-          "schema": {
-            "type": "data.entities.account",
-            "fields": [
-              {
-                "description": "账号永久编号",
-                "name": "number",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": false
-              },
-              {
-                "description": "账号当前生命周期状态",
-                "name": "status",
-                "type": "data.enums.account.enums.account_status",
-                "nullable": true,
-                "edit": false
-              }
-            ]
-          }
+          "field": "account"
         }
       ],
       "widgets": [
         "ui.header.account_info"
-      ]
+      ],
+      "schema": {
+        "type": "data.entities.account",
+        "fields": [
+          {
+            "description": "账号永久编号",
+            "name": "number",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": false
+          },
+          {
+            "description": "账号当前生命周期状态",
+            "name": "status",
+            "type": "data.enums.account.enums.account_status",
+            "nullable": true,
+            "edit": false
+          }
+        ]
+      }
     },
     "bind_email_form": {
       "actions": [
         {
           "action": "feature.pages.account_security.actions.bind_email",
-          "from": "params",
-          "schema": {
-            "type": "_types.structures.object",
-            "fields": [
-              {
-                "description": "密码认证操作类型：创建、修改、启用或停用",
-                "name": "action",
-                "type": "data.enums.account.enums.auth_bind_action",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "登录用户名",
-                "name": "username",
-                "type": "_types.customs.email_username",
-                "nullable": true,
-                "edit": true
-              },
-              {
-                "description": "待绑定的邮箱地址",
-                "name": "email",
-                "type": "_types.customs.email_domain",
-                "nullable": true,
-                "edit": true
-              }
-            ]
-          }
+          "from": "params"
         }
       ],
       "widgets": [
         "ui.body.email_form"
-      ]
+      ],
+      "schema": {
+        "type": "_types.structures.object",
+        "fields": [
+          {
+            "description": "密码认证操作类型：创建、修改、启用或停用",
+            "name": "action",
+            "type": "data.enums.account.enums.auth_bind_action",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "登录用户名",
+            "name": "username",
+            "type": "_types.customs.email_username",
+            "nullable": true,
+            "edit": true
+          },
+          {
+            "description": "待绑定的邮箱地址",
+            "name": "email",
+            "type": "_types.customs.email_domain",
+            "nullable": true,
+            "edit": true
+          }
+        ]
+      }
     },
     "bind_phone_form": {
       "actions": [
         {
           "action": "feature.pages.account_security.actions.bind_phone",
-          "from": "params",
-          "schema": {
-            "type": "_types.structures.object",
-            "fields": [
-              {
-                "description": "密码认证操作类型：创建、修改、启用或停用",
-                "name": "action",
-                "type": "data.enums.account.enums.auth_bind_action",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "收到的短信验证码",
-                "name": "code",
-                "type": "_types.customs.phone_code",
-                "nullable": true,
-                "edit": true,
-                "autocomplete": "one-time-code"
-              },
-              {
-                "description": "待绑定的手机号",
-                "name": "phone",
-                "type": "_types.customs.phone_number",
-                "nullable": true,
-                "edit": true
-              }
-            ]
-          }
+          "from": "params"
         }
       ],
       "widgets": [
         "ui.body.phone_form"
-      ]
+      ],
+      "schema": {
+        "type": "_types.structures.object",
+        "fields": [
+          {
+            "description": "密码认证操作类型：创建、修改、启用或停用",
+            "name": "action",
+            "type": "data.enums.account.enums.auth_bind_action",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "收到的短信验证码",
+            "name": "code",
+            "type": "_types.customs.phone_code",
+            "nullable": true,
+            "edit": true,
+            "autocomplete": "one-time-code"
+          },
+          {
+            "description": "待绑定的手机号",
+            "name": "phone",
+            "type": "_types.customs.phone_number",
+            "nullable": true,
+            "edit": true
+          }
+        ]
+      }
     },
     "form": {
       "actions": [
         {
           "action": "feature.pages.account_security.actions.bind_password",
-          "from": "params",
-          "schema": {
-            "type": "_types.structures.object",
-            "fields": [
-              {
-                "description": "密码认证操作类型：创建、修改、启用或停用",
-                "name": "action",
-                "type": "data.enums.account.enums.auth_password_action",
-                "nullable": false,
-                "edit": true
-              },
-              {
-                "description": "登录用户名",
-                "name": "username",
-                "type": "_types.customs.auth_username",
-                "nullable": true,
-                "edit": true
-              },
-              {
-                "description": "新的登录密码",
-                "name": "password",
-                "type": "_types.basics.string",
-                "nullable": true,
-                "edit": true,
-                "autocomplete": "new-password",
-                "secret": true
-              }
-            ]
-          }
+          "from": "params"
         }
       ],
       "widgets": [
         "ui.body.password_form"
-      ]
+      ],
+      "schema": {
+        "type": "_types.structures.object",
+        "fields": [
+          {
+            "description": "密码认证操作类型：创建、修改、启用或停用",
+            "name": "action",
+            "type": "data.enums.account.enums.auth_password_action",
+            "nullable": false,
+            "edit": true
+          },
+          {
+            "description": "登录用户名",
+            "name": "username",
+            "type": "_types.customs.auth_username",
+            "nullable": true,
+            "edit": true
+          },
+          {
+            "description": "新的登录密码",
+            "name": "password",
+            "type": "_types.basics.string",
+            "nullable": true,
+            "edit": true,
+            "autocomplete": "new-password",
+            "secret": true
+          }
+        ]
+      }
     }
   },
   "operations": {

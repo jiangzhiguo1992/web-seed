@@ -123,7 +123,15 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 				}
 				for _, rt := range asList(m["triggers"]) {
 					tm, _ := asMap(rt)
-					a, _ := tm["action"].(string)
+					for _, tn := range []string{"action", "enable"} {
+						a, _ := tm[tn].(string)
+						if strings.HasPrefix(a, id+".actions.") {
+							add(a, id+"."+path)
+						}
+					}
+				}
+				for _, fn := range []string{"visible", "on_created", "on_destroyed", "on_refreshed"} {
+					a, _ := m[fn].(string)
 					if strings.HasPrefix(a, id+".actions.") {
 						add(a, id+"."+path)
 					}
@@ -137,6 +145,20 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 			ui, _ := asMap(d["ui"])
 			for _, s := range slist {
 				walk(asList(ui[s]), "ui."+s)
+			}
+		}
+		info, _ := asMap(d["info"])
+		for _, rawInit := range asList(info["inits"]) {
+			a, _ := rawInit.(string)
+			if strings.HasPrefix(a, id+".actions.") {
+				add(a, id+".info.inits."+strings.TrimPrefix(a, id+".actions."))
+			}
+		}
+		for _, rawTopic := range asList(info["topics"]) {
+			tm, _ := asMap(rawTopic)
+			a, _ := tm["consumer"].(string)
+			if strings.HasPrefix(a, id+".actions.") {
+				add(a, id+".info.topics."+stringValue(tm["id"]))
 			}
 		}
 		for an, ra := range actions {
