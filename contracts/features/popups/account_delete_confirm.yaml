@@ -31,7 +31,6 @@ ui:
   - id: cancel_btn
     summary: "取消"
     widget: _widgets.action.button.variants.secondary
-    bind: [ ]
     triggers:
       - event: click
         action: feature.popups.account_delete_confirm.actions.cancel
@@ -39,7 +38,6 @@ ui:
   - id: confirm_btn
     summary: "确认删除"
     widget: _widgets.action.button.variants.danger
-    bind: [ ]
     triggers:
       - event: click
         action: feature.popups.account_delete_confirm.actions.confirm
@@ -47,21 +45,18 @@ ui:
   - id: title_copy
     summary: "删除确认标题"
     widget: _widgets.display.text.variants.body
-    bind:
-      - info
+    bind: [ info ]
   - id: description_copy
     summary: "删除确认说明"
     widget: _widgets.display.text.variants.body
-    bind:
-      - info
+    bind: [ info ]
   - id: dialog_error
     summary: "删除失败提示"
     widget: _widgets.feedback.alert.variants.error
-    bind: [ ]
   - id: dialog_forbidden
     summary: "无权限删除提示"
     widget: _widgets.feedback.alert.variants.forbidden
-    bind: [ ]
+
 sources: { }
 
 actions:
@@ -80,6 +75,7 @@ actions:
         goto: $end
     used_by:
       - feature.popups.account_delete_confirm.ui.cancel_btn
+
   confirm:
     summary: "确认删除账号"
     params: [ ]
@@ -95,31 +91,37 @@ actions:
         output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             show: alert
             description: "账号已删除"
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             show: alert
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             show: alert
             description: "账号不存在"
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.base.errors.COMMON_INTERNAL
+            code: 10007
             show: alert
             description: "服务端错误"
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+            code: 60012
             show: field
             description: "邮箱已被绑定"
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+            code: 60011
             show: field
             description: "手机号已被绑定"
             sources:

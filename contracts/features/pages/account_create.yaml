@@ -31,7 +31,6 @@ ui:
     - id: back_btn
       summary: "返回账号列表"
       widget: _widgets.action.button.variants.secondary
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.account_create.actions.back, summary: "返回账号列表" }
   nav: [ ]
@@ -46,8 +45,9 @@ ui:
 
 sources:
   form:
+    schema: { type: _types.structures.object, fields: [ { description: "账号编号", name: number, type: _types.customs.account_number, nullable: false, edit: true }, { description: "昵称", name: nickname, type: _types.customs.account_nickname, nullable: false, edit: true }, { description: "关联用户", name: user_id, type: _types.customs.id, nullable: true, edit: true } ] }
     actions:
-      - { action: feature.pages.account_create.actions.submit, from: params, schema: { type: _types.structures.object, fields: [ { description: "账号编号", name: number, type: _types.customs.account_number, nullable: false, edit: true }, { description: "昵称", name: nickname, type: _types.customs.account_nickname, nullable: false, edit: true }, { description: "关联用户", name: user_id, type: _types.customs.id, nullable: true, edit: true } ] } }
+      - { action: feature.pages.account_create.actions.submit, from: params }
     widgets:
       - ui.body.create_form
 
@@ -72,6 +72,7 @@ actions:
           - { id: account, type: data.entities.account, nullable: false, description: "创建后的账号" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+            code: 60004
             show: field
             description: "昵称长度不合法"
             sources:
@@ -79,6 +80,7 @@ actions:
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
           - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+            code: 60003
             show: field
             description: "账号编号格式不合法"
             sources:
@@ -86,6 +88,7 @@ actions:
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
           - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+            code: 60002
             show: field
             description: "账号编号已被使用"
             sources:
@@ -97,6 +100,7 @@ actions:
             sources:
               - feature.flows.account.operations.create.steps.validateUser
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             show: toast
             description: "当前状态不允许该操作"
             sources:

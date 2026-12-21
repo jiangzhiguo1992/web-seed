@@ -33,15 +33,15 @@ ui:
     - id: import_form
       summary: "批量导入字典"
       widget: _widgets.input.form.variants.default
-      bind:
-        - form
+      bind: [ form ]
       triggers:
         - { event: click, action: feature.pages.dictionary_import.actions.submit, summary: "批量导入字典" }
 
 sources:
   form:
+    schema: { type: _types.structures.object, fields: [ { description: "导入内容", name: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, edit: true } ] }
     actions:
-      - { action: feature.pages.dictionary_import.actions.submit, from: params, schema: { type: _types.structures.object, fields: [ { description: "导入内容", name: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, edit: true } ] } }
+      - { action: feature.pages.dictionary_import.actions.submit, from: params }
     widgets:
       - ui.body.import_form
 
@@ -62,17 +62,20 @@ actions:
           - { id: result, type: cap.services.dictionary.schemas.ImportResult, nullable: false, description: "导入结果" }
         errors:
           - error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN
+            code: 30002
             show: inline
             description: "字典编码已被使用"
             sources:
               - feature.flows.dictionary.operations.import.steps.import
           - error: platform.errors.common.errors.DICTIONARY_INVALID
+            code: 30003
             show: inline
             description: "字典字段不合法"
             sources:
               - feature.flows.dictionary.operations.import.steps.validateImportInput
               - feature.flows.dictionary.operations.import.steps.import
           - error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID
+            code: 30004
             show: inline
             description: "父节点不存在或不可用"
             sources:

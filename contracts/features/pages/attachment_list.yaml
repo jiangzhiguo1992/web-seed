@@ -33,29 +33,25 @@ ui:
     - id: upload_btn
       summary: "上传附件"
       widget: _widgets.action.button.variants.primary
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.attachment_list.actions.open_upload, summary: "上传附件" }
     - id: back_btn
       summary: "返回账号详情"
       widget: _widgets.action.button.variants.secondary
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.attachment_list.actions.back, summary: "返回账号详情" }
   footer:
     - id: pager
       summary: "附件列表分页导航"
       widget: _widgets.navigation.pagination.variants.default
-      bind:
-        - list
+      bind: [ list ]
   nav: [ ]
   aside: [ ]
   body:
     - id: attachment_table
       summary: "附件列表表格"
       widget: _widgets.display.table.variants.default
-      bind:
-        - list
+      bind: [ list ]
       on_refreshed: feature.pages.attachment_list.actions.load_list
       triggers:
         - { event: row_click, action: feature.pages.attachment_list.actions.open_detail, summary: "查看详情" }
@@ -63,8 +59,19 @@ ui:
 
 sources:
   list:
+    schema: { type: cap.services.attachment.schemas.AttachmentPage, fields: [ { description: "当前页附件记录",
+                                                                                name: items, type: data.entities.attachment, nullable: true, edit: false },
+      { description: "上传时的原始文件名", name: original_name, type: _types.basics.string,
+        nullable: true, edit: false }, { description: "浏览器上报的 MIME 类型", name: content_type,
+                                         type: _types.basics.string, nullable: true, edit: false }, { description: "文件字节大小",
+                                                                                                      name: size_bytes, type: _types.customs.byte_size, nullable: true, edit: false },
+      { description: "附件生命周期状态：上传中、可用、失败或已删除", name: status, type: data.enums.common.enums.attachment_status,
+        nullable: true, edit: false }, { description: "附件访问级别：私有或公开", name: visibility,
+                                         type: data.enums.common.enums.attachment_visibility, nullable: true, edit: false },
+      { description: "附件创建时间", name: created_at, type: _types.basics.timestamp.long,
+        nullable: true, edit: false } ] }
     actions:
-      - { action: feature.pages.attachment_list.actions.load_list, from: returns, field: page, schema: { type: cap.services.attachment.schemas.AttachmentPage, fields: [ { description: "当前页附件记录", name: items, type: data.entities.attachment, nullable: true, edit: false }, { description: "上传时的原始文件名", name: original_name, type: _types.basics.string, nullable: true, edit: false }, { description: "浏览器上报的 MIME 类型", name: content_type, type: _types.basics.string, nullable: true, edit: false }, { description: "文件字节大小", name: size_bytes, type: _types.customs.byte_size, nullable: true, edit: false }, { description: "附件生命周期状态：上传中、可用、失败或已删除", name: status, type: data.enums.common.enums.attachment_status, nullable: true, edit: false }, { description: "附件访问级别：私有或公开", name: visibility, type: data.enums.common.enums.attachment_visibility, nullable: true, edit: false }, { description: "附件创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] } }
+      - { action: feature.pages.attachment_list.actions.load_list, from: returns, field: page }
     widgets:
       - ui.footer.pager
       - ui.body.attachment_table
@@ -96,7 +103,10 @@ actions:
         operation: feature.flows.attachment.operations.list
         goto: $end
     used_by:
+      - feature.pages.attachment_list.info.inits.load_list
       - feature.pages.attachment_list.sources.list
+      - feature.pages.attachment_list.ui.body.attachment_table
+
   open_upload:
     summary: "上传附件"
     params: [ ]
@@ -112,6 +122,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.attachment_list.ui.header.upload_btn
+
   delete:
     summary: "删除附件"
     params: [ ]
@@ -125,11 +136,13 @@ actions:
         output: [ ]
         errors:
           - error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
+            code: 30011
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.attachment.operations.delete.steps.delete
           - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
+            code: 30007
             show: toast
             description: "附件不存在"
             sources:
@@ -146,6 +159,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.attachment_list.ui.body.attachment_table
+
   open_detail:
     summary: "查看附件详情"
     params: [ ]
@@ -162,6 +176,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.attachment_list.ui.body.attachment_table
+
   back:
     summary: "返回账号详情"
     params: [ ]

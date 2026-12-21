@@ -30,13 +30,11 @@ ui:
     - id: back_home_btn
       summary: "返回首页"
       widget: _widgets.action.button.variants.secondary
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.not_found.actions.back_home, summary: "返回首页" }
     - id: back_btn
       summary: "返回上一页"
       widget: _widgets.action.button.variants.secondary
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.not_found.actions.back, summary: "返回上一页" }
   nav: [ ]
@@ -45,7 +43,6 @@ ui:
     - id: body_layout
       summary: "404 页面内容容器"
       widget: _widgets.layout.flex.variants.column
-      bind: [ ]
       container:
         scroll: none
         overflow: clip
@@ -56,8 +53,7 @@ ui:
         - id: title_copy
           summary: "404 提示标题"
           widget: _widgets.display.text.variants.body
-          bind:
-            - info
+          bind: [ info ]
 sources: { }
 
 actions:
@@ -76,6 +72,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.not_found.ui.footer.back_home_btn
+
   back:
     summary: "返回上一页"
     params: [ ]

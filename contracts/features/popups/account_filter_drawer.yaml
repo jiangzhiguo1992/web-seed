@@ -29,7 +29,6 @@ ui:
   - id: cancel_btn
     summary: "取消"
     widget: _widgets.action.button.variants.secondary
-    bind: [ ]
     triggers:
       - event: click
         action: feature.popups.account_filter_drawer.actions.cancel
@@ -37,7 +36,6 @@ ui:
   - id: apply_btn
     summary: "应用筛选"
     widget: _widgets.action.button.variants.primary
-    bind: [ ]
     triggers:
       - event: click
         action: feature.popups.account_filter_drawer.actions.apply
@@ -45,8 +43,8 @@ ui:
   - id: title_copy
     summary: "筛选抽屉标题"
     widget: _widgets.display.text.variants.body
-    bind:
-      - info
+    bind: [ info ]
+
 sources: { }
 
 actions:
@@ -65,6 +63,7 @@ actions:
         goto: $end
     used_by:
       - feature.popups.account_filter_drawer.ui.cancel_btn
+
   apply:
     summary: "应用筛选"
     params: [ ]

@@ -32,25 +32,21 @@ ui:
     - id: refresh_btn
       summary: "刷新 JWT"
       widget: _widgets.action.button.variants.secondary
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.current_account.actions.refresh, summary: "刷新 JWT" }
     - id: back_btn
       summary: "返回上一页"
       widget: _widgets.action.button.variants.secondary
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.current_account.actions.back, summary: "返回上一页" }
     - id: logout_btn
       summary: "退出登录"
       widget: _widgets.action.button.variants.danger
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.current_account.actions.logout, summary: "退出登录" }
     - id: login_btn
       summary: "返回登录"
       widget: _widgets.action.button.variants.ghost
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.current_account.actions.back_to_login, summary: "返回登录" }
   nav: [ ]
@@ -59,15 +55,18 @@ ui:
     - id: account_info
       summary: "当前登录账号概览"
       widget: _widgets.display.detail.variants.default
-      bind:
-        - current
-    - { id: account_since, summary: "账号创建日期", widget: _widgets.input.date_picker.variants.default, bind: [ ] }
-    - { id: profile_progress, summary: "账号资料完善度", widget: _widgets.feedback.progress.variants.default, bind: [ ] }
+      bind: [ current ]
+    - { id: account_since, summary: "账号创建日期", widget: _widgets.input.date_picker.variants.default }
+    - { id: profile_progress, summary: "账号资料完善度", widget: _widgets.feedback.progress.variants.default }
 
 sources:
   current:
+    schema: { type: data.entities.account, fields: [ { description: "当前账号的永久编号", name: number,
+                                                       type: _types.basics.string, nullable: true, edit: false }, { description: "当前账号生命周期状态",
+                                                                                                                    name: status, type: data.enums.account.enums.account_status, nullable: true,
+                                                                                                                    edit: false } ] }
     actions:
-      - { action: feature.pages.current_account.actions.load_current, from: returns, field: account, schema: { type: data.entities.account, fields: [ { description: "当前账号的永久编号", name: number, type: _types.basics.string, nullable: true, edit: false }, { description: "当前账号生命周期状态", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false } ] } }
+      - { action: feature.pages.current_account.actions.load_current, from: returns, field: account }
     widgets:
       - ui.body.account_info
 
@@ -86,16 +85,19 @@ actions:
           - { id: account, type: data.entities.account, nullable: false }
         errors:
           - error: platform.errors.account.errors.AUTH_TOKEN_EXPIRED
+            code: 60021
             show: alert
             description: "令牌已过期"
             sources:
               - feature.flows.auth.operations.profile.steps.verify
           - error: platform.errors.account.errors.AUTH_TOKEN_INVALID
+            code: 60020
             show: alert
             description: "令牌无效"
             sources:
               - feature.flows.auth.operations.profile.steps.verify
           - error: platform.errors.base.errors.COMMON_INTERNAL
+            code: 10007
             show: alert
             description: "服务端错误"
             sources:
@@ -103,7 +105,9 @@ actions:
         operation: feature.flows.auth.operations.profile
         goto: $end
     used_by:
+      - feature.pages.current_account.info.inits.load_current
       - feature.pages.current_account.sources.current
+
   refresh:
     summary: "刷新 JWT"
     params: [ ]
@@ -127,16 +131,19 @@ actions:
           - { id: result, type: cap.services.token.schemas.RefreshResult, nullable: false, description: "刷新后的令牌" }
         errors:
           - error: platform.errors.base.errors.COMMON_INTERNAL
+            code: 10007
             show: alert
             description: "服务端错误"
             sources:
               - feature.flows.auth.operations.refresh.steps.refresh
           - error: platform.errors.account.errors.AUTH_TOKEN_EXPIRED
+            code: 60021
             show: toast
             description: "令牌已过期"
             sources:
               - feature.flows.auth.operations.refresh.steps.refresh
           - error: platform.errors.account.errors.AUTH_TOKEN_INVALID
+            code: 60020
             show: toast
             description: "令牌无效"
             sources:
@@ -146,6 +153,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.current_account.ui.footer.refresh_btn
+
   logout:
     summary: "退出登录"
     params: [ ]
@@ -167,11 +175,13 @@ actions:
         output: [ ]
         errors:
           - error: platform.errors.account.errors.AUTH_TOKEN_INVALID
+            code: 60020
             show: toast
             description: "令牌无效"
             sources:
               - feature.flows.auth.operations.logout.steps.logout
           - error: platform.errors.base.errors.COMMON_INTERNAL
+            code: 10007
             show: alert
             description: "服务端错误"
             sources:
@@ -188,6 +198,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.current_account.ui.footer.logout_btn
+
   back_to_login:
     summary: "返回登录"
     params: [ ]

@@ -31,13 +31,11 @@ ui:
     - id: account_info
       summary: "账号身份概览"
       widget: _widgets.display.detail.variants.default
-      bind:
-        - account
+      bind: [ account ]
   footer:
     - id: back_btn
       summary: "返回账号详情"
       widget: _widgets.action.button.variants.secondary
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.account_security.actions.back, summary: "返回账号详情" }
   nav: [ ]
@@ -46,44 +44,60 @@ ui:
     - id: password_form
       summary: "设置密码"
       widget: _widgets.input.form.variants.default
-      bind:
-        - form
+      bind: [ form ]
       triggers:
         - { event: click, action: feature.pages.account_security.actions.bind_password, summary: "设置密码" }
     - id: phone_form
       summary: "绑定手机号"
       widget: _widgets.input.form.variants.default
-      bind:
-        - bind_phone_form
+      bind: [ bind_phone_form ]
       triggers:
         - { event: click, action: feature.pages.account_security.actions.bind_phone, summary: "绑定手机号" }
     - id: email_form
       summary: "绑定邮箱"
       widget: _widgets.input.form.variants.default
-      bind:
-        - bind_email_form
+      bind: [ bind_email_form ]
       triggers:
         - { event: click, action: feature.pages.account_security.actions.bind_email, summary: "绑定邮箱" }
 
 sources:
   account:
+    schema: { type: data.entities.account, fields: [ { description: "账号永久编号", name: number,
+                                                       type: _types.basics.string, nullable: true, edit: false }, { description: "账号当前生命周期状态",
+                                                                                                                    name: status, type: data.enums.account.enums.account_status, nullable: true,
+                                                                                                                    edit: false } ] }
     actions:
-      - { action: feature.pages.account_security.actions.load_account, from: returns, field: account, schema: { type: data.entities.account, fields: [ { description: "账号永久编号", name: number, type: _types.basics.string, nullable: true, edit: false }, { description: "账号当前生命周期状态", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false } ] } }
+      - { action: feature.pages.account_security.actions.load_account, from: returns, field: account }
     widgets:
       - ui.header.account_info
   form:
+    schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用",
+                                                          name: action, type: data.enums.account.enums.auth_password_action, nullable: false,
+                                                          edit: true }, { description: "登录用户名", name: username, type: _types.customs.auth_username,
+                                                                          nullable: true, edit: true }, { description: "新的登录密码", name: password, type: _types.basics.string,
+                                                                                                          nullable: true, edit: true, autocomplete: new-password, secret: true } ] }
     actions:
-      - { action: feature.pages.account_security.actions.bind_password, from: params, schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.auth_password_action, nullable: false, edit: true }, { description: "登录用户名", name: username, type: _types.customs.auth_username, nullable: true, edit: true }, { description: "新的登录密码", name: password, type: _types.basics.string, nullable: true, edit: true, autocomplete: new-password, secret: true } ] } }
+      - { action: feature.pages.account_security.actions.bind_password, from: params }
     widgets:
       - ui.body.password_form
   bind_phone_form:
+    schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用",
+                                                          name: action, type: data.enums.account.enums.auth_bind_action, nullable: false,
+                                                          edit: true }, { description: "收到的短信验证码", name: code, type: _types.customs.phone_code,
+                                                                          nullable: true, edit: true, autocomplete: one-time-code }, { description: "待绑定的手机号",
+                                                                                                                                       name: phone, type: _types.customs.phone_number, nullable: true, edit: true } ] }
     actions:
-      - { action: feature.pages.account_security.actions.bind_phone, from: params, schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true }, { description: "收到的短信验证码", name: code, type: _types.customs.phone_code, nullable: true, edit: true, autocomplete: one-time-code }, { description: "待绑定的手机号", name: phone, type: _types.customs.phone_number, nullable: true, edit: true } ] } }
+      - { action: feature.pages.account_security.actions.bind_phone, from: params }
     widgets:
       - ui.body.phone_form
   bind_email_form:
+    schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用",
+                                                          name: action, type: data.enums.account.enums.auth_bind_action, nullable: false,
+                                                          edit: true }, { description: "登录用户名", name: username, type: _types.customs.email_username,
+                                                                          nullable: true, edit: true }, { description: "待绑定的邮箱地址", name: email, type: _types.customs.email_domain,
+                                                                                                          nullable: true, edit: true } ] }
     actions:
-      - { action: feature.pages.account_security.actions.bind_email, from: params, schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.auth_bind_action, nullable: false, edit: true }, { description: "登录用户名", name: username, type: _types.customs.email_username, nullable: true, edit: true }, { description: "待绑定的邮箱地址", name: email, type: _types.customs.email_domain, nullable: true, edit: true } ] } }
+      - { action: feature.pages.account_security.actions.bind_email, from: params }
     widgets:
       - ui.body.email_form
 
@@ -104,12 +118,14 @@ actions:
           - { id: account, type: data.entities.account, nullable: false }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             show: alert
             description: "账号不存在"
             sources:
               - feature.flows.account.operations.view.steps.read
               - feature.flows.account.operations.view.steps.authorize
           - error: platform.errors.base.errors.COMMON_FORBIDDEN
+            code: 10003
             show: alert
             description: "无权限"
             sources:
@@ -118,7 +134,9 @@ actions:
         operation: feature.flows.account.operations.view
         goto: $end
     used_by:
+      - feature.pages.account_security.info.inits.load_account
       - feature.pages.account_security.sources.account
+
   bind_password:
     summary: "设置密码"
     params:
@@ -140,34 +158,40 @@ actions:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "绑定结果" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             show: alert
             description: "账号已删除"
             sources:
               - feature.flows.auth.operations.bind_password.steps.validate
               - feature.flows.auth.operations.bind_password.steps.bind
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.auth.operations.bind_password.steps.bind
           - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+            code: 60005
             show: alert
             description: "账号已被封禁"
             sources:
               - feature.flows.auth.operations.bind_password.steps.validate
               - feature.flows.auth.operations.bind_password.steps.bind
           - error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS
+            code: 60008
             show: field
             description: "账号标识或凭据不正确"
             sources:
               - feature.flows.auth.operations.bind_password.steps.validatePassword
               - feature.flows.auth.operations.bind_password.steps.bind
           - error: platform.errors.account.errors.AUTH_USERNAME_TAKEN
+            code: 60010
             show: field
             description: "登录名已被使用"
             sources:
               - feature.flows.auth.operations.bind_password.steps.bind
           - error: platform.errors.account.errors.AUTH_WEAK_PASSWORD
+            code: 60015
             show: field
             description: "密码强度不足"
             sources:
@@ -175,11 +199,13 @@ actions:
               - feature.flows.auth.operations.bind_password.steps.validate
               - feature.flows.auth.operations.bind_password.steps.bind
           - error: platform.errors.base.errors.COMMON_INTERNAL
+            code: 10007
             show: alert
             description: "服务端错误"
             sources:
               - feature.flows.auth.operations.bind_password.steps.bind
           - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+            code: 60019
             show: field
             description: "验证目标格式不合法"
             sources:
@@ -189,6 +215,7 @@ actions:
     used_by:
       - feature.pages.account_security.sources.form
       - feature.pages.account_security.ui.body.password_form
+
   bind_phone:
     summary: "绑定手机号"
     params:
@@ -210,40 +237,47 @@ actions:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "绑定结果" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             show: alert
             description: "账号已删除"
             sources:
               - feature.flows.auth.operations.bind_phone.steps.validate
               - feature.flows.auth.operations.bind_phone.steps.bind
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.auth.operations.bind_phone.steps.bind
           - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+            code: 60005
             show: alert
             description: "账号已被封禁"
             sources:
               - feature.flows.auth.operations.bind_phone.steps.validate
               - feature.flows.auth.operations.bind_phone.steps.bind
           - error: platform.errors.account.errors.AUTH_PHONE_INVALID
+            code: 60013
             show: field
             description: "手机号格式不合法"
             sources:
               - feature.flows.auth.operations.bind_phone.steps.validatePhone
               - feature.flows.auth.operations.bind_phone.steps.bind
           - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+            code: 60011
             show: field
             description: "手机号已被绑定"
             sources:
               - feature.flows.auth.operations.bind_phone.steps.bind
           - error: platform.errors.base.errors.COMMON_INTERNAL
+            code: 10007
             show: alert
             description: "服务端错误"
             sources:
               - feature.flows.auth.operations.bind_phone.steps.validate
               - feature.flows.auth.operations.bind_phone.steps.bind
           - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+            code: 60019
             show: field
             description: "验证目标格式不合法"
             sources:
@@ -254,6 +288,7 @@ actions:
     used_by:
       - feature.pages.account_security.sources.bind_phone_form
       - feature.pages.account_security.ui.body.phone_form
+
   bind_email:
     summary: "绑定邮箱"
     params:
@@ -275,40 +310,47 @@ actions:
           - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "绑定结果" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             show: alert
             description: "账号已删除"
             sources:
               - feature.flows.auth.operations.bind_email.steps.validate
               - feature.flows.auth.operations.bind_email.steps.bind
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.auth.operations.bind_email.steps.bind
           - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+            code: 60005
             show: alert
             description: "账号已被封禁"
             sources:
               - feature.flows.auth.operations.bind_email.steps.validate
               - feature.flows.auth.operations.bind_email.steps.bind
           - error: platform.errors.account.errors.AUTH_EMAIL_INVALID
+            code: 60014
             show: field
             description: "邮箱格式不合法"
             sources:
               - feature.flows.auth.operations.bind_email.steps.validateEmail
               - feature.flows.auth.operations.bind_email.steps.bind
           - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+            code: 60012
             show: field
             description: "邮箱已被绑定"
             sources:
               - feature.flows.auth.operations.bind_email.steps.bind
           - error: platform.errors.base.errors.COMMON_INTERNAL
+            code: 10007
             show: alert
             description: "服务端错误"
             sources:
               - feature.flows.auth.operations.bind_email.steps.validate
               - feature.flows.auth.operations.bind_email.steps.bind
           - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+            code: 60019
             show: field
             description: "验证目标格式不合法"
             sources:
@@ -319,6 +361,7 @@ actions:
     used_by:
       - feature.pages.account_security.sources.bind_email_form
       - feature.pages.account_security.ui.body.email_form
+
   back:
     summary: "返回账号详情"
     params: [ ]

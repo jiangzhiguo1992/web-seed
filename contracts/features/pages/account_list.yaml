@@ -37,37 +37,31 @@ ui:
     - id: filters
       summary: "按账号状态筛选列表"
       widget: _widgets.input.filters.variants.default
-      bind:
-        - filters
+      bind: [ filters ]
     - id: filter_drawer_btn
       summary: "筛选（抽屉）"
       widget: _widgets.action.button.variants.secondary
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.account_list.actions.open_filters_drawer, summary: "筛选（抽屉）" }
     - id: create_btn
       summary: "新建账号"
       widget: _widgets.action.button.variants.primary
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.account_list.actions.create, summary: "新建账号" }
   footer:
     - id: pager
       summary: "账号列表分页导航"
       widget: _widgets.navigation.pagination.variants.default
-      bind:
-        - list
+      bind: [ list ]
   nav:
     - id: dictionary_nav
       summary: "字典管理"
       widget: _widgets.action.button.variants.secondary
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.account_list.actions.open_dictionary, summary: "字典管理" }
     - id: current_account_nav
       summary: "当前账号"
       widget: _widgets.action.button.variants.secondary
-      bind: [ ]
       triggers:
         - { event: click, action: feature.pages.account_list.actions.open_current_account, summary: "当前账号" }
   aside: [ ]
@@ -75,21 +69,29 @@ ui:
     - id: account_table
       summary: "账号列表表格"
       widget: _widgets.display.table.variants.default
-      bind:
-        - list
+      bind: [ list ]
       triggers:
         - { event: row_click, action: feature.pages.account_list.actions.activate, summary: "激活" }
         - { event: row_click, action: feature.pages.account_list.actions.delete, summary: "删除" }
 
 sources:
   filters:
+    schema: { type: _types.structures.object, fields: [ { description: "按账号生命周期状态筛选",
+                                                          name: status, type: _types.basics.string, nullable: true, edit: true } ] }
     actions:
-      - { action: feature.pages.account_list.actions.load_list, from: params, schema: { type: _types.structures.object, fields: [ { description: "按账号生命周期状态筛选", name: status, type: _types.basics.string, nullable: true, edit: true } ] } }
+      - { action: feature.pages.account_list.actions.load_list, from: params }
     widgets:
       - ui.header.filters
   list:
+    schema: { type: cap.services.account.schemas.AccountPage, fields: [ { description: "当前页账号记录",
+                                                                          name: items, type: data.entities.account, nullable: true, edit: false },
+      { description: "账号永久编号", name: number, type: _types.basics.string, nullable: true,
+        edit: false }, { description: "账号昵称", name: nickname, type: _types.basics.string,
+                         nullable: true, edit: false }, { description: "账号当前状态", name: status, type: data.enums.account.enums.account_status,
+                                                          nullable: true, edit: false }, { description: "账号创建时间", name: created_at,
+                                                                                           type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
     actions:
-      - { action: feature.pages.account_list.actions.load_list, from: returns, field: page, schema: { type: cap.services.account.schemas.AccountPage, fields: [ { description: "当前页账号记录", name: items, type: data.entities.account, nullable: true, edit: false }, { description: "账号永久编号", name: number, type: _types.basics.string, nullable: true, edit: false }, { description: "账号昵称", name: nickname, type: _types.basics.string, nullable: true, edit: false }, { description: "账号当前状态", name: status, type: data.enums.account.enums.account_status, nullable: true, edit: false }, { description: "账号创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] } }
+      - { action: feature.pages.account_list.actions.load_list, from: returns, field: page }
     widgets:
       - ui.footer.pager
       - ui.body.account_table
@@ -117,8 +119,10 @@ actions:
         operation: feature.flows.account.operations.browse
         goto: $end
     used_by:
+      - feature.pages.account_list.info.inits.load_list
       - feature.pages.account_list.sources.filters
       - feature.pages.account_list.sources.list
+
   open_filters_drawer:
     summary: "打开筛选抽屉"
     params: [ ]
@@ -149,6 +153,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.account_list.ui.header.create_btn
+
   activate:
     summary: "激活账号"
     params: [ ]
@@ -172,18 +177,21 @@ actions:
         output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             show: toast
             description: "账号已删除"
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             show: toast
             description: "账号不存在"
             sources:
@@ -193,6 +201,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.account_list.ui.body.account_table
+
   delete:
     summary: "删除账号"
     params: [ ]
@@ -206,31 +215,37 @@ actions:
         output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             show: toast
             description: "账号已删除"
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             show: toast
             description: "账号不存在"
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.base.errors.COMMON_INTERNAL
+            code: 10007
             show: alert
             description: "服务端错误"
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+            code: 60012
             show: field
             description: "邮箱已被绑定"
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+            code: 60011
             show: field
             description: "手机号已被绑定"
             sources:
@@ -239,6 +254,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.account_list.ui.body.account_table
+
   open_dictionary:
     summary: "进入字典管理"
     params: [ ]
@@ -254,6 +270,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.account_list.ui.nav.dictionary_nav
+
   open_current_account:
     summary: "进入当前账号"
     params: [ ]

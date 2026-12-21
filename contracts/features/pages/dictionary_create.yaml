@@ -35,15 +35,15 @@ ui:
     - id: create_form
       summary: "创建字典"
       widget: _widgets.input.form.variants.default
-      bind:
-        - form
+      bind: [ form ]
       triggers:
         - { event: click, action: feature.pages.dictionary_create.actions.submit, summary: "创建字典" }
 
 sources:
   form:
+    schema: { type: _types.structures.object, fields: [ { description: "父节点 ID", name: parent_id, type: _types.customs.id, nullable: true, edit: true }, { description: "字典编码", name: code, type: _types.basics.string, nullable: false, edit: true }, { description: "展示名", name: name, type: _types.basics.string, nullable: false, edit: true }, { description: "展示颜色", name: color, type: _types.basics.string, nullable: true, edit: true }, { description: "排序", name: sort, type: _types.basics.integer.32, nullable: false, edit: true }, { description: "备注", name: remark, type: _types.basics.string, nullable: true, edit: true }, { description: "扩展元数据", name: extra, type: _types.basics.json, nullable: true, edit: true } ] }
     actions:
-      - { action: feature.pages.dictionary_create.actions.submit, from: params, schema: { type: _types.structures.object, fields: [ { description: "父节点 ID", name: parent_id, type: _types.customs.id, nullable: true, edit: true }, { description: "字典编码", name: code, type: _types.basics.string, nullable: false, edit: true }, { description: "展示名", name: name, type: _types.basics.string, nullable: false, edit: true }, { description: "展示颜色", name: color, type: _types.basics.string, nullable: true, edit: true }, { description: "排序", name: sort, type: _types.basics.integer.32, nullable: false, edit: true }, { description: "备注", name: remark, type: _types.basics.string, nullable: true, edit: true }, { description: "扩展元数据", name: extra, type: _types.basics.json, nullable: true, edit: true } ] } }
+      - { action: feature.pages.dictionary_create.actions.submit, from: params }
     widgets:
       - ui.body.create_form
 
@@ -78,11 +78,13 @@ actions:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "新建字典节点" }
         errors:
           - error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN
+            code: 30002
             show: field
             description: "字典编码已被使用"
             sources:
               - feature.flows.dictionary.operations.create.steps.create
           - error: platform.errors.common.errors.DICTIONARY_INVALID
+            code: 30003
             show: field
             description: "字典字段不合法"
             sources:
@@ -90,6 +92,7 @@ actions:
               - feature.flows.dictionary.operations.create.steps.validate
               - feature.flows.dictionary.operations.create.steps.create
           - error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID
+            code: 30004
             show: field
             description: "父节点不存在或不可用"
             sources:
