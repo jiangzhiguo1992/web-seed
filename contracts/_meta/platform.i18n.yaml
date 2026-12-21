@@ -45,25 +45,9 @@ fields:
     unique: true
     description: "实例级负向约束"
 
-  - name: default_locale
-    type: _types.basics.string
-    required: false
-    pattern: ^[a-z]{2}(-[A-Z]{2})?$
-    description: "默认 locale；只在 _base.yaml"
-
-  - name: locales
-    type: _types.structures.list<_types.basics.string>
-    required: false
-    unique: true
-    min_items: 1
-    pattern: ^[a-z]{2}(-[A-Z]{2})?$
-    description: "支持的 locale；只在 _base.yaml；每个 locale 都必须有完整文案"
-
-  - name: fallback
-    type: _types.basics.string
-    required: false
-    pattern: ^[a-z]{2}(-[A-Z]{2})?$
-    description: "缺失 key 的回退 locale；必须等于 default_locale；只在 _base.yaml"
+  - { name: default_locale, type: _types.basics.string, required: false, pattern: '^[a-z]{2}(-[A-Z]{2})?$', description: "默认 locale；只在 _base.yaml" }
+  - { name: locales, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z]{2}(-[A-Z]{2})?$', description: "支持的 locale；只在 _base.yaml；每个 locale 都必须有完整文案" }
+  - { name: fallback, type: _types.basics.string, required: false, pattern: '^[a-z]{2}(-[A-Z]{2})?$', description: "缺失 key 的回退 locale；必须等于 default_locale；只在 _base.yaml" }
 
   - name: formats
     type: _types.structures.list<_types.structures.object>

@@ -49,9 +49,9 @@ type pageTopicScaffold struct {
 }
 
 type pageSourceScaffold struct {
+	Schema  pageSourceSchemaScaffold   `yaml:"schema"`
 	Actions []pageSourceActionScaffold `yaml:"actions"`
 	Widgets []string                   `yaml:"widgets"`
-	Schema  pageSourceSchemaScaffold   `yaml:"schema"`
 }
 
 type pageSourceActionScaffold struct {

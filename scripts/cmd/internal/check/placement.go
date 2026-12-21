@@ -32,33 +32,8 @@ func (c *Checker) checkFieldPlacement() {
 			c.rulef("schema.load", "%s: %v", rel, err)
 			continue
 		}
-		if topLevelFieldsFlow(&doc) {
-			c.rulef("schema.fields-style", "%s: top-level fields must be block style (one key per line)", rel)
-		}
-		if strings.HasPrefix(rel, "contracts/data/tables/") {
-			for _, path := range [][]string{{"table", "extends"}, {"table", "entities"}} {
-				if flowListAt(&doc, path...) {
-					c.rulef("schema.list-style", "%s: %s must be block style (one item per line)", rel, strings.Join(path, "."))
-				}
-			}
-		}
-		if strings.HasPrefix(rel, "contracts/data/entities/") {
-			for _, path := range [][]string{{"model", "extends"}, {"model", "tables"}, {"model", "included_by"}} {
-				if flowListAt(&doc, path...) {
-					c.rulef("schema.list-style", "%s: %s must be block style (one item per line)", rel, strings.Join(path, "."))
-				}
-			}
-		}
-		if strings.HasPrefix(rel, "contracts/data/queries/") && flowListInSequenceAt(&doc, "queries", "tables") {
-			c.rulef("schema.list-style", "%s: queries[].tables must be block style (one item per line)", rel)
-		}
-		if strings.HasPrefix(rel, "contracts/data/enums/") && flowListInSequenceAt(&doc, "enums", "used_by") {
-			c.rulef("schema.list-style", "%s: enums[].used_by must be block style (one item per line)", rel)
-		}
+		// 空行、缩进、flow/block、引号等纯排版由编辑器决定，不进入契约错误。
 		if strings.HasPrefix(rel, "contracts/_meta/") {
-			if n := metaHeaderLines(b); n != 1 {
-				c.rulef("schema.meta-header", "%s: file header must be exactly one comment line, got %d", rel, n)
-			}
 			if nodeHasKey(&doc, "do_not") {
 				c.rulef("schema.meta-placement", "%s: _meta must not declare do_not; put instance negatives in concrete contracts", rel)
 			}

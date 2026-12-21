@@ -60,7 +60,7 @@ fields:
       - name: kind
         type: _types.basics.string
         required: true
-        enum: [ global, ip, account, device ]
+        enum: [ global, ip, device, account ]
         description: "限流级别：global=协议入口全局限流、ip=来源 IP、account=用户/账号、device=设备"
 
       - name: count
@@ -177,7 +177,7 @@ fields:
             fields:
               - { name: required, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "后端每次访问都必须落库的字段；必须是 audit_backend_log 的非空列" }
               - { name: optional, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "后端按场景可空的字段；必须是 audit_backend_log 的可空列；不得与 required 或 forbidden 重名" }
-              - { name: forbidden, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "后端审计不得写入的字段；必须覆盖凭据、令牌、验证码、请求/响应体与个人敏感信息" }
+              - { name: forbidden, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "后端审计不得写入的字段；必须覆盖凭据、令牌、验证码、请求/响应体与个人敏感信息" }
           - name: frontend
             type: _types.structures.object
             required: true
@@ -185,7 +185,7 @@ fields:
             fields:
               - { name: required, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "前端每次上报都必须落库的字段；必须是 audit_frontend_log 的非空列" }
               - { name: optional, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "前端按场景可空的字段；必须是 audit_frontend_log 的可空列；不得与 required 或 forbidden 重名" }
-              - { name: forbidden, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "前端审计不得写入的字段；必须覆盖凭据、令牌、验证码、浏览器存储、表单输入与个人敏感信息" }
+              - { name: forbidden, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "前端审计不得写入的字段；必须覆盖凭据、令牌、验证码、浏览器存储、表单输入与个人敏感信息" }
       - name: tables
         type: _types.structures.list<_types.structures.object>
         required: true

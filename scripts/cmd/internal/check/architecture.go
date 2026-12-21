@@ -965,17 +965,13 @@ func archInversePrimaryPaths(primary, mapped *archPattern, mappedPath string) []
 // 展示约束是契约的一部分，交给 contract-check 固化。
 
 func (c *Checker) checkArchNodeStyle() {
+	// 仅保留语义位置约束：derived 必须紧邻 kind。缩进、引号、flow/block 等纯排版不再报错。
 	rel := archContractRel
 	full := filepath.Join(c.root, rel)
 	root, err := loadYAMLNode(full)
 	if err != nil {
 		return
 	}
-	raw, err := os.ReadFile(full)
-	if err != nil {
-		return
-	}
-	lines := strings.Split(string(raw), "\n")
 	mappingGet := func(n *yaml.Node, key string) *yaml.Node {
 		if n == nil || n.Kind != yaml.MappingNode {
 			return nil
@@ -987,43 +983,8 @@ func (c *Checker) checkArchNodeStyle() {
 		}
 		return nil
 	}
-	if idNode := mappingGet(root, "id"); idNode != nil && idNode.Kind == yaml.ScalarNode && idNode.Style != 0 {
-		c.rulef("architecture-tree", "%s: contract id must not be quoted", rel)
-	}
-	if stability := mappingGet(root, "stability"); stability != nil && stability.Kind == yaml.ScalarNode && stability.Style != 0 {
-		c.rulef("architecture-tree", "%s: stability must not be quoted", rel)
-	}
-	checkProps := func(props *yaml.Node, where string, checkKindIgnore bool) {
-		if props == nil {
-			return
-		}
-		if props.Kind != yaml.MappingNode || props.Style != yaml.FlowStyle {
-			c.rulef("architecture-tree", "%s: %s props must be a single-line flow mapping", rel, where)
-		} else if props.Line-1 >= 0 && props.Line-1 < len(lines) && !archFlowMappingOnOneLine(lines[props.Line-1], archColumnByteOffset(lines[props.Line-1], props.Column)) {
-			c.rulef("architecture-tree", "%s: %s props must be a single-line flow mapping", rel, where)
-		}
-		if checkKindIgnore {
-			for _, key := range []string{"kind", "ignore", "derived"} {
-				if v := mappingGet(props, key); v != nil && v.Kind == yaml.ScalarNode && v.Style != 0 {
-					c.rulef("architecture-tree", "%s: %s props.%s must not be quoted", rel, where, key)
-				}
-			}
-			kindAt, derivedAt := -1, -1
-			for i := 0; i+1 < len(props.Content); i += 2 {
-				switch props.Content[i].Value {
-				case "kind":
-					kindAt = i
-				case "derived":
-					derivedAt = i
-				}
-			}
-			if derivedAt >= 0 && (kindAt < 0 || derivedAt != kindAt+2) {
-				c.rulef("architecture-derived", "%s: %s props.derived must immediately follow kind", rel, where)
-			}
-		}
-	}
-	var walk func(seq *yaml.Node, parent string, tree bool)
-	walk = func(seq *yaml.Node, parent string, tree bool) {
+	var walk func(seq *yaml.Node, parent string)
+	walk = func(seq *yaml.Node, parent string) {
 		if seq == nil || seq.Kind != yaml.SequenceNode {
 			return
 		}
@@ -1031,60 +992,33 @@ func (c *Checker) checkArchNodeStyle() {
 			if item.Kind != yaml.MappingNode {
 				continue
 			}
-			id := ""
-			if idNode := mappingGet(item, "id"); idNode != nil {
-				id = idNode.Value
-			}
-			where := id
-			if tree {
-				where = archJoin(parent, id)
-			}
-			if where == "" {
-				where = fmt.Sprintf("node[%d]", i)
-			}
-			if idNode := mappingGet(item, "id"); idNode != nil && idNode.Kind == yaml.ScalarNode && idNode.Style != 0 {
-				if tree {
-					c.rulef("architecture-tree", "%s: %s node id must not be quoted", rel, where)
-				} else {
-					c.rulef("architecture-dependency", "%s: %s node id must not be quoted", rel, where)
+			where := parent
+			if id := mappingGet(item, "id"); id != nil {
+				where = archJoin(parent, id.Value)
+				if where == "" {
+					where = fmt.Sprintf("node[%d]", i)
 				}
 			}
-			checkProps(mappingGet(item, "props"), where, tree)
-			if children := mappingGet(item, "children"); children != nil {
-				walk(children, where, tree)
+			if props := mappingGet(item, "props"); props != nil && props.Kind == yaml.MappingNode {
+				kindAt, derivedAt := -1, -1
+				for j := 0; j+1 < len(props.Content); j += 2 {
+					switch props.Content[j].Value {
+					case "kind":
+						kindAt = j
+					case "derived":
+						derivedAt = j
+					}
+				}
+				if derivedAt >= 0 && (kindAt < 0 || derivedAt != kindAt+2) {
+					c.rulef("architecture-derived", "%s: %s props.derived must immediately follow kind", rel, where)
+				}
+			}
+			if ch := mappingGet(item, "children"); ch != nil {
+				walk(ch, where)
 			}
 		}
 	}
-	walk(mappingGet(root, "tree"), "", true)
-	walk(mappingGet(root, "dependencies"), "", false)
-	if rels := mappingGet(root, "relations"); rels != nil && rels.Kind == yaml.SequenceNode {
-		for i, item := range rels.Content {
-			if item.Kind != yaml.MappingNode {
-				continue
-			}
-			where := ""
-			if idNode := mappingGet(item, "id"); idNode != nil {
-				where = idNode.Value
-			}
-			if where == "" {
-				where = fmt.Sprintf("relations[%d]", i)
-			}
-			if idNode := mappingGet(item, "id"); idNode != nil && idNode.Kind == yaml.ScalarNode && idNode.Style != 0 {
-				c.rulef("architecture-relation", "%s: relations[%s] id must not be quoted", rel, where)
-			}
-			mapped := mappingGet(item, "mapped")
-			if mapped == nil {
-				continue
-			}
-			if mapped.Kind != yaml.SequenceNode || mapped.Style != yaml.FlowStyle {
-				c.rulef("architecture-relation", "%s: relations[%s] mapped must be a single-line flow sequence", rel, where)
-				continue
-			}
-			if mapped.Line-1 >= 0 && mapped.Line-1 < len(lines) && !archFlowSequenceOnOneLine(lines[mapped.Line-1], archColumnByteOffset(lines[mapped.Line-1], mapped.Column)) {
-				c.rulef("architecture-relation", "%s: relations[%s] mapped must be a single-line flow sequence", rel, where)
-			}
-		}
-	}
+	walk(mappingGet(root, "tree"), "")
 }
 
 // archColumnByteOffset 把 YAML 解析器的 1-based 字符列号转换为字节下标（行内含中文时两者不同）。

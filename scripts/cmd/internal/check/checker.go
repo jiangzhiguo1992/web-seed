@@ -331,9 +331,8 @@ func (c *Checker) run() {
 	c.checkMetaRegistry()
 }
 
-// checkContractProseQuotes 强制 contracts 下文本字段使用双引号；platform.versions
-// 条目的 description/source/reason 都必须双引号，manifests 列表项必须无引号。
-// 并顺带拒绝同一 mapping 的重复键，避免正则/外部工具按未加引号的字符串解析时出现歧义。
+// checkContractProseQuotes 只校验无法由 YAML 解析器发现的结构问题（重复键）。
+// 引号、空行、flow/block 与缩进属于纯排版，不应阻断契约校验。
 func (c *Checker) checkContractProseQuotes() {
 	for _, file := range walkYAML(c.root, "contracts") {
 		rel := relPath(c.root, file)
@@ -348,7 +347,6 @@ func (c *Checker) checkContractProseQuotes() {
 			continue
 		}
 		c.checkDuplicateKeys(&doc, rel, "")
-		c.checkProseQuotes(&doc, rel)
 	}
 }
 

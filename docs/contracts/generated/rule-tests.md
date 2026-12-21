@@ -293,7 +293,7 @@
 | platform.architecture | architecture-growth | architecture-growth | 5 | 0 |
 | platform.architecture | architecture-derived | architecture-derived | 3 | 0 |
 | platform.architecture | architecture-public | architecture-public | 3 | 0 |
-| platform.architecture | architecture-relation | architecture-relation | 3 | 0 |
+| platform.architecture | architecture-relation | architecture-relation | 2 | 0 |
 | platform.architecture | architecture-dependency | architecture-dependency | 2 | 0 |
 | platform.architecture | architecture-boundary | architecture-boundary | 3 | 0 |
 | platform.configs | config-unique | config-unique | 2 | 0 |

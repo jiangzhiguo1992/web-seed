@@ -892,11 +892,8 @@ dependencies:
 `)
 	c := &Checker{root: root}
 	c.checkArchNodeStyle()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"props must be a single-line flow mapping", "props.kind must not be quoted", "props.ignore must not be quoted"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
+	if len(c.errs) != 0 {
+		t.Fatalf("pure formatting differences must not be reported: %v", c.errs)
 	}
 	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
 summary: "x"
@@ -933,9 +930,8 @@ relations:
 `)
 	c := &Checker{root: root}
 	c.checkArchNodeStyle()
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[architecture-relation]") || !strings.Contains(got, "mapped must be a single-line flow sequence") {
-		t.Fatalf("block mapped sequence not reported: %s", got)
+	if len(c.errs) != 0 {
+		t.Fatalf("block mapped sequence is valid formatting: %v", c.errs)
 	}
 	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
 summary: "x"
@@ -955,7 +951,7 @@ relations:
 	}
 }
 
-func TestArchitectureQuotedIDsRejected(t *testing.T) {
+func TestArchitectureQuotedIDsAccepted(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: "platform.architecture"
 summary: "x"
@@ -973,16 +969,8 @@ relations:
 `)
 	c := &Checker{root: root}
 	c.checkArchNodeStyle()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{
-		"contract id must not be quoted",
-		"stability must not be quoted",
-		"apps node id must not be quoted",
-		"relations[rel] id must not be quoted",
-	} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
+	if len(c.errs) != 0 {
+		t.Fatalf("quoted values are valid formatting: %v", c.errs)
 	}
 }
 
