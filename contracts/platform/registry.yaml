@@ -1,4 +1,4 @@
-# 终端与模块注册表；本文件内的 client / module 使用 name，跨契约引用使用全路径 ID。
+# 终端与模块注册表；本文件内的 client / module 使用短名，跨契约引用使用全路径 ID。
 
 id: platform.registry
 summary: "终端与模块注册表"
@@ -70,7 +70,12 @@ clients:
 
   mobile:
     summary: "移动端"
-    modules: [ ]
+    modules:
+      - system
+      - common
+      - stats
+      - notice
+      - account
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -80,7 +85,7 @@ clients:
 modules:
   system:
     summary: "系统级运行时与基础设施"
-    clients: [ admin, web ]
+    clients: [ admin, web, mobile ]
     protocols: { }
     services: [ ]
     lifecycles: [ ]
@@ -91,7 +96,7 @@ modules:
 
   common:
     summary: "通用业务与协议基线"
-    clients: [ admin, web ]
+    clients: [ admin, web, mobile ]
     protocols:
       http:
         - cap.protocols.http.attachment
@@ -121,7 +126,7 @@ modules:
 
   stats:
     summary: "审计与统计"
-    clients: [ admin, web ]
+    clients: [ admin, web, mobile ]
     protocols:
       http:
         - cap.protocols.http.audit
@@ -140,7 +145,7 @@ modules:
 
   notice:
     summary: "通知"
-    clients: [ admin, web ]
+    clients: [ admin, web, mobile ]
     protocols: { }
     services: [ ]
     lifecycles: [ ]
@@ -151,7 +156,7 @@ modules:
 
   account:
     summary: "账号、认证、令牌与验证码"
-    clients: [ admin, web ]
+    clients: [ admin, web, mobile ]
     protocols:
       http:
         - cap.protocols.http.account
