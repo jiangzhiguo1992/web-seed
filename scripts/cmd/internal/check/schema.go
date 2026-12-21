@@ -192,7 +192,7 @@ func (c *Checker) checkLiteral(typ string, lit any, where string) {
 		c.rulef("schema.validation", "%s: %s must be compared with null only", where, typ)
 		return
 	}
-	expr, err := parseTypeExpr(typ, c.valueTypes)
+	expr, err := c.parseTypeExpr(typ)
 	if err != nil {
 		return // 类型语法错误由 schema.type 报出
 	}

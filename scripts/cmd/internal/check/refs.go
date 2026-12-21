@@ -102,7 +102,7 @@ func (c *Checker) isBaseTableRef(ref string) bool {
 func (c *Checker) checkCapabilityWrites(tableIDs map[string]string) {
 	c.declaredWrites = map[string]bool{}
 	for _, f := range walkYAML(c.root, "contracts/capabilities") {
-		doc, err := loadYAML(f)
+		doc, err := c.loadYAML(f)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", relPath(c.root, f), err)
 			continue
@@ -182,7 +182,7 @@ func (c *Checker) checkUsedBy(tableIDs map[string]string) {
 		if id == c.baseID {
 			continue
 		}
-		doc, err := loadYAML(filepath.Join(c.root, rel))
+		doc, err := c.loadYAML(filepath.Join(c.root, rel))
 		if err != nil {
 			continue
 		}
@@ -222,7 +222,7 @@ func (c *Checker) checkUsedBy(tableIDs map[string]string) {
 func (c *Checker) checkIndex(tableIDs map[string]string, enumSchema, entitySchema, querySchema *Schema) {
 	path := filepath.Join(c.root, "contracts/index.yaml")
 	rel := relPath(c.root, path)
-	doc, err := loadYAML(path)
+	doc, err := c.loadYAML(path)
 	if err != nil {
 		c.rulef("schema.load", "%s: %v", rel, err)
 		return
@@ -337,7 +337,7 @@ func (c *Checker) checkIndex(tableIDs map[string]string, enumSchema, entitySchem
 		}
 		// index 的 stability 是投影，必须与契约文件自身一致；文件未声明时跳过。
 		if stability != "" && indexStabilityEnum[stability] {
-			if doc, err := loadYAML(filepath.Join(c.root, "contracts", p)); err == nil {
+			if doc, err := c.loadYAML(filepath.Join(c.root, "contracts", p)); err == nil {
 				if got, _ := doc["stability"].(string); got != "" && got != stability {
 					c.rulef("schema.index-stability", "%s: %s stability %q must match %s (%q)", rel, id, stability, p, got)
 				}
@@ -408,7 +408,7 @@ func (c *Checker) checkIndex(tableIDs map[string]string, enumSchema, entitySchem
 			c.rulef("schema.index", "%s: missing entry for %s", rel, p)
 			continue
 		}
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}

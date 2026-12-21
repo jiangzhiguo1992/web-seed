@@ -95,7 +95,7 @@ func (c *Checker) loadFeatureDocs() map[string]*featureContainerDoc {
 			continue
 		}
 		for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-			doc, err := loadYAML(file)
+			doc, err := c.loadYAML(file)
 			if err != nil {
 				continue
 			}
@@ -243,7 +243,7 @@ func (c *Checker) checkFeatureContainerDocs(family string) {
 	c.checkRules(schema)
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
 		rel := relPath(c.root, file)
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", rel, err)
 			continue
@@ -400,6 +400,83 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 	c.checkFeatureCopy(fd)
 	c.checkFeatureFieldBindings(fd)
 	c.checkFeatureFieldSensitivity(fd)
+	c.checkFeatureWidgetShape(fd)
+}
+
+// featureWidgetBoundFields 展开 widget.bind 指向的 sources schema fields 名称。
+func (c *Checker) featureWidgetBoundFields(fd *featureContainerDoc, w *featureWidgetInfo) []string {
+	var out []string
+	for _, bind := range w.Bind {
+		if bind == "info" {
+			continue
+		}
+		source, _ := asMap(fd.Sources[bind])
+		schema, _ := asMap(source["schema"])
+		for _, rawField := range asList(schema["fields"]) {
+			field, _ := asMap(rawField)
+			if name := stringValue(field["name"]); name != "" {
+				out = append(out, name)
+			}
+		}
+	}
+	return out
+}
+
+// checkFeatureWidgetShape 校验当前 bind 模型的 widget 形状约束。
+func (c *Checker) checkFeatureWidgetShape(fd *featureContainerDoc) {
+	paginationCount := 0
+	for _, w := range fd.Widgets {
+		where := fmt.Sprintf("%s.%s", fd.Rel, w.Path)
+		hasTrigger := func(event string) bool {
+			for _, trigger := range w.Triggers {
+				if stringValue(trigger["event"]) == event {
+					return true
+				}
+			}
+			return false
+		}
+		switch w.Widget {
+		case "form":
+			if len(w.Bind) == 0 {
+				c.rulef("page-widget-shape", "%s: form requires bind", where)
+			} else if len(c.featureWidgetBoundFields(fd, w)) == 0 {
+				c.rulef("page-widget-shape", "%s: form bound sources must declare fields", where)
+			}
+			if !hasTrigger("click") {
+				c.rulef("page-widget-shape", "%s: form requires click trigger", where)
+			}
+		case "table", "detail", "timeline":
+			if len(w.Bind) == 0 {
+				c.rulef("page-widget-shape", "%s: %s requires bind source fields", where, w.Widget)
+			} else if len(c.featureWidgetBoundFields(fd, w)) == 0 {
+				c.rulef("page-widget-shape", "%s: %s bound sources must declare fields", where, w.Widget)
+			}
+		case "chart":
+			if len(c.featureWidgetBoundFields(fd, w)) < 2 {
+				c.rulef("page-widget-shape", "%s: chart requires at least two source fields (x then series)", where)
+			}
+		case "pagination":
+			paginationCount++
+			if len(w.Bind) != 1 {
+				c.rulef("page-widget-shape", "%s: pagination requires exactly one bind", where)
+			}
+		case "field":
+			if len(w.Bind) != 1 {
+				c.rulef("page-widget-shape", "%s: field widget requires exactly one bind", where)
+			}
+		case "text":
+			if len(w.Bind) != 1 {
+				c.rulef("page-widget-shape", "%s: text widget requires exactly one bind", where)
+			}
+		case "button", "toggle":
+			if len(w.Triggers) == 0 {
+				c.rulef("page-widget-shape", "%s: %s requires a trigger binding", where, w.Widget)
+			}
+		}
+	}
+	if paginationCount > 1 {
+		c.rulef("page-widget-shape", "%s: at most one pagination widget is supported, got %d", fd.Rel, paginationCount)
+	}
 }
 
 // checkFeatureCopy 校验 widget 文案与来源字段说明具有业务语义，而不是字段名/类型的机械复述。
@@ -878,11 +955,11 @@ func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
 				if s.Operation == "" {
 					c.rulef("page-action-steps", "%s: operations step requires operation", where)
 				} else {
-					c.checkFeatureOperationCall(fd, action, where, s, steps[:i])
+					c.checkFeatureOperationCall(fd, action, name, where, s, steps[:i])
 				}
 			}
 			if s.Kind == "actions" {
-				c.checkFeatureContainerActionCall(fd, where, s)
+				c.checkFeatureContainerActionCall(fd, action, name, where, s, steps[:i])
 			}
 			if s.Kind == "broadcasts" && s.Broadcast == "" {
 				c.rulef("page-action-steps", "%s: broadcasts step requires broadcast", where)
@@ -905,6 +982,13 @@ func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
 				}
 				if !c.featureErrorExists(code) {
 					c.rulef("page-action-steps", "%s: unknown error %s", where, code)
+				}
+				if s.Kind == "operations" || s.Kind == "actions" {
+					if c.errorIsBackend(code) {
+						c.rulef("error-kind", "%s: backend error %s must not be shown by a page", where, code)
+					} else if !c.errorCodeDeclared(code) && !c.errorIsFrontendFull(code) {
+						c.rulef("page-lifecycle", "%s: error %s is not declared in platform.errors", where, code)
+					}
 				}
 				rawCode, hasCode := rawErr["code"]
 				if hasCode {
@@ -957,6 +1041,7 @@ func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
 				continue
 			}
 			closure := c.operationErrorClosure(op, flowOps, map[string]bool{})
+			sourceSet := c.operationErrorSources(op, flowOps, map[string]bool{})
 			declared := map[string]bool{}
 			for _, rawErr := range s.Errors {
 				code := stringValue(rawErr["error"])
@@ -966,6 +1051,11 @@ func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
 				declared[code] = true
 				if !closure[code] {
 					c.rulef("page-lifecycle", "%s.actions.%s.steps.%s: error %s is not in operation %s error closure", fd.Rel, name, s.ID, code, s.Operation)
+				}
+				for _, source := range stringList(rawErr["sources"]) {
+					if !sourceSet[code][source] {
+						c.rulef("page-lifecycle", "%s.actions.%s.steps.%s: error %s source %s does not produce the error in %s", fd.Rel, name, s.ID, code, source, s.Operation)
+					}
 				}
 			}
 			var missing []string
@@ -977,6 +1067,64 @@ func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
 			sort.Strings(missing)
 			for _, code := range missing {
 				c.rulef("page-lifecycle", "%s.actions.%s.steps.%s: error %s from operation %s is not mapped by this step", fd.Rel, name, s.ID, code, s.Operation)
+			}
+		}
+		for _, s := range steps {
+			if s.Kind != "actions" || s.Action == "" {
+				continue
+			}
+			idx := strings.LastIndex(s.Action, ".actions.")
+			if idx <= 0 {
+				continue
+			}
+			target := c.loadFeatureDocs()[s.Action[:idx]]
+			targetDoc := c.featureAction(target, s.Action)
+			if targetDoc == nil {
+				continue
+			}
+			expected := map[string]bool{}
+			expectedSources := map[string]map[string]bool{}
+			for _, rawStep := range asList(targetDoc["steps"]) {
+				targetStep, _ := asMap(rawStep)
+				stepID := stringValue(targetStep["id"])
+				for _, rawErr := range asList(targetStep["errors"]) {
+					errEntry, _ := asMap(rawErr)
+					if code := stringValue(errEntry["error"]); code != "" {
+						expected[code] = true
+						if expectedSources[code] == nil {
+							expectedSources[code] = map[string]bool{}
+						}
+						if stepID != "" {
+							expectedSources[code][s.Action+".steps."+stepID] = true
+						}
+					}
+				}
+			}
+			declared := map[string]bool{}
+			for _, rawErr := range s.Errors {
+				code := stringValue(rawErr["error"])
+				if code == "" {
+					continue
+				}
+				declared[code] = true
+				if !expected[code] {
+					c.rulef("page-lifecycle", "%s.actions.%s.steps.%s: error %s is not in %s error closure", fd.Rel, name, s.ID, code, s.Action)
+				}
+				for _, source := range stringList(rawErr["sources"]) {
+					if !expectedSources[code][source] {
+						c.rulef("page-lifecycle", "%s.actions.%s.steps.%s: error %s source %s does not produce the error in %s", fd.Rel, name, s.ID, code, source, s.Action)
+					}
+				}
+			}
+			var missing []string
+			for code := range expected {
+				if !declared[code] {
+					missing = append(missing, code)
+				}
+			}
+			sort.Strings(missing)
+			for _, code := range missing {
+				c.rulef("page-lifecycle", "%s.actions.%s.steps.%s: error %s from %s is not mapped by this step", fd.Rel, name, s.ID, code, s.Action)
 			}
 		}
 		c.checkFeatureStepReachability(fd.Rel+".actions."+name, steps, index)
@@ -994,7 +1142,7 @@ func (c *Checker) featureFlows() map[string]map[string]any {
 	}
 	out := map[string]map[string]any{}
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -1014,7 +1162,7 @@ func (c *Checker) featureFlows() map[string]map[string]any {
 	return out
 }
 
-func (c *Checker) checkFeatureOperationCall(fd *featureContainerDoc, action map[string]any, where string, step *featureStep, prior []*featureStep) {
+func (c *Checker) checkFeatureOperationCall(fd *featureContainerDoc, action map[string]any, actionName, where string, step *featureStep, prior []*featureStep) {
 	op := c.featureFlows()[step.Operation]
 	if op == nil {
 		c.rulef("page-protocol", "%s: unknown flow operation %s", where, step.Operation)
@@ -1044,26 +1192,39 @@ func (c *Checker) checkFeatureOperationCall(fd *featureContainerDoc, action map[
 		id := stringValue(in["id"])
 		value := stringValue(in["value"])
 		param := featureFieldByName(params, id)
-		if param == nil || !strings.HasPrefix(value, "params.") {
+		if param == nil {
 			continue
 		}
-		root := strings.TrimPrefix(value, "params.")
-		if i := strings.IndexAny(root, ".["); i >= 0 {
-			root = root[:i]
-		}
-		src := featureFieldByName(actionParams, root)
-		if src == nil {
-			if root != "access_token" {
-				c.rulef("page-action-steps", "%s: input %s references unknown action param %s", where, id, root)
+		var srcType string
+		nullable, known := false, false
+		if strings.HasPrefix(value, "params.") {
+			root := strings.TrimPrefix(value, "params.")
+			if i := strings.IndexAny(root, ".["); i >= 0 {
+				root = root[:i]
 			}
+			src := featureFieldByName(actionParams, root)
+			if src == nil {
+				if root != "access_token" {
+					c.rulef("page-action-steps", "%s: input %s references unknown action param %s", where, id, root)
+				}
+				continue
+			}
+			srcType = stringValue(src["type"])
+			nullable, known = boolValue(src["nullable"]), true
+		} else if strings.HasPrefix(value, "feature.pages.") {
+			srcType, nullable, known = c.featurePageInputSource(fd, action, actionName, prior, value)
+			if !known {
+				c.rulef("page-action-steps", "%s: input %s value %s is not a resolvable page source", where, id, value)
+				continue
+			}
+		} else {
 			continue
 		}
-		srcType := stringValue(src["type"])
 		dstType := stringValue(param["type"])
 		if srcType != "" && dstType != "" && srcType != dstType && !c.pageTypeCompatible(srcType, dstType) {
 			c.rulef("page-params", "%s: input %s type %s does not match operation param %s type %s", where, id, srcType, id, dstType)
 		}
-		if boolValue(src["nullable"]) && !boolValue(param["nullable"]) {
+		if known && nullable && !boolValue(param["nullable"]) {
 			c.rulef("page-params", "%s: input %s source is nullable but operation param is not", where, id)
 		}
 	}
@@ -1091,7 +1252,61 @@ func (c *Checker) checkFeatureOperationCall(fd *featureContainerDoc, action map[
 	}
 }
 
-func (c *Checker) checkFeatureContainerActionCall(fd *featureContainerDoc, where string, step *featureStep) {
+// featurePageInputSource 解析 feature.pages.* 来源（info.params 或前序 action step output）的类型与 nullable。
+func (c *Checker) featurePageInputSource(fd *featureContainerDoc, action map[string]any, actionName string, prior []*featureStep, value string) (string, bool, bool) {
+	if pageID, sig, name, ok := splitPageInfoParam(value); ok {
+		if pageID != fd.ID {
+			return "", false, false
+		}
+		paramsMap := asMapValue(fd.Info["params"])
+		for _, raw := range asList(paramsMap[sig]) {
+			param, _ := asMap(raw)
+			if stringValue(param["id"]) == name {
+				return stringValue(param["type"]), !featureParamRequired(param), true
+			}
+		}
+		return "", false, false
+	}
+	pageID, actionName2, stepID, outID, path, ok := splitPageStepOutput(value)
+	if !ok || pageID != fd.ID {
+		return "", false, false
+	}
+	var srcAction map[string]any
+	search := prior
+	if actionName2 != actionName {
+		srcAction, _ = asMap(fd.Actions[actionName2])
+		search = c.featureStepList(fd, srcAction)
+	} else {
+		srcAction = action
+	}
+	if srcAction == nil {
+		return "", false, false
+	}
+	for _, st := range search {
+		if st.ID != stepID {
+			continue
+		}
+		for _, out := range st.Outputs {
+			if stringValue(out["id"]) != outID {
+				continue
+			}
+			typ := stringValue(out["type"])
+			if path != "" {
+				resolved, err := c.flowPathType(typ, path)
+				if err != nil {
+					// 嵌套/数组路径不在通用 flow 类型解析器支持范围时，不臆造类型错误。
+					return "", boolValue(out["nullable"]), true
+				}
+				typ = resolved
+			}
+			return typ, boolValue(out["nullable"]), true
+		}
+		return "", false, false
+	}
+	return "", false, false
+}
+
+func (c *Checker) checkFeatureContainerActionCall(fd *featureContainerDoc, action map[string]any, actionName, where string, step *featureStep, prior []*featureStep) {
 	if step.Action == "" {
 		c.rulef("page-action-steps", "%s: actions step requires action", where)
 		return
@@ -1118,6 +1333,109 @@ func (c *Checker) checkFeatureContainerActionCall(fd *featureContainerDoc, where
 	if targetID != fd.ID && !boolValue(targetDoc["export"]) {
 		c.rulef("page-action-call", "%s: external action %s must declare export: true", where, step.Action)
 	}
+	currentRef := fd.ID + ".actions." + actionName
+	if c.featureActionCallReachable(step.Action, currentRef, map[string]bool{}) {
+		c.rulef("page-action-call", "%s: action call cycle through %s", where, step.Action)
+		return
+	}
+	targetParams := featureParamList(targetDoc, "params")
+	for _, rawParam := range targetParams {
+		param, _ := asMap(rawParam)
+		if !featureParamRequired(param) || stringValue(param["id"]) == "access_token" {
+			continue
+		}
+		if !containsString(step.InputIDs, stringValue(param["id"])) {
+			c.rulef("page-action-call", "%s: actions step is missing required input %s", where, stringValue(param["id"]))
+		}
+	}
+	for _, rawIn := range asList(step.Raw["input"]) {
+		in, _ := asMap(rawIn)
+		id := stringValue(in["id"])
+		value := stringValue(in["value"])
+		param := featureFieldByName(targetParams, id)
+		if param == nil {
+			c.rulef("page-action-call", "%s: input %s is not a parameter of %s", where, id, step.Action)
+			continue
+		}
+		srcType, nullable, known := c.featureInputSource(fd, action, actionName, prior, value)
+		if !known {
+			continue
+		}
+		dstType := stringValue(param["type"])
+		if srcType != "" && dstType != "" && srcType != dstType && !c.pageTypeCompatible(srcType, dstType) {
+			c.rulef("page-action-call", "%s: input %s type %s does not match %s param type %s", where, id, srcType, step.Action, dstType)
+		}
+		if nullable && !boolValue(param["nullable"]) {
+			c.rulef("page-action-call", "%s: input %s source is nullable but action param is not", where, id)
+		}
+	}
+	targetReturns := featureParamList(targetDoc, "returns")
+	for _, rawOut := range asList(step.Raw["output"]) {
+		out, _ := asMap(rawOut)
+		id := stringValue(out["id"])
+		ret := featureFieldByName(targetReturns, id)
+		if ret == nil {
+			c.rulef("page-action-call", "%s: output %s is not a return of %s", where, id, step.Action)
+			continue
+		}
+		outType := stringValue(out["type"])
+		retType := stringValue(ret["type"])
+		if outType != "" && retType != "" && outType != retType && !c.pageTypeCompatible(outType, retType) {
+			c.rulef("page-action-call", "%s: output %s type %s does not match return type %s", where, id, outType, retType)
+		}
+		if boolValue(ret["nullable"]) && !boolValue(out["nullable"]) {
+			c.rulef("page-action-call", "%s: output %s is not nullable but return %s is nullable", where, id, id)
+		}
+	}
+}
+
+// featureInputSource 统一解析 step.input.value 的来源类型与 nullable。
+func (c *Checker) featureInputSource(fd *featureContainerDoc, action map[string]any, actionName string, prior []*featureStep, value string) (string, bool, bool) {
+	if strings.HasPrefix(value, "params.") {
+		root := strings.TrimPrefix(value, "params.")
+		if i := strings.IndexAny(root, ".["); i >= 0 {
+			root = root[:i]
+		}
+		src := featureFieldByName(featureParamList(action, "params"), root)
+		if src == nil {
+			return "", false, false
+		}
+		return stringValue(src["type"]), boolValue(src["nullable"]), true
+	}
+	if strings.HasPrefix(value, "feature.pages.") {
+		return c.featurePageInputSource(fd, action, actionName, prior, value)
+	}
+	return "", false, false
+}
+
+// featureActionCallReachable 判断 from 是否能沿 kind=actions 调用链到达 target。
+func (c *Checker) featureActionCallReachable(from, target string, seen map[string]bool) bool {
+	if from == target {
+		return true
+	}
+	if seen[from] {
+		return false
+	}
+	seen[from] = true
+	idx := strings.LastIndex(from, ".actions.")
+	if idx <= 0 {
+		return false
+	}
+	page := c.loadFeatureDocs()[from[:idx]]
+	action := c.featureAction(page, from)
+	if action == nil {
+		return false
+	}
+	for _, rawStep := range asList(action["steps"]) {
+		s := parseFeatureStep(rawStep)
+		if s == nil || s.Kind != "actions" || s.Action == "" {
+			continue
+		}
+		if c.featureActionCallReachable(s.Action, target, seen) {
+			return true
+		}
+	}
+	return false
 }
 
 func (c *Checker) checkFeatureView(fd *featureContainerDoc, where string, step *featureStep) {
@@ -1307,7 +1625,7 @@ func (c *Checker) checkFeatureRoutes() {
 	}
 	c.checkRules(schema)
 	rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
-	doc, err := loadYAML(filepath.Join(c.root, rel))
+	doc, err := c.loadYAML(filepath.Join(c.root, rel))
 	if err != nil {
 		c.rulef("schema.load", "%s: %v", rel, err)
 		return
@@ -1415,7 +1733,7 @@ func (c *Checker) checkFeatureRoutesCross() {
 	if err != nil {
 		return
 	}
-	doc, err := loadYAML(filepath.Join(c.root, schema.Targets.Dir, schema.Targets.Glob))
+	doc, err := c.loadYAML(filepath.Join(c.root, schema.Targets.Dir, schema.Targets.Glob))
 	if err != nil {
 		return
 	}
@@ -1510,7 +1828,7 @@ func (c *Checker) checkFeatureInfoRoutes() {
 	// index / not_found
 	routesSchema, err := c.loadSchemaByType("feature.routes")
 	if err == nil {
-		routes, err := loadYAML(filepath.Join(c.root, routesSchema.Targets.Dir, routesSchema.Targets.Glob))
+		routes, err := c.loadYAML(filepath.Join(c.root, routesSchema.Targets.Dir, routesSchema.Targets.Glob))
 		if err == nil {
 			targetPath := ""
 			for _, raw := range asList(routes["redirects"]) {
@@ -1630,7 +1948,7 @@ func (c *Checker) checkFeatureWidgets() {
 	}
 	c.checkRules(schema)
 	rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
-	doc, err := loadYAML(filepath.Join(c.root, rel))
+	doc, err := c.loadYAML(filepath.Join(c.root, rel))
 	if err != nil {
 		c.rulef("schema.load", "%s: %v", rel, err)
 		return
@@ -1765,7 +2083,7 @@ func (c *Checker) checkFeatureTopics() {
 	}
 	c.checkRules(schema)
 	rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
-	doc, err := loadYAML(filepath.Join(c.root, rel))
+	doc, err := c.loadYAML(filepath.Join(c.root, rel))
 	if err != nil {
 		c.rulef("schema.load", "%s: %v", rel, err)
 		return

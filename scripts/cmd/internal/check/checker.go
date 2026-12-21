@@ -34,9 +34,13 @@ type Checker struct {
 	errs                 []string
 	schemaCache          map[string]*Schema
 	schemaCacheErr       map[string]error
+	schemaIndex          *contractspec.SchemaIndex
+	yamlCache            map[string]map[string]any
+	typeExprCache        map[string]typeExprCacheEntry
 	rawFlowOpsCache      map[string]*rawFlowOp
 	featureFlowsCache    map[string]map[string]any
 	featureFlowDocsCache []*featureFlowDoc
+	flowRuleIDsCache     map[string]bool
 	projectNameValue     string
 	projectNameLoaded    bool
 	tableOwners          map[string]string
@@ -231,6 +235,14 @@ func (c *Checker) run() {
 	c.rawFlowOpsCache = nil
 	c.featureFlowsCache = nil
 	c.featureFlowDocsCache = nil
+	c.flowRuleIDsCache = nil
+	c.schemaIndex = nil
+	c.yamlCache = map[string]map[string]any{}
+	c.typeExprCache = map[string]typeExprCacheEntry{}
+	defer func() {
+		c.yamlCache = nil
+		c.typeExprCache = nil
+	}()
 	c.checkContractProseQuotes()
 	c.checkFieldPlacement()
 	c.checkDoNotDuplicates()
@@ -270,6 +282,7 @@ func (c *Checker) run() {
 	}
 
 	c.valueTypes = tableSchema.ValueTypes
+	c.invalidateTypeExprCache()
 	c.checkSharedTypes(tableSchema)
 	c.tableTargets = tableSchema.Targets
 	c.entityTargets = entitySchema.Targets
@@ -515,7 +528,18 @@ func (c *Checker) loadSchemaByType(typ string) (*Schema, error) {
 	if err, ok := c.schemaCacheErr[typ]; ok {
 		return nil, err
 	}
-	s, path, err := contractspec.LoadSchemaByType(c.root, typ)
+	if c.schemaIndex == nil {
+		idx, err := contractspec.BuildSchemaIndex(c.root)
+		if err != nil {
+			if c.schemaCacheErr == nil {
+				c.schemaCacheErr = map[string]error{}
+			}
+			c.schemaCacheErr[typ] = err
+			return nil, err
+		}
+		c.schemaIndex = idx
+	}
+	s, path, err := c.schemaIndex.LoadByType(typ)
 	if err != nil {
 		if c.schemaCacheErr == nil {
 			c.schemaCacheErr = map[string]error{}
@@ -636,6 +660,42 @@ func loadYAML(path string) (map[string]any, error) {
 	return m, nil
 }
 
+// loadYAML 在单次 Checker.run 内缓存已解析文档；返回深拷贝，避免调用方的就地归一化污染缓存。
+func (c *Checker) loadYAML(path string) (map[string]any, error) {
+	if c.yamlCache == nil {
+		// 单测会复用 Checker 多次改写同一临时文件；只有完整 run 才启用运行内缓存。
+		return loadYAML(path)
+	}
+	if doc, ok := c.yamlCache[path]; ok {
+		return cloneYAMLValue(doc).(map[string]any), nil
+	}
+	doc, err := loadYAML(path)
+	if err != nil {
+		return nil, err
+	}
+	c.yamlCache[path] = cloneYAMLValue(doc).(map[string]any)
+	return doc, nil
+}
+
+func cloneYAMLValue(value any) any {
+	switch v := value.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for k, item := range v {
+			out[k] = cloneYAMLValue(item)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, item := range v {
+			out[i] = cloneYAMLValue(item)
+		}
+		return out
+	default:
+		return value
+	}
+}
+
 func filterFields(fields []Field, names map[string]bool) []Field {
 	out := make([]Field, 0, len(fields))
 	for _, f := range fields {
@@ -659,7 +719,7 @@ func (c *Checker) loadStorageTableIndex() {
 	if c.root == "" {
 		return
 	}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/data/storage.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/data/storage.yaml"))
 	if err != nil {
 		return
 	}

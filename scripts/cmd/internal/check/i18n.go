@@ -37,7 +37,7 @@ func (c *Checker) checkI18n() {
 	fileSet := map[string]bool{}
 
 	basePath := filepath.Join(c.root, "contracts/platform/i18n/_base.yaml")
-	baseDoc, err := loadYAML(basePath)
+	baseDoc, err := c.loadYAML(basePath)
 	if err != nil {
 		c.rulef("schema.load", "contracts/platform/i18n/_base.yaml: %v", err)
 		return
@@ -69,7 +69,7 @@ func (c *Checker) checkI18n() {
 		c.rulef("i18n-refs", "%s: fallback %s must equal default_locale %s", baseRel, fallback, defaultLocale)
 	}
 
-	if project, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml")); err == nil {
+	if project, err := c.loadYAML(filepath.Join(c.root, "contracts/project.yaml")); err == nil {
 		defaults, _ := asMap(project["defaults"])
 		if projectLocale, _ := defaults["locale"].(string); projectLocale != "" && defaultLocale != "" && projectLocale != defaultLocale {
 			c.rulef("i18n-refs", "%s: project.defaults.locale %s must equal default_locale %s", baseRel, projectLocale, defaultLocale)
@@ -112,7 +112,7 @@ func (c *Checker) checkI18n() {
 		}
 		rel := relPath(c.root, file)
 		stem := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", rel, err)
 			continue

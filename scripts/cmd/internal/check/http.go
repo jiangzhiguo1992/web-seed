@@ -52,7 +52,7 @@ type apiApp struct {
 
 // loadAPIApps 读取 project.yaml 的 api app；文件缺失时返回空集合。
 func (c *Checker) loadAPIApps() map[string]apiApp {
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
 	if err != nil {
 		return nil
 	}
@@ -97,7 +97,7 @@ func containsInt(list []int, value int) bool {
 // checkProjectApps 校验 project.yaml 的 api app 声明了合法的 client 与 timeout_ms。
 // API 版本由 cap.routes.http 全部 client 共享的最高 vN 统一派生。
 func (c *Checker) checkProjectApps() {
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
 	if err != nil {
 		c.rulef("schema.load", "contracts/project.yaml: %v", err)
 		return
@@ -189,7 +189,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 	seenRoutes := map[string]bool{}
 	declaredHTTP := map[string]bool{}
 	for _, file := range httpFiles {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", relPath(c.root, file), err)
 			continue
@@ -327,7 +327,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		c.checkHTTPHeaderUsage(policy)
 	}
 	for _, file := range httpFiles {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -359,7 +359,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 	operations := map[string]string{}
 	serviceOps := map[string][]string{}
 	for _, file := range httpFiles {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", relPath(c.root, file), err)
 			continue
@@ -1350,7 +1350,7 @@ func (c *Checker) flowStepConsumers() map[string]map[string]bool {
 		return out
 	}
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}

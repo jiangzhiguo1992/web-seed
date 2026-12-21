@@ -35,7 +35,7 @@ func (c *Checker) rawFlowOps() map[string]*rawFlowOp {
 		return out
 	}
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -431,6 +431,43 @@ func (c *Checker) flowStepSourceType(op *rawFlowOp, value string) string {
 		}
 	}
 	return ""
+}
+
+// operationErrorSources 返回 operation error closure 内每个错误对应的 flow step 来源集合。
+func (c *Checker) operationErrorSources(op *rawFlowOp, ops map[string]*rawFlowOp, stack map[string]bool) map[string]map[string]bool {
+	out := map[string]map[string]bool{}
+	if stack[op.ID] {
+		return out
+	}
+	stack[op.ID] = true
+	defer delete(stack, op.ID)
+	for _, step := range op.Steps {
+		for _, entry := range step.Errors {
+			if entry.Code == "" {
+				continue
+			}
+			if out[entry.Code] == nil {
+				out[entry.Code] = map[string]bool{}
+			}
+			out[entry.Code][op.ID+".steps."+step.ID] = true
+		}
+	}
+	for _, step := range op.Steps {
+		if step.Kind != "frontend" || step.Operation == "" {
+			continue
+		}
+		if callee := ops[step.Operation]; callee != nil {
+			for code, sources := range c.operationErrorSources(callee, ops, stack) {
+				if out[code] == nil {
+					out[code] = map[string]bool{}
+				}
+				for source := range sources {
+					out[code][source] = true
+				}
+			}
+		}
+	}
+	return out
 }
 
 // checkOperationErrorCoverage 校验 operation 的每个错误都出现在某个 step.errors。

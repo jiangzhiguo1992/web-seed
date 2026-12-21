@@ -133,7 +133,7 @@ func (c *Checker) checkTypeRef(v any, path string) {
 				}
 			}
 		}
-		if _, err := parseTypeExpr(s, c.valueTypes); err != nil {
+		if _, err := c.parseTypeExpr(s); err != nil {
 			c.typeVocabularyf(path, s, "%s: %v", path, err)
 		}
 		return
@@ -233,6 +233,7 @@ func (c *Checker) checkTypeVocabulary() {
 		Schemas:      shared.Schemas,
 		CustomTypes:  custom.CustomTypes,
 	}
+	c.invalidateTypeExprCache()
 	c.nodeKinds = shared.Schemas
 	root := filepath.Join(c.root, "contracts")
 	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -240,7 +241,7 @@ func (c *Checker) checkTypeVocabulary() {
 			return nil
 		}
 		rel := relPath(c.root, path)
-		doc, err := loadYAML(path)
+		doc, err := c.loadYAML(path)
 		if err != nil {
 			return nil
 		}

@@ -112,7 +112,7 @@ func (c *Checker) platformConfigParams() map[string]configParam {
 	}
 	c.configParamsLoaded = true
 	c.configParams = map[string]configParam{}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/configs.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/platform/configs.yaml"))
 	if err != nil {
 		return c.configParams
 	}
@@ -165,7 +165,7 @@ func (c *Checker) checkPlatformConfigs(rel string, doc map[string]any) {
 // checkConfigSingleSource 校验 platform.env.backend/frontend[] 中声明的环境配置字段
 // 没有在 platform.configs 中重复登记为同名参数。
 func (c *Checker) checkConfigSingleSource(rel string, params map[string]configParam) {
-	env, err := loadYAML(filepath.Join(c.root, "contracts/platform/env.yaml"))
+	env, err := c.loadYAML(filepath.Join(c.root, "contracts/platform/env.yaml"))
 	if err != nil {
 		return
 	}
@@ -428,7 +428,7 @@ func (c *Checker) checkConfigEnvEnums(rel string, params map[string]configParam)
 	}
 
 	envs := map[string]bool{}
-	if env, err := loadYAML(filepath.Join(c.root, "contracts/platform/env.yaml")); err == nil {
+	if env, err := c.loadYAML(filepath.Join(c.root, "contracts/platform/env.yaml")); err == nil {
 		for _, raw := range asList(env["backend"]) {
 			item, _ := asMap(raw)
 			if id, _ := item["id"].(string); id != "" {
@@ -441,7 +441,7 @@ func (c *Checker) checkConfigEnvEnums(rel string, params map[string]configParam)
 	}
 
 	levels := map[string]bool{}
-	if lf, err := loadYAML(filepath.Join(c.root, "contracts/platform/logs.yaml")); err == nil {
+	if lf, err := c.loadYAML(filepath.Join(c.root, "contracts/platform/logs.yaml")); err == nil {
 		for _, raw := range asList(lf["required"]) {
 			item, _ := asMap(raw)
 			if name, _ := item["id"].(string); name == "level" {

@@ -172,7 +172,7 @@ func (c *Checker) checkVersions() {
 		return
 	}
 	versionsPath := filepath.Join(c.root, "contracts/platform/versions.yaml")
-	doc, err := loadYAML(versionsPath)
+	doc, err := c.loadYAML(versionsPath)
 	if err != nil {
 		return
 	}
@@ -414,7 +414,7 @@ func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 		Manifests []string
 	}
 	storagePath := filepath.Join(c.root, "contracts/data/storage.yaml")
-	storageDoc, storageErr := loadYAML(storagePath)
+	storageDoc, storageErr := c.loadYAML(storagePath)
 	supportedEngines := make([]string, 0)
 	supportedCaches := make([]string, 0)
 	engineSet := map[string]bool{}
@@ -555,7 +555,7 @@ func (c *Checker) checkVersionsThirdParties(rel string, doc map[string]any) {
 			c.rulef("versions-third-party", "%s: third-party %s must not also be registered in services", rel, id)
 		}
 	}
-	storageDoc, storageErr := loadYAML(filepath.Join(c.root, "contracts/data/storage.yaml"))
+	storageDoc, storageErr := c.loadYAML(filepath.Join(c.root, "contracts/data/storage.yaml"))
 	if storageErr != nil {
 		return
 	}

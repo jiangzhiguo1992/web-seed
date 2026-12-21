@@ -40,7 +40,7 @@ func (c *Checker) loadClients() map[string]clientInfo {
 		return c.clients
 	}
 	c.clients = map[string]clientInfo{}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/registry.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/platform/registry.yaml"))
 	if err != nil {
 		return c.clients
 	}
@@ -70,7 +70,7 @@ func (c *Checker) clientSet() map[string]bool {
 func (c *Checker) checkClientModules() {
 	clientsRel := "contracts/platform/registry.yaml"
 	modulesRel := "contracts/platform/registry.yaml"
-	doc, err := loadYAML(filepath.Join(c.root, modulesRel))
+	doc, err := c.loadYAML(filepath.Join(c.root, modulesRel))
 	if err != nil {
 		return
 	}

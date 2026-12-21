@@ -17,7 +17,7 @@ type registryItem struct {
 // checkModuleInventory 校验 registry 索引不悬空、不遗漏，且 owner 与列表一致。
 func (c *Checker) checkModuleInventory() {
 	rel := "contracts/platform/registry.yaml"
-	doc, err := loadYAML(filepath.Join(c.root, rel))
+	doc, err := c.loadYAML(filepath.Join(c.root, rel))
 	if err != nil {
 		return
 	}
@@ -95,7 +95,7 @@ func (c *Checker) checkModuleInventory() {
 // checkClientInventory 校验 clients.pages/flows/protocols 与 owner_client 的双向归属。
 func (c *Checker) checkClientInventory() {
 	rel := "contracts/platform/registry.yaml"
-	doc, err := loadYAML(filepath.Join(c.root, rel))
+	doc, err := c.loadYAML(filepath.Join(c.root, rel))
 	if err != nil {
 		return
 	}
@@ -171,7 +171,7 @@ func (c *Checker) loadRegistryItems() map[string]map[string]registryItem {
 			if strings.HasSuffix(file, "/_base.yaml") {
 				continue
 			}
-			doc, err := loadYAML(file)
+			doc, err := c.loadYAML(file)
 			if err != nil {
 				continue
 			}
@@ -192,7 +192,7 @@ func (c *Checker) loadRegistryItems() map[string]map[string]registryItem {
 		if strings.Contains(filepath.ToSlash(file), "/protocols/external/") {
 			continue
 		}
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}

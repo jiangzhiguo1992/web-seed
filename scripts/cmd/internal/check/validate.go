@@ -127,6 +127,31 @@ func defaultValueTypes() ValueTypes {
 	return ValueTypes{TypeFamilies: fams, Structures: structs}
 }
 
+type typeExprCacheEntry struct {
+	expr typeExpr
+	err  error
+}
+
+// parseTypeExpr 在单次 run 内缓存类型表达式解析结果；valueTypes 变化时由调用方清空缓存。
+func (c *Checker) parseTypeExpr(raw string) (typeExpr, error) {
+	if c.typeExprCache != nil {
+		if entry, ok := c.typeExprCache[raw]; ok {
+			return entry.expr, entry.err
+		}
+	}
+	expr, err := parseTypeExpr(raw, c.valueTypes)
+	if c.typeExprCache != nil {
+		c.typeExprCache[raw] = typeExprCacheEntry{expr: expr, err: err}
+	}
+	return expr, err
+}
+
+func (c *Checker) invalidateTypeExprCache() {
+	if c.typeExprCache != nil {
+		c.typeExprCache = map[string]typeExprCacheEntry{}
+	}
+}
+
 func parseTypeExpr(raw string, vt ValueTypes) (typeExpr, error) {
 	def := defaultValueTypes()
 	merged := ValueTypes{
@@ -708,7 +733,7 @@ func (c *Checker) checkDefaultType(path string, value any, typeRef string) {
 		}
 		return
 	}
-	expr, err := parseTypeExpr(typeRef, c.valueTypes)
+	expr, err := c.parseTypeExpr(typeRef)
 	if err != nil {
 		return
 	}
@@ -851,7 +876,7 @@ func (c *Checker) validateValue(v any, f Field, path string) {
 		c.validateSchemaNodeWith(v, path, f.Types)
 		return
 	}
-	expr, err := parseTypeExpr(f.Type, c.valueTypes)
+	expr, err := c.parseTypeExpr(f.Type)
 	if err != nil {
 		c.rulef("schema.type", "%s: %v", path, err)
 		return

@@ -205,7 +205,7 @@ func (c *Checker) checkErrorLocales(catalog map[string]map[string]string) {
 	if _, err := os.Stat(filepath.Join(c.root, "Makefile")); err != nil {
 		return // 只拷贝 contracts/ 的局部夹具没有前端资源
 	}
-	project, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
+	project, err := c.loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
 	if err != nil {
 		c.rulef("error-i18n-locale", "contracts/project.yaml: %v", err)
 		return
@@ -291,6 +291,7 @@ func (c *Checker) checkErrorFiles() {
 		return
 	}
 	c.valueTypes = schema.ValueTypes
+	c.invalidateTypeExprCache()
 	c.checkRules(schema)
 	policy, policyErr := openapispec.LoadHTTPPolicy(c.root)
 	if policyErr != nil {
@@ -331,7 +332,7 @@ func (c *Checker) checkErrorFiles() {
 		if stem == "_base" {
 			module = "base"
 		}
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", rel, err)
 			continue

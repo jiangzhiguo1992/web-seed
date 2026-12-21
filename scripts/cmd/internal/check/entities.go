@@ -115,7 +115,7 @@ func (c *Checker) loadTableColumns(tableIDs map[string]string) {
 		if id == c.baseID {
 			continue
 		}
-		doc, err := loadYAML(filepath.Join(c.root, rel))
+		doc, err := c.loadYAML(filepath.Join(c.root, rel))
 		if err != nil {
 			continue
 		}
@@ -178,7 +178,7 @@ func (c *Checker) loadEntities(schema *Schema) {
 	c.entityBaseFields = nil
 	c.entities = map[string]*entityInfo{}
 	c.entityOrder = nil
-	if doc, err := loadYAML(filepath.Join(c.root, baseEntityPath)); err == nil {
+	if doc, err := c.loadYAML(filepath.Join(c.root, baseEntityPath)); err == nil {
 		c.entityBaseDoc = doc
 		c.entityBaseFields = parseEntityBaseFields(doc)
 	}
@@ -192,7 +192,7 @@ func (c *Checker) loadEntities(schema *Schema) {
 			continue
 		}
 		rel := relPath(c.root, file)
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -1452,7 +1452,7 @@ func (c *Checker) errorCodes() map[string]bool {
 	}
 	c.errCodeSet = map[string]bool{}
 	for _, file := range glob(c.root, "contracts/platform/errors/*.yaml") {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}

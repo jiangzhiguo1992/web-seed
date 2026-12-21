@@ -640,7 +640,7 @@ func (c *Checker) loadWidgetRegistry() {
 	c.widgetRegistry = map[string]widgetSpec{}
 	c.widgetGroup = map[string]string{}
 	path := filepath.Join(c.root, "contracts/_meta/_widgets.yaml")
-	raw, err := loadYAML(path)
+	raw, err := c.loadYAML(path)
 	if err != nil {
 		c.widgetRegistryErr = true
 		c.rulef("schema.load", "contracts/_meta/_widgets.yaml: %v", err)
@@ -916,7 +916,7 @@ func (c *Checker) loadPageFlowOps() map[string]pageFlowOp {
 		return out
 	}
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -2716,7 +2716,7 @@ func (c *Checker) featureRoutesDoc() (map[string]any, string, error) {
 	if schema, err := c.loadSchemaByType("feature.routes"); err == nil {
 		rel = filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
 	}
-	doc, err := loadYAML(filepath.Join(c.root, rel))
+	doc, err := c.loadYAML(filepath.Join(c.root, rel))
 	return doc, rel, err
 }
 
@@ -3683,7 +3683,7 @@ func (c *Checker) pageBaseType(t string) string {
 // loadPageTypeFamilies 读取 _types.customs 的 type 所属族。
 func (c *Checker) loadPageTypeFamilies() map[string]string {
 	out := map[string]string{}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/data/types.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/data/types.yaml"))
 	if err != nil {
 		return out
 	}
@@ -3706,7 +3706,7 @@ func (c *Checker) buildPageParamTypes() map[string]map[string]string {
 		return out
 	}
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}

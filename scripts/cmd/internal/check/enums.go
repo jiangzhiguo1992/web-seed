@@ -25,7 +25,7 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 	names := map[string]string{}
 	for _, path := range files {
 		rel := relPath(c.root, path)
-		doc, err := loadYAML(path)
+		doc, err := c.loadYAML(path)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", rel, err)
 			continue
@@ -210,7 +210,7 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 	var docs []capDoc
 	serviceSchemas := map[string]map[string]any{}
 	for _, f := range walkYAML(c.root, "contracts/capabilities") {
-		doc, err := loadYAML(f)
+		doc, err := c.loadYAML(f)
 		if err != nil {
 			continue
 		}
@@ -329,7 +329,7 @@ func (c *Checker) collectFeatureEnumRefs(usages map[string]*enumUsage) {
 			continue
 		}
 		for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-			doc, err := loadYAML(file)
+			doc, err := c.loadYAML(file)
 			if err != nil {
 				continue
 			}
@@ -762,7 +762,7 @@ func checkEnumLifecycles(c *Checker, rel string, i int, id string, m map[string]
 // 表列不引用枚举；枚举引用可出现在 entity / capability / feature 等任意契约。
 func (c *Checker) checkEnumRefs(tableIDs map[string]string, cols map[string]map[string]bool, enums map[string]map[string]bool) {
 	for _, rel := range tableIDs {
-		doc, err := loadYAML(filepath.Join(c.root, rel))
+		doc, err := c.loadYAML(filepath.Join(c.root, rel))
 		if err != nil {
 			continue
 		}
@@ -783,7 +783,7 @@ func (c *Checker) checkEnumRefs(tableIDs map[string]string, cols map[string]map[
 			strings.HasPrefix(rel, filepath.Dir(baseContractPath)+"/") {
 			continue
 		}
-		doc, err := loadYAML(f)
+		doc, err := c.loadYAML(f)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", rel, err)
 			continue

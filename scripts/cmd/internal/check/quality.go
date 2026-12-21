@@ -10,7 +10,7 @@ import (
 
 func (c *Checker) checkQuality() {
 	path := filepath.Join(c.root, "contracts/platform/quality.yaml")
-	doc, err := loadYAML(path)
+	doc, err := c.loadYAML(path)
 	if err != nil {
 		return
 	}
@@ -117,7 +117,7 @@ func (c *Checker) coveragePackageExists(kind, pkg string) bool {
 // contractIDs 读取 contracts/index.yaml 的契约 ID 集合。
 func (c *Checker) contractIDs() map[string]bool {
 	out := map[string]bool{}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/index.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/index.yaml"))
 	if err != nil {
 		return out
 	}
@@ -170,7 +170,7 @@ func (c *Checker) checkQualityCI(rel string, ci map[string]any) {
 		c.rulef("quality-ci", "%s: workflow %s is missing", rel, workflow)
 		return
 	}
-	doc, err := loadYAML(filepath.Join(c.root, workflow))
+	doc, err := c.loadYAML(filepath.Join(c.root, workflow))
 	if err != nil {
 		c.rulef("quality-ci", "%s: load %s: %v", rel, workflow, err)
 		return

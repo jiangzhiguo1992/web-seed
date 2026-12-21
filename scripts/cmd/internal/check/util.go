@@ -9,14 +9,27 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
+type compiledPattern struct {
+	re  *regexp.Regexp
+	err error
+}
+
+var patternCache sync.Map
+
 func match(pattern, s string) bool {
-	ok, err := regexp.MatchString(pattern, s)
-	return err == nil && ok
+	value, ok := patternCache.Load(pattern)
+	if !ok {
+		re, err := regexp.Compile(pattern)
+		value, _ = patternCache.LoadOrStore(pattern, compiledPattern{re: re, err: err})
+	}
+	compiled := value.(compiledPattern)
+	return compiled.err == nil && compiled.re.MatchString(s)
 }
 
 func inList(list []any, s string) bool {

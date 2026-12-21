@@ -278,62 +278,83 @@ type Field struct {
 	RootMap bool `yaml:"root_map"`
 }
 
-// LoadSchemaByType 在 contracts/_meta/*.yaml 中按 id=meta.<type> 查找 meta。
-// 文件本身即 registry，不维护第二份类型映射；无 id 的辅助文件跳过。
-func LoadSchemaByType(root, typ string) (*Schema, string, error) {
+// SchemaIndex 是 contracts/_meta 的类型索引；一次扫描所有 meta 文件头后可按类型加载，
+// 避免每个 schema 类型都重新遍历并解析全部 meta 文件。
+type SchemaIndex struct {
+	root  string
+	dir   string
+	paths map[string][]string
+}
+
+// BuildSchemaIndex 扫描 contracts/_meta/*.yaml 并按 meta.<type> 建立索引。
+func BuildSchemaIndex(root string) (*SchemaIndex, error) {
 	dir := filepath.Join(root, "contracts/_meta")
 	files, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
 	if err != nil {
-		return nil, "", err
+		return nil, err
 	}
 	sort.Strings(files)
-	var found *Schema
-	var foundPath string
+	idx := &SchemaIndex{root: root, dir: dir, paths: map[string][]string{}}
 	for _, file := range files {
 		b, err := os.ReadFile(file)
 		if err != nil {
-			return nil, "", err
+			return nil, err
 		}
 		var head struct {
 			ID string `yaml:"id"`
 		}
 		if err := yaml.Unmarshal(b, &head); err != nil {
-			return nil, "", fmt.Errorf("%s: %w", file, err)
+			return nil, fmt.Errorf("%s: %w", file, err)
 		}
-		if got, ok := MetaTypeFromID(head.ID); !ok || got != typ {
-			continue
+		if got, ok := MetaTypeFromID(head.ID); ok {
+			idx.paths[got] = append(idx.paths[got], file)
 		}
-		if found != nil {
-			return nil, "", fmt.Errorf("duplicate meta type %q: %s and %s", typ, foundPath, file)
-		}
-		s, err := LoadSchema(file)
-		if err != nil {
-			return nil, "", err
-		}
-		found = s
-		foundPath = file
 	}
-	if found == nil {
-		return nil, "", fmt.Errorf("no meta schema for type %q under %s", typ, dir)
+	return idx, nil
+}
+
+// LoadByType 按已建立的索引加载指定 meta schema，并注入共享类型族。
+func (idx *SchemaIndex) LoadByType(typ string) (*Schema, string, error) {
+	paths := idx.paths[typ]
+	if len(paths) == 0 {
+		return nil, "", fmt.Errorf("no meta schema for type %q under %s", typ, idx.dir)
+	}
+	if len(paths) > 1 {
+		return nil, "", fmt.Errorf("duplicate meta type %q: %s and %s", typ, paths[0], paths[1])
+	}
+	foundPath := paths[0]
+	found, err := LoadSchema(foundPath)
+	if err != nil {
+		return nil, "", err
 	}
 	if needsSharedTypes(typ) && len(found.ValueTypes.TypeFamilies) == 0 {
-		return nil, "", fmt.Errorf("%s: missing %s (basics is empty)", foundPath, filepath.Join(dir, "_types.yaml"))
+		return nil, "", fmt.Errorf("%s: missing %s (basics is empty)", foundPath, filepath.Join(idx.dir, "_types.yaml"))
 	}
 	if needsSharedSchemas(typ) && len(found.NodeKinds) == 0 {
-		return nil, "", fmt.Errorf("%s: missing schemas (kinds is empty) in %s", foundPath, filepath.Join(dir, "_types.yaml"))
+		return nil, "", fmt.Errorf("%s: missing schemas (kinds is empty) in %s", foundPath, filepath.Join(idx.dir, "_types.yaml"))
 	}
 	if needsSharedTypes(typ) {
-		shared, err := LoadSharedTypes(dir)
+		shared, err := LoadSharedTypes(idx.dir)
 		if err != nil {
 			return nil, "", err
 		}
-		doc, err := LoadCustomTypes(root, shared.Targets.Dir, shared.Targets.Glob, found.ValueTypes.TypeFamilies)
+		doc, err := LoadCustomTypes(idx.root, shared.Targets.Dir, shared.Targets.Glob, found.ValueTypes.TypeFamilies)
 		if err != nil {
 			return nil, "", err
 		}
 		found.ValueTypes.CustomTypes = doc.CustomTypes
 	}
 	return found, foundPath, nil
+}
+
+// LoadSchemaByType 在 contracts/_meta/*.yaml 中按 id=meta.<type> 查找 meta。
+// 文件本身即 registry，不维护第二份类型映射；无 id 的辅助文件跳过。
+func LoadSchemaByType(root, typ string) (*Schema, string, error) {
+	idx, err := BuildSchemaIndex(root)
+	if err != nil {
+		return nil, "", err
+	}
+	return idx.LoadByType(typ)
 }
 
 // needsSharedTypes 标记依赖 `_meta/_types.yaml` 类型族的契约类型。

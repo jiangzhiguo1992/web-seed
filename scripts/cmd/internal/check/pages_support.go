@@ -19,7 +19,7 @@ func (c *Checker) loadPageIndex() map[string]*pageInfo {
 		return c.pages
 	}
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}

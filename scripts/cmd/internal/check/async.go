@@ -10,7 +10,7 @@ import (
 // loadAsyncDoc 读取并校验两个异步单文件契约之一。
 func (c *Checker) loadAsyncDoc(schema *Schema) (map[string]any, string, bool) {
 	rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
-	doc, err := loadYAML(filepath.Join(c.root, rel))
+	doc, err := c.loadYAML(filepath.Join(c.root, rel))
 	if err != nil {
 		c.rulef("schema.load", "%s: %v", rel, err)
 		return nil, rel, false
@@ -18,6 +18,7 @@ func (c *Checker) loadAsyncDoc(schema *Schema) (map[string]any, string, bool) {
 	c.nodeKinds = schema.NodeKinds
 	c.propertyKeys = schema.PropertyKeys
 	c.valueTypes = schema.ValueTypes
+	c.invalidateTypeExprCache()
 	c.validateDoc(doc, schema.Fields, rel)
 	c.checkFieldOrder(rel, schema.Fields, orderRules{})
 	c.checkStability(doc, rel)
@@ -98,7 +99,7 @@ func (c *Checker) checkPayloadTypes(rel, item string, raw any) {
 				c.rulef("service-ref", "%s: unknown schema %s", where, typ)
 			}
 		default:
-			if _, err := parseTypeExpr(typ, c.valueTypes); err != nil {
+			if _, err := c.parseTypeExpr(typ); err != nil {
 				c.rulef("service-ref", "%s: unknown value type %s", where, typ)
 			}
 		}

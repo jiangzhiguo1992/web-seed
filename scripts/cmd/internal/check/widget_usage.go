@@ -14,7 +14,7 @@ func (c *Checker) checkWidgetUsageRegistry(rel string, doc map[string]any) {
 	if c.widgetRegistryErr {
 		return
 	}
-	widgetsDoc, err := loadYAML(filepath.Join(c.root, "contracts/_meta/_widgets.yaml"))
+	widgetsDoc, err := c.loadYAML(filepath.Join(c.root, "contracts/_meta/_widgets.yaml"))
 	if err != nil {
 		c.rulef("schema.load", "contracts/_meta/_widgets.yaml: %v", err)
 		return

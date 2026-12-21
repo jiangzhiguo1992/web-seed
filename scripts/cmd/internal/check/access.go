@@ -91,7 +91,7 @@ func (c *Checker) checkAccess() {
 		c.checkRules(schema)
 	}
 	path := filepath.Join(c.root, accessRel)
-	doc, err := loadYAML(path)
+	doc, err := c.loadYAML(path)
 	if err != nil {
 		c.rulef("schema.load", "%s: %v", accessRel, err)
 		return
@@ -199,11 +199,11 @@ func accessAddedRows(db map[string]any) []map[string]any {
 
 // checkAccessRecordWiring 校验 records.fields 字段到 schema、service step input 与 insert query 的赋值链。
 func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySide) {
-	svcDoc, err := loadYAML(filepath.Join(c.root, "contracts/capabilities/services/audit.yaml"))
+	svcDoc, err := c.loadYAML(filepath.Join(c.root, "contracts/capabilities/services/audit.yaml"))
 	if err != nil {
 		return
 	}
-	queryDoc, err := loadYAML(filepath.Join(c.root, "contracts/data/queries/audit.yaml"))
+	queryDoc, err := c.loadYAML(filepath.Join(c.root, "contracts/data/queries/audit.yaml"))
 	if err != nil {
 		return
 	}
@@ -318,7 +318,7 @@ func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySid
 func (c *Checker) loadAccessQueues() (map[string]bool, map[string]map[string]accessPayloadField) {
 	ids := map[string]bool{}
 	payloads := map[string]map[string]accessPayloadField{}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/capabilities/queues.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/capabilities/queues.yaml"))
 	if err != nil {
 		return ids, payloads
 	}
@@ -349,7 +349,7 @@ func (c *Checker) loadAccessQueues() (map[string]bool, map[string]map[string]acc
 func (c *Checker) loadAccessProtocols() map[string]accessProtocolOp {
 	ops := map[string]accessProtocolOp{}
 	for _, file := range glob(c.root, "contracts/capabilities/protocols/*/*.yaml") {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -559,7 +559,7 @@ func (c *Checker) checkAccessCoverage(rel string, audits []accessAudit, protocol
 // checkAccessAuditPolicy 校验 audits 中间件与负向验收。
 func (c *Checker) checkAccessAuditPolicy(rel string) {
 	path := filepath.Join(c.root, accessMiddlewareRel)
-	doc, err := loadYAML(path)
+	doc, err := c.loadYAML(path)
 	if err != nil {
 		c.rulef("access-audit-policy", "%s: audits require %s: %v", rel, accessMiddlewareRel, err)
 		return
@@ -599,7 +599,7 @@ func (c *Checker) checkAccessAuditPolicy(rel string) {
 func (c *Checker) loadAccessTableColumns() map[string]map[string]accessColumn {
 	out := map[string]map[string]accessColumn{}
 	for _, file := range glob(c.root, "contracts/data/tables/*.yaml") {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -804,7 +804,7 @@ func (c *Checker) checkAccessRecords(rel string, records accessRecordsBySide) {
 // checkAuditFailureQuality 校验 platform.quality.must_test 声明审计失败隔离负向验收。
 func (c *Checker) checkAuditFailureQuality(rel string) {
 	path := filepath.Join(c.root, "contracts/platform/quality.yaml")
-	doc, err := loadYAML(path)
+	doc, err := c.loadYAML(path)
 	if err != nil {
 		c.rulef("access-audit-policy", "%s: audit failure acceptance requires contracts/platform/quality.yaml: %v", rel, err)
 		return
@@ -933,7 +933,7 @@ func (c *Checker) checkAccessAuths(rel string, doc map[string]any, protocolOps m
 
 // checkAccessRateLimitMiddleware 校验 limits 与 middleware 的 rate_limit 项双向引用。
 func (c *Checker) checkAccessRateLimitMiddleware(rel string) {
-	doc, err := loadYAML(filepath.Join(c.root, accessMiddlewareRel))
+	doc, err := c.loadYAML(filepath.Join(c.root, accessMiddlewareRel))
 	if err != nil {
 		c.rulef("access-rate-limit-policy", "%s: limits require %s: %v", rel, accessMiddlewareRel, err)
 		return

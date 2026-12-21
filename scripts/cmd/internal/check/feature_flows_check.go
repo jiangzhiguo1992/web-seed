@@ -37,7 +37,7 @@ func (c *Checker) loadFeatureFlowDocs() []*featureFlowDoc {
 	}
 	var out []*featureFlowDoc
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -106,7 +106,7 @@ func (c *Checker) checkFeatureFlows() {
 	// Doc structure + identity.
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
 		rel := relPath(c.root, file)
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", rel, err)
 			continue
@@ -240,6 +240,23 @@ func (c *Checker) checkFlowOperation(f *featureFlowDoc, op *featureFlowOp, allOp
 		if s.Kind != "frontend" && s.Kind != "backend" && s.Kind != "when" {
 			c.rulef("flow-structure", "%s: unsupported step kind %q", swhere, s.Kind)
 		}
+		switch s.Kind {
+		case "frontend":
+			if !flowFrontendStepID.MatchString(s.ID) {
+				c.rulef("flow-operation-steps", "%s: frontend step id must be camelCase local function name", swhere)
+			}
+		case "backend":
+			if !flowBackendStepID.MatchString(s.ID) {
+				c.rulef("flow-operation-steps", "%s: backend step id must be snake_case", swhere)
+			}
+		case "when":
+			if !flowBackendStepID.MatchString(s.ID) {
+				c.rulef("flow-operation-steps", "%s: when step id must be snake_case", swhere)
+			}
+			if len(s.Outputs) > 0 {
+				c.rulef("flow-step-when", "%s: when step must not declare output", swhere)
+			}
+		}
 		if s.Protocol != "" {
 			if _, ok := c.httpOps[s.Protocol]; !ok {
 				c.rulef("flow-step-protocol", "%s: unknown protocol %s", swhere, s.Protocol)
@@ -329,24 +346,19 @@ func (c *Checker) checkFlowOperation(f *featureFlowDoc, op *featureFlowOp, allOp
 }
 
 func (c *Checker) flowRuleExists(id string) bool {
-	schema, err := c.loadSchemaByType("feature.flows")
-	if err != nil {
-		return false
-	}
-	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
-		if err != nil {
-			continue
-		}
-		flowID := stringValue(doc["id"])
-		for _, raw := range asList(doc["rules"]) {
-			r, _ := asMap(raw)
-			if flowID+".rules."+stringValue(r["id"]) == id {
-				return true
+	if c.flowRuleIDsCache == nil {
+		ids := map[string]bool{}
+		for _, fd := range c.loadFeatureFlowDocs() {
+			for _, raw := range asList(fd.Doc["rules"]) {
+				r, _ := asMap(raw)
+				if rid := stringValue(r["id"]); rid != "" {
+					ids[fd.ID+".rules."+rid] = true
+				}
 			}
 		}
+		c.flowRuleIDsCache = ids
 	}
-	return false
+	return c.flowRuleIDsCache[id]
 }
 
 func (c *Checker) checkFlowRules(f *featureFlowDoc) {

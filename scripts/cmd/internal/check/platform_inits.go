@@ -15,7 +15,7 @@ func (c *Checker) loadPlatformInitAnchors() {
 		return // checkPlatformContracts 已报 schema.load
 	}
 	rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
-	doc, err := loadYAML(filepath.Join(c.root, rel))
+	doc, err := c.loadYAML(filepath.Join(c.root, rel))
 	if err != nil {
 		c.rulef("schema.load", "%s: %v", rel, err)
 		return

@@ -349,6 +349,134 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			wantText: "error platform.errors.account.errors.ACCOUNT_USER_ID_INVALID from operation feature.flows.account.operations.create is not mapped by this step",
 		},
 		{
+			name:     "page info params source type must match operation param",
+			file:     "contracts/features/pages/dictionary_detail.yaml",
+			old:      "      - { id: id, type: _types.customs.id, required: true, description: \"字典节点 ID\" }\n",
+			new:      "      - { id: id, type: _types.basics.integer.32, required: true, description: \"字典节点 ID\" }\n",
+			wantRule: "page-params",
+			wantText: "input id type _types.basics.integer.32 does not match operation param id type _types.customs.id",
+		},
+		{
+			name:     "page actions error must belong to target action error closure",
+			file:     "contracts/features/pages/account_detail.yaml",
+			old:      "          - error: platform.errors.base.errors.COMMON_FORBIDDEN\n            code: 10003\n            show: alert\n            description: \"无权限查看账号\"\n",
+			new:      "          - error: platform.errors.account.errors.ACCOUNT_USER_ID_INVALID\n            code: 10003\n            show: alert\n            description: \"无权限查看账号\"\n",
+			wantRule: "page-lifecycle",
+			wantText: "error platform.errors.account.errors.ACCOUNT_USER_ID_INVALID is not in feature.pages.account_detail.actions.load_detail error closure",
+		},
+		{
+			name:     "page actions lifecycle must map missing target action error",
+			file:     "contracts/features/pages/account_detail.yaml",
+			old:      "          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND\n            code: 60001\n            show: alert\n            description: \"账号不存在\"\n            sources:\n              - feature.pages.account_detail.actions.load_detail.steps.load\n",
+			new:      "          - error: platform.errors.base.errors.COMMON_FORBIDDEN\n            code: 60001\n            show: alert\n            description: \"账号不存在\"\n            sources:\n              - feature.pages.account_detail.actions.load_detail.steps.load\n",
+			wantRule: "page-lifecycle",
+			wantText: "error platform.errors.account.errors.ACCOUNT_NOT_FOUND from feature.pages.account_detail.actions.load_detail is not mapped by this step",
+		},
+		{
+			name:     "page action call input must be a target param",
+			file:     "contracts/features/pages/account_detail.yaml",
+			old:      "          - { id: id, value: params.id, description: \"账号 ID\" }\n",
+			new:      "          - { id: ghost, value: params.id, description: \"账号 ID\" }\n",
+			wantRule: "page-action-call",
+			wantText: "input ghost is not a parameter of feature.pages.account_detail.actions.load_detail",
+		},
+		{
+			name:     "page action call input type must match target param",
+			file:     "contracts/features/pages/account_detail.yaml",
+			old:      "      - { id: id, type: _types.customs.id, nullable: false, description: \"被删除账号的标识\" }\n",
+			new:      "      - { id: id, type: _types.basics.integer.32, nullable: false, description: \"被删除账号的标识\" }\n",
+			wantRule: "page-action-call",
+			wantText: "input id type _types.basics.integer.32 does not match feature.pages.account_detail.actions.load_detail param type _types.customs.id",
+		},
+		{
+			name:     "page action call must not form a cycle",
+			file:     "contracts/features/pages/account_detail.yaml",
+			old:      "        action: feature.pages.account_detail.actions.load_detail\n",
+			new:      "        action: feature.pages.account_detail.actions.refresh_after_delete\n",
+			wantRule: "page-action-call",
+			wantText: "action call cycle through feature.pages.account_detail.actions.refresh_after_delete",
+		},
+		{
+			name:     "page action call output must be a target return",
+			file:     "contracts/features/pages/account_detail.yaml",
+			old:      "        output: [ ]\n        errors:\n          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND\n            code: 60001\n            show: alert\n            description: \"账号不存在\"\n            sources:\n              - feature.pages.account_detail.actions.load_detail.steps.load\n",
+			new:      "        output:\n          - { id: ghost, type: _types.basics.string, nullable: false }\n        errors:\n          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND\n            code: 60001\n            show: alert\n            description: \"账号不存在\"\n            sources:\n              - feature.pages.account_detail.actions.load_detail.steps.load\n",
+			wantRule: "page-action-call",
+			wantText: "output ghost is not a return of feature.pages.account_detail.actions.load_detail",
+		},
+		{
+			name:     "page operation error source must produce error",
+			file:     "contracts/features/pages/account_create.yaml",
+			old:      "              - feature.flows.account.operations.create.steps.validateUser\n",
+			new:      "              - feature.flows.account.operations.create.steps.validateForm\n",
+			wantRule: "page-lifecycle",
+			wantText: "error platform.errors.account.errors.ACCOUNT_USER_ID_INVALID source feature.flows.account.operations.create.steps.validateForm does not produce the error in feature.flows.account.operations.create",
+		},
+		{
+			name:     "page action error source must produce error",
+			file:     "contracts/features/pages/account_detail.yaml",
+			old:      "          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND\n            code: 60001\n            show: alert\n            description: \"账号不存在\"\n            sources:\n              - feature.pages.account_detail.actions.load_detail.steps.load\n",
+			new:      "          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND\n            code: 60001\n            show: alert\n            description: \"账号不存在\"\n            sources:\n              - feature.pages.account_detail.actions.load_detail.steps.call\n",
+			wantRule: "page-lifecycle",
+			wantText: "error platform.errors.account.errors.ACCOUNT_NOT_FOUND source feature.pages.account_detail.actions.load_detail.steps.call does not produce the error in feature.pages.account_detail.actions.load_detail",
+		},
+		{
+			name:     "page error must not show backend error",
+			file:     "contracts/features/pages/account_create.yaml",
+			old:      "          - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN\n",
+			new:      "          - error: platform.errors.account.errors.ACCOUNT_NOTIFIER_UNAVAILABLE\n",
+			wantRule: "error-kind",
+			wantText: "backend error platform.errors.account.errors.ACCOUNT_NOTIFIER_UNAVAILABLE must not be shown by a page",
+		},
+		{
+			name:     "page error must be declared in platform errors",
+			file:     "contracts/features/pages/account_create.yaml",
+			old:      "          - error: platform.errors.account.errors.ACCOUNT_USER_ID_INVALID\n",
+			new:      "          - error: platform.errors.account.errors.UNKNOWN_PAGE_ERROR\n",
+			wantRule: "page-lifecycle",
+			wantText: "error platform.errors.account.errors.UNKNOWN_PAGE_ERROR is not declared in platform.errors",
+		},
+		{
+			name:     "flow frontend step id must be camelCase",
+			file:     "contracts/features/flows/account.yaml",
+			old:      "      - id: validateForm\n",
+			new:      "      - id: validate_form\n",
+			wantRule: "flow-operation-steps",
+			wantText: "frontend step id must be camelCase local function name",
+		},
+		{
+			name:     "page widget form requires click trigger",
+			file:     "contracts/features/pages/account_create.yaml",
+			old:      "        - { event: click, action: feature.pages.account_create.actions.submit, summary: \"创建账号\" }\n",
+			new:      "        - { event: submit, action: feature.pages.account_create.actions.submit, summary: \"创建账号\" }\n",
+			wantRule: "page-widget-shape",
+			wantText: "form requires click trigger",
+		},
+		{
+			name:     "page widget pagination requires exactly one bind",
+			file:     "contracts/features/pages/account_list.yaml",
+			old:      "      summary: \"账号列表分页导航\"\n      widget: _widgets.navigation.pagination.variants.default\n      bind: [ list ]\n",
+			new:      "      summary: \"账号列表分页导航\"\n      widget: _widgets.navigation.pagination.variants.default\n      bind: [ ]\n",
+			wantRule: "page-widget-shape",
+			wantText: "pagination requires exactly one bind",
+		},
+		{
+			name:     "page widget table bind must resolve to source fields",
+			file:     "contracts/features/pages/account_list.yaml",
+			old:      "      summary: \"账号列表表格\"\n      widget: _widgets.display.table.variants.default\n      bind: [ list ]\n",
+			new:      "      summary: \"账号列表表格\"\n      widget: _widgets.display.table.variants.default\n      bind: [ info ]\n",
+			wantRule: "page-widget-shape",
+			wantText: "table bound sources must declare fields",
+		},
+		{
+			name:     "page widget form bind must resolve to source fields",
+			file:     "contracts/features/pages/account_create.yaml",
+			old:      "      widget: _widgets.input.form.variants.default\n      bind: [ form ]\n",
+			new:      "      widget: _widgets.input.form.variants.default\n      bind: [ info ]\n",
+			wantRule: "page-widget-shape",
+			wantText: "form bound sources must declare fields",
+		},
+		{
 			name:     "page mechanical summary copy",
 			file:     "contracts/features/pages/not_found.yaml",
 			old:      "          summary: \"404 提示标题\"\n",
@@ -444,6 +572,11 @@ func planContractMutationBatches(cases []contractMutationCase, sources map[strin
 	for _, tc := range cases {
 		// 这些 mutation 会破坏全局 schema/HTTP 基础数据，使同批其它规则的诊断被抑制，必须逐条运行。
 		if tc.file == "contracts/capabilities/protocols/http/account.yaml" ||
+			strings.HasPrefix(tc.name, "page action call ") ||
+			strings.HasPrefix(tc.name, "page error must ") ||
+			strings.HasPrefix(tc.name, "page widget ") ||
+			strings.HasPrefix(tc.name, "flow frontend step id ") ||
+			strings.HasSuffix(tc.name, "error source must produce error") ||
 			(tc.file == "contracts/platform/protocol/http/response.yaml" && tc.name == "wire mappings target list must not be empty") {
 			batches = append(batches, []contractMutationCase{tc})
 			continue

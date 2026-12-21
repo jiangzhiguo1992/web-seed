@@ -251,7 +251,7 @@ func (c *Checker) checkCapabilities() {
 	c.serviceParamDecls = map[string]map[string]string{}
 	c.serviceQueries = map[string]map[string]bool{}
 	for _, file := range serviceFiles {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -283,7 +283,7 @@ func (c *Checker) checkCapabilities() {
 	stepIDs := map[string]bool{}
 	stepLifecycle := map[string][]stepLifecycleRef{}
 	for _, file := range serviceFiles {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -512,7 +512,7 @@ func (c *Checker) checkCapabilities() {
 	// pass 2：校验 services 文档。
 	var serviceDocs []serviceplan.Document
 	for _, file := range serviceFiles {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", relPath(c.root, file), err)
 			continue
@@ -527,7 +527,7 @@ func (c *Checker) checkCapabilities() {
 	// rules / states / queues 先收集 ID，再互相校验。
 	ruleIDs := map[string]bool{}
 	for _, file := range glob(c.root, filepath.Join(ruleSchema.Targets.Dir, ruleSchema.Targets.Glob)) {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -547,7 +547,7 @@ func (c *Checker) checkCapabilities() {
 	c.ruleIDSet = ruleIDs
 	queueIDs := map[string]bool{}
 	c.queuePayloads = map[string]map[string]payloadField{}
-	if doc, err := loadYAML(filepath.Join(c.root, queuesSchema.Targets.Dir, queuesSchema.Targets.Glob)); err == nil {
+	if doc, err := c.loadYAML(filepath.Join(c.root, queuesSchema.Targets.Dir, queuesSchema.Targets.Glob)); err == nil {
 		for _, raw := range asList(doc["queues"]) {
 			item, _ := asMap(raw)
 			id := stringValue(item["id"])
@@ -559,7 +559,7 @@ func (c *Checker) checkCapabilities() {
 			c.queuePayloads[full] = messagePayloadFields(item["payload"])
 		}
 	}
-	if doc, err := loadYAML(filepath.Join(c.root, cronSchema.Targets.Dir, cronSchema.Targets.Glob)); err == nil {
+	if doc, err := c.loadYAML(filepath.Join(c.root, cronSchema.Targets.Dir, cronSchema.Targets.Glob)); err == nil {
 		for _, raw := range asList(doc["crons"]) {
 			item, _ := asMap(raw)
 			id := stringValue(item["id"])
@@ -580,7 +580,7 @@ func (c *Checker) checkCapabilities() {
 	enumStates := map[string]map[string]bool{}
 	enumOwners := map[string]map[string]bool{}
 	for _, file := range glob(c.root, filepath.Join(lifecycleSchema.Targets.Dir, lifecycleSchema.Targets.Glob)) {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -673,7 +673,7 @@ func (c *Checker) checkCapabilities() {
 
 	// pass 3：按 kind 回查 step 引用。
 	for _, file := range serviceFiles {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -694,7 +694,7 @@ func (c *Checker) checkCapabilities() {
 	// feature.flows 的 step.validations/lifecycles 与 service step 共用同一组反向锚点。
 	if flowSchema, err := c.loadSchemaByType("feature.flows"); err == nil {
 		for _, file := range glob(c.root, filepath.Join(flowSchema.Targets.Dir, flowSchema.Targets.Glob)) {
-			doc, err := loadYAML(file)
+			doc, err := c.loadYAML(file)
 			if err != nil {
 				continue
 			}
@@ -731,7 +731,7 @@ func (c *Checker) checkCapabilities() {
 
 	// pass 4：states / queues / crons；feature.flows 文档由 checkFeatureFlows 统一校验。
 	for _, file := range glob(c.root, filepath.Join(lifecycleSchema.Targets.Dir, lifecycleSchema.Targets.Glob)) {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}

@@ -1221,7 +1221,7 @@ func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, c
 func (c *Checker) checkFeatureDataBoundary() {
 	for _, file := range walkYAML(c.root, "contracts/features") {
 		rel := relPath(c.root, file)
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -1379,7 +1379,7 @@ func (c *Checker) loadFlowPipelines(schema *Schema) (map[string][]flowPipelineDe
 	operations := map[string]map[string]bool{}
 	rels := map[string]string{}
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}

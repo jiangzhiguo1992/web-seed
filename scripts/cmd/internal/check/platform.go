@@ -39,10 +39,11 @@ func (c *Checker) checkPlatformContracts() {
 			continue
 		}
 		c.valueTypes = schema.ValueTypes
+		c.invalidateTypeExprCache()
 		c.nodeKinds = schema.NodeKinds
 		c.propertyKeys = schema.PropertyKeys
 		rel := filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
-		doc, err := loadYAML(filepath.Join(c.root, rel))
+		doc, err := c.loadYAML(filepath.Join(c.root, rel))
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", rel, err)
 			continue

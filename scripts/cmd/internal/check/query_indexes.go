@@ -25,7 +25,7 @@ func (c *Checker) loadTableIndexes(tableIDs map[string]string) {
 		if tableID == c.baseID {
 			continue
 		}
-		doc, err := loadYAML(filepath.Join(c.root, rel))
+		doc, err := c.loadYAML(filepath.Join(c.root, rel))
 		if err != nil {
 			continue
 		}

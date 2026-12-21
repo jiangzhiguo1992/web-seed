@@ -49,7 +49,7 @@ func (c *Checker) checkModules() moduleSet {
 		if strings.HasPrefix(frel, "contracts/_meta/") {
 			continue
 		}
-		fdoc, err := loadYAML(file)
+		fdoc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}

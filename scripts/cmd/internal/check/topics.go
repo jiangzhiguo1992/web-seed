@@ -29,7 +29,7 @@ func (c *Checker) loadTopics() map[string]*topicInfo {
 		return c.topicRegistry
 	}
 	c.topicsLoaded = true
-	doc, err := loadYAML(filepath.Join(c.root, c.featureTopicsPath()))
+	doc, err := c.loadYAML(filepath.Join(c.root, c.featureTopicsPath()))
 	if err != nil {
 		return nil
 	}

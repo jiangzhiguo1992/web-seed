@@ -142,7 +142,7 @@ func archDerivedEntryID(kind, name string, isDir bool) (string, bool) {
 func (c *Checker) archDerivedExpected(kind string) (map[string]bool, error) {
 	switch kind {
 	case "storage":
-		doc, err := loadYAML(filepath.Join(c.root, "contracts/data/storage.yaml"))
+		doc, err := c.loadYAML(filepath.Join(c.root, "contracts/data/storage.yaml"))
 		if err != nil {
 			return nil, err
 		}
@@ -205,7 +205,7 @@ func archDerivedFileStems(root, pattern string) (map[string]bool, error) {
 }
 
 func (c *Checker) archDerivedRegistryKeys(kind string) (map[string]bool, error) {
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/platform/registry.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/platform/registry.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -225,7 +225,7 @@ func (c *Checker) archDerivedRegistryKeys(kind string) (map[string]bool, error) 
 }
 
 func (c *Checker) archDerivedWidgets() (map[string]bool, error) {
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/_meta/_widgets.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/_meta/_widgets.yaml"))
 	if err != nil {
 		return nil, err
 	}

@@ -27,7 +27,7 @@ func (c *Checker) projectName() string {
 	if c.root == "" {
 		return ""
 	}
-	doc, err := loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
 	if err != nil {
 		return ""
 	}
@@ -137,7 +137,7 @@ func (c *Checker) checkStorage(tableIDs map[string]string, schema *Schema) {
 	}
 	c.cacheEntries = map[string]storageCacheEntry{}
 	c.archiveEntries = map[string]storageArchiveEntry{}
-	doc, err := loadYAML(filepath.Join(c.root, rel))
+	doc, err := c.loadYAML(filepath.Join(c.root, rel))
 	if err != nil {
 		c.rulef("storage-registry", "%s: %v", rel, err)
 		return

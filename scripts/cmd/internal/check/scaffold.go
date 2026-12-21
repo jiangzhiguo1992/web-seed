@@ -31,6 +31,7 @@ func ValidateScaffold(root, typ string, doc []byte, fileName string) []string {
 	c.nodeKinds = schema.NodeKinds
 	c.propertyKeys = schema.PropertyKeys
 	c.valueTypes = schema.ValueTypes
+	c.invalidateTypeExprCache()
 
 	c.validateDoc(m, relaxed.Fields, fileName)
 

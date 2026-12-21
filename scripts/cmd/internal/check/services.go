@@ -170,6 +170,7 @@ func (c *Checker) checkServiceDoc(doc map[string]any, rel string, schema *Schema
 	c.nodeKinds = schema.NodeKinds
 	c.propertyKeys = schema.PropertyKeys
 	c.valueTypes = schema.ValueTypes
+	c.invalidateTypeExprCache()
 	c.validateDoc(doc, schema.Fields, rel)
 	c.checkFieldOrder(rel, schema.Fields, orderRules{})
 	c.checkTargetFileName(schema, filepath.Base(rel), rel)

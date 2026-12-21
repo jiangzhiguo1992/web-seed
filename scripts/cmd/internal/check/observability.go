@@ -29,7 +29,7 @@ func logFieldShapeOf(item map[string]any) logFieldShape {
 
 func (c *Checker) checkLogFields() {
 	path := filepath.Join(c.root, "contracts/platform/logs.yaml")
-	doc, err := loadYAML(path)
+	doc, err := c.loadYAML(path)
 	if err != nil {
 		return
 	}

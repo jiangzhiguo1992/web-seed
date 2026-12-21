@@ -15,7 +15,7 @@ var rbacPermissionActions = map[string]bool{
 
 func (c *Checker) loadRbacDoc() (map[string]any, string, bool) {
 	path := filepath.Join(c.root, "contracts/platform/rbac.yaml")
-	doc, err := loadYAML(path)
+	doc, err := c.loadYAML(path)
 	if err != nil {
 		return nil, "", false
 	}
@@ -181,7 +181,7 @@ func (c *Checker) checkRbacRequirements() {
 // 且 authorization 负责用户认证、permission 负责权限验证，顺序为 authentication → authorization → permission。
 func (c *Checker) checkRbacMiddleware() {
 	path := filepath.Join(c.root, "contracts/platform/protocol/http/middleware.yaml")
-	doc, err := loadYAML(path)
+	doc, err := c.loadYAML(path)
 	if err != nil {
 		return
 	}
@@ -307,7 +307,7 @@ func (c *Checker) checkRbacCarrierPermissions(rel string, carriers map[string]ma
 func (c *Checker) rbacFlowCarriers() map[string]map[string]bool {
 	out := map[string]map[string]bool{}
 	for _, file := range glob(c.root, "contracts/features/flows/*.yaml") {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -333,7 +333,7 @@ func (c *Checker) rbacFlowCarriers() map[string]map[string]bool {
 func (c *Checker) rbacServiceCarriers() map[string]map[string]bool {
 	out := map[string]map[string]bool{}
 	for _, file := range glob(c.root, "contracts/capabilities/services/*.yaml") {
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}

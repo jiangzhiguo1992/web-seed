@@ -110,7 +110,7 @@ func (c *Checker) checkDoNotDuplicates() {
 		if rel == baseEntityPath || rel == "contracts/data/tables/_base.yaml" {
 			continue
 		}
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -157,7 +157,7 @@ func (c *Checker) guidanceLines(group string) map[string]bool {
 	}
 	if group == "data" {
 		for _, rel := range []string{"contracts/data/tables/_base.yaml", baseEntityPath} {
-			doc, err := loadYAML(filepath.Join(c.root, rel))
+			doc, err := c.loadYAML(filepath.Join(c.root, rel))
 			if err != nil {
 				continue
 			}

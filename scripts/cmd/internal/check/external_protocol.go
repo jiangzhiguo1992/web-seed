@@ -33,7 +33,7 @@ func (c *Checker) checkExternalProtocols(schema *Schema) {
 	files := glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob))
 	for _, file := range files {
 		rel := relPath(c.root, file)
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", rel, err)
 			continue

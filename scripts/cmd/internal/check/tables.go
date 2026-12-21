@@ -49,7 +49,7 @@ func (c *Checker) checkTables(schema *Schema) (map[string]string, map[string]map
 	c.constraintIDs = map[string]bool{}
 
 	// 基类固定单例：路径/ID 写死，不通过 targets 配置。
-	if doc, err := loadYAML(filepath.Join(c.root, baseContractPath)); err != nil {
+	if doc, err := c.loadYAML(filepath.Join(c.root, baseContractPath)); err != nil {
 		c.rulef("base-file", "%s: missing base contract: %v", baseContractPath, err)
 	} else {
 		tableIDs[baseContractID] = baseContractPath
@@ -70,7 +70,7 @@ func (c *Checker) checkTables(schema *Schema) (map[string]string, map[string]map
 			continue // 基类已按固定路径加载
 		}
 		c.checkTargetFileName(schema, name, rel)
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", rel, err)
 			continue

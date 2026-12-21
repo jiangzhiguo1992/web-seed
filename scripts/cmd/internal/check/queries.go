@@ -126,7 +126,7 @@ func (c *Checker) loadQueryIndex(schema *Schema) {
 	sort.Strings(files)
 	for _, file := range files {
 		rel := relPath(c.root, file)
-		doc, err := loadYAML(file)
+		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
@@ -796,7 +796,7 @@ func findEntityField(e *entityInfo, name string) *entityFieldInfo {
 func (c *Checker) checkQueryUsedBy() {
 	expected := map[string]map[string]bool{}
 	for _, f := range glob(c.root, "contracts/capabilities/services/*.yaml") {
-		doc, err := loadYAML(f)
+		doc, err := c.loadYAML(f)
 		if err != nil {
 			continue
 		}

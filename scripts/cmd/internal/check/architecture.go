@@ -277,7 +277,7 @@ func (c *Checker) loadArchTreeFromDoc(doc map[string]any) *archTree {
 
 // loadArchitectureDoc 读取 platform.architecture 实例；不存在时返回 nil。
 func (c *Checker) loadArchitectureDoc() map[string]any {
-	doc, err := loadYAML(filepath.Join(c.root, archContractRel))
+	doc, err := c.loadYAML(filepath.Join(c.root, archContractRel))
 	if err != nil {
 		return nil
 	}
