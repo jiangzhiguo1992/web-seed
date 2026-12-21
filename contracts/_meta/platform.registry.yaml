@@ -51,11 +51,7 @@ fields:
       - { name: iframes, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.iframes\.[a-z][a-z0-9_]*$', description: "本 client 承载的 iframe ID；必须与 feature.iframes 文件双向一致" }
       - { name: popups, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.popups\.[a-z][a-z0-9_]*$', description: "本 client 承载的弹框 ID；必须与 feature.popups 文件双向一致" }
       - { name: flows, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*$', description: "本 client 承载的流程 ID；必须与 feature.flows 文件双向一致" }
-      - name: protocols
-        type: _types.structures.map<_types.structures.list<_types.basics.string>>
-        required: true
-        key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-        description: "协议类型 → 协议契约 ID；必须与 cap.protocols.<proto> 文件双向一致"
+      - { name: protocols, type: _types.structures.map<_types.structures.list<_types.basics.string>>, required: true, key_patterns: [ '^[a-z][a-z0-9_]*$' ], description: "协议类型 → 协议契约 ID；必须与 cap.protocols.<proto> 文件双向一致" }
 
   - name: modules
     type: _types.structures.map<_types.structures.object>
@@ -66,11 +62,7 @@ fields:
     item_fields:
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9-]*$', description: "使用该模块的 client 名；必须与 clients.<client>.modules 双向一致" }
-      - name: protocols
-        type: _types.structures.map<_types.structures.list<_types.basics.string>>
-        required: true
-        key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-        description: "协议类型 → 协议契约 ID；必须与 cap.protocols.<proto> 文件双向一致"
+      - { name: protocols, type: _types.structures.map<_types.structures.list<_types.basics.string>>, required: true, key_patterns: [ '^[a-z][a-z0-9_]*$' ], description: "协议类型 → 协议契约 ID；必须与 cap.protocols.<proto> 文件双向一致" }
       - { name: services, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*$', description: "本模块的服务 ID；必须与 cap.services 文件双向一致" }
       - { name: lifecycles, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*$', description: "本模块的生命周期 ID；必须与 cap.lifecycles 文件双向一致" }
       - { name: queries, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^data\.queries\.[a-z][a-z0-9_]*$', description: "本模块的查询集 ID；必须与 data.queries 文件双向一致" }

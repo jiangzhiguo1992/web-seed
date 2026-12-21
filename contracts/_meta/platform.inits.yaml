@@ -43,7 +43,6 @@ fields:
     type: _types.structures.list<_types.structures.object>
     required: true
     unique_key: id
-    min_items: 0
     description: "后端初始化方法；每项调用一个 service 或 cron，或引用一条软规则"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "方法 ID；同一文件内唯一" }
@@ -57,7 +56,6 @@ fields:
     required: true
     unique_key: id
     key_patterns: [ '^[a-z][a-z0-9-]*$' ]
-    min_items: 0
     description: "前端初始化方法：client 名 → 方法列表"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "方法 ID；同一 client 内唯一" }
