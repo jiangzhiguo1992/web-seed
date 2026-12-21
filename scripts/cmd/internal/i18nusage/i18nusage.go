@@ -64,11 +64,20 @@ type FileReferences struct {
 // includeProse=true 时扫描全部 YAML 标量（用于归属校验，YAML 注释永远不算）。
 // _meta、generated 与 skipDirs 指定的目录不参与统计。
 func ScanFileReferences(root string, re *regexp.Regexp, skipDirs []string, includeProse bool) ([]FileReferences, error) {
+	all, err := ScanFileReferencesMulti(root, []*regexp.Regexp{re}, skipDirs, includeProse)
+	if err != nil {
+		return nil, err
+	}
+	return all[0], nil
+}
+
+// ScanFileReferencesMulti 一次遍历/解析 contracts，并按多个正则分别统计引用，供归属校验复用同一次扫描。
+func ScanFileReferencesMulti(root string, regexps []*regexp.Regexp, skipDirs []string, includeProse bool) ([][]FileReferences, error) {
 	skip := map[string]bool{}
 	for _, dir := range skipDirs {
 		skip[filepath.Clean(dir)] = true
 	}
-	var out []FileReferences
+	out := make([][]FileReferences, len(regexps))
 	err := filepath.WalkDir(filepath.Join(root, "contracts"), func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -98,24 +107,34 @@ func ScanFileReferences(root string, re *regexp.Regexp, skipDirs []string, inclu
 		if fileID == "" {
 			return nil
 		}
-		counts := map[string]int{}
+		counts := make([]map[string]int, len(regexps))
 		walkContractScalars(&doc, !includeProse, func(s string) {
-			for _, match := range re.FindAllString(s, -1) {
-				key := strings.TrimRight(match, ".")
-				if key != "" {
-					counts[key]++
+			for i, re := range regexps {
+				for _, match := range re.FindAllString(s, -1) {
+					key := strings.TrimRight(match, ".")
+					if key == "" {
+						continue
+					}
+					if counts[i] == nil {
+						counts[i] = map[string]int{}
+					}
+					counts[i][key]++
 				}
 			}
 		})
-		if len(counts) > 0 {
-			out = append(out, FileReferences{FileID: fileID, Path: path, Counts: counts})
+		for i, count := range counts {
+			if len(count) > 0 {
+				out[i] = append(out[i], FileReferences{FileID: fileID, Path: path, Counts: count})
+			}
 		}
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	for i := range out {
+		sort.Slice(out[i], func(a, b int) bool { return out[i][a].Path < out[i][b].Path })
+	}
 	return out, nil
 }
 

@@ -5,6 +5,7 @@ package check
 import (
 	"io/fs"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -141,41 +142,39 @@ func (c *Checker) checkReferenceOwners() {
 			}
 		}
 	}
-	errorRefs, err := i18nusage.ScanFileReferences(c.root, i18nusage.ErrorRefRe, nil, true)
+	scanRefs := func() ([][]i18nusage.FileReferences, error) {
+		return i18nusage.ScanFileReferencesMulti(c.root, []*regexp.Regexp{i18nusage.ErrorRefRe, i18nusage.I18nRefRe}, nil, true)
+	}
+	refs, err := scanRefs()
 	if err != nil {
 		c.rulef("schema.load", "contracts: %v", err)
-	} else {
-		for _, file := range errorRefs {
-			modules := fileModules(file.FileID)
-			for ref := range file.Counts {
-				if file.FileID == "platform.protocol.http.response" && globalErrorRefs[ref] {
-					continue
-				}
-				module, _, ok := contractid.SplitError(ref)
-				if !ok || module == "base" || module == "system" || modules[module] {
-					continue
-				}
-				c.rulef("error-ref-owner", "%s (%s): error reference %s must belong to the contract owner module (%s) or base/system", relPath(c.root, file.Path), file.FileID, ref, moduleSetLabel(modules))
+		return
+	}
+	for _, file := range refs[0] {
+		modules := fileModules(file.FileID)
+		for ref := range file.Counts {
+			if file.FileID == "platform.protocol.http.response" && globalErrorRefs[ref] {
+				continue
 			}
+			module, _, ok := contractid.SplitError(ref)
+			if !ok || module == "base" || module == "system" || modules[module] {
+				continue
+			}
+			c.rulef("error-ref-owner", "%s (%s): error reference %s must belong to the contract owner module (%s) or base/system", relPath(c.root, file.Path), file.FileID, ref, moduleSetLabel(modules))
 		}
 	}
-	i18nRefs, err := i18nusage.ScanFileReferences(c.root, i18nusage.I18nRefRe, nil, true)
-	if err != nil {
-		c.rulef("schema.load", "contracts: %v", err)
-	} else {
-		for _, file := range i18nRefs {
-			modules := fileModules(file.FileID)
-			for ref := range file.Counts {
-				parts := strings.Split(ref, ".")
-				if len(parts) < 4 || parts[0] != "platform" || parts[1] != "i18n" {
-					continue
-				}
-				module := parts[2]
-				if module == "base" || module == "system" || modules[module] {
-					continue
-				}
-				c.rulef("i18n-ref-owner", "%s (%s): i18n reference %s must belong to the contract owner module (%s) or base/system", relPath(c.root, file.Path), file.FileID, ref, moduleSetLabel(modules))
+	for _, file := range refs[1] {
+		modules := fileModules(file.FileID)
+		for ref := range file.Counts {
+			parts := strings.Split(ref, ".")
+			if len(parts) < 4 || parts[0] != "platform" || parts[1] != "i18n" {
+				continue
 			}
+			module := parts[2]
+			if module == "base" || module == "system" || modules[module] {
+				continue
+			}
+			c.rulef("i18n-ref-owner", "%s (%s): i18n reference %s must belong to the contract owner module (%s) or base/system", relPath(c.root, file.Path), file.FileID, ref, moduleSetLabel(modules))
 		}
 	}
 }

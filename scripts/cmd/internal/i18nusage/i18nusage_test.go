@@ -3,6 +3,7 @@ package i18nusage
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -203,5 +204,27 @@ func TestSameRefsIgnoresExactDuplicates(t *testing.T) {
 	}
 	if sameRefs([]Ref{{ID: "a", Count: 1}, {ID: "a", Count: 2}}, []Ref{{ID: "a", Count: 1}}) {
 		t.Fatal("conflicting counts must still drift")
+	}
+}
+
+func TestScanFileReferencesMultiScansBothPatternsInOnePass(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "contracts/features/x.yaml", `id: feature.x
+refs:
+  - platform.i18n.common.strings.a
+  - platform.errors.common.errors.NOT_FOUND
+`)
+	got, err := ScanFileReferencesMulti(root, []*regexp.Regexp{ErrorRefRe, I18nRefRe}, nil, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || len(got[0]) != 1 || len(got[1]) != 1 {
+		t.Fatalf("multi scan result = %#v", got)
+	}
+	if got[0][0].Counts["platform.errors.common.errors.NOT_FOUND"] != 1 {
+		t.Fatalf("error refs = %#v", got[0])
+	}
+	if got[1][0].Counts["platform.i18n.common.strings.a"] != 1 {
+		t.Fatalf("i18n refs = %#v", got[1])
 	}
 }
