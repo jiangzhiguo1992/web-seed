@@ -41,23 +41,11 @@ func queryStorageActuals(doc map[string]any) []queryStorageActual {
 	return out
 }
 
-func sameOrderedStrings(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
-
 func queryStorageFieldMatches(present bool, got []string, want []string) bool {
 	if len(want) == 0 {
 		return !present
 	}
-	return present && sameOrderedStrings(got, want)
+	return present && sameLines(got, want)
 }
 
 func queryStorageFieldsUpToDate(actuals []queryStorageActual, fields []QueryStorageFields) bool {
@@ -97,19 +85,21 @@ func applyQueryStorageList(src []byte, itemIndex int, field, afterKey string, va
 			itemEnd = next
 		}
 	}
-	start, end, found := mappingKeyRange(item, field, itemEnd)
 	lines := strings.Split(strings.TrimSuffix(string(src), "\n"), "\n")
+	start, boundary, found := mappingKeyBoundary(item, field, itemEnd)
 	if len(values) == 0 {
 		if !found {
 			return src, nil
 		}
+		end := trimTrailingBlankComments(lines, start, boundary)
 		return yamlstyle.SpaceEmptyCollections(replaceLines(lines, start, end, nil)), nil
 	}
 	block := renderListBlock("    ", field, values)
 	if found {
+		end := trimTrailingBlankComments(lines, start, boundary)
 		return yamlstyle.SpaceEmptyCollections(replaceLines(lines, start, end, block)), nil
 	}
-	return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(item, afterKey, itemEnd), block)), nil
+	return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(item, afterKey, itemEnd, lines), block)), nil
 }
 
 // syncQueryStorageFieldsFile 把 queries[].archive/caches 写回查询文件。

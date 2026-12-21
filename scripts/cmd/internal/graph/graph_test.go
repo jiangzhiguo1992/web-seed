@@ -16,9 +16,7 @@ func writeFixture(t *testing.T, root, rel, body string) {
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeTestFile(t, p, body)
 }
 
 // writeTestFile 写入已有路径的测试数据；临时目录与文件创建由调用方负责。
@@ -994,5 +992,71 @@ func TestApplyNestedListReplacesNonEmptyFlowList(t *testing.T) {
 	}
 	if !strings.Contains(string(out), "  entities:\n    - data.entities.new\n") || strings.Contains(string(out), "data.entities.old") {
 		t.Fatalf("flow list replacement failed:\n%s", out)
+	}
+}
+
+func TestApplyNestedListReplacesMultilineFlowList(t *testing.T) {
+	src := []byte(`table:
+  name: a
+  entities: [
+    data.entities.old,
+    data.entities.old2
+  ]
+  queries: []
+`)
+	out, err := applyNestedList(src, "table", "extends", "entities", []string{"data.entities.new"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(out)
+	if !strings.Contains(text, "  entities:\n    - data.entities.new\n") || strings.Contains(text, "data.entities.old") {
+		t.Fatalf("multiline flow list replacement failed:\n%s", text)
+	}
+	if strings.Contains(text, "\n  ]\n") {
+		t.Fatalf("closing bracket left behind:\n%s", text)
+	}
+}
+
+func TestApplyListItemListReplacesMultilineFlowList(t *testing.T) {
+	src := []byte(`queries:
+  - id: q
+    used_by: [
+      cap.services.x.steps.a,
+      cap.services.x.steps.b
+    ]
+    returns: []
+`)
+	out, err := applyListItemList(src, "queries", 0, "used_by", "index_ref", "    ", []string{"cap.services.x.steps.c"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(out)
+	if !strings.Contains(text, "    used_by:\n      - cap.services.x.steps.c\n") || strings.Contains(text, "steps.a") {
+		t.Fatalf("multiline flow item field replacement failed:\n%s", text)
+	}
+	if strings.Contains(text, "\n    ]\n") {
+		t.Fatalf("closing bracket left behind:\n%s", text)
+	}
+}
+
+func TestApplyQueryStorageListReplacesMultilineFlowList(t *testing.T) {
+	src := []byte(`queries:
+  - id: q
+    tables: []
+    archive: [
+      data.storage.tables.postgres.webseed.old
+    ]
+    used_by: []
+`)
+	out, err := applyQueryStorageList(src, 0, "archive", "tables", []string{"data.storage.tables.postgres.webseed.new"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(out)
+	if !strings.Contains(text, "    archive:\n      - data.storage.tables.postgres.webseed.new\n") || strings.Contains(text, ".old") {
+		t.Fatalf("multiline flow storage list replacement failed:\n%s", text)
+	}
+	if strings.Contains(text, "\n    ]\n") {
+		t.Fatalf("closing bracket left behind:\n%s", text)
 	}
 }

@@ -1333,16 +1333,15 @@ func applyNestedList(src []byte, parentKey, afterKey, childKey string, values []
 	if !ok || parent.Kind != yaml.MappingNode {
 		return nil, fmt.Errorf("missing %s mapping", parentKey)
 	}
-	start, end, found := mappingKeyRange(parent, childKey, parentEnd)
 	block := renderListBlock("  ", childKey, values)
 	lines := strings.Split(strings.TrimSuffix(string(src), "\n"), "\n")
-	if found {
+	if start, boundary, found := mappingKeyBoundary(parent, childKey, parentEnd); found {
+		end := trimTrailingBlankComments(lines, start, boundary)
 		return yamlstyle.SpaceEmptyCollections(replaceLines(lines, start, end, block)), nil
 	}
-	return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(parent, afterKey, parentEnd), block)), nil
+	return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(parent, afterKey, parentEnd, lines), block)), nil
 }
 
-// applyListItemUsedBy 在 parentKey[itemIndex] 的 item 内替换或插入 used_by。
 // applyListItemUsedBy 在 parentKey[itemIndex] 的 item 内替换或插入 used_by。
 func applyListItemUsedBy(src []byte, parentKey, afterKey string, itemIndex int, values []string) ([]byte, error) {
 	return applyListItemList(src, parentKey, itemIndex, "used_by", afterKey, "    ", values)
@@ -1371,13 +1370,13 @@ func applyListItemList(src []byte, parentKey string, itemIndex int, field, after
 			itemEnd = next
 		}
 	}
-	start, end, found := mappingKeyRange(item, field, itemEnd)
 	block := renderListBlock(indent, field, values)
 	lines := strings.Split(strings.TrimSuffix(string(src), "\n"), "\n")
-	if found {
+	if start, boundary, found := mappingKeyBoundary(item, field, itemEnd); found {
+		end := trimTrailingBlankComments(lines, start, boundary)
 		return replaceLines(lines, start, end, block), nil
 	}
-	return insertLines(lines, mappingInsertLine(item, afterKey, itemEnd), block), nil
+	return insertLines(lines, mappingInsertLine(item, afterKey, itemEnd, lines), block), nil
 }
 
 func topLevelNode(root *yaml.Node, key string, total int) (int, int, *yaml.Node, bool) {
@@ -1400,7 +1399,17 @@ func topLevelNode(root *yaml.Node, key string, total int) (int, int, *yaml.Node,
 	return 0, 0, nil, false
 }
 
-func mappingKeyRange(m *yaml.Node, key string, parentEnd int) (int, int, bool) {
+// mappingKeyBoundary 返回 key 所在行（1-based）与未裁剪的边界行（exclusive）。
+// 边界取下一个同级 key 或 parentEnd；不依赖 blockEnd，避免多行 flow 的闭合符被漏掉。
+func mappingKeyBoundary(m *yaml.Node, key string, parentEnd int) (int, int, bool) {
+	start, boundary, _, ok := mappingKeyLookup(m, key, parentEnd)
+	return start, boundary, ok
+}
+
+func mappingKeyLookup(m *yaml.Node, key string, parentEnd int) (int, int, *yaml.Node, bool) {
+	if m == nil || m.Kind != yaml.MappingNode {
+		return 0, 0, nil, false
+	}
 	for i := 0; i+1 < len(m.Content); i += 2 {
 		if m.Content[i].Value != key {
 			continue
@@ -1412,19 +1421,15 @@ func mappingKeyRange(m *yaml.Node, key string, parentEnd int) (int, int, bool) {
 				end = next
 			}
 		}
-		// 只替换该键的值块，保留其后的空行与注释。
-		if valueEnd := blockEnd(m.Content[i+1], end); valueEnd > start && valueEnd <= end {
-			end = valueEnd
-		}
-		return start, end, true
+		return start, end, m.Content[i+1], true
 	}
-	return 0, 0, false
+	return 0, 0, nil, false
 }
 
-func mappingInsertLine(m *yaml.Node, afterKey string, parentEnd int) int {
+func mappingInsertLine(m *yaml.Node, afterKey string, parentEnd int, lines []string) int {
 	if afterKey != "" {
-		if _, end, ok := mappingKeyRange(m, afterKey, parentEnd); ok {
-			return end
+		if start, boundary, ok := mappingKeyBoundary(m, afterKey, parentEnd); ok {
+			return trimTrailingBlankComments(lines, start, boundary)
 		}
 	}
 	if len(m.Content) >= 2 {

@@ -149,7 +149,7 @@ func TestComputePreservesUnknownIndexColumns(t *testing.T) {
 	}
 	fields := snap.QueryTableFields["contracts/data/queries/q.yaml"]
 	if len(fields) == 0 || len(fields[0].IndexRef) != 1 ||
-		!sameOrderedStrings(fields[0].IndexRef[0].Columns, []string{"keep_me"}) {
+		!sameLines(fields[0].IndexRef[0].Columns, []string{"keep_me"}) {
 		t.Fatalf("unknown index columns must be preserved, got %#v", fields)
 	}
 	if _, err := snap.Write(root); err != nil {

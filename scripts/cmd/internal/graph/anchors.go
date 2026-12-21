@@ -1677,39 +1677,16 @@ func isFlowItemStart(s string) bool {
 	return strings.HasPrefix(strings.TrimSpace(s[1:]), "{")
 }
 
-// flowClose 返回与 open 处 { 匹配的 } 下标；支持嵌套与引号。
+// flowClose 返回与 open 处 { 匹配的 } 下标；复用统一 flow 集合扫描器。
 func flowClose(s string, open int) int {
-	depth := 0
-	var quote byte
-	for i := open; i < len(s); i++ {
-		c := s[i]
-		if quote != 0 {
-			if quote == '"' && c == '\\' {
-				i++
-				continue
-			}
-			if c == quote {
-				if quote == '\'' && i+1 < len(s) && s[i+1] == '\'' {
-					i++
-					continue
-				}
-				quote = 0
-			}
-			continue
-		}
-		switch c {
-		case '\'', '"':
-			quote = c
-		case '{':
-			depth++
-		case '}':
-			depth--
-			if depth == 0 {
-				return i
-			}
-		}
+	if open < 0 || open >= len(s) || s[open] != '{' {
+		return -1
 	}
-	return -1
+	close := flowCollectionClose(s, open)
+	if close < 0 || s[close] != '}' {
+		return -1
+	}
+	return close
 }
 
 type flowEntry struct {

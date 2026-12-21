@@ -36,13 +36,6 @@ type textLineReplacement struct {
 	block []string
 }
 
-func renderFlowValueList(values []string) string {
-	if len(values) == 0 {
-		return "[ ]"
-	}
-	return "[ " + strings.Join(values, ", ") + " ]"
-}
-
 // transformQueryTableFields 按 YAML 语义改写 queries[].tables[].references/redundancy
 // 与 queries[].index_ref[].columns；值已正确时不改动任何排版。
 func transformQueryTableFields(src []byte, fields []QueryTableFields) ([]byte, bool, error) {
@@ -97,7 +90,8 @@ func transformQueryTableFields(src []byte, fields []QueryTableFields) ([]byte, b
 				return nil, false, fmt.Errorf("query %s: index_ref is missing", qid)
 			}
 			end := trimTrailingBlankComments(lines, start, boundary)
-			indent := leadingIndent(lines[start-1])
+			indentLine := lines[start-1]
+			indent := indentLine[:lineIndent(indentLine)]
 			block := renderQueryIndexRefBlock(indent, fields[bi].IndexRef)
 			repls = append(repls, textLineReplacement{start: start, end: end, block: block})
 		}
@@ -180,28 +174,6 @@ func mappingValueNode(m *yaml.Node, key string) (*yaml.Node, bool) {
 	return nil, false
 }
 
-// mappingKeyBoundary 返回 key 所在行（1-based）与未裁剪的边界行（exclusive）。
-// 边界取下一个同级 key 或 parentEnd；不依赖 blockEnd，避免多行 flow 的闭合符被漏掉。
-func mappingKeyBoundary(m *yaml.Node, key string, parentEnd int) (int, int, bool) {
-	if m == nil || m.Kind != yaml.MappingNode {
-		return 0, 0, false
-	}
-	for i := 0; i+1 < len(m.Content); i += 2 {
-		if m.Content[i].Value != key {
-			continue
-		}
-		start := m.Content[i].Line
-		end := parentEnd
-		if i+2 < len(m.Content) {
-			if next := m.Content[i+2].Line; next > start {
-				end = next
-			}
-		}
-		return start, end, true
-	}
-	return 0, 0, false
-}
-
 // trimTrailingBlankComments 从边界向前裁掉空行与纯注释行，保留它们本身不被重写。
 func trimTrailingBlankComments(lines []string, start, boundary int) int {
 	end := boundary
@@ -219,18 +191,10 @@ func trimTrailingBlankComments(lines []string, start, boundary int) int {
 	return end
 }
 
-func leadingIndent(line string) string {
-	i := 0
-	for i < len(line) && (line[i] == ' ' || line[i] == '\t') {
-		i++
-	}
-	return line[:i]
-}
-
 func renderQueryIndexRefBlock(indent string, refs []QueryIndexRefFields) []string {
 	block := []string{indent + "index_ref:"}
 	for _, ref := range refs {
-		block = append(block, fmt.Sprintf("%s  - { index: %s, columns: %s }", indent, ref.Index, renderFlowValueList(ref.Columns)))
+		block = append(block, fmt.Sprintf("%s  - { index: %s, columns: %s }", indent, ref.Index, renderFlowList(ref.Columns)))
 	}
 	return block
 }
@@ -262,7 +226,7 @@ func validateQueryIndexRefs(queryID string, q map[string]any, want []QueryIndexR
 		if index != want[i].Index {
 			return false, fmt.Errorf("query %s: index_ref[%d] index %q does not align with %q", queryID, i, index, want[i].Index)
 		}
-		if !sameOrderedStrings(stringList(ref["columns"]), want[i].Columns) {
+		if !sameLines(stringList(ref["columns"]), want[i].Columns) {
 			needRewrite = true
 		}
 	}
@@ -283,7 +247,7 @@ func validateQueryTableEntry(queryID string, ti int, tm map[string]any, want Que
 	stale := false
 	switch want.Kind {
 	case "delete":
-		if !refsPresent || !sameOrderedStrings(refs, want.References) {
+		if !refsPresent || !sameLines(refs, want.References) {
 			stale = true
 		}
 		if redPresent {
@@ -294,7 +258,7 @@ func validateQueryTableEntry(queryID string, ti int, tm map[string]any, want Que
 			stale = true
 		}
 		if want.Kind == "update" && want.EmitRedundancy {
-			if !redPresent || !sameOrderedStrings(red, want.Redundancy) {
+			if !redPresent || !sameLines(red, want.Redundancy) {
 				stale = true
 			}
 		} else if redPresent {
@@ -312,16 +276,16 @@ func canonicalQueryTableLine(original string, tm map[string]any, entry QueryTabl
 	table := stringValue(tm["table"])
 	kind := stringValue(tm["kind"])
 	columns := stringList(tm["columns"])
-	line := fmt.Sprintf("%s- { table: %s, kind: %s, columns: %s", indent, table, kind, renderFlowValueList(columns))
+	line := fmt.Sprintf("%s- { table: %s, kind: %s, columns: %s", indent, table, kind, renderFlowList(columns))
 	if join := stringValue(tm["join"]); join != "" {
 		line += ", join: " + join
 	}
 	switch entry.Kind {
 	case "delete":
-		line += ", references: " + renderFlowValueList(entry.References)
+		line += ", references: " + renderFlowList(entry.References)
 	case "update":
 		if entry.EmitRedundancy {
-			line += ", redundancy: " + renderFlowValueList(entry.Redundancy)
+			line += ", redundancy: " + renderFlowList(entry.Redundancy)
 		}
 	}
 	return line + " }"

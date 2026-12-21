@@ -252,3 +252,86 @@ func TestSyncPageRefsFileRejectsInvalidInputWithoutWriting(t *testing.T) {
 		})
 	}
 }
+
+func TestApplyPageRefsOrderedPreservesCommentsAndUsesFollowingField(t *testing.T) {
+	infoOrder := []string{"name", "deprecated", "params", "returns", "routes", "exports", "topics", "inits"}
+	src := []byte(`info:
+  name: host
+  params: {}
+  returns: {}
+  exports: [ ]
+  # keep this comment
+  inits: []
+
+ui:
+  body: []
+`)
+	out, err := applyPageRefsOrdered(src, PageRefs{Entry: []PageRef{{Target: "index"}}}, infoOrder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(out)
+	if !strings.Contains(text, "  # keep this comment\n  inits:") {
+		t.Fatalf("comment before following field lost:\n%s", text)
+	}
+	idxReturns := strings.Index(text, "  returns:")
+	idxRoutes := strings.Index(text, "  routes:")
+	idxExports := strings.Index(text, "  exports:")
+	if !(idxReturns >= 0 && idxReturns < idxRoutes && idxRoutes < idxExports) {
+		t.Fatalf("routes must insert before the first existing following field:\n%s", text)
+	}
+
+	// 字段顺序中 routes 位于最后且后面没有已存在字段时，回退到前一个字段之后插入。
+	src = []byte(`info:
+  name: host
+  params: {}
+  returns: {}
+  inits: []
+
+ui:
+  body: []
+`)
+	reordered := []string{"name", "deprecated", "params", "returns", "inits", "routes"}
+	out, err = applyPageRefsOrdered(src, PageRefs{Entry: []PageRef{{Target: "index"}}}, reordered)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text = string(out)
+	if !(strings.Index(text, "  inits:") < strings.Index(text, "  routes:")) {
+		t.Fatalf("routes fallback insertion must follow the last preceding field:\n%s", text)
+	}
+}
+
+func TestApplyPageRefsReplacementPreservesTrailingComment(t *testing.T) {
+	src := []byte(`info:
+  name: host
+  params: {}
+  returns: {}
+  routes:
+    entry: [ ]
+    exit: [ ]
+    pages: [ ]
+    iframes: [ ]
+    popups: [ ]
+  # keep this comment
+  inits: []
+
+ui:
+  body: []
+`)
+	infoOrder := []string{"name", "deprecated", "params", "returns", "routes", "exports", "topics", "inits"}
+	out, err := applyPageRefsOrdered(src, PageRefs{Entry: []PageRef{{Target: "index"}}}, infoOrder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(out)
+	if !strings.Contains(text, "  # keep this comment\n  inits:") {
+		t.Fatalf("trailing comment after routes lost:\n%s", text)
+	}
+	if strings.Contains(text, "entry: [ ]") {
+		t.Fatalf("old routes not replaced:\n%s", text)
+	}
+	if !strings.Contains(text, "    entry:\n      - { action: index }\n") {
+		t.Fatalf("new routes entry missing:\n%s", text)
+	}
+}

@@ -409,9 +409,9 @@ func applyPageRefsOrdered(src []byte, refs PageRefs, infoOrder []string) ([]byte
 		}
 	}
 	if after != "" {
-		return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(info, after, infoEnd), block)), nil
+		return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(info, after, infoEnd, lines), block)), nil
 	}
-	return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(info, "", infoEnd), block)), nil
+	return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(info, "", infoEnd, lines), block)), nil
 }
 
 func renderPageRefsBlock(refs PageRefs) []string {

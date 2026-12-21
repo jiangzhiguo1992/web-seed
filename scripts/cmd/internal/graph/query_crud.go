@@ -323,10 +323,10 @@ func syncQueryCRUDFile(path string, crud *QueryCRUD) (bool, error) {
 	}
 	// crud 必须位于 queries 之前；缺失时插到 queries 行前，没有 queries 才退回 do_not 之后。
 	at := 0
-	if start, _, ok := mappingKeyRange(root.Content[0], "queries", totalLines(src)); ok {
+	if start, _, ok := mappingKeyBoundary(root.Content[0], "queries", totalLines(src)); ok {
 		at = start
 	} else {
-		at = mappingInsertLine(root.Content[0], "do_not", totalLines(src))
+		at = mappingInsertLine(root.Content[0], "do_not", totalLines(src), lines)
 	}
 	return true, writeAtomic(path, insertLines(lines, at, append([]string{""}, block...)))
 }
