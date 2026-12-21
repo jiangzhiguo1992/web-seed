@@ -48,6 +48,7 @@ fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Za-z0-9_-]+$', description: "header 名" }
       - { name: source, type: _types.basics.string, required: true, enum: [ client, proxy, server ], description: "头来源；client 表示客户端请求头原样回显，proxy 由可信代理注入，server 由服务端生成" }
       - { name: cors, type: _types.basics.boolean, required: true, description: "是否进入 CORS 暴露响应头集合；响应头 cors=true 时进入 exposed_headers；唯一真相源" }
+      - { name: enum, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$', description: "允许值枚举；Content-Type 必填且必须等于 platform.protocol.http.request.header_values.content-types 中 kind 不是 form/multipart 的 value 集合（不能回写请求表单/多部分类型）；cap 响应 Content-Type 只能取这里的值" }
       - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
 
   - name: status

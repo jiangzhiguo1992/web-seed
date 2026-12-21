@@ -39,7 +39,7 @@ chain:
     rules:
       - "仅在可信边缘代理之后解析来源 IP；直接暴露公网时移除 RealIP 信任，不信任客户端自报的地址。"
       - "TLS 在边缘终止，最低版本取 platform.configs.backend.protocols.http.tls.min_version。"
-      - "staging/prod 强制 HTTPS（platform.env.configs[].security.require_https），明文 API 禁止。"
+      - "staging/prod 强制 HTTPS（platform.env.backend[].security.require_https），明文 API 禁止。"
       - "API 不产生 3xx 重定向；HTTPS 跳转只在边缘层。"
 
   - id: access_log
@@ -61,14 +61,14 @@ chain:
       - "所有环境注入 X-Content-Type-Options: nosniff 与 Referrer-Policy: no-referrer。"
       - "所有环境注入 Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; object-src 'none'。"
       - "Strict-Transport-Security 取 platform.configs.backend.protocols.http.security_headers.*，覆盖 staging/prod。"
-      - "XSS 防线：响应媒体类型只允许 platform.protocol.http.request.header_values.content-types 中 kind 属于 response.data.kind 的项，禁止 text/html。"
+      - "XSS 防线：响应媒体类型只允许取 platform.protocol.http.response.headers[Content-Type].enum（即 request.header_values.content-types 中排除 form/multipart 后的项），且 kind 必须属于 response.data.kind，禁止 text/html。"
 
   - id: cors
     description: "CORS 预检与响应头处理"
     rules:
       - "CORS 参数取 platform.configs.backend.protocols.http.cors.*：allow_credentials 取配置且默认 false，预检缓存与允许方法同取该配置。"
       - "allowed_headers 取 platform.protocol.http.request.headers 中 cors=true 的项；exposed_headers 取 platform.protocol.http.response.headers 中 cors=true 的项；headers[].cors 为唯一真相源。"
-      - "允许来源取 platform.env.configs[].http_cors_origins。"
+      - "允许来源取 platform.env.backend[].http_cors_origins。"
       - "处理预检请求并返回上述允许来源、允许方法与允许头，不进入业务 handler。"
 
   - id: body_limit

@@ -1,4 +1,4 @@
-# 入口访问策略：limits 按具体 HTTP operation 声明入口限流；auths 显式声明需要用户认证的 HTTP operation 并与 cap.routes.http 双向对账；audits 为 API 级审计并显式引用落表与 storage.records 规则项；审计失败只记日志。
+# 入口访问策略：limits 按具体 HTTP operation 声明入口限流；auths 显式声明需要用户认证的 HTTP operation 并与 cap.routes.http 双向对账；audits 为 API 级审计并显式引用落表与 records.fields 规则项；审计失败只记日志。
 
 id: platform.access
 summary: "入口访问策略：协议入口限流、认证范围与审计事件记录"
@@ -81,8 +81,8 @@ audits:
   frontend:
     - { id: account_delete_broadcast, table: audit_frontend_log, record: frontend, event: feature.topics.broadcasts.account_deleted, action: feature.popups.account_delete_confirm.actions.confirm.steps.notify }
 
-storage:
-  records:
+records:
+  fields:
     backend:
       required:
         - event_id
