@@ -33,56 +33,69 @@ fields:
   - id: Status
     type: data.enums.common.enums.attachment_status
     description: "附件状态"
+    export: true
     source: { column: data.tables.attachment.columns.status }
 
   - id: OwnerTableName
     description: "所有者物理表名"
+    export: true
     source: { column: data.tables.attachment.columns.owner_table_name }
 
   - id: OwnerID
     description: "所有者行 ID"
+    export: true
     source: { column: data.tables.attachment.columns.owner_id }
 
   - id: Purpose
     description: "用途：icon/avatar/attachment 等"
+    export: true
     source: { column: data.tables.attachment.columns.purpose }
 
   - id: Sort
     description: "同一 owner+purpose 内的展示顺序"
+    export: true
     source: { column: data.tables.attachment.columns.sort }
 
   - id: ObjectKey
     description: "对象存储 key；不存 URL"
+    export: true
     source: { column: data.tables.attachment.columns.object_key }
 
   - id: OriginalName
     description: "原始文件名；仅展示/下载"
+    export: true
     source: { column: data.tables.attachment.columns.original_name }
 
   - id: ContentType
     description: "MIME 类型"
+    export: true
     source: { column: data.tables.attachment.columns.content_type }
 
   - id: SizeBytes
     description: "对象大小（字节）"
+    export: true
     source: { column: data.tables.attachment.columns.size_bytes }
 
   - id: Sha256
     description: "SHA-256 十六进制；完整性/去重校验"
+    export: true
     source: { column: data.tables.attachment.columns.sha256 }
 
   - id: Visibility
     type: data.enums.common.enums.attachment_visibility
     description: "访问级别"
+    export: true
     source: { column: data.tables.attachment.columns.visibility }
 
   - id: ReplacesID
     description: "被替换的旧附件 ID；无替换为 null"
+    export: true
     source: { column: data.tables.attachment.columns.replaces_id }
 
   - id: Replaces
     type: data.entities.attachment
     description: "被替换的旧附件"
+    export: true
     source:
       join:
         from: [ data.tables.attachment.columns.replaces_id ]

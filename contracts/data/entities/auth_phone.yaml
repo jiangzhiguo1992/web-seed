@@ -30,28 +30,34 @@ fields:
   - id: Status
     type: data.enums.account.enums.auth_status
     description: "认证记录状态"
+    export: true
     source: { column: data.tables.auth_phone.columns.status }
 
   - id: AccountID
     description: "关联账号"
+    export: true
     source: { column: data.tables.auth_phone.columns.account_id }
 
   - id: Code
     description: "国际区号，例如 +86"
+    export: true
     source: { column: data.tables.auth_phone.columns.code }
 
   - id: Number
     description: "手机号"
+    export: true
     sensitivity: pii
     source: { column: data.tables.auth_phone.columns.number }
 
   - id: Operator
     description: "运营商"
+    export: true
     source: { column: data.tables.auth_phone.columns.operator }
 
   - id: Account
     type: data.entities.account
     description: "所属账号"
+    export: true
     source:
       join:
         from: [ data.tables.auth_phone.columns.account_id ]

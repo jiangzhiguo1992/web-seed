@@ -35,55 +35,67 @@ fields:
   - id: Status
     type: data.enums.account.enums.verification_status
     description: "验证记录状态"
+    export: true
     source: { column: data.tables.verification_body.columns.status }
 
   - id: AccountID
     description: "账号 ID；验证体不早于 account 存在"
+    export: true
     source: { column: data.tables.verification_body.columns.account_id }
 
   - id: AuthType
     type: data.enums.account.enums.auth_type
     description: "认证方式；只允许 phone/email"
+    export: true
     source: { column: data.tables.verification_body.columns.auth_type }
 
   - id: AuthID
     description: "认证绑定 ID：phone 指向 auth_phone，email 指向 auth_email"
+    export: true
     source: { column: data.tables.verification_body.columns.auth_id }
 
   - id: Purpose
     type: data.enums.account.enums.verification_purpose
     description: "验证用途，例如注册、登录、重置密码"
+    export: true
     source: { column: data.tables.verification_body.columns.purpose }
 
   - id: codeHash
     description: "验证码/令牌哈希；不存原文"
+    export: false
     sensitivity: secret
     source: { column: data.tables.verification_body.columns.code_hash }
 
   - id: content
     description: "发送正文快照；可能含验证码原文"
+    export: false
     sensitivity: secret
     source: { column: data.tables.verification_body.columns.content }
 
   - id: SentAt
     description: "实际发送时间；发送失败为空"
+    export: true
     source: { column: data.tables.verification_body.columns.sent_at }
 
   - id: ExpireAt
     description: "验证码过期时间"
+    export: true
     source: { column: data.tables.verification_body.columns.expire_at }
 
   - id: ConsumedAt
     description: "验证通过/消费时间；为空表示未使用"
+    export: true
     source: { column: data.tables.verification_body.columns.consumed_at }
 
   - id: AttemptCount
     description: "校验失败次数；达到上限后作废"
+    export: true
     source: { column: data.tables.verification_body.columns.attempt_count }
 
   - id: Account
     type: data.entities.account
     description: "所属账号；账号硬删时验证体级联删除"
+    export: true
     source:
       join:
         from: [ data.tables.verification_body.columns.account_id ]

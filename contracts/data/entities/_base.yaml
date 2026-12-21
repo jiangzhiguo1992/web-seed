@@ -15,20 +15,25 @@ do_not:
 fields:
   - id: ID
     description: "实体唯一主键；来自主表 id 列（integer）"
+    export: true
     source: { column: data.tables.base.columns.id }
 
   - id: Status
     description: "业务状态整数码；具体实体可用 data.enums.* 特化"
+    export: true
     source: { column: data.tables.base.columns.status }
 
   - id: CreatedAt
     description: "创建时间"
+    export: true
     source: { column: data.tables.base.columns.created_at }
 
   - id: UpdatedAt
     description: "更新时间"
+    export: true
     source: { column: data.tables.base.columns.updated_at }
 
   - id: DeletedAt
     description: "软删时间；为空表示未删除"
+    export: true
     source: { column: data.tables.base.columns.deleted_at }

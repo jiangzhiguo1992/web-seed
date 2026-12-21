@@ -39,24 +39,29 @@ fields:
   - id: Status
     type: data.enums.account.enums.account_status
     description: "账号状态"
+    export: true
     source: { column: data.tables.account.columns.status }
 
   - id: Number
     description: "账号编号"
+    export: true
     source: { column: data.tables.account.columns.number }
 
   - id: Nickname
     description: "昵称"
+    export: true
     sensitivity: pii
     source: { column: data.tables.account.columns.nickname }
 
   - id: UserID
     description: "关联用户 ID"
+    export: true
     source: { column: data.tables.account.columns.user_id }
 
   - id: Tokens
     type: _types.structures.list<data.entities.token>
     description: "账号的设备令牌列表"
+    export: true
     source:
       join:
         from: [ data.tables.account.columns.id ]
@@ -65,6 +70,7 @@ fields:
   - id: AuthPwd
     type: data.entities.auth_pwd
     description: "账号的密码认证记录"
+    export: true
     source:
       join:
         from: [ data.tables.account.columns.id ]
@@ -73,6 +79,7 @@ fields:
   - id: AuthPhone
     type: data.entities.auth_phone
     description: "账号绑定的手机号"
+    export: true
     source:
       join:
         from: [ data.tables.account.columns.id ]
@@ -81,6 +88,7 @@ fields:
   - id: AuthEmail
     type: data.entities.auth_email
     description: "账号绑定的邮箱"
+    export: true
     source:
       join:
         from: [ data.tables.account.columns.id ]

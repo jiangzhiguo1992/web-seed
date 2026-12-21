@@ -42,39 +42,48 @@ fields:
   - id: Status
     type: data.enums.common.enums.dictionary_status
     description: "字典状态"
+    export: true
     source: { column: data.tables.dictionary.columns.status }
 
   - id: ParentID
     description: "父节点 ID；顶级为 null"
+    export: true
     source: { column: data.tables.dictionary.columns.parent_id }
 
   - id: Code
     description: "字典编码；全局唯一且创建后不可变"
+    export: true
     source: { column: data.tables.dictionary.columns.code }
 
   - id: Name
     description: "展示名；允许重复"
+    export: true
     source: { column: data.tables.dictionary.columns.name }
 
   - id: Color
     description: "展示颜色；#RRGGBB"
+    export: true
     source: { column: data.tables.dictionary.columns.color }
 
   - id: Sort
     description: "同一父节点下的展示顺序"
+    export: true
     source: { column: data.tables.dictionary.columns.sort }
 
   - id: Remark
     description: "备注；仅用于说明"
+    export: true
     source: { column: data.tables.dictionary.columns.remark }
 
   - id: Extra
     description: "扩展元数据；只放 UI/非关键信息"
+    export: true
     source: { column: data.tables.dictionary.columns.extra }
 
   - id: Parent
     type: data.entities.dictionary
     description: "父节点；顶级为 null"
+    export: true
     source:
       join:
         from: [ data.tables.dictionary.columns.parent_id ]
@@ -83,6 +92,7 @@ fields:
   - id: Children
     type: _types.structures.list<data.entities.dictionary>
     description: "直接子节点列表"
+    export: true
     source:
       join:
         from: [ data.tables.dictionary.columns.id ]

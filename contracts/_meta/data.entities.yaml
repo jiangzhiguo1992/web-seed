@@ -73,7 +73,7 @@ fields:
           - { name: entity, type: _types.basics.string, required: true, pattern: '^data\.entities\.[a-z][a-z0-9_]*$', description: "来源 entity ID" }
           - { name: field, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9]*$', description: "来源实体的关系字段名" }
           - { name: cardinality, type: _types.basics.string, required: true, enum: [ one_to_one, one_to_many, many_to_one, many_to_many ], description: "从本实体到来源实体的反向基数" }
-      - { name: queries, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', generated: true, write: forbidden, description: "操作本实体映射表的查询；至少一个，由 gen-graph 写入" }
+      - { name: queries, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, min_items: 1, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "操作本实体映射表的查询；至少一个，由 gen-graph 写入" }
 
   - name: fields
     type: _types.structures.list<_types.structures.object>
@@ -83,9 +83,10 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9]*$', description: "Go 字段名" }
       - { name: type, type: _types.basics.string, required: false, pattern: '^(\*?(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*))|_types\.structures.list<data\.entities\.[a-z][a-z0-9_]*>)$', description: "标量类型可带 *；关系类型见 entity-relation-*" }
+      - { name: description, type: _types.basics.string, required: true, description: "字段语义；不从列 comment 继承" }
+      - { name: export, type: _types.basics.boolean, required: true, default: true, description: "是否可导出；true 时 id 必须大写开头且进入 JSON/API 投影，false 时 id 必须小写开头、禁止声明 json_name 且不进入对外 JSON 投影" }
       - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "是否为指针" }
       - { name: json_name, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "JSON 字段名；省略时取 snake_case(id)" }
-      - { name: description, type: _types.basics.string, required: true, description: "字段语义；不从列 comment 继承" }
       - { name: sensitivity, type: _types.basics.string, required: false, enum: [ public, pii, secret ], description: "敏感级别" }
       - name: source
         type: _types.structures.object
@@ -93,7 +94,7 @@ fields:
         description: "字段来源"
         fields:
           - { name: column, type: _types.basics.string, required: false, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "来源物理列" }
-          - { name: expr, type: _types.basics.string, soft: true, required: false, description: "列无法表达时的描述性表达式；必须同时显式写 type" }
+          - { name: description, type: _types.basics.string, required: false, description: "列无法表达时的软约束相关性描述；必须同时显式写 type" }
           - name: join
             type: _types.structures.object
             required: false
@@ -117,7 +118,7 @@ fields:
     description: "跨字段校验；不写 DDL 与业务规则"
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "校验 ID" }
-      - { name: expr, type: _types.basics.string, soft: true, required: true, description: "布尔表达式文本" }
+      - { name: description, type: _types.basics.string, required: true, description: "软约束相关性描述；不承载可执行表达式" }
       - { name: on_violation, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "失败错误码" }
       - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-zA-Z0-9_]*)$', description: "消费该不变量的 service step 或 flow step ID；至少一个，由 gen-graph 写入" }
 
@@ -130,17 +131,18 @@ rules:
   - { id: entity-table-shape, text: "model.tables 每张表必须存在、不得指向 data.tables.base；model.tables[0] 是主表", implemented_by: [ entity-table-shape ] }
   - { id: entity-table-covered, text: "每张物理表必须被至少一个 entity 映射", implemented_by: [ entity-table-covered ] }
   - { id: entity-name, text: "model.name 必须是合法 Go 标识符（非关键字）；首字母大写 public，小写 internal", implemented_by: [ entity-name ] }
-  - { id: entity-field-name, text: "字段 id 必须是合法 Go 标识符（非关键字）；首字母大小写表达导出性", implemented_by: [ entity-field-name ] }
+  - { id: entity-field-name, text: "字段 id 必须是合法 Go 标识符（非关键字）", implemented_by: [ entity-field-name ] }
+  - { id: entity-field-export, text: "export 必须显式声明；export:true 时 id 必须以大写字母开头并进入 JSON/API 投影；export:false 时 id 必须以小写字母开头、禁止声明 json_name 且字段不进入对外 JSON 投影", implemented_by: [ entity-field-export ] }
   - { id: entity-name-unique, text: "entity.model.name 必须全局唯一，避免生成 Go 类型冲突", implemented_by: [ entity-name-unique ] }
   - { id: entity-owner-module, text: "owner_module 必须等于主表 model.tables[0] 的 owner_module", implemented_by: [ entity-owner-module ] }
   - { id: entity-key-order, text: "实体契约字段顺序必须与 _meta/data.entities.yaml 的 fields 顺序一致；嵌套对象同序", implemented_by: [ entity-key-order ] }
   - { id: entity-model-order, text: "model 内字段顺序必须与 _meta/data.entities.yaml 的 model.fields 一致", implemented_by: [ entity-model-order ] }
   - { id: entity-id, text: "ID 是所有实体的唯一主键：必须来自主表 id 列、非指针，且是唯一主键", implemented_by: [ entity-id ] }
-  - { id: entity-field-variant, text: "字段二选一：标量字段必须有 source（column/expr 二选一），不得写 source.join；关系字段必须有 type 和 source.join（from/to 必填非空且等长列表，按位置配对；through 存在时 through.from/to 必须非空且与 join.from/to 等长），source 不得为空对象，且不得写 sensitivity/nullable", implemented_by: [ entity-field-variant ] }
-  - { id: entity-field-source, text: "source 三选一：column 指向本实体表的列；expr 非空且必须显式 type；join 只用于关系字段且必须写等长 from/to 列列表，多对多另写 through(table + 等长 from/to 列列表)", implemented_by: [ entity-field-source ] }
-  - { id: entity-field-type, text: "来源列字段的 type 可省略，省略时按列类型+nullable 派生（basics/customs 保留 variant）；expr 必填 type；nullable 显式指针且必须与来源列 nullable 一致；* 前缀为兼容写法，与 nullable 互斥；枚举只能映射 integer 列；标量字段禁止列表，所有字段禁止 data.tables.* 行类型", implemented_by: [ entity-field-type ] }
+  - { id: entity-field-variant, text: "字段二选一：标量字段必须有 source（column/description 二选一），不得写 source.join；关系字段必须有 type 和 source.join（from/to 必填非空且等长列表，按位置配对；through 存在时 through.from/to 必须非空且与 join.from/to 等长），source 不得为空对象，且不得写 sensitivity/nullable", implemented_by: [ entity-field-variant ] }
+  - { id: entity-field-source, text: "source 三选一：column 指向本实体表的列；description 非空且必须显式 type；join 只用于关系字段且必须写等长 from/to 列列表，多对多另写 through(table + 等长 from/to 列列表)", implemented_by: [ entity-field-source ] }
+  - { id: entity-field-type, text: "来源列字段的 type 可省略，省略时按列类型+nullable 派生（basics/customs 保留 variant）；source.description 必填 type；nullable 显式指针且必须与来源列 nullable 一致；* 前缀为兼容写法，与 nullable 互斥；枚举只能映射 integer 列；标量字段禁止列表，所有字段禁止 data.tables.* 行类型", implemented_by: [ entity-field-type ] }
   - { id: entity-field-column, text: "source.column 必须存在且属于本实体的表；同一列不得被两个字段引用；多表合成的每张表至少被一个字段引用", implemented_by: [ entity-field-column ] }
-  - { id: entity-field-sensitive, text: "sensitivity 省略时继承来源列，expr 省略时默认 public；显式值不得低于来源列；secret 字段名必须小写开头", implemented_by: [ entity-field-sensitive ] }
+  - { id: entity-field-sensitive, text: "sensitivity 省略时继承来源列，source.description 省略时默认 public；显式值不得低于来源列；secret 字段必须 export:false", implemented_by: [ entity-field-sensitive ] }
   - { id: entity-field-json-name, text: "json_name 可省略，默认 snake_case(id)；同一实体内唯一", implemented_by: [ entity-field-json-name ] }
   - { id: entity-relation-type, text: "关系字段的 type 必须是 data.entities.* ID，且不得为指针", implemented_by: [ entity-relation-type ] }
   - { id: entity-relation-target, text: "关系字段的 type 必须是已存在的 entity，且 source.join.to 的表必须被该 entity 映射", implemented_by: [ entity-relation-target ] }
@@ -150,7 +152,7 @@ rules:
   - { id: entity-error-owner, text: "validation[].on_violation 的错误必须属于本实体 owner_module，或 _base（platform.errors.base）与 system", implemented_by: [ entity-error-owner ] }
   - { id: entity-validation-ref, text: "service/flow step 的 validations[] 必须指向存在的 data.entities.<entity>.validation.<id>；service step 所属 service 必须查询本实体主表，flow step 只校验引用存在与反向索引", implemented_by: [ entity-validation-ref ] }
   - { id: entity-validation-used-by, text: "validation.used_by 必须等于声明 validations[] 的 service step 与 feature.flows step 集合并集；由 gen-graph 写入，禁止手改", implemented_by: [ entity-validation-used-by ] }
-  - { id: entity-used-by, text: "model.queries 必须等于操作本实体映射表的 query 集合（queries[].tables 命中 model.tables），由 gen-graph 写入，禁止手改", implemented_by: [ entity-used-by ] }
+  - { id: entity-used-by, text: "model.queries 必须等于操作本实体映射表的 query 集合（queries[].tables 命中 model.tables）与 params/returns 引用本实体的 query 集合的并集；由 gen-graph 写入，禁止手改", implemented_by: [ entity-used-by ] }
   - { id: entity-included-by, text: "model.includes 与 model.included_by 由 gen-graph 写入，禁止手改；每项是 {field, entity, cardinality}（included_by 的 field 是来源实体的关系字段）：includes 记录本实体每个关系字段到目标的基数，included_by 记录本实体到来源的反向基数；两侧必须互为反向且与关系字段、关联表唯一索引一致；(entity, field) 不得重复", implemented_by: [ entity-included-by ] }
   - { id: entity-relation-arity, text: "关系基数必须与类型形状一致：one_to_many/many_to_many 用 _types.structures.list<data.entities.*>，one_to_one/many_to_one 用单个 data.entities.*", implemented_by: [ entity-relation-arity ] }
   - { id: entity-do-not-specific, text: "do_not 每条必须含本实体标识、契约 ID 或字段名；通用规则放组 README 或 _base，禁止复制", implemented_by: [ entity-do-not-specific ] }

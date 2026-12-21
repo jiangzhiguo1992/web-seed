@@ -31,55 +31,67 @@ fields:
   - id: Status
     type: data.enums.account.enums.token_status
     description: "令牌状态"
+    export: true
     source: { column: data.tables.token.columns.status }
 
   - id: AccountID
     description: "关联账号"
+    export: true
     source: { column: data.tables.token.columns.account_id }
 
   - id: UserID
     description: "关联用户 ID"
+    export: true
     source: { column: data.tables.token.columns.user_id }
 
   - id: DeviceID
     description: "设备标识；多端登录时区分设备"
+    export: true
     source: { column: data.tables.token.columns.device_id }
 
   - id: accessTokenHash
     description: "访问令牌哈希"
+    export: false
     sensitivity: secret
     source: { column: data.tables.token.columns.access_token_hash }
 
   - id: refreshTokenHash
     description: "刷新令牌哈希"
+    export: false
     sensitivity: secret
     source: { column: data.tables.token.columns.refresh_token_hash }
 
   - id: AccessExpireAt
     description: "访问令牌过期时间"
+    export: true
     source: { column: data.tables.token.columns.access_expire_at }
 
   - id: RefreshExpireAt
     description: "刷新令牌过期时间"
+    export: true
     source: { column: data.tables.token.columns.refresh_expire_at }
 
   - id: RevokedAt
     description: "吊销时间；为空表示未吊销"
+    export: true
     source: { column: data.tables.token.columns.revoked_at }
 
   - id: RevokeReason
     type: data.enums.account.enums.token_revoke_reason
-    nullable: true
     description: "吊销原因"
+    export: true
+    nullable: true
     source: { column: data.tables.token.columns.revoke_reason }
 
   - id: ReplacedByID
     description: "轮换后新令牌 ID（旧→新的前向指针）；不是吊销者 ID"
+    export: true
     source: { column: data.tables.token.columns.replaced_by_id }
 
   - id: Account
     type: data.entities.account
     description: "所属账号"
+    export: true
     source:
       join:
         from: [ data.tables.token.columns.account_id ]

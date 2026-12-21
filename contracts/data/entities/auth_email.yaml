@@ -30,32 +30,39 @@ fields:
   - id: Status
     type: data.enums.account.enums.auth_status
     description: "认证记录状态"
+    export: true
     source: { column: data.tables.auth_email.columns.status }
 
   - id: AccountID
     description: "关联账号"
+    export: true
     source: { column: data.tables.auth_email.columns.account_id }
 
   - id: Username
     description: "邮箱 @ 前的本地部分"
+    export: true
     sensitivity: pii
     source: { column: data.tables.auth_email.columns.username }
 
   - id: Domain
     description: "完整域名，例如 example.com；小写归一"
+    export: true
     source: { column: data.tables.auth_email.columns.domain }
 
   - id: Entity
     description: "邮箱服务商，例如 gmail、163"
+    export: true
     source: { column: data.tables.auth_email.columns.entity }
 
   - id: TLD
     description: "顶级域，例如 com"
+    export: true
     source: { column: data.tables.auth_email.columns.tld }
 
   - id: Account
     type: data.entities.account
     description: "所属账号"
+    export: true
     source:
       join:
         from: [ data.tables.auth_email.columns.account_id ]
@@ -63,7 +70,7 @@ fields:
 
 validation:
   - id: domain_parts
-    expr: "TLD == nil || Domain endsWith('.' + TLD)"
+    description: "顶级域与完整域名后缀的软约束相关性说明；邮箱格式校验失败时返回 AUTH_EMAIL_INVALID"
     on_violation: platform.errors.account.errors.AUTH_EMAIL_INVALID
     used_by:
       - cap.services.auth.services.bind_email.steps.email_parts

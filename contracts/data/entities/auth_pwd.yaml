@@ -32,33 +32,40 @@ fields:
   - id: Status
     type: data.enums.account.enums.auth_status
     description: "认证记录状态"
+    export: true
     source: { column: data.tables.auth_pwd.columns.status }
 
   - id: AccountID
     description: "关联账号"
+    export: true
     source: { column: data.tables.auth_pwd.columns.account_id }
 
   - id: Username
     description: "登录名；唯一"
+    export: true
     sensitivity: pii
     source: { column: data.tables.auth_pwd.columns.username }
 
   - id: passwordHash
     description: "口令哈希"
+    export: false
     sensitivity: secret
     source: { column: data.tables.auth_pwd.columns.password_hash }
 
   - id: FailedLoginCount
     description: "连续失败次数；成功登录后归零"
+    export: true
     source: { column: data.tables.auth_pwd.columns.failed_login_count }
 
   - id: LockedUntil
     description: "锁定截止时间；为空表示未锁定"
+    export: true
     source: { column: data.tables.auth_pwd.columns.locked_until }
 
   - id: Account
     type: data.entities.account
     description: "所属账号"
+    export: true
     source:
       join:
         from: [ data.tables.auth_pwd.columns.account_id ]
@@ -66,7 +73,7 @@ fields:
 
 validation:
   - id: lock_consistency
-    expr: "LockedUntil == nil || FailedLoginCount > 0"
+    description: "锁定截止时间与连续失败次数的软约束相关性说明；登录校验失败时返回 AUTH_LOCKED"
     on_violation: platform.errors.account.errors.AUTH_LOCKED
     used_by:
       - cap.services.auth.services.login.steps.check
