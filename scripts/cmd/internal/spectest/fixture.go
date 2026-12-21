@@ -18,14 +18,14 @@ func defaultRequestHeaders() []any {
 	return []any{
 		map[string]any{"name": "X-Request-Id", "source": "server", "cors": false, "description": "x"},
 		map[string]any{"name": "Authorization", "source": "client", "cors": true, "description": "x"},
-		map[string]any{"name": "Content-Type", "source": "client", "cors": true, "description": "x"},
-		map[string]any{"name": "Accept", "source": "client", "cors": true, "description": "x"},
+		map[string]any{"name": "Content-Type", "source": "client", "cors": true, "enum": []any{"application/json", "application/x-www-form-urlencoded", "multipart/form-data", "text/plain", "application/octet-stream"}, "description": "x"},
+		map[string]any{"name": "Accept", "source": "client", "cors": true, "enum": []any{"application/json", "text/plain", "application/octet-stream"}, "description": "x"},
 	}
 }
 
 func defaultResponseHeaders() []any {
 	return []any{
-		map[string]any{"name": "Content-Type", "source": "server", "cors": false, "description": "x"},
+		map[string]any{"name": "Content-Type", "source": "server", "cors": false, "enum": []any{"application/json", "text/plain", "application/octet-stream"}, "description": "x"},
 		map[string]any{"name": "Location", "source": "server", "cors": false, "description": "x"},
 		map[string]any{"name": "Retry-After", "source": "server", "cors": true, "description": "x"},
 		map[string]any{"name": "Deprecation", "source": "server", "cors": true, "description": "x"},
@@ -116,13 +116,13 @@ func WriteHTTPPolicy(sourceRoot, legacy string, write func(rel, body string)) {
 		headers["response"] = defaultResponseHeaders()
 	}
 	if _, ok := headers["transport"]; !ok {
-		headers["transport"] = []any{"Connection", "Content-Length", "Expect", "Keep-Alive", "Transfer-Encoding"}
+		headers["transport"] = []any{"Connection", "Content-Length", "Expect", "Keep-Alive", "Transfer-Encoding", "Host", "User-Agent"}
 	}
 	if value, ok := doc["forbidden"]; ok {
 		headers["forbidden"] = value
 	}
 	if _, ok := headers["forbidden"]; !ok {
-		headers["forbidden"] = []any{"Host", "Cookie", "Set-Cookie", "X-Forwarded-For", "X-Real-IP"}
+		headers["forbidden"] = []any{"Cookie", "Set-Cookie", "X-Forwarded-For", "X-Real-IP"}
 	}
 	requestDoc["headers"] = headers["request"]
 	requestDoc["transport"] = headers["transport"]

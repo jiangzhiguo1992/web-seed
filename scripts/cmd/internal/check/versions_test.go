@@ -1251,7 +1251,7 @@ func TestVersionsDockersEmptyTagRejected(t *testing.T) {
 	c := &Checker{root: root}
 	c.checkVersions()
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[versions-image]") || !strings.Contains(got, "requires a non-empty image id and tag") {
+	if !strings.Contains(got, "[versions-image]") || !strings.Contains(got, "requires a non-empty tag") {
 		t.Fatalf("empty dockers tag not reported: %v", c.errs)
 	}
 }
@@ -1299,5 +1299,31 @@ func TestVersionsMetaDockersStaysSingleLineFlow(t *testing.T) {
 	}
 	if count != 4 {
 		t.Fatalf("dockers meta fields = %d, want 4", count)
+	}
+}
+
+func TestVersionsDockersSchemaOwnedErrorsNotDuplicated(t *testing.T) {
+	baseLine := `  - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ] }`
+	for _, tc := range []struct {
+		name, newLine, wantSchema string
+	}{
+		{"empty key", `  - { id: node, description: "Node 工具链", version: "26", dockers: { '': 26-alpine }, manifests: [ apps/web/package.json ] }`, "[schema.non-empty]"},
+		{"non-string tag", `  - { id: node, description: "Node 工具链", version: "26", dockers: { node: 26 }, manifests: [ apps/web/package.json ] }`, "[schema.type]"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			contract := strings.Replace(versionsTestContract, baseLine, tc.newLine, 1)
+			if contract == versionsTestContract {
+				t.Fatal("fixture replacement did not match")
+			}
+			if got := strings.Join(validateVersionsContract(t, contract), "\n"); !strings.Contains(got, tc.wantSchema) {
+				t.Fatalf("missing %s in schema errors: %s", tc.wantSchema, got)
+			}
+			root := versionsFixture(t, contract)
+			c := &Checker{root: root}
+			c.checkVersions()
+			if got := strings.Join(c.errs, "\n"); strings.Contains(got, "[versions-image]") {
+				t.Fatalf("schema-owned dockers error duplicated by versions-image: %v", c.errs)
+			}
+		})
 	}
 }

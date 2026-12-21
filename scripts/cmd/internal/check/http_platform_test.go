@@ -803,3 +803,76 @@ func TestHTTPResponseContentTypeErrorReportedOnce(t *testing.T) {
 		t.Fatalf("response Content-Type enum error count = %d, want 1: %v", n, c.errs)
 	}
 }
+
+func TestHTTPHeaderEnumDiagnosticsSplitBetweenSchemaAndChecker(t *testing.T) {
+	expected := []string{"application/json"}
+	// 缺失 enum 是 checker 的业务必填约束，归 http-headers。
+	c := &Checker{}
+	c.checkHeaderEnum("x.yaml", "request Content-Type", openapispec.HeaderDef{Name: "Content-Type"}, expected, false)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[http-headers]") || !strings.Contains(got, "must declare enum") {
+		t.Fatalf("missing enum not attributed to http-headers: %v", c.errs)
+	}
+	// 显式空列表由 meta 的 min_items: 1 报 schema.range，checker 不重复报。
+	c = &Checker{}
+	c.checkHeaderEnum("x.yaml", "request Content-Type", openapispec.HeaderDef{Name: "Content-Type", Enum: []string{}}, expected, false)
+	if len(c.errs) != 0 {
+		t.Fatalf("explicit empty enum must be left to schema.range, got %v", c.errs)
+	}
+	// 完全相同的重复值由 meta unique: true 报 schema.unique，checker 不重复报。
+	c = &Checker{}
+	c.checkHeaderEnum("x.yaml", "request Content-Type", openapispec.HeaderDef{Name: "Content-Type", Enum: []string{"application/json", "application/json"}}, expected, false)
+	if len(c.errs) != 0 {
+		t.Fatalf("exact duplicate enum must be left to schema.unique, got %v", c.errs)
+	}
+	// 仅大小写/空白不同的值 schema.unique 发现不了，由 checker 以 http-headers 补报。
+	c = &Checker{}
+	c.checkHeaderEnum("x.yaml", "request Content-Type", openapispec.HeaderDef{Name: "Content-Type", Enum: []string{"application/json", "Application/JSON"}}, expected, false)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[http-headers]") || !strings.Contains(got, "duplicate value application/json") {
+		t.Fatalf("normalized duplicate not reported by http-headers: %v", c.errs)
+	}
+}
+
+func TestHTTPHeaderNormalizeCascadeClassification(t *testing.T) {
+	cases := map[string]bool{
+		"post /account: Content-Type header requires value":                                                            true,
+		"post /account: Content-Type application/json; charset=utf-8 does not match body.kind json (application/json)": true,
+		"get /account: response 200 Content-Type text/plain does not match data.kind json (application/json)":          true,
+		"post /account: Content-Type header declared without request body":                                             false,
+		"post /account: request body requires Content-Type header":                                                     false,
+		"get /account: response 200 data requires Content-Type header":                                                 false,
+	}
+	for msg, want := range cases {
+		if got := isHTTPHeaderNormalizeDuplicate(msg); got != want {
+			t.Fatalf("isHTTPHeaderNormalizeDuplicate(%q) = %v, want %v", msg, got, want)
+		}
+	}
+}
+
+func TestHTTPHeaderRegistryEnumErrorsAreNotDuplicated(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HeaderValues: openapispec.HeaderValues{Accepts: []string{"application/json"}, ContentTypes: []string{"application/json"}},
+		Headers: openapispec.HeaderPolicy{
+			Request: []openapispec.HeaderDef{
+				{Name: "Accept", Source: "client", Enum: []string{"application/json"}},
+				{Name: "Content-Type", Source: "client", Enum: []string{"application/json"}},
+			},
+			Response: []openapispec.HeaderDef{{Name: "Content-Type", Source: "server", Enum: []string{"application/json"}}},
+		},
+	}
+	c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
+	c.checkHTTPHeaderRegistry("x.yaml", acceptDoc("application/json", "application/json; charset=utf-8"), policy)
+	if len(c.errs) != 1 || !strings.Contains(c.errs[0], "[http-headers]") || !strings.Contains(c.errs[0], "is not in platform.protocol.http.response.headers[Content-Type].enum") {
+		t.Fatalf("response enum violation must produce exactly one http-headers error: %v", c.errs)
+	}
+	c = &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
+	// request Accept 声明 type：只报固定 value 约束，不再级联“必须声明 value”/“响应不被接受”。
+	op := map[string]any{
+		"request":  map[string]any{"headers": []any{map[string]any{"name": "Accept", "type": "_types.basics.string"}}},
+		"response": map[string]any{"204": []any{map[string]any{}}},
+	}
+	doc := map[string]any{"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{"x": map[string]any{"get": op}}}}}
+	c.checkHTTPHeaderRegistry("x.yaml", doc, policy)
+	if len(c.errs) != 1 || !strings.Contains(c.errs[0], "Accept must declare a fixed value") {
+		t.Fatalf("Accept type-only must produce exactly one http-headers error: %v", c.errs)
+	}
+}

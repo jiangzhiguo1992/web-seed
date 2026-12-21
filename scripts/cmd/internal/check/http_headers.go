@@ -87,15 +87,18 @@ func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 	}
 	for _, name := range []string{"Host", "User-Agent"} {
 		key := strings.ToLower(name)
-		if !containsFold(policy.Headers.Transport, name) {
+		inTransport := containsFold(policy.Headers.Transport, name)
+		inForbidden := containsFold(policy.Headers.Forbidden, name)
+		inHeaders := seenReq[key] || responseHeaders[key]
+		switch {
+		case inForbidden:
+			c.rulef("http-headers", "%s: runtime header %s belongs to transport, not forbidden", rel, name)
+		case !inTransport && inHeaders:
+			c.rulef("http-headers", "%s: runtime header %s must be registered in transport and must not be registered in headers", rel, name)
+		case !inTransport:
 			c.rulef("http-headers", "%s: runtime header %s must be registered in transport", rel, name)
 		}
-		if containsFold(policy.Headers.Forbidden, name) {
-			c.rulef("http-headers", "%s: runtime header %s belongs to transport, not forbidden", rel, name)
-		}
-		if seenReq[key] || responseHeaders[key] {
-			c.rulef("http-headers", "%s: runtime header %s must not be registered in headers", rel, name)
-		}
+		// inTransport && inHeaders 已由上方 transport/headers 重叠校验报错，避免重复。
 	}
 	rid := "X-Request-Id"
 	ridRegistered := false
@@ -125,12 +128,22 @@ func (c *Checker) checkHeaderEnum(rel, label string, header openapispec.HeaderDe
 	for _, value := range expected {
 		expectedSet[headerValueToken(value)] = true
 	}
-	if len(header.Enum) == 0 {
+	if header.Enum == nil {
 		c.rulef("http-headers", "%s: %s must declare enum", rel, label)
 		return
 	}
+	if len(header.Enum) == 0 {
+		// meta 的 min_items: 1 已报 schema.range；避免同一空枚举报两次。
+		return
+	}
 	actual := map[string]bool{}
+	seenRaw := map[string]bool{}
 	for _, raw := range header.Enum {
+		if seenRaw[raw] {
+			// 完全相同的重复项已由 meta unique: true 报 schema.unique；这里只补大小写/空白归一后的重复。
+			continue
+		}
+		seenRaw[raw] = true
 		value := headerValueToken(raw)
 		if value == "" {
 			continue
@@ -255,6 +268,7 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 		request, _ := asMap(op["request"])
 		accepted := map[string]bool{}
 		acceptDeclared := false
+		acceptMalformed := false
 		requestBody, _ := asMap(request["body"])
 		requestBodyKind, _ := requestBody["kind"].(string)
 		for i, raw := range asList(request["headers"]) {
@@ -268,14 +282,13 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 			if !requestHeaders[key] {
 				c.rulef("http-headers", "%s request.headers[%d]: header %s is not registered in platform.protocol.http.request.headers", where, i, name)
 			}
-			if key == "content-type" || key == "accept" {
+			_, hasType := header["type"]
+			if (key == "content-type" || key == "accept") && hasType {
 				label := "Content-Type"
 				if key == "accept" {
 					label = "Accept"
 				}
-				if _, hasType := header["type"]; hasType {
-					c.rulef("http-headers", "%s request.headers[%d]: %s must declare a fixed value from platform.protocol.http.request.headers[%s].enum, not type", where, i, name, label)
-				}
+				c.rulef("http-headers", "%s request.headers[%d]: %s must declare a fixed value from platform.protocol.http.request.headers[%s].enum, not type", where, i, name, label)
 			}
 			if key == "content-type" {
 				value, _ := header["value"].(string)
@@ -291,9 +304,14 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 				continue
 			}
 			acceptDeclared = true
+			if hasType {
+				acceptMalformed = true
+				continue
+			}
 			value, _ := header["value"].(string)
 			if strings.TrimSpace(value) == "" {
 				c.rulef("http-headers", "%s request.headers[%d]: Accept must declare a value from platform.protocol.http.request.header_values.accepts", where, i)
+				acceptMalformed = true
 				continue
 			}
 			for _, rawToken := range strings.Split(value, ",") {
@@ -338,14 +356,11 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 					if key == "content-type" {
 						value, _ := header["value"].(string)
 						if mediaType := headerValueToken(value); mediaType != "" {
-							declared = mediaType
 							if !responseContentTypeSet[mediaType] {
 								c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s is not in platform.protocol.http.response.headers[Content-Type].enum", where, status, variantIndex, i, mediaType)
-							} else if bodyKind != "" {
-								if kind := contentTypeKind(mediaType); kind != "" && kind != bodyKind {
-									c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s maps to kind %s, must equal response.data.kind %s", where, status, variantIndex, i, mediaType, kind, bodyKind)
-								}
+								continue
 							}
+							declared = mediaType
 						}
 					}
 				}
@@ -359,6 +374,9 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 					contentTypes = append(contentTypes, strings.ToLower(expected))
 				}
 			}
+		}
+		if acceptMalformed {
+			return
 		}
 		if len(contentTypes) > 0 && !acceptDeclared {
 			c.rulef("http-headers", "%s: operation declares response Content-Type but request.headers has no Accept", where)
@@ -398,6 +416,18 @@ func (c *Checker) checkHTTPHeaderUsage(policy openapispec.HTTPPolicy) {
 			c.rulef("http-headers", "platform.protocol.http.response.headers.%s is platform-echoed and must not be declared in cap.protocols.http", header.Name)
 		}
 	}
+}
+
+// isHTTPHeaderNormalizeDuplicate 识别 normalizer 中已由 http-headers 覆盖的 Content-Type 错误，
+// 避免同一媒体类型缺陷被同时报成 http-headers 与 http-shape。
+func isHTTPHeaderNormalizeDuplicate(message string) bool {
+	if strings.Contains(message, "Content-Type header requires value") {
+		return true
+	}
+	if !strings.Contains(message, "Content-Type ") {
+		return false
+	}
+	return strings.Contains(message, "does not match body.kind") || strings.Contains(message, "does not match data.kind")
 }
 
 // headerValueToken 把 cap 契约中显式声明的媒体类型值归一为可比较 token；

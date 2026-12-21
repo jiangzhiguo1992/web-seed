@@ -291,3 +291,28 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		})
 	}
 }
+
+// TestHTTPHeaderEnumMutationReportsSingleHTTPHeadersError 保证媒体类型 enum 违例归到 http-headers，
+// 不产生 http-shape 或“错误码未使用”等级联/重复报错。
+func TestHTTPHeaderEnumMutationReportsSingleHTTPHeadersError(t *testing.T) {
+	root := repoRoot(t)
+	tmp := t.TempDir()
+	copyTree(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
+	path := filepath.Join(tmp, "contracts/capabilities/protocols/http/account.yaml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := "{ name: Content-Type, value: application/json, description: \"请求体媒体类型\" }"
+	new := "{ name: Content-Type, value: \"application/json; charset=utf-8\", description: \"请求体媒体类型\" }"
+	if !strings.Contains(string(data), old) {
+		t.Fatalf("mutation target not found in %s", path)
+	}
+	if err := os.WriteFile(path, []byte(strings.Replace(string(data), old, new, 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	errs := RunWithOptions(tmp, Options{AllowMissingRuleTests: true, SkipCodeLayout: true})
+	if len(errs) != 1 || !strings.Contains(errs[0], "[http-headers]") || !strings.Contains(errs[0], "is not in platform.protocol.http.request.headers[Content-Type].enum") {
+		t.Fatalf("media type enum violation must yield exactly one http-headers error, got %d: %v", len(errs), errs)
+	}
+}

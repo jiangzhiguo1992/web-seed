@@ -223,6 +223,8 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			switch {
 			case strings.Contains(err.Error(), "transport-managed"):
 				c.rulef("http-source-headers", "%s: %v", rel, err)
+			case isHTTPHeaderNormalizeDuplicate(err.Error()):
+				// 已由 checkHTTPHeaderRegistry 以 http-headers 报告（固定 value/枚举/body.kind 一致），不再重复报 http-shape。
 			default:
 				c.rulef("http-shape", "%s: %v", rel, err)
 			}
@@ -237,6 +239,9 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			for _, op := range rawOps {
 				c.markSeenRoute(seenRoutes, op.Client, op.Version, op.Business, op.Method)
 				c.httpOps[op.ID] = httpOpInfo{FileID: fileID, Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses, Query: op.Query, RequiredQuery: op.RequiredQuery, ResponseTypes: op.ResponseTypes, OwnerClient: fileOwnerClient}
+				for _, full := range op.UsedCodes {
+					c.httpUsedCodes[full] = true
+				}
 				c.addServiceUsedBy(op.Service, op.ID)
 			}
 			continue
@@ -683,6 +688,7 @@ type rawHTTPOperation struct {
 	Query         map[string]bool
 	RequiredQuery map[string]bool
 	ResponseTypes map[int]string
+	UsedCodes     []string
 }
 
 // rawHTTPOps 从源契约读取 operation 元数据；normalizer 失败时仍可用它登记
@@ -690,6 +696,10 @@ type rawHTTPOperation struct {
 func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authRequired map[string]bool) []rawHTTPOperation {
 	fileID, _ := doc["id"].(string)
 	var out []rawHTTPOperation
+	codeByPair := map[string]string{}
+	for full, mapping := range policy.ErrorCodes.Errors {
+		codeByPair[fmt.Sprintf("%d/%d", mapping.Status, mapping.Code)] = full
+	}
 	paths, _ := asMap(doc["paths"])
 	contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
 		service, _ := op["service"].(string)
@@ -711,6 +721,7 @@ func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authReq
 		}
 		statuses := map[int]bool{}
 		responseTypes := map[int]string{}
+		usedCodes := make([]string, 0)
 		for status, rawResponse := range asMapValue(op["response"]) {
 			if n, err := strconv.Atoi(status); err == nil {
 				statuses[n] = true
@@ -719,6 +730,13 @@ func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authReq
 					body, _ := asMap(response["data"])
 					if bodyType, _ := body["type"].(string); bodyType != "" {
 						responseTypes[n] = bodyType
+					}
+					if n < 200 || n >= 300 {
+						if bizCode, ok := toInt(response["code"]); ok {
+							if full, ok := codeByPair[fmt.Sprintf("%d/%d", n, bizCode)]; ok {
+								usedCodes = append(usedCodes, full)
+							}
+						}
 					}
 				}
 			}
@@ -759,6 +777,7 @@ func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authReq
 			Query:         query,
 			RequiredQuery: requiredQuery,
 			ResponseTypes: responseTypes,
+			UsedCodes:     usedCodes,
 		})
 	})
 	return out

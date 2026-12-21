@@ -44,7 +44,7 @@ fields:
     required: true
     description: "需要用户认证的协议 operation 清单：协议类型 → 具体 operation ID 数组；当前只实现 http，auths.http 必须与 cap.routes.http 中 auth=Bearer 的 HTTP operation 全集合双向精确一致，auth=None 不得出现"
     fields:
-      - { name: http, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}:-]+$', description: "需要用户认证的具体 HTTP operation ID；必须以 cap.protocols.http. 前缀开头，匹配 cap.protocols.http.<file>.paths.<...>.<method>，不得写协议类型或协议文件契约 ID" }
+      - { name: http, type: _types.structures.list<_types.basics.string>, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}:-]+$', description: "需要用户认证的具体 HTTP operation ID；必须以 cap.protocols.http. 前缀开头，匹配 cap.protocols.http.<file>.paths.<...>.<method>，不得写协议类型或协议文件契约 ID" }
 
   - name: limits
     type: _types.structures.list<_types.structures.object>

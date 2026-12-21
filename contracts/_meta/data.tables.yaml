@@ -51,50 +51,12 @@ fields:
     required: true
     description: "物理表元数据（不含存储事实）"
     fields:
-      - name: name
-        type: _types.basics.string
-        required: true
-        pattern: '^[a-z][a-z0-9_]*$'
-        description: "物理表名"
-      - name: extends
-        type: _types.structures.set<_types.basics.string>
-        required: true
-        pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$'
-        unique: true
-        description: "父表 ID 列表"
-      - name: entities
-        type: _types.structures.set<_types.basics.string>
-        required: true
-        unique: true
-        pattern: '^data\.entities\.[a-z][a-z0-9_]*$'
-        generated: true
-        write: forbidden
-        description: "映射本表的 entity ID 列表；由 gen-graph 写入"
-      - name: references
-        type: _types.structures.set<_types.basics.string>
-        required: true
-        unique: true
-        pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$'
-        generated: true
-        write: forbidden
-        description: "本表列引用的目标列；由 gen-graph 写入"
-      - name: referenced_by
-        type: _types.structures.set<_types.basics.string>
-        required: true
-        unique: true
-        pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$'
-        generated: true
-        write: forbidden
-        description: "引用本表列的来源列；由 gen-graph 写入"
-      - name: queries
-        type: _types.structures.set<_types.basics.string>
-        required: true
-        unique: true
-        min_items: 1
-        pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$'
-        generated: true
-        write: forbidden
-        description: "引用本表的查询；至少一个，由 gen-graph 写入"
+      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "物理表名" }
+      - { name: extends, type: _types.structures.set<_types.basics.string>, required: true, unique: true, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "父表 ID 列表" }
+      - { name: entities, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^data\.entities\.[a-z][a-z0-9_]*$', description: "映射本表的 entity ID 列表；由 gen-graph 写入" }
+      - { name: references, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "本表列引用的目标列；由 gen-graph 写入" }
+      - { name: referenced_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "引用本表列的来源列；由 gen-graph 写入" }
+      - { name: queries, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "引用本表的查询；至少一个，由 gen-graph 写入" }
 
   - name: columns
     type: _types.structures.list<_types.structures.object>

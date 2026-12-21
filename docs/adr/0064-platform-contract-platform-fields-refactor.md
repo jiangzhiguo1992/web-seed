@@ -30,3 +30,10 @@
 - 修复 `platform.versions` 元契约 `dockers` 的完整类型 `map<string, string>`：保持单行 flow 展示，并用单引号包裹包含逗号的 `type`，避免此前未加引号时被逗号截断；字段顺序固定为 `version, dockers, manifests`；`dockers` 镜像标识允许带端口的 registry 前缀，空 tag/空标识直接报错。
 - cap 请求头 `Content-Type`/`Accept` 必须声明固定 `value`（不能用 `type` 绕过枚举），且 `value` 逐字（忽略大小写与首尾空白，不剥离参数）取自平台 enum；响应 `Content-Type` 同样不允许通过 `; charset=` 等参数绕过枚举。
 - 修复响应 Content-Type "不被 Accept 接受" 重复报错；补充 registry pattern/min_items 的实际 schema 拒绝测试、access auths 非法前缀测试、HTTP 固定值/参数绕过测试、versions dockers 空 tag/端口键/空映射测试，并同步规则测试映射。
+
+## 2026-12-21 错误归属与单行元规范审计
+
+- 全量扫描 `contracts/_meta/*.yaml`：新增测试用 YAML 节点检查可疑拆键/不平衡泛型并让所有正式 meta 走严格 schema 加载，确认不存在第二个被逗号截断的单行 `type`（`_types.yaml` / `_styles.yaml` / `_widgets.yaml` 为特殊词汇表，同样通过节点扫描）。
+- 区分 schema 约束与 checker 归属：HTTP 请求/响应头 enum 的完全重复与显式空列表只由 meta 报 `schema.unique` / `schema.range`，checker 仅补报归一后（大小写/空白）重复和缺失 enum；`auths.http` 的重复只由 `access-auth` 报（取消与其重叠的 meta `unique`）；versions `dockers` 的空 key / 非字符串 tag 只报 `schema.*`，空字符串 tag 才报 `versions-image`。
+- 消除同缺陷重复/级联：Accept 仅声明 `type` 只报一条 `http-headers` 固定 value 错误；响应 Content-Type 非法 enum 不再级联 body.kind/不被 Accept 接受等重复消息；已由 `http-headers` 覆盖的 Content-Type normalizer 错误不再重复报 `http-shape`；归一化失败时登记原始 response code 的已用集合，避免把 op 中实际声明的错误码误报为未使用；Host/User-Agent 位置错误合并为单条。
+- 回归测试：`TestMetaContractsRejectTruncatedFlowTypes`、`TestHTTPHeaderEnumDiagnosticsSplitBetweenSchemaAndChecker`、`TestHTTPHeaderNormalizeCascadeClassification`、`TestHTTPHeaderRegistryEnumErrorsAreNotDuplicated`、`TestHTTPHeaderEnumMutationReportsSingleHTTPHeadersError`、`TestVersionsDockersSchemaOwnedErrorsNotDuplicated`。

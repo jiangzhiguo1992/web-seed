@@ -137,10 +137,11 @@ func versionsLibraryHint(group, source, version, manifest string) string {
 }
 
 type versionsDocker struct {
-	OwnerKind string
-	OwnerID   string
-	ID        string
-	Version   string
+	OwnerKind       string
+	OwnerID         string
+	ID              string
+	Version         string
+	VersionIsString bool
 }
 
 // versionsDockers 汇总 toolchains/tools/services/third_parties 条目上的 dockers 映射。
@@ -152,11 +153,13 @@ func versionsDockers(doc map[string]any) []versionsDocker {
 			ownerID := stringValue(item["id"])
 			dockers, _ := asMap(item["dockers"])
 			for _, id := range sortedMapKeys(dockers) {
+				version, ok := dockers[id].(string)
 				out = append(out, versionsDocker{
-					OwnerKind: kind,
-					OwnerID:   ownerID,
-					ID:        id,
-					Version:   stringValue(dockers[id]),
+					OwnerKind:       kind,
+					OwnerID:         ownerID,
+					ID:              id,
+					Version:         version,
+					VersionIsString: ok,
 				})
 			}
 		}
@@ -342,9 +345,13 @@ func (c *Checker) checkVersionsImages(rel string, doc map[string]any, allPaths [
 	registered := map[string]bool{} // "id:version" -> registered
 	byID := map[string]string{}
 	for _, docker := range dockers {
-		if docker.ID == "" || docker.Version == "" {
+		// 空 key 与非字符串值由 meta 的 key_patterns / type 校验报 schema.*，这里不重复。
+		if docker.ID == "" || !docker.VersionIsString {
+			continue
+		}
+		if docker.Version == "" {
 			where := docker.OwnerKind + "." + docker.OwnerID
-			c.rulef("versions-image", "%s: %s.dockers entry requires a non-empty image id and tag (got id=%q tag=%q)", rel, where, docker.ID, docker.Version)
+			c.rulef("versions-image", "%s: %s.dockers image %s requires a non-empty tag", rel, where, docker.ID)
 			continue
 		}
 		ref := docker.ID + ":" + docker.Version
@@ -392,7 +399,7 @@ func (c *Checker) checkVersionsImages(rel string, doc map[string]any, allPaths [
 		}
 	}
 	for _, docker := range dockers {
-		if docker.ID == "" || docker.Version == "" {
+		if docker.ID == "" || !docker.VersionIsString || docker.Version == "" {
 			continue
 		}
 		ref := docker.ID + ":" + docker.Version
