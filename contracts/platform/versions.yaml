@@ -1,5 +1,5 @@
-# 全仓外部版本矩阵：语言工具链、构建部署工具、容器镜像、外部服务引擎、
-# 第三方服务集成、契约规范与直接依赖库的唯一登记处。
+# 全仓外部版本矩阵：语言工具链、构建部署工具、外部服务引擎、第三方服务集成、
+# 契约规范与直接依赖库的唯一登记处；容器镜像随所属条目的 dockers 登记。
 
 id: platform.versions
 summary: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、第三方服务、规范与依赖库"
@@ -13,25 +13,18 @@ do_not:
   - "libraries 只定义 apps/ 下清单的依赖版本约束；scripts/cmd 等非 apps 工具链清单不登记为 libraries 组"
 
 toolchains:
-  - { id: go, description: "Go 后端编译与测试工具链", version: 1.27.0, manifests: [ apps/api/go.mod, scripts/cmd/go.mod ] }
-  - { id: node, description: "前端运行时与构建工具链", version: "26", manifests: [ apps/web/.nvmrc, apps/web/package.json ] }
+  - { id: go, description: "Go 后端编译与测试工具链", version: 1.27.0, dockers: { golang: 1.27-alpine, gcr.io/distroless/static-debian12: nonroot }, manifests: [ apps/api/go.mod, scripts/cmd/go.mod ] }
+  - { id: node, description: "前端运行时与构建工具链", version: "26", dockers: { node: 26-alpine }, manifests: [ apps/web/.nvmrc, apps/web/package.json ] }
   - { id: pnpm, description: "前端依赖安装与脚本管理工具", version: 12.18.0, manifests: [ apps/web/package.json ] }
 
 tools:
   - { id: docker, description: "容器镜像构建与运行引擎", version: "24.0", manifests: [ scripts/check-deploys.sh, Makefile ] }
   - { id: docker_compose, description: "本地服务编排 CLI", version: 2.20.0, manifests: [ scripts/check-deploys.sh, Makefile ] }
-
-images:
-  - { id: golang, description: "Go 后端多阶段构建镜像", version: 1.27-alpine, manifests: [ deploys/api/Dockerfile ] }
-  - { id: gcr.io/distroless/static-debian12, description: "API 最小运行时镜像", version: nonroot, manifests: [ deploys/api/Dockerfile ] }
-  - { id: node, description: "前端静态资源构建镜像", version: 26-alpine, manifests: [ deploys/web/Dockerfile ] }
-  - { id: nginx, description: "前端静态资源托管镜像", version: 1.27-alpine, manifests: [ deploys/web/Dockerfile ] }
-  - { id: postgres, description: "本地数据库服务镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
-  - { id: redis, description: "本地缓存服务镜像", version: 8-alpine, manifests: [ deploys/compose.yaml ] }
+  - { id: nginx, description: "前端静态资源托管工具", version: "1.27", dockers: { nginx: 1.27-alpine }, manifests: [ deploys/web/Dockerfile ] }
 
 services:
-  - { id: postgres, description: "关系型数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml ] }
-  - { id: redis, description: "缓存与临时数据引擎", version: "8", manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml ] }
+  - { id: postgres, description: "关系型数据库引擎", version: "17", dockers: { postgres: 17-alpine }, manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml ] }
+  - { id: redis, description: "缓存与临时数据引擎", version: "8", dockers: { redis: 8-alpine }, manifests: [ contracts/data/storage.yaml, contracts/platform/env.yaml, deploys/compose.yaml ] }
 
 third_parties:
   - { id: sentry, description: "错误与性能监控", provider: sentry, version: "7", manifests: [ contracts/platform/versions.yaml, docs/guides/architecture.md ] }
