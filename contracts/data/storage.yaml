@@ -6,12 +6,11 @@ schema_version: 1
 stability: draft
 do_not: [ ]
 
-supported_engines: [ postgres ]
-supported_cache_engines: [ redis ]
-supported_object_engines: [ huawei_obs ]
-not_supported_topologies: [ sharding, multi-primary, cross-region, outbox ]
+supported_tables: [ postgres ]
+supported_caches: [ redis ]
+supported_objects: [ huawei_obs ]
 
-id_generation_methods: [ auto_increment, database_sequence, segment, snowflake, uuid_v7, objectid, nanoid ]
+id_generations: [ auto_increment, database_sequence, segment, snowflake, uuid_v7, objectid, nanoid ]
 
 tables:
   postgres:
@@ -40,36 +39,6 @@ caches:
 objects:
   huawei_obs:
     webseed:
-      attachment:
-        table: data.tables.attachment
-        description: "附件对象：元数据在 attachment 表，字节由客户端预签名直传华为云 OBS；对象契约 ID attachment 即对象 key 前缀；key、MIME、大小、SHA-256、可见性与原始文件名均来自表列映射"
-        key_column: data.tables.attachment.columns.object_key
-        filename_column: data.tables.attachment.columns.original_name
-        content_type_column: data.tables.attachment.columns.content_type
-        size_column: data.tables.attachment.columns.size_bytes
-        visibility_column: data.tables.attachment.columns.visibility
-        checksum_column: data.tables.attachment.columns.sha256
-        checksum_algorithm: sha256
-        max_bytes: 10485760
-        storage_class: standard
-        encryption: sse_obs
-        presign: { upload_ttl_seconds: 900, download_ttl_seconds: 300, max_ttl_seconds: 3600 }
-        multipart: { threshold_bytes: 8388608, part_size_bytes: 8388608, max_parts: 10000 }
-        lifecycle: { abort_incomplete_multipart_days: 1 }
+      attachment: { table: data.tables.attachment, description: "附件对象：元数据在 attachment 表", max_bytes: 10485760, allowed_types: [ "*/*" ], url_ttl_min: 60, storage_class: standard, encryption: sse_obs }
     webseed-staging:
-      attachment:
-        table: data.tables.attachment
-        description: "附件对象：元数据在 attachment 表，字节由客户端预签名直传华为云 OBS；对象契约 ID attachment 即对象 key 前缀；key、MIME、大小、SHA-256、可见性与原始文件名均来自表列映射"
-        key_column: data.tables.attachment.columns.object_key
-        filename_column: data.tables.attachment.columns.original_name
-        content_type_column: data.tables.attachment.columns.content_type
-        size_column: data.tables.attachment.columns.size_bytes
-        visibility_column: data.tables.attachment.columns.visibility
-        checksum_column: data.tables.attachment.columns.sha256
-        checksum_algorithm: sha256
-        max_bytes: 10485760
-        storage_class: standard
-        encryption: sse_obs
-        presign: { upload_ttl_seconds: 900, download_ttl_seconds: 300, max_ttl_seconds: 3600 }
-        multipart: { threshold_bytes: 8388608, part_size_bytes: 8388608, max_parts: 10000 }
-        lifecycle: { abort_incomplete_multipart_days: 1 }
+      attachment: { table: data.tables.attachment, description: "附件对象：元数据在 attachment 表", max_bytes: 10485760, allowed_types: [ "*/*" ], url_ttl_min: 60, storage_class: standard, encryption: sse_obs }
