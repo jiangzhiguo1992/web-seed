@@ -388,6 +388,7 @@ func TestBaseRequiresSummary(t *testing.T) {
 }
 
 func TestRepoContracts(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs("../../../..")
 	if err != nil {
 		t.Fatal(err)
@@ -4141,6 +4142,7 @@ enums:
 }
 
 func TestHTTPNormalizeFailureDoesNotCascade(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs("../../../..")
 	if err != nil {
 		t.Fatal(err)
@@ -4288,6 +4290,7 @@ func TestOptionalBooleanMustDeclareDefault(t *testing.T) {
 }
 
 func TestPlatformClientsRegistry(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs("../../../..")
 	if err != nil {
 		t.Fatal(err)

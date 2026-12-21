@@ -873,6 +873,7 @@ func TestEntityExprSecretSensitivity(t *testing.T) {
 }
 
 func TestSecretEntityProjectionBoundary(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs("../../../..")
 	if err != nil {
 		t.Fatal(err)

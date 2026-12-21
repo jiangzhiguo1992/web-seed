@@ -212,6 +212,7 @@ func TestPlatformInitsRejectsFlowCallerParams(t *testing.T) {
 }
 
 func TestPlatformInitsParamsIntegration(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs("../../../..")
 	if err != nil {
 		t.Fatal(err)

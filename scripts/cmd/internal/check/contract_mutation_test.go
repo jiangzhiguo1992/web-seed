@@ -3,27 +3,31 @@ package check
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
 
+type contractMutationCase struct {
+	name     string
+	file     string
+	old      string
+	new      string
+	wantRule string
+	wantText string
+}
+
 // TestContractRuleMutationsEndToEnd 在完整 contracts 副本上做破坏性变更，
 // 通过完整 checker 验证关键硬约束确实接入契约数据流。
 func TestContractRuleMutationsEndToEnd(t *testing.T) {
+	t.Parallel()
 	root := repoRoot(t)
 	baseline := t.TempDir()
 	copyTree(t, filepath.Join(root, "contracts"), filepath.Join(baseline, "contracts"))
 	if errs := RunWithOptions(baseline, Options{AllowMissingRuleTests: true, SkipCodeLayout: true}); len(errs) != 0 {
 		t.Fatalf("baseline contracts rejected: %v", errs)
 	}
-	cases := []struct {
-		name     string
-		file     string
-		old      string
-		new      string
-		wantRule string
-		wantText string
-	}{
+	cases := []contractMutationCase{
 		{
 			name:     "cross module error reference in description",
 			file:     "contracts/platform/errors/account.yaml",
@@ -257,6 +261,94 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			wantText: "< min_count 1",
 		},
 		{
+			name:     "duplicate page widget id across slots",
+			file:     "contracts/features/pages/not_found.yaml",
+			old:      "  header: [ ]\n",
+			new:      "  header:\n    - id: back_btn\n      summary: \"重复的页脚按钮 ID\"\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, action: feature.pages.not_found.actions.back, summary: \"返回上一页\" }\n",
+			wantRule: "page-structure",
+			wantText: "duplicate widget id back_btn",
+		},
+		{
+			name:     "duplicate page topic consumer",
+			file:     "contracts/features/pages/account_detail.yaml",
+			old:      "    - { id: account_deleted, consumer: feature.pages.account_detail.actions.refresh_after_delete }\n",
+			new:      "    - { id: account_deleted, consumer: feature.pages.account_detail.actions.refresh_after_delete }\n    - { id: account_updated, consumer: feature.pages.account_detail.actions.refresh_after_delete }\n",
+			wantRule: "page-topics",
+			wantText: "duplicate topic consumer feature.pages.account_detail.actions.refresh_after_delete",
+		},
+		{
+			name:     "duplicate page route entry",
+			file:     "contracts/features/pages/account_detail.yaml",
+			old:      "      - { action: feature.pages.account_create.actions.submit.steps.navigate, value: default }\n",
+			new:      "      - { action: feature.pages.account_create.actions.submit.steps.navigate, value: default }\n      - { action: feature.pages.account_create.actions.submit.steps.navigate, value: default }\n",
+			wantRule: "page-refs",
+			wantText: "info.routes.entry is stale",
+		},
+		{
+			name:     "flow pipeline repeats operation",
+			file:     "contracts/features/flows/account.yaml",
+			old:      "    - id: list_actions\n      summary: \"在列表页直接执行行级激活与删除\"\n      path:\n        - { operation: browse }\n        - { operation: activate }\n        - { operation: delete }\n",
+			new:      "    - id: list_actions\n      summary: \"在列表页直接执行行级激活与删除\"\n      path:\n        - { operation: browse }\n        - { operation: browse }\n        - { operation: activate }\n        - { operation: delete }\n",
+			wantRule: "flow-structure",
+			wantText: "pipeline list_actions repeats operation feature.flows.account.operations.browse",
+		},
+		{
+			name:     "duplicate flow pipeline signature",
+			file:     "contracts/features/flows/account.yaml",
+			old:      "    - id: profile\n      summary: \"查看并修改账号资料\"\n      path:\n        - { operation: view }\n        - { operation: update }\n",
+			new:      "    - id: profile\n      summary: \"查看并修改账号资料\"\n      path:\n        - { operation: browse }\n        - { operation: create }\n        - { operation: view }\n",
+			wantRule: "flow-structure",
+			wantText: "duplicate pipelines path feature.flows.account.operations.browse->feature.flows.account.operations.create->feature.flows.account.operations.view",
+		},
+		{
+			name:     "duplicate route id across categories",
+			file:     "contracts/features/routes.yaml",
+			old:      "    - { title: \"字典列表\", id: dictionary_list, path: /dictionary, page: feature.pages.dictionary_list }\n",
+			new:      "    - { title: \"字典列表\", id: account_list, path: /dictionary, page: feature.pages.dictionary_list }\n",
+			wantRule: "route-structure",
+			wantText: "duplicate route id account_list in client admin",
+		},
+		{
+			name:     "duplicate route path",
+			file:     "contracts/features/routes.yaml",
+			old:      "    - { title: \"字典列表\", id: dictionary_list, path: /dictionary, page: feature.pages.dictionary_list }\n",
+			new:      "    - { title: \"字典列表\", id: dictionary_list, path: /account, page: feature.pages.dictionary_list }\n",
+			wantRule: "route-structure",
+			wantText: "duplicate route path /account",
+		},
+		{
+			name:     "page mechanical summary copy",
+			file:     "contracts/features/pages/not_found.yaml",
+			old:      "          summary: \"404 提示标题\"\n",
+			new:      "          summary: \"字段展示：标题\"\n",
+			wantRule: "page-copy",
+			wantText: "summary must be business copy",
+		},
+		{
+			name:     "page action param must be consumed",
+			file:     "contracts/features/pages/account_detail.yaml",
+			old:      "          - { id: id, value: params.id, description: \"输入 id\" }\n",
+			new:      "          - { id: id, value: params.other, description: \"输入 id\" }\n",
+			wantRule: "page-field-binding",
+			wantText: "action load_detail param id is not consumed by a source or step.input",
+		},
+		{
+			name:     "edit source field must be consumed by step input",
+			file:     "contracts/features/pages/account_create.yaml",
+			old:      "          - { id: number, value: params.number, description: \"输入 number\" }\n",
+			new:      "          - { id: number, value: params.nickname, description: \"输入 number\" }\n",
+			wantRule: "page-field-refs",
+			wantText: "form field number is not consumed by any operations step",
+		},
+		{
+			name:     "flow backend input must be exposed by protocol",
+			file:     "contracts/features/flows/account.yaml",
+			old:      "          - { id: status, value: params.status, description: \"状态筛选\" }\n",
+			new:      "          - { id: ghost, value: params.status, description: \"状态筛选\" }\n",
+			wantRule: "flow-step-protocol",
+			wantText: "input ghost is not exposed by protocol",
+		},
+		{
 			name:     "wire mappings target list must not be empty",
 			file:     "contracts/platform/protocol/http/response.yaml",
 			old:      "  platform.errors.base.errors.COMMON_INTERNAL:\n    - platform.errors.account.errors.ACCOUNT_NOTIFIER_UNAVAILABLE\n    - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED",
@@ -265,31 +357,97 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			wantText: "wire_mappings.platform.errors.base.errors.COMMON_INTERNAL must not be empty",
 		},
 	}
+	byFile := map[string][]contractMutationCase{}
+	var fileOrder []string
 	for _, tc := range cases {
-		tc := tc
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			tmp := t.TempDir()
-			copyTree(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
-			path := filepath.Join(tmp, tc.file)
-			data, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			body := string(data)
-			if !strings.Contains(body, tc.old) {
-				t.Fatalf("mutation target not found in %s: %q", tc.file, tc.old)
-			}
-			if err := os.WriteFile(path, []byte(strings.Replace(body, tc.old, tc.new, 1)), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			errs := RunWithOptions(tmp, Options{AllowMissingRuleTests: true, SkipCodeLayout: true})
-			got := strings.Join(errs, "\n")
-			if !strings.Contains(got, "["+tc.wantRule+"]") || !strings.Contains(got, tc.wantText) {
-				t.Fatalf("want [%s] containing %q, got:\n%s", tc.wantRule, tc.wantText, got)
-			}
-		})
+		if _, ok := byFile[tc.file]; !ok {
+			fileOrder = append(fileOrder, tc.file)
+		}
+		byFile[tc.file] = append(byFile[tc.file], tc)
 	}
+	for _, file := range fileOrder {
+		fileCases := byFile[file]
+		data, err := os.ReadFile(filepath.Join(root, file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		batches := planContractMutationBatches(file, fileCases, string(data))
+		for bi, batch := range batches {
+			bi, batch := bi, batch
+			t.Run(file+"/batch-"+strconv.Itoa(bi), func(t *testing.T) {
+				t.Parallel()
+				tmp := t.TempDir()
+				copyTree(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
+				path := filepath.Join(tmp, file)
+				data, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				body := string(data)
+				for _, tc := range batch {
+					if !strings.Contains(body, tc.old) {
+						t.Fatalf("mutation target not found in %s: %q", tc.file, tc.old)
+					}
+					body = strings.Replace(body, tc.old, tc.new, 1)
+				}
+				if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				errs := RunWithOptions(tmp, Options{AllowMissingRuleTests: true, SkipCodeLayout: true})
+				got := strings.Join(errs, "\n")
+				for _, tc := range batch {
+					if !strings.Contains(got, "["+tc.wantRule+"]") || !strings.Contains(got, tc.wantText) {
+						t.Fatalf("%s: want [%s] containing %q, got:\n%s", tc.name, tc.wantRule, tc.wantText, got)
+					}
+				}
+			})
+		}
+	}
+}
+
+// planContractMutationBatches 把同文件、互不覆盖锚点的 mutation 合到一次完整 checker 运行中，
+// 显著减少重复的全仓校验；锚点被前一条替换覆盖的 mutation 自动进入下一批，保持隔离。
+func planContractMutationBatches(file string, cases []contractMutationCase, src string) [][]contractMutationCase {
+	var batches [][]contractMutationCase
+	// HTTP header/平台映射的 mutation 会互相影响其他规则或中断 schema.load，保留逐条隔离以维持每项规则独立可见。
+	if file == "contracts/capabilities/protocols/http/account.yaml" {
+		for _, tc := range cases {
+			batches = append(batches, []contractMutationCase{tc})
+		}
+		return batches
+	}
+	remaining := append([]contractMutationCase(nil), cases...)
+	if file == "contracts/platform/protocol/http/response.yaml" {
+		var groupable []contractMutationCase
+		for _, tc := range cases {
+			if tc.name == "wire mappings target list must not be empty" {
+				batches = append(batches, []contractMutationCase{tc})
+			} else {
+				groupable = append(groupable, tc)
+			}
+		}
+		remaining = groupable
+	}
+	for len(remaining) > 0 {
+		body := src
+		var batch, next []contractMutationCase
+		for _, tc := range remaining {
+			if strings.Contains(body, tc.old) {
+				body = strings.Replace(body, tc.old, tc.new, 1)
+				batch = append(batch, tc)
+			} else {
+				next = append(next, tc)
+			}
+		}
+		if len(batch) == 0 {
+			// 锚点在原始文件中不存在时由子测试明确报出，避免死循环。
+			batch = append(batch, remaining[0])
+			next = remaining[1:]
+		}
+		batches = append(batches, batch)
+		remaining = next
+	}
+	return batches
 }
 
 // TestHTTPHeaderEnumMutationReportsSingleHTTPHeadersError 保证媒体类型 enum 违例归到 http-headers，

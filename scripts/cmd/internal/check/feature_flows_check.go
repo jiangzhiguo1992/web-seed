@@ -450,8 +450,34 @@ func (c *Checker) checkFeatureFlowPipelines(f *featureFlowDoc) {
 		}
 		return nil
 	}
-	for id := range pipelineIDs {
-		expand(id)
+	// pipeline id 的唯一性由 schema.unique_key 负责；这里检查展开后的 operation 序列
+	// 不重复、同 flow 的展开签名唯一（语义唯一性，schema 无法表达）。
+	signatures := map[string]bool{}
+	seenPipeline := map[string]bool{}
+	for _, raw := range pipelines {
+		p, _ := asMap(raw)
+		id := stringValue(p["id"])
+		if id == "" || seenPipeline[id] {
+			continue
+		}
+		seenPipeline[id] = true
+		ops := expand(id)
+		if len(ops) == 0 {
+			continue
+		}
+		seenOps := map[string]bool{}
+		for _, op := range ops {
+			if seenOps[op] {
+				c.rulef("flow-structure", "%s: pipeline %s repeats operation %s", f.Rel, id, op)
+			}
+			seenOps[op] = true
+			covered[op] = true
+		}
+		sig := strings.Join(ops, "->")
+		if signatures[sig] {
+			c.rulef("flow-structure", "%s: duplicate pipelines path %s", f.Rel, sig)
+		}
+		signatures[sig] = true
 	}
 	for _, op := range f.Ops {
 		if !covered[op.FullID] {

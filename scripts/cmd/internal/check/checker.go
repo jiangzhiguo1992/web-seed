@@ -32,6 +32,8 @@ var baseColumns = []string{"id", "status", "created_at", "updated_at", "deleted_
 type Checker struct {
 	root              string
 	errs              []string
+	schemaCache       map[string]*Schema
+	schemaCacheErr    map[string]error
 	projectNameValue  string
 	projectNameLoaded bool
 	tableOwners       map[string]string
@@ -309,6 +311,7 @@ func (c *Checker) run() {
 	c.checkFeatureTopics()
 	c.checkStyles()
 	c.checkFeatureFlows()
+	c.checkFlowOperationCalls()
 	c.checkPlatformInits()
 	c.checkErrorUsedBy()
 	c.checkReferenceOwners()
@@ -500,17 +503,35 @@ func (c *Checker) checkRuleList(rules []Rule, where string) {
 
 // loadSchemaByType 按 type 从 contracts/_meta registry 加载并做工具侧自检。
 func (c *Checker) loadSchemaByType(typ string) (*Schema, error) {
+	if s, ok := c.schemaCache[typ]; ok {
+		return s, nil
+	}
+	if err, ok := c.schemaCacheErr[typ]; ok {
+		return nil, err
+	}
 	s, path, err := contractspec.LoadSchemaByType(c.root, typ)
 	if err != nil {
+		if c.schemaCacheErr == nil {
+			c.schemaCacheErr = map[string]error{}
+		}
+		c.schemaCacheErr[typ] = err
 		return nil, err
 	}
 	if err := validateSchemaMeta(s, path); err != nil {
+		if c.schemaCacheErr == nil {
+			c.schemaCacheErr = map[string]error{}
+		}
+		c.schemaCacheErr[typ] = err
 		return nil, err
 	}
 	if c.loadedMeta == nil {
 		c.loadedMeta = map[string]bool{}
 	}
 	c.loadedMeta[typ] = true
+	if c.schemaCache == nil {
+		c.schemaCache = map[string]*Schema{}
+	}
+	c.schemaCache[typ] = s
 	return s, nil
 }
 

@@ -11,6 +11,7 @@ import (
 // TestPreCommitHookPathGate 直接执行 scripts/pre-commit.sh，验证快闸门对不同
 // 暂存路径组合只触发预期命令，防止 docs/go.mod/Makefile/测试文件等路径漏检。
 func TestPreCommitHookPathGate(t *testing.T) {
+	t.Parallel()
 	root := repoRoot(t)
 	script, err := os.ReadFile(filepath.Join(root, "scripts", "pre-commit.sh"))
 	if err != nil {

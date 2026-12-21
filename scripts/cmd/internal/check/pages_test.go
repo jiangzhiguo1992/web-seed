@@ -832,6 +832,9 @@ func TestPageWidgetPropsFieldDuplicateAcrossProps(t *testing.T) {
 	c := &Checker{}
 	c.checkWidgetProps("x.yaml", "ui.body.x", w, pi)
 	mustContainRule(t, c.errs, "page-widget-shape")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "duplicate props bind detail") {
+		t.Fatalf("duplicate props bind not reported: %v", c.errs)
+	}
 }
 
 func TestResolveTypeFieldNullableUsesExplicitNullable(t *testing.T) {

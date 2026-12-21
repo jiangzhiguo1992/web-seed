@@ -380,9 +380,111 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 			}
 		}
 	}
+	seenTopicConsumer := map[string]string{}
+	for _, rawTopic := range asList(fd.Info["topics"]) {
+		topic, _ := asMap(rawTopic)
+		consumer := stringValue(topic["consumer"])
+		if consumer == "" {
+			continue
+		}
+		id := stringValue(topic["id"])
+		if prev, ok := seenTopicConsumer[consumer]; ok {
+			c.rulef("page-topics", "%s: duplicate topic consumer %s for %s and %s", fd.Rel, consumer, prev, id)
+		} else {
+			seenTopicConsumer[consumer] = id
+		}
+	}
 	c.usedByFromSourcesAndTriggers(fd)
 	c.checkFeatureInfoSignatures(fd)
 	c.checkFeatureActions(fd)
+	c.checkFeatureCopy(fd)
+	c.checkFeatureFieldBindings(fd)
+}
+
+// checkFeatureCopy 校验 widget 文案与来源字段说明具有业务语义，而不是字段名/类型的机械复述。
+func (c *Checker) checkFeatureCopy(fd *featureContainerDoc) {
+	for _, w := range fd.Widgets {
+		summary := strings.TrimSpace(w.Summary)
+		if summary == "" || summary == w.ID || pageMechanicalCopy.MatchString(summary) {
+			c.rulef("page-copy", "%s: widget %s summary must be business copy, got %q", fd.Rel, w.ID, w.Summary)
+		}
+	}
+	for key, raw := range fd.Sources {
+		source, _ := asMap(raw)
+		schema, _ := asMap(source["schema"])
+		for _, rawField := range asList(schema["fields"]) {
+			field, _ := asMap(rawField)
+			name := stringValue(field["name"])
+			desc := strings.TrimSpace(stringValue(field["description"]))
+			typ := stringValue(field["type"])
+			if desc == "" || desc == name || desc == typ || pageMechanicalCopy.MatchString(desc) {
+				c.rulef("page-copy", "%s: source %s field %s description must be business copy, got %q", fd.Rel, key, name, stringValue(field["description"]))
+			}
+		}
+	}
+}
+
+// checkFeatureFieldBindings 校验动作参数被 source/step.input 消费，且 edit=true 字段被 params 输入消费。
+func (c *Checker) checkFeatureFieldBindings(fd *featureContainerDoc) {
+	consumedFields := map[string]bool{}
+	for name, rawAction := range fd.Actions {
+		action, _ := asMap(rawAction)
+		params := featureParamList(action, "params")
+		for _, param := range params {
+			paramID := stringValue(param["id"])
+			if paramID == "" {
+				continue
+			}
+			consumed := false
+			for _, rawSource := range fd.Sources {
+				source, _ := asMap(rawSource)
+				for _, rawBinding := range asList(source["actions"]) {
+					binding, _ := asMap(rawBinding)
+					if stringValue(binding["action"]) != fd.ID+".actions."+name || stringValue(binding["from"]) != "params" {
+						continue
+					}
+					field := stringValue(binding["field"])
+					if field == "" || field == paramID {
+						consumed = true
+					}
+				}
+			}
+			for _, rawStep := range asList(action["steps"]) {
+				step, _ := asMap(rawStep)
+				for _, rawIn := range asList(step["input"]) {
+					in, _ := asMap(rawIn)
+					value := stringValue(in["value"])
+					if value == "params."+paramID || strings.HasPrefix(value, "params."+paramID+".") {
+						consumed = true
+						consumedFields[paramID] = true
+					}
+				}
+			}
+			for _, rawTopic := range asList(fd.Info["topics"]) {
+				topic, _ := asMap(rawTopic)
+				if stringValue(topic["consumer"]) == fd.ID+".actions."+name {
+					consumed = true
+				}
+			}
+			if !consumed {
+				c.rulef("page-field-binding", "%s: action %s param %s is not consumed by a source or step.input", fd.Rel, name, paramID)
+			}
+		}
+	}
+	for _, rawSource := range fd.Sources {
+		source, _ := asMap(rawSource)
+		schema, _ := asMap(source["schema"])
+		for _, rawField := range asList(schema["fields"]) {
+			field, _ := asMap(rawField)
+			name := stringValue(field["name"])
+			if name == "" || !boolValue(field["edit"]) {
+				continue
+			}
+			if !consumedFields[name] {
+				c.rulef("page-field-refs", "%s: form field %s is not consumed by any operations step", fd.Rel, name)
+			}
+		}
+	}
 }
 
 func (c *Checker) usedByFromSourcesAndTriggers(fd *featureContainerDoc) {

@@ -46,6 +46,7 @@ func mutateFeatureRepo(t *testing.T, mutations []featureMutation) []string {
 // TestFeatureContractHardGates 覆盖迁移后仍必须保留的 feature.* 核心硬约束。
 // 所有变异放在同一份 contracts 副本中只跑一次完整 checker，避免逐条重复加载全仓。
 func TestFeatureContractHardGates(t *testing.T) {
+	t.Parallel()
 	mutations := []featureMutation{
 		{"contracts/features/flows/account.yaml", "export: true", "export: false"},
 		{"contracts/features/flows/account.yaml", "- feature.pages.account_create", "- feature.pages.not_found"},
@@ -78,6 +79,7 @@ func TestFeatureContractHardGates(t *testing.T) {
 }
 
 func TestFeatureReverseDestructiveGuards(t *testing.T) {
+	t.Parallel()
 	t.Run("cross-flow pipeline cannot call unexported operation", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
 			{"contracts/features/flows/dictionary.yaml", "- { operation: list }\n        - { operation: import }", "- { operation: feature.flows.account.operations.browse }\n        - { operation: import }"},
@@ -103,6 +105,7 @@ func TestFeatureReverseDestructiveGuards(t *testing.T) {
 }
 
 func TestFlowStepAnchorGuards(t *testing.T) {
+	t.Parallel()
 	const anchor = "\n          - error: platform.errors.account.errors.AUTH_LOCKED\n            code: 60009\n            sources:\n              - self\n        rules:"
 	const withRefs = "\n          - error: platform.errors.account.errors.AUTH_LOCKED\n            code: 60009\n            sources:\n              - self\n        validations: [ data.entities.auth_pwd.validation.lock_consistency ]\n        lifecycles: [ cap.lifecycles.account.transitions.activate ]\n        rules:"
 
