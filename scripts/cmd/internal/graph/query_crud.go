@@ -309,10 +309,13 @@ func syncQueryCRUDFile(path string, crud *QueryCRUD) (bool, error) {
 	if len(root.Content) == 0 {
 		return false, fmt.Errorf("%s: empty document", path)
 	}
+	if root.Content[0].Kind != yaml.MappingNode {
+		return false, fmt.Errorf("%s: top-level document must be a mapping", path)
+	}
 	lines := strings.Split(strings.TrimSuffix(string(src), "\n"), "\n")
 	block := renderQueryCRUDBlock(crud)
-	if start, end, node, ok := topLevelNode(root.Content[0], "crud", totalLines(src)); ok {
-		end = blockEnd(node, end)
+	if start, boundary, ok := mappingKeyBoundary(root.Content[0], "crud", totalLines(src)); ok {
+		end := trimTrailingBlankComments(lines, start, boundary)
 		if sameTextBlock(lines[start-1:end-1], block) {
 			return false, nil
 		}
@@ -341,12 +344,15 @@ func queryCRUDDrift(path, file string, crud *QueryCRUD) (string, error) {
 	if len(root.Content) == 0 {
 		return fmt.Sprintf("%s: empty document", file), nil
 	}
-	start, end, node, ok := topLevelNode(root.Content[0], "crud", totalLines(src))
+	if root.Content[0].Kind != yaml.MappingNode {
+		return "", fmt.Errorf("%s: top-level document must be a mapping", file)
+	}
+	start, boundary, ok := mappingKeyBoundary(root.Content[0], "crud", totalLines(src))
 	if !ok {
 		return fmt.Sprintf("%s: crud is missing; run make gen-graph", file), nil
 	}
-	end = blockEnd(node, end)
 	lines := strings.Split(strings.TrimSuffix(string(src), "\n"), "\n")
+	end := trimTrailingBlankComments(lines, start, boundary)
 	if sameTextBlock(lines[start-1:end-1], renderQueryCRUDBlock(crud)) {
 		return "", nil
 	}
