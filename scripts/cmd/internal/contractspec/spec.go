@@ -242,10 +242,8 @@ type Field struct {
 	Required bool     `yaml:"required"`
 	Const    any      `yaml:"const"`
 	Enum     []any    `yaml:"enum"`
-	// Soft 标记无结构校验的 soft zone；当前只允许 type: any。
-	Soft bool `yaml:"soft"`
-	Min  any  `yaml:"min"`
-	Max  any  `yaml:"max"`
+	Min      any      `yaml:"min"`
+	Max      any      `yaml:"max"`
 	// MinItems/MaxItems 约束集合元素数：list/set/map。
 	MinItems any `yaml:"min_items"`
 	MaxItems any `yaml:"max_items"`
@@ -693,7 +691,7 @@ func validateSchemaKeys(path, where string, keys []Field, keyTypes map[string]bo
 			}
 			if key.Const != nil || len(key.Enum) > 0 || key.Pattern != "" || key.Min != nil || key.Max != nil ||
 				key.MinItems != nil || key.MaxItems != nil || key.MinCount != nil || key.MinLen != nil || key.MaxLen != nil || key.Len != nil ||
-				key.Unique || key.UniqueKey != "" || key.Soft || key.Default != nil || len(key.Examples) > 0 ||
+				key.Unique || key.UniqueKey != "" || key.Default != nil || len(key.Examples) > 0 ||
 				len(key.Fields) > 0 || len(key.ItemFields) > 0 || key.NodeRef != "" || key.RootMap ||
 				key.Generated || key.Write != "" {
 				return fmt.Errorf("%s: %s key %s: types only accepts required/description/key_patterns/type=map", path, where, key.Name)

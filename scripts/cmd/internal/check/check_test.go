@@ -617,10 +617,9 @@ func TestStorageRegistryAndEngine(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := `supported_engines: [postgres, mysql]
-supported_cache_engines: [redis]
-not_supported_topologies: [postgres, sharding]
-id_generation_methods: [auto_increment]
+	body := `supported_tables: [postgres, mysql]
+supported_caches: [redis]
+id_generations: [auto_increment]
 tables:
   postgres:
     webseed:
@@ -656,7 +655,6 @@ caches:
 		"table data.tables.w is registered under both mysql.webseed and postgres.webseed",
 		"tables.mongodb is not a supported engine",
 		"caches.memcached is not a supported cache engine",
-		"postgres cannot be both supported and not_supported",
 		"[storage-registry]",
 		"[storage-engine]",
 		"[storage-entry-description]",
@@ -776,13 +774,13 @@ func TestStorageDocShape(t *testing.T) {
 	c := &Checker{valueTypes: schema.ValueTypes}
 	rel := "contracts/data/storage.yaml"
 	doc := map[string]any{
-		"default_engine":    "postgres",
-		"supported_engines": []any{"postgres", 1},
-		"engines":           map[string]any{"postgres": map[string]any{"enabled": "false"}},
-		"deploymnet":        map[string]any{},
-		"size_class":        map[string]any{"data.tables.x": "small"},
-		"retention":         map[string]any{},
-		"partition":         map[string]any{},
+		"default_engine":   "postgres",
+		"supported_tables": []any{"postgres", 1},
+		"engines":          map[string]any{"postgres": map[string]any{"enabled": "false"}},
+		"deploymnet":       map[string]any{},
+		"size_class":       map[string]any{"data.tables.x": "small"},
+		"retention":        map[string]any{},
+		"partition":        map[string]any{},
 	}
 	validate := func() string {
 		c.errs = nil
@@ -806,25 +804,15 @@ func TestStorageDocShape(t *testing.T) {
 		}
 	}
 
-	doc["supported_engines"] = "postgres"
+	doc["supported_tables"] = "postgres"
 	if got := validate(); !strings.Contains(got, "must be list") || !strings.Contains(got, "[schema.type]") {
-		t.Fatalf("non-list supported_engines not reported: %s", got)
+		t.Fatalf("non-list supported_tables not reported: %s", got)
 	}
 
-	doc["supported_engines"] = []any{"postgres"}
-	doc["not_supported_topologies"] = "sharding"
+	doc["supported_tables"] = []any{"postgres"}
+	doc["supported_objects"] = "huawei_obs"
 	if got := validate(); !strings.Contains(got, "must be list") || !strings.Contains(got, "[schema.type]") {
-		t.Fatalf("non-list not_supported_topologies not reported: %s", got)
-	}
-
-	doc["not_supported_topologies"] = []any{"sharding", ""}
-	if got := validate(); !strings.Contains(got, "does not match") || !strings.Contains(got, "[schema.pattern]") {
-		t.Fatalf("empty not_supported_topologies item not reported: %s", got)
-	}
-
-	doc["not_supported_topologies"] = []any{}
-	if got := validate(); strings.Contains(got, "not_supported_topologies") {
-		t.Fatalf("empty not_supported_topologies must be allowed: %s", got)
+		t.Fatalf("non-list supported_objects not reported: %s", got)
 	}
 }
 
@@ -832,20 +820,20 @@ func TestStorageDocRequiresSupportedEngines(t *testing.T) {
 	schema := storageSchemaForTest(t)
 	c := &Checker{valueTypes: schema.ValueTypes}
 	c.validateDoc(map[string]any{"tables": map[string]any{}}, schema.Fields, "contracts/data/storage.yaml")
-	if got := entityErrs(c); !strings.Contains(got, "missing required field \"supported_engines\"") || !strings.Contains(got, "[schema.required]") {
-		t.Fatalf("missing supported_engines not reported: %v", c.errs)
+	if got := entityErrs(c); !strings.Contains(got, "missing required field \"supported_tables\"") || !strings.Contains(got, "[schema.required]") {
+		t.Fatalf("missing supported_tables not reported: %v", c.errs)
 	}
 
 	c = &Checker{valueTypes: schema.ValueTypes}
-	c.validateDoc(map[string]any{"tables": map[string]any{}, "supported_engines": []any{}}, schema.Fields, "contracts/data/storage.yaml")
+	c.validateDoc(map[string]any{"tables": map[string]any{}, "supported_tables": []any{}}, schema.Fields, "contracts/data/storage.yaml")
 	if got := entityErrs(c); !strings.Contains(got, "0 items < min_items 1") || !strings.Contains(got, "[schema.range]") {
-		t.Fatalf("empty supported_engines not reported: %v", c.errs)
+		t.Fatalf("empty supported_tables not reported: %v", c.errs)
 	}
 
 	c = &Checker{valueTypes: schema.ValueTypes}
-	c.validateDoc(map[string]any{"tables": map[string]any{}, "supported_engines": []any{"postgres"}}, schema.Fields, "contracts/data/storage.yaml")
-	if got := entityErrs(c); !strings.Contains(got, "missing required field \"supported_cache_engines\"") || !strings.Contains(got, "[schema.required]") {
-		t.Fatalf("missing supported_cache_engines not reported: %v", c.errs)
+	c.validateDoc(map[string]any{"tables": map[string]any{}, "supported_tables": []any{"postgres"}}, schema.Fields, "contracts/data/storage.yaml")
+	if got := entityErrs(c); !strings.Contains(got, "missing required field \"supported_caches\"") || !strings.Contains(got, "[schema.required]") {
+		t.Fatalf("missing supported_caches not reported: %v", c.errs)
 	}
 }
 
@@ -3669,24 +3657,34 @@ func TestQueryIndexRefs(t *testing.T) {
 	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.queries.q": true}
 	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{
 		{Index: "data.tables.x.indexes.idx_x_code", Columns: []string{"code"}},
-		{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"code"}},
+		{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"code", "region"}},
 	}
 	c.checkQueryIndexRefs()
 	if len(c.errs) != 0 {
-		t.Fatalf("leftmost prefix must be allowed: %v", c.errs)
+		t.Fatalf("full index columns must be accepted: %v", c.errs)
 	}
 
 	c = newChecker()
+	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.queries.q": true}
+	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"code"}}}
+	c.checkQueryIndexRefs()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must equal index") {
+		t.Fatalf("index prefix not reported: %v", c.errs)
+	}
+
+	c = newChecker()
+	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.queries.q": true}
 	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"region", "code"}}}
 	c.checkQueryIndexRefs()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "leftmost prefix") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must equal index") {
 		t.Fatalf("wrong column order not reported: %v", c.errs)
 	}
 
 	c = newChecker()
+	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.queries.q": true}
 	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"code", "region", "extra"}}}
 	c.checkQueryIndexRefs()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "leftmost prefix") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must equal index") {
 		t.Fatalf("columns longer than index not reported: %v", c.errs)
 	}
 

@@ -145,6 +145,7 @@ type fieldSpec struct {
 	GoType      string
 	TSType      string
 	Nullable    bool
+	Exported    bool
 	Sensitivity string
 	Secret      bool
 }
@@ -451,11 +452,11 @@ func baseFields(cols map[string]columnSpec) []fieldSpec {
 	updated := cols["updated_at"]
 	deleted := cols["deleted_at"]
 	return []fieldSpec{
-		{GoName: "ID", JSONName: "id", GoType: goScalar(id, false), TSType: tsScalar(id, false), Sensitivity: "public"},
-		{GoName: "Status", JSONName: "status", GoType: goScalar(status, false), TSType: tsScalar(status, false), Sensitivity: "public"},
-		{GoName: "CreatedAt", JSONName: "created_at", GoType: goScalar(created, false), TSType: tsScalar(created, false), Sensitivity: "public"},
-		{GoName: "UpdatedAt", JSONName: "updated_at", GoType: goScalar(updated, false), TSType: tsScalar(updated, false), Sensitivity: "public"},
-		{GoName: "DeletedAt", JSONName: "deleted_at", GoType: goScalar(deleted, true), TSType: tsScalar(deleted, true), Nullable: true, Sensitivity: "public"},
+		{GoName: "ID", JSONName: "id", GoType: goScalar(id, false), TSType: tsScalar(id, false), Exported: true, Sensitivity: "public"},
+		{GoName: "Status", JSONName: "status", GoType: goScalar(status, false), TSType: tsScalar(status, false), Exported: true, Sensitivity: "public"},
+		{GoName: "CreatedAt", JSONName: "created_at", GoType: goScalar(created, false), TSType: tsScalar(created, false), Exported: true, Sensitivity: "public"},
+		{GoName: "UpdatedAt", JSONName: "updated_at", GoType: goScalar(updated, false), TSType: tsScalar(updated, false), Exported: true, Sensitivity: "public"},
+		{GoName: "DeletedAt", JSONName: "deleted_at", GoType: goScalar(deleted, true), TSType: tsScalar(deleted, true), Nullable: true, Exported: true, Sensitivity: "public"},
 	}
 }
 
@@ -463,6 +464,10 @@ func entityField(m map[string]any, tables map[string]map[string]columnSpec, prim
 	name := stringValue(m["id"])
 	if name == "" {
 		return fieldSpec{}, false
+	}
+	exported := true
+	if v, ok := m["export"].(bool); ok {
+		exported = v
 	}
 	source, _ := asMap(m["source"])
 	if _, ok := asMap(source["join"]); ok {
@@ -521,7 +526,7 @@ func entityField(m map[string]any, tables map[string]map[string]columnSpec, prim
 		if nullable {
 			goType = "*" + goType
 		}
-		return fieldSpec{GoName: name, JSONName: jsonName, GoType: goType, TSType: enum.TSType, Nullable: nullable, Sensitivity: sensitivity, Secret: sensitivity == "secret"}, true
+		return fieldSpec{GoName: name, JSONName: jsonName, GoType: goType, TSType: enum.TSType, Nullable: nullable, Exported: exported, Sensitivity: sensitivity, Secret: sensitivity == "secret"}, true
 	} else {
 		spec = typeSpec(typ, customs)
 	}
@@ -542,6 +547,7 @@ func entityField(m map[string]any, tables map[string]map[string]columnSpec, prim
 		GoType:      goScalar(spec, nullable),
 		TSType:      tsScalar(spec, nullable),
 		Nullable:    nullable,
+		Exported:    exported,
 		Sensitivity: sensitivity,
 		Secret:      sensitivity == "secret",
 	}, true
@@ -764,7 +770,7 @@ func renderGo(enums map[string]enumSpec, entities []entitySpec) ([]byte, error) 
 		fmt.Fprintf(&b, "type %s struct {\n", e.GoName)
 		for _, f := range e.Fields {
 			tag := ""
-			if isExportedGo(f.GoName) {
+			if f.Exported {
 				tag = fmt.Sprintf(" `json:%q`", f.JSONName)
 			}
 			fmt.Fprintf(&b, "\t%s %s%s\n", f.GoName, f.GoType, tag)
@@ -802,7 +808,7 @@ func renderTS(enums map[string]enumSpec, entities []entitySpec) []byte {
 		}
 		fmt.Fprintf(&b, "export interface %s {\n", e.GoName)
 		for _, f := range e.Fields {
-			if f.Secret {
+			if f.Secret || !f.Exported {
 				continue
 			}
 			optional := ""
@@ -825,11 +831,6 @@ func firstUpper(s string) bool {
 		return unicode.IsUpper(r)
 	}
 	return false
-}
-
-// isExportedGo 判断字段名是否导出；未导出字段不写 json tag（go vet 也要求如此）。
-func isExportedGo(s string) bool {
-	return firstUpper(s)
 }
 
 func pascal(s string) string {

@@ -51,14 +51,6 @@ type queryIndexRef struct {
 	Columns []string
 }
 
-// queryArchiveRef 是 archive 的一项：归档 ID、是否回迁与回迁时更新的年龄列。
-type queryArchiveRef struct {
-	Archive       string
-	Promotable    bool
-	HasPromotable bool
-	AgeBy         string
-}
-
 type queryInfo struct {
 	ID          string
 	Name        string
@@ -73,7 +65,7 @@ type queryInfo struct {
 	HasReturns  bool
 	IndexRef    []queryIndexRef
 	Caches      []string
-	Archive     []queryArchiveRef
+	Archive     []string
 	Errors      []string
 	Constraints []string
 	UsedBy      []string
@@ -209,17 +201,7 @@ func parseQuery(m map[string]any, rel, fileID, owner string) *queryInfo {
 		q.IndexRef = append(q.IndexRef, ref)
 	}
 	q.Caches = stringList(m["caches"])
-	for _, raw := range asList(m["archive"]) {
-		am, ok := asMap(raw)
-		if !ok {
-			continue
-		}
-		ref := queryArchiveRef{}
-		ref.Archive, _ = am["archive"].(string)
-		ref.Promotable, ref.HasPromotable = am["promotable"].(bool)
-		ref.AgeBy, _ = am["age_by"].(string)
-		q.Archive = append(q.Archive, ref)
-	}
+	q.Archive = stringList(m["archive"])
 	q.Errors = stringList(m["errors"])
 	q.Constraints = stringList(m["constraints"])
 	q.UsedBy = stringList(m["used_by"])
@@ -352,7 +334,7 @@ func (c *Checker) checkQueryErrors(q *queryInfo) {
 		if idx == nil {
 			continue
 		}
-		for _, code := range idx.errors {
+		if code := idx.onViolation; code != "" {
 			required[code] = contractid.TableIndexID(idxTable, idxName)
 		}
 	}
@@ -731,7 +713,7 @@ func (c *Checker) scalarReturnType(typ string) bool {
 	return ok
 }
 
-// checkEntitySecretProjection 校验 entity 默认投影：expr secret 跨模块一律拒绝；
+// checkEntitySecretProjection 校验 entity 默认投影：source.description 的 secret 字段跨模块一律拒绝；
 // 列来源的 secret 字段由默认投影排除，不在此报错。
 func (c *Checker) checkEntitySecretProjection(where string, q *queryInfo, e *entityInfo) {
 	owner := e.OwnerModule
@@ -739,11 +721,11 @@ func (c *Checker) checkEntitySecretProjection(where string, q *queryInfo, e *ent
 		owner = c.tableOwners[e.Primary]
 	}
 	for _, f := range e.Fields {
-		if f.IsRelation || f.SourceExpr == "" {
+		if f.IsRelation || f.SourceDescription == "" {
 			continue
 		}
 		if normalizeSensitivity(f.Sensitivity) == sensitivitySecret && q.OwnerModule != owner {
-			c.rulef("query-sensitive-columns", "%s: returns expr secret field %s outside module %s", where, f.Name, owner)
+			c.rulef("query-sensitive-columns", "%s: returns source.description secret field %s outside module %s", where, f.Name, owner)
 		}
 	}
 }
@@ -776,7 +758,7 @@ func findEntityFieldByJSONName(ent *entityInfo, jsonName string) *entityFieldInf
 		return nil
 	}
 	for i := range ent.Fields {
-		if ent.Fields[i].JSONName == jsonName {
+		if ent.Fields[i].exported() && ent.Fields[i].JSONName == jsonName {
 			return &ent.Fields[i]
 		}
 	}
@@ -794,6 +776,32 @@ func findEntityField(e *entityInfo, name string) *entityFieldInfo {
 
 // checkQueryUsedBy 对账 query.used_by 与 method.queries 的反向索引。
 func (c *Checker) checkQueryUsedBy() {
+	expected := c.queryServiceStepUsage()
+	for _, qid := range c.queryOrder {
+		q := c.queries[qid]
+		if q == nil {
+			continue
+		}
+		want := expected[qid]
+		if want == nil {
+			want = map[string]bool{}
+		}
+		got := map[string]bool{}
+		for _, u := range q.UsedBy {
+			got[u] = true
+		}
+		if len(got) == 0 {
+			continue // 空值由 schema.generated-range 报出
+		}
+		if !sameSet(got, want) {
+			c.rulef("query-used-by", "%s: used_by must be %v, got %v", qid, sortedKeys(want), sortedKeys(got))
+		}
+	}
+}
+
+// queryServiceStepUsage 从 cap.services 的 kind=query step 聚合 query → service step 集合。
+// 同时用于 query.used_by 与 crud.services 的双向对账。
+func (c *Checker) queryServiceStepUsage() map[string]map[string]bool {
 	expected := map[string]map[string]bool{}
 	for _, f := range glob(c.root, "contracts/capabilities/services/*.yaml") {
 		doc, err := c.loadYAML(f)
@@ -828,26 +836,7 @@ func (c *Checker) checkQueryUsedBy() {
 			}
 		}
 	}
-	for _, qid := range c.queryOrder {
-		q := c.queries[qid]
-		if q == nil {
-			continue
-		}
-		want := expected[qid]
-		if want == nil {
-			want = map[string]bool{}
-		}
-		got := map[string]bool{}
-		for _, u := range q.UsedBy {
-			got[u] = true
-		}
-		if len(got) == 0 {
-			continue // 空值由 schema.generated-range 报出
-		}
-		if !sameSet(got, want) {
-			c.rulef("query-used-by", "%s: used_by must be %v, got %v", qid, sortedKeys(want), sortedKeys(got))
-		}
-	}
+	return expected
 }
 
 // checkQueryTableGenerated 对账 tables[].references / tables[].redundancy 的生成字段：

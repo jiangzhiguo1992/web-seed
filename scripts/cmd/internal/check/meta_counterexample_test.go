@@ -167,7 +167,7 @@ func firstNestedField(fields []Field) (parent, child Field, wrap func(map[string
 			continue
 		}
 		for _, ch := range children {
-			if ch.Type == "" || ch.Soft {
+			if ch.Type == "" {
 				continue
 			}
 			if !ch.Required && ch.Pattern == "" && len(ch.Enum) == 0 {

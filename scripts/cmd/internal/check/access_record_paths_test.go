@@ -61,7 +61,7 @@ func TestAuditRecordWiringRejectsBrokenFieldPath(t *testing.T) {
 		{
 			name: "missing query param",
 			rel:  "contracts/data/queries/audit.yaml",
-			old: `      - { id: trace_id, type: _types.basics.string }
+			old: `      - { id: trace_id, type: _types.basics.string, description: "调用链追踪 ID" }
 `,
 			want: "audit insert query data.queries.audit.queries.insert_audit_backend_log has no param trace_id for records.fields.backend field",
 		},

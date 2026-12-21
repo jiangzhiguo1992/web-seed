@@ -600,8 +600,8 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-supported_engines: [postgres]
-id_generation_methods: [auto_increment]
+supported_tables: [postgres]
+id_generations: [auto_increment]
 tables:
   postgres:
     webseed:
@@ -621,8 +621,8 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-supported_engines: [postgres]
-id_generation_methods: [auto_increment]
+supported_tables: [postgres]
+id_generations: [auto_increment]
 tables:
   postgres:
     webseed:
@@ -862,15 +862,16 @@ func TestQueryIndexUsedByRule(t *testing.T) {
 }
 
 func TestQueryArchiveRules(t *testing.T) {
+	archiveRef := "data.storage.tables.postgres.webseed.x_archive"
 	c := &Checker{
 		queryOrder: []string{"data.queries.x"},
 		queries: map[string]*queryInfo{"data.queries.x": {
 			ID: "data.queries.x", File: "x.yaml", Targets: []string{"data.tables.x"},
-			Archive: []queryArchiveRef{{Archive: "data.storage.tables.postgres.webseed.x_archive", AgeBy: "wrong"}},
+			TableRefs: []queryTableRef{{Table: "data.tables.x", Kind: "read"}},
+			Archive:   []string{"data.storage.tables.postgres.webseed.x_archived"},
 		}},
 		archiveEntries: map[string]storageArchiveEntry{
-			"data.tables.x": {source: "data.tables.x", promotable: true, ageBy: "created_at"},
-			"data.tables.y": {source: "data.tables.y", promotable: true, ageBy: "created_at"},
+			archiveRef: {source: "data.tables.x", promotable: true, ageBy: "created_at"},
 		},
 	}
 	c.checkQueryStorageRefs()

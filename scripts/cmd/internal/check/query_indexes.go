@@ -9,12 +9,12 @@ import (
 )
 
 type tableIndex struct {
-	name     string
-	columns  []string
-	unique   bool
-	liveOnly bool
-	errors   []string
-	usedBy   map[string]bool
+	name        string
+	columns     []string
+	unique      bool
+	liveOnly    bool
+	onViolation string
+	usedBy      map[string]bool
 }
 
 // loadTableIndexes 收集物理表的显式索引与主键，供 query.index_ref 校验。
@@ -57,7 +57,7 @@ func (c *Checker) loadTableIndexes(tableIDs map[string]string) {
 			unique, _ := m["unique"].(bool)
 			liveOnly, _ := m["live_only"].(bool)
 			c.tableIndexes[tableID] = append(c.tableIndexes[tableID], tableIndex{
-				name: name, columns: cols, unique: unique, liveOnly: liveOnly, errors: stringList(m["errors"]), usedBy: used,
+				name: name, columns: cols, unique: unique, liveOnly: liveOnly, onViolation: stringValue(m["on_violation"]), usedBy: used,
 			})
 		}
 	}
@@ -76,7 +76,7 @@ func stringList(v any) []string {
 
 // checkQueryIndexRefs 校验：
 //   - 每个 ref 的 index 指向查询表的 PK 或 indexes[].id；
-//   - ref.columns 必须等于该索引列的最左前缀（顺序一致；PK 列为 id）；
+//   - ref.columns 必须与索引声明的 columns 精确一致（顺序一致；PK 列为 id）；
 //   - 显式索引必须在 used_by 中列出该查询；
 //   - 反向：索引 used_by 的查询必须在 index_ref 中引用该索引。
 func (c *Checker) checkQueryIndexRefs() {
@@ -119,8 +119,8 @@ func (c *Checker) checkQueryIndexRefs() {
 					c.rulef("query-index-ref", "query %s: index %s does not list the query in used_by", qid, name)
 				}
 			}
-			if !isLeftmostPrefix(ref.Columns, cols) {
-				c.rulef("query-index-ref", "query %s: columns %v must be the leftmost prefix of index %s columns %v", qid, ref.Columns, name, cols)
+			if !sameColumnOrder(ref.Columns, cols) {
+				c.rulef("query-index-ref", "query %s: columns %v must equal index %s columns %v", qid, ref.Columns, name, cols)
 			}
 		}
 	}
@@ -144,9 +144,9 @@ func (c *Checker) checkQueryIndexRefs() {
 	}
 }
 
-// isLeftmostPrefix 判断 used 是否恰好等于 all 的最左前缀（顺序一致）。
-func isLeftmostPrefix(used, all []string) bool {
-	if len(used) == 0 || len(used) > len(all) {
+// sameColumnOrder 判断 used 是否与 all 完全一致（含顺序）。
+func sameColumnOrder(used, all []string) bool {
+	if len(used) == 0 || len(used) != len(all) {
 		return false
 	}
 	for i := range used {

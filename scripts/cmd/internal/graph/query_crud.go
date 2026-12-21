@@ -29,9 +29,10 @@ type QueryCRUDTable struct {
 // QueryCRUD 是一个查询文件由 crud.tables 与 queries[].tables 推导出的列级反向索引。
 // Kinds 与 Keys 分离：Kinds 存值，Keys 保留生成顺序（表顺序 + 列顺序）。
 type QueryCRUD struct {
-	Tables []QueryCRUDTable
-	Kinds  map[string]map[string][]string
-	Keys   map[string][]string
+	Tables   []QueryCRUDTable
+	Kinds    map[string]map[string][]string
+	Keys     map[string][]string
+	Services []string
 }
 
 func newQueryCRUD() *QueryCRUD {
@@ -274,6 +275,14 @@ func renderQueryCRUDBlock(crud *QueryCRUD) []string {
 				continue
 			}
 			lines = append(lines, "    "+key+": [ "+strings.Join(values, ", ")+" ]")
+		}
+	}
+	if len(crud.Services) == 0 {
+		lines = append(lines, "  services: [ ]")
+	} else {
+		lines = append(lines, "  services:")
+		for _, service := range crud.Services {
+			lines = append(lines, "    - "+service)
 		}
 	}
 	return lines

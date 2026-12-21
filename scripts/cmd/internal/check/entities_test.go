@@ -172,8 +172,8 @@ func TestEntityExprField(t *testing.T) {
 				f := scalarField("ID", "string", "data.tables.x", "id")
 				return f
 			}(),
-			{Name: "Total", Type: "integer", HasType: true, SourceExpr: "COUNT(*)", Description: "总数"},
-			{Name: "PointerTotal", Type: "*integer", HasType: true, SourceExpr: "COUNT(*)", Description: "可空总数"},
+			{Name: "Total", Type: "integer", HasType: true, SourceDescription: "COUNT(*)", Description: "总数"},
+			{Name: "PointerTotal", Type: "*integer", HasType: true, SourceDescription: "COUNT(*)", Description: "可空总数"},
 		},
 	}
 	c.checkEntityFields(e)
@@ -197,7 +197,7 @@ func TestEntityExprNullableFlag(t *testing.T) {
 				return f
 			}(),
 			{Name: "Total", Type: "integer", HasType: true, HasNullable: true, Nullable: true,
-				SourceExpr: "COUNT(*)", Description: "总数"},
+				SourceDescription: "COUNT(*)", Description: "总数"},
 		},
 	}
 	c.checkEntityFields(e)
@@ -454,7 +454,7 @@ func TestEntityScalarRejectsJoin(t *testing.T) {
 	e := &entityInfo{ID: "data.entities.x", Rel: "x.yaml", Tables: []string{"data.tables.x"}}
 	f := entityFieldInfo{
 		Name: "Value", Type: "string", HasType: true, Description: "value",
-		HasJoin: true, SourceExpr: "external input",
+		HasJoin: true, SourceDescription: "external input",
 	}
 	c.checkScalarField(e, f, "x.yaml: fields.Value", map[string]string{})
 	if !strings.Contains(entityErrs(c), "scalar field must not declare source.join") {
@@ -487,7 +487,7 @@ func TestEntityExprSource(t *testing.T) {
 		Fields: []entityFieldInfo{
 			{
 				Name: "Soft", Type: "integer", HasType: true, Description: "soft",
-				SourceExpr: "derived by service or request input",
+				SourceDescription: "derived by service or request input",
 			},
 		},
 	}
@@ -502,11 +502,11 @@ func TestEntityExprBlankRejected(t *testing.T) {
 	e := &entityInfo{ID: "data.entities.x", Rel: "x.yaml", Tables: []string{"data.tables.x"}}
 	f := entityFieldInfo{
 		Name: "Derived", Type: "*string", HasType: true,
-		SourceExpr: "  ", HasSource: true,
+		SourceDescription: "  ", HasSource: true,
 		Description: "derived",
 	}
 	c.checkScalarField(e, f, "x.yaml: fields.Derived", map[string]string{})
-	if !strings.Contains(entityErrs(c), "source expr must not be blank") {
+	if !strings.Contains(entityErrs(c), "source description must not be blank") {
 		t.Fatalf("blank expr source not reported: %v", c.errs)
 	}
 }
@@ -727,7 +727,7 @@ func TestEntityUsedByQueriesFollowTables(t *testing.T) {
 				ID:     "data.entities.account",
 				Rel:    "account.yaml",
 				Tables: []string{"data.tables.account"},
-				Doc:    map[string]any{"model": map[string]any{"queries": []any{"data.queries.account.queries.write_account"}}},
+				Doc:    map[string]any{"model": map[string]any{"queries": []any{"data.queries.account.queries.write_account", "data.queries.token.queries.read_token"}}},
 			},
 			"data.entities.token": {
 				ID:     "data.entities.token",
@@ -751,7 +751,7 @@ func TestEntityUsedByQueriesFollowTables(t *testing.T) {
 	}
 	c.checkEntityUsedBy()
 	if len(c.errs) != 0 {
-		t.Fatalf("model.queries must follow query tables, not returns: %v", c.errs)
+		t.Fatalf("model.queries must include table and params/returns usages: %v", c.errs)
 	}
 }
 
@@ -851,7 +851,7 @@ func TestEntityExprSecretSensitivity(t *testing.T) {
 				f := scalarField("ID", "string", "data.tables.x", "id")
 				return f
 			}(),
-			{Name: "secretTotal", Type: "*integer", HasType: true, SourceExpr: "COUNT(*)",
+			{Name: "secretTotal", Type: "*integer", HasType: true, SourceDescription: "COUNT(*)",
 				Sensitivity: sensitivitySecret, Description: "敏感聚合"},
 		}}
 	c := &Checker{tableColumns: map[string]map[string]columnMeta{
@@ -860,7 +860,7 @@ func TestEntityExprSecretSensitivity(t *testing.T) {
 	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "platform.registry.modules.other", Targets: []string{"data.tables.x"},
 		Returns: []queryReturn{{Name: "x", Kind: "entity", Entity: "data.entities.x"}, {Name: "err", Kind: "error"}}}
 	c.checkEntitySecretProjection("q", q, e)
-	if !strings.Contains(entityErrs(c), "[query-sensitive-columns]") || !strings.Contains(entityErrs(c), "expr secret") {
+	if !strings.Contains(entityErrs(c), "[query-sensitive-columns]") || !strings.Contains(entityErrs(c), "source.description secret") {
 		t.Fatalf("expr secret field not reported: %v", c.errs)
 	}
 
@@ -1291,7 +1291,7 @@ func TestSecretFieldMustBeUnexported(t *testing.T) {
 		},
 	}
 	c.checkEntityFields(e)
-	if !strings.Contains(entityErrs(c), "secret field must start lowercase") {
+	if !strings.Contains(entityErrs(c), "secret field must be unexported") {
 		t.Fatalf("exported secret field not reported: %v", c.errs)
 	}
 }

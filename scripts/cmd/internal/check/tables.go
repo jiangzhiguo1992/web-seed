@@ -586,15 +586,11 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 				c.rulef("index-definition", "%s: unknown column %q", where, col)
 			}
 		}
-		for _, rawErr := range asList(m["errors"]) {
-			code, _ := rawErr.(string)
-			if code == "" {
-				continue
-			}
+		if code, _ := m["on_violation"].(string); code != "" {
 			if c.errorIsFrontendFull(code) {
 				c.rulef("error-kind", "%s: indexes[%d] (%s): frontend error %s must not be referenced by backend", rel, i, name, code)
 			} else if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
-				c.rulef("index-errors", "%s: indexes[%d] (%s): unknown error code %s", rel, i, name, code)
+				c.rulef("index-on-violation", "%s: indexes[%d] (%s): unknown error code %s", rel, i, name, code)
 			} else if c.errorOwnerMismatch(code, owner) {
 				c.rulef("table-error-owner", "%s: indexes[%d] (%s): error %s must belong to %s or platform.errors.base/system", rel, i, name, code, owner)
 			}

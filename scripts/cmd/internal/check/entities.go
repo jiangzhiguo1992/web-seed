@@ -38,35 +38,38 @@ type entityJoinPair struct {
 
 // entityFieldInfo 是实体字段（标量或关系）的解析结果。
 type entityFieldInfo struct {
-	Name            string
-	ColumnTable     string
-	Column          string
-	SourceColumnRef string
-	SourceExpr      string
-	HasSource       bool
-	HasType         bool
-	Type            string
-	Nullable        bool
-	HasNullable     bool
-	Sensitivity     string
-	HasSensitivity  bool
-	JSONName        string
-	Description     string
-	HasDescription  bool
-	IsRelation      bool
-	IsList          bool
-	TargetID        string
-	HasJoin         bool
-	JoinFromRefs    []string
-	JoinToRefs      []string
-	JoinPairs       []entityJoinPair
-	HasThrough      bool
-	ThroughTable    string
-	ThroughFromRefs []string
-	ThroughToRefs   []string
-	FromBase        bool
-	OverridesBase   bool
-	BaseRedeclared  bool
+	Name              string
+	ColumnTable       string
+	Column            string
+	SourceColumnRef   string
+	SourceDescription string
+	HasSource         bool
+	HasType           bool
+	Type              string
+	Nullable          bool
+	HasNullable       bool
+	Sensitivity       string
+	HasSensitivity    bool
+	JSONName          string
+	HasJSONName       bool
+	Export            bool
+	HasExport         bool
+	Description       string
+	HasDescription    bool
+	IsRelation        bool
+	IsList            bool
+	TargetID          string
+	HasJoin           bool
+	JoinFromRefs      []string
+	JoinToRefs        []string
+	JoinPairs         []entityJoinPair
+	HasThrough        bool
+	ThroughTable      string
+	ThroughFromRefs   []string
+	ThroughToRefs     []string
+	FromBase          bool
+	OverridesBase     bool
+	BaseRedeclared    bool
 }
 
 // entityInfo 保存单个 entity 的解析结果，供跨文件检查复用。
@@ -236,6 +239,9 @@ func parseEntityField(m map[string]any) *entityFieldInfo {
 		return nil
 	}
 	f := &entityFieldInfo{Name: name}
+	if _, ok := m["json_name"]; ok {
+		f.HasJSONName = true
+	}
 	f.JSONName, _ = m["json_name"].(string)
 	if f.JSONName == "" {
 		f.JSONName = snakeCase(name)
@@ -250,10 +256,13 @@ func parseEntityField(m map[string]any) *entityFieldInfo {
 	if v, ok := m["nullable"].(bool); ok {
 		f.Nullable, f.HasNullable = v, true
 	}
+	if v, ok := m["export"].(bool); ok {
+		f.Export, f.HasExport = v, true
+	}
 	if src, ok := asMap(m["source"]); ok {
 		f.HasSource = true
 		f.SourceColumnRef, _ = src["column"].(string)
-		f.SourceExpr, _ = src["expr"].(string)
+		f.SourceDescription, _ = src["description"].(string)
 		if t, col, ok := contractid.SplitTableColumn(f.SourceColumnRef); ok {
 			f.ColumnTable, f.Column = t, col
 		}
@@ -347,7 +356,7 @@ func (c *Checker) parseEntity(doc map[string]any, rel string) *entityInfo {
 
 // applyEntityFieldDefaults 用来源列补齐实体字段的机械事实：
 // id/type/sensitivity；description/validation/source 必须显式。
-// 只补可确定的事实，不猜语义（枚举/关系/expr 仍需显式）。
+// 只补可确定的事实，不猜语义（枚举/关系/source.description 仍需显式）。
 func (c *Checker) applyEntityFieldDefaults(e *entityInfo) {
 	for i := range e.Fields {
 		f := &e.Fields[i]
@@ -357,7 +366,7 @@ func (c *Checker) applyEntityFieldDefaults(e *entityInfo) {
 		if f.IsRelation {
 			continue
 		}
-		if f.SourceExpr != "" {
+		if f.SourceDescription != "" {
 			if f.Sensitivity == "" {
 				f.Sensitivity = sensitivityPublic
 			}
@@ -662,7 +671,7 @@ func (c *Checker) checkEntityBase(schema *Schema) {
 				c.rulef("entity-base-shape", "%s: inherited type must be %s, got %s", where, shape.typ, derived)
 			}
 		}
-		if f.SourceColumnRef != ref || f.SourceExpr != "" {
+		if f.SourceColumnRef != ref || f.SourceDescription != "" {
 			c.rulef("entity-base-shape", "%s: source must be %s", where, ref)
 		}
 	}
@@ -735,7 +744,7 @@ func (c *Checker) checkEntityFields(e *entityInfo) {
 
 // checkRelationFieldShape 校验关系字段的键集合与必填项。
 func (c *Checker) checkRelationFieldShape(f entityFieldInfo, where string) {
-	if f.SourceColumnRef != "" || f.SourceExpr != "" {
+	if f.SourceColumnRef != "" || f.SourceDescription != "" {
 		c.rulef("entity-field-variant", "%s: relation field source must be join only", where)
 	}
 	if f.HasSensitivity {
@@ -769,18 +778,18 @@ func (c *Checker) checkScalarField(e *entityInfo, f entityFieldInfo, where strin
 		c.rulef("entity-field-variant", "%s: scalar field must not declare source.join", where)
 	}
 	hasCol := f.SourceColumnRef != ""
-	hasExpr := f.SourceExpr != ""
+	hasDescription := f.SourceDescription != ""
 	sourceCount := 0
-	for _, present := range []bool{hasCol, hasExpr} {
+	for _, present := range []bool{hasCol, hasDescription} {
 		if present {
 			sourceCount++
 		}
 	}
 	if sourceCount != 1 {
-		c.rulef("entity-field-source", "%s: source must declare exactly one of column/expr", where)
+		c.rulef("entity-field-source", "%s: source must declare exactly one of column/description", where)
 	}
-	if hasExpr && strings.TrimSpace(f.SourceExpr) == "" {
-		c.rulef("entity-field-source", "%s: source expr must not be blank", where)
+	if hasDescription && strings.TrimSpace(f.SourceDescription) == "" {
+		c.rulef("entity-field-source", "%s: source description must not be blank", where)
 	}
 	if !f.HasType {
 		c.rulef("entity-field-type", "%s: type is required", where)
@@ -850,8 +859,8 @@ func (c *Checker) checkScalarField(e *entityInfo, f entityFieldInfo, where strin
 			}
 		}
 	}
-	if normalizeSensitivity(f.Sensitivity) == sensitivitySecret && isExportedName(f.Name) {
-		c.rulef("entity-field-sensitive", "%s: secret field must start lowercase (unexported)", where)
+	if normalizeSensitivity(f.Sensitivity) == sensitivitySecret && f.exported() {
+		c.rulef("entity-field-sensitive", "%s: secret field must be unexported (export: false)", where)
 	}
 }
 
@@ -925,6 +934,17 @@ func isExportedName(s string) bool {
 	return s != "" && s[0] >= 'A' && s[0] <= 'Z'
 }
 
+// exported 返回字段是否声明为可导出；未显式声明时按 Go 命名约定判断。
+func (f entityFieldInfo) exported() bool {
+	if f.HasExport {
+		return f.Export
+	}
+	if f.Name == "" {
+		return true
+	}
+	return isExportedName(f.Name)
+}
+
 // checkEntityFieldMetadata 校验字段 id 与 json_name 这类生成语义。
 func (c *Checker) checkEntityFieldMetadata(e *entityInfo) {
 	jsonNames := map[string]string{}
@@ -932,6 +952,19 @@ func (c *Checker) checkEntityFieldMetadata(e *entityInfo) {
 		where := fmt.Sprintf("%s: fields.%s", e.Rel, f.Name)
 		if !isGoIdent(f.Name) || goKeywords[f.Name] {
 			c.rulef("entity-field-name", "%s: field id %q must be a valid non-keyword Go identifier", where, f.Name)
+		}
+		if f.HasExport && f.Export != isExportedName(f.Name) {
+			wantCase := "lowercase"
+			if f.Export {
+				wantCase = "uppercase"
+			}
+			c.rulef("entity-field-export", "%s: export:%t requires field id %q to start %s", where, f.Export, f.Name, wantCase)
+		}
+		if !f.exported() && f.HasJSONName {
+			c.rulef("entity-field-export", "%s: unexported field must not declare json_name", where)
+		}
+		if !f.exported() {
+			continue
 		}
 		jsonName := f.JSONName
 		if prev, ok := jsonNames[jsonName]; ok {
@@ -1408,6 +1441,16 @@ func (c *Checker) checkEntityUsedBy() {
 				expectedQueries[entityID][q.ID] = true
 			}
 		}
+		for entityID := range queryEntityRefs(q) {
+			if c.entities[entityID] == nil {
+				c.rulef("query-entity-ref", "%s: query %s references unknown entity %s", q.File, q.ID, entityID)
+				continue
+			}
+			if expectedQueries[entityID] == nil {
+				expectedQueries[entityID] = map[string]bool{}
+			}
+			expectedQueries[entityID][q.ID] = true
+		}
 	}
 	for _, id := range c.entityOrder {
 		e := c.entities[id]
@@ -1431,6 +1474,29 @@ func (c *Checker) checkEntityUsedBy() {
 			c.rulef("entity-used-by", "%s: model.queries must be %v, got %v", e.Rel, sortedKeys(wantQueries), sortedKeys(gotQueries))
 		}
 	}
+}
+
+// queryEntityRefs 收集 query.params 与 query.returns 类型中直接引用的 entity。
+func queryEntityRefs(q *queryInfo) map[string]bool {
+	out := map[string]bool{}
+	if q == nil {
+		return out
+	}
+	for _, p := range q.Params {
+		if id, ok := entityRef(p.Type); ok {
+			out[id] = true
+		}
+	}
+	for _, r := range q.Returns {
+		if r.Entity != "" {
+			out[r.Entity] = true
+			continue
+		}
+		if id, ok := entityRef(r.Type); ok {
+			out[id] = true
+		}
+	}
+	return out
 }
 
 func entityRef(s string) (string, bool) {

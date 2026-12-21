@@ -42,3 +42,24 @@ func TestDocsRuleReferences(t *testing.T) {
 		}
 	}
 }
+
+func TestLegacyADRStorageMigrationNotes(t *testing.T) {
+	root, err := filepath.Abs("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{
+		"0059-platform-versions-external-runtime-matrix.md",
+		"0060-platform-validate-third-parties-object-storage.md",
+		"0061-platform-storage-levels-third-parties-external-protocol.md",
+	} {
+		b, err := os.ReadFile(filepath.Join(root, "docs/adr", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(b)
+		if !strings.Contains(text, "迁移说明（现行契约）") || !strings.Contains(text, "supported_tables") {
+			t.Fatalf("%s: missing current storage field migration note", name)
+		}
+	}
+}

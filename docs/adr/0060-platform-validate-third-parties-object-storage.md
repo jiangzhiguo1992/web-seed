@@ -1,5 +1,7 @@
 # ADR 0060：HTTP 输入验证、第三方服务登记、registry 去 status 与对象存储契约
 
+> 2026-12-21 迁移说明（现行契约）：本文保留历史设计正文。现行 `data.storage` 字段为 `supported_tables`、`supported_caches`、`supported_objects`、`id_generations`；`not_supported_topologies` 已删除。对象条目不再声明 `key_prefix`、`key_column`、`filename_column`、`content_type_column`、`size_column`、`visibility_column`、`checksum_column`、`checksum_algorithm`、`min_bytes`、`allowed_content_types`、`presign`、`multipart`、`lifecycle`：所有对象类别与 attachment 共用固定元数据列映射（`object_key`/`original_name`/`content_type`/`size_bytes`/`sha256`/`visibility`，由 rules 与 checker 校验），必填 `max_bytes` 与 `allowed_types`（替代 `allowed_content_types`），可选 `url_ttl_min`（分钟，替代 `presign.max_ttl_seconds`，省略不设上限）与 `obj_expire_days`（天，替代 `lifecycle.expire_after_days`，省略不设过期限制）；SHA-256 摘要与分片上传策略由实现固定。现行字段以 [`contracts/_meta/data.storage.yaml`](../../contracts/_meta/data.storage.yaml) 为准。
+
 > 2026-12-17 后续修订：第三方服务的 `category` 与 `alipay_verify` 已删除并改登记 `huawei_sms`；对象存储去 `key_prefix` 并增加 database/bucket 层级；`protocols/internal` 已改名并实现为 `cap.protocols.external`；本文中旧字段/旧目录描述由 [ADR 0061](0061-platform-storage-levels-third-parties-external-protocol.md) 取代。
 
 - 状态：已采纳（2026-12-17 已实施）

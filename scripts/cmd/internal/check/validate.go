@@ -321,7 +321,7 @@ func validateFieldTypes(fields []Field, vt ValueTypes, bootstrap bool) error {
 			}
 			if f.Const != nil || len(f.Enum) > 0 || f.Pattern != "" || f.Min != nil || f.Max != nil ||
 				f.MinItems != nil || f.MaxItems != nil || f.MinCount != nil || f.MinLen != nil || f.MaxLen != nil || f.Len != nil ||
-				f.Unique || f.UniqueKey != "" || f.Soft || f.Default != nil || len(f.Examples) > 0 ||
+				f.Unique || f.UniqueKey != "" || f.Default != nil || len(f.Examples) > 0 ||
 				len(f.Fields) > 0 || len(f.ItemFields) > 0 || f.NodeRef != "" || f.RootMap ||
 				f.Generated || f.Write != "" {
 				return fmt.Errorf("field %s: types only accepts required/description/key_patterns/type=map", f.Name)
@@ -499,9 +499,6 @@ func validateFieldTypes(fields []Field, vt ValueTypes, bootstrap bool) error {
 		}
 		if len(f.KeyPatterns) > 0 && !strings.Contains(typ, "map") && !f.RootMap {
 			return fmt.Errorf("field %s: key_patterns requires map or root_map", f.Name)
-		}
-		if f.Soft && typ != "any" && typ != "string" {
-			return fmt.Errorf("field %s: soft requires type: any or string", f.Name)
 		}
 		if len(f.Types) > 1 && f.Default != nil {
 			return fmt.Errorf("field %s: types with multiple kinds must not declare default", f.Name)

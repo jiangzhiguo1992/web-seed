@@ -69,9 +69,9 @@ const versionsComposeFixture = `services:
 `
 
 const versionsStorageFixture = `id: data.storage
-supported_engines: [ postgres ]
-supported_cache_engines: [ ]
-supported_object_engines: [ huawei_obs ]
+supported_tables: [ postgres ]
+supported_caches: [ ]
+supported_objects: [ huawei_obs ]
 `
 
 func versionsFixture(t *testing.T, contract string) string {
@@ -802,7 +802,7 @@ func TestServiceImageTagMatches(t *testing.T) {
 func TestVersionsServices(t *testing.T) {
 	t.Run("storage engine missing service", func(t *testing.T) {
 		root := versionsFixture(t, versionsTestContract)
-		writeCapFile(t, root, "contracts/data/storage.yaml", "supported_engines: [ postgres, mysql ]\nsupported_cache_engines: [ ]\n")
+		writeCapFile(t, root, "contracts/data/storage.yaml", "supported_tables: [ postgres, mysql ]\nsupported_caches: [ ]\n")
 		c := &Checker{root: root}
 		c.checkVersions()
 		got := strings.Join(c.errs, "\n")
@@ -812,7 +812,7 @@ func TestVersionsServices(t *testing.T) {
 	})
 	t.Run("storage cache engine missing service", func(t *testing.T) {
 		root := versionsFixture(t, versionsTestContract)
-		writeCapFile(t, root, "contracts/data/storage.yaml", "supported_engines: [ postgres ]\nsupported_cache_engines: [ redis ]\n")
+		writeCapFile(t, root, "contracts/data/storage.yaml", "supported_tables: [ postgres ]\nsupported_caches: [ redis ]\n")
 		c := &Checker{root: root}
 		c.checkVersions()
 		got := strings.Join(c.errs, "\n")
@@ -875,7 +875,7 @@ func TestVersionsServices(t *testing.T) {
 func TestVersionsThirdParties(t *testing.T) {
 	t.Run("object storage engine missing third party", func(t *testing.T) {
 		root := versionsFixture(t, versionsTestContract)
-		writeCapFile(t, root, "contracts/data/storage.yaml", "supported_engines: [ postgres ]\nsupported_cache_engines: [ ]\nsupported_object_engines: [ huawei_obs, minio ]\n")
+		writeCapFile(t, root, "contracts/data/storage.yaml", "supported_tables: [ postgres ]\nsupported_caches: [ ]\nsupported_objects: [ huawei_obs, minio ]\n")
 		c := &Checker{root: root}
 		c.checkVersions()
 		got := strings.Join(c.errs, "\n")

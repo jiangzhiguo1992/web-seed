@@ -1,5 +1,7 @@
 # ADR 0061：对象存储契约复查、database/bucket 层级、三方服务调整与外部协议契约
 
+> 2026-12-21 迁移说明（现行契约）：本文保留历史设计正文。`supported_object_engines` 已更名为 `supported_objects`（`supported_engines`/`supported_cache_engines` 分别更名为 `supported_tables`/`supported_caches`）；`presign`、`multipart`、`lifecycle` 已移除，改由可选 `url_ttl_min`（分钟）与 `obj_expire_days`（天）表达签名 URL 上限和对象过期，省略即不设限；`allowed_content_types` 更名为必填 `allowed_types`；`max_bytes` 为必填；逐桶 `key_column`/`filename_column`/`content_type_column`/`size_column`/`visibility_column`/`checksum_column`、`checksum_algorithm` 与 `min_bytes` 已移除，所有对象类别共用与 attachment 一致的固定元数据列映射（`object_key`/`original_name`/`content_type`/`size_bytes`/`sha256`/`visibility`）。现行字段以 [`contracts/_meta/data.storage.yaml`](../../contracts/_meta/data.storage.yaml) 为准。
+
 - 状态：已采纳（2026-12-17 已实施）
 - 日期：2026-12-17
 - 关联：`contracts/_meta/data.storage.yaml`、`contracts/data/storage.yaml`、`contracts/_meta/platform.versions.yaml`、`contracts/platform/versions.yaml`、`contracts/_meta/cap.protocols.external.yaml`、`contracts/capabilities/protocols/external/huawei_sms.yaml`、`scripts/cmd/internal/check/{storage.go,platform_versions.go,services.go,external_protocol.go}`、`scripts/cmd/internal/contractid/contractid.go`、`scripts/cmd/{gen_db,gen_model,gen_graph}/main.go`、`scripts/cmd/internal/graph/storage.go`、`scripts/cmd/internal/acceptance/pg.go`、`apps/web/admin/e2e/db.ts`

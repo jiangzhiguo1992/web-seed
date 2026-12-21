@@ -9,8 +9,15 @@ import (
 
 // QueryTableFields 是某个查询的一行；Tables 与 queries[].tables 按顺序对齐。
 type QueryTableFields struct {
-	ID     string
-	Tables []QueryTableFieldsEntry
+	ID       string
+	Tables   []QueryTableFieldsEntry
+	IndexRef []QueryIndexRefFields
+}
+
+// QueryIndexRefFields 是 queries[].index_ref 的一项：索引 ID 与完整索引列。
+type QueryIndexRefFields struct {
+	Index   string
+	Columns []string
 }
 
 // QueryTableFieldsEntry 记录 kind=delete/update 时 gen-graph 写回的派生字段。
@@ -22,9 +29,10 @@ type QueryTableFieldsEntry struct {
 }
 
 var (
-	queryItemLineRe  = regexp.MustCompile(`^  - id: ([a-z][a-z0-9_]*)\s*$`)
-	queryTableLineRe = regexp.MustCompile(`^\s*- \{ ?table: .*\}\s*$`)
-	generatedListRe  = regexp.MustCompile(`, (references|redundancy): \[[^\]]*\]`)
+	queryItemLineRe     = regexp.MustCompile(`^  - id: ([a-z][a-z0-9_]*)\s*$`)
+	queryTableLineRe    = regexp.MustCompile(`^\s*- \{ ?table: .*\}\s*$`)
+	generatedListRe     = regexp.MustCompile(`, (references|redundancy): \[[^\]]*\]`)
+	queryIndexRefLineRe = regexp.MustCompile(`^(\s*- \{ ?index: )([^,]+)(, columns: )\[[^\]]*\]( ?\}\s*)$`)
 )
 
 func renderFlowValueList(values []string) string {
@@ -93,6 +101,33 @@ func transformQueryTableFields(src []byte, fields []QueryTableFields) ([]byte, b
 		if tableIdx != len(field.Tables) {
 			return nil, false, fmt.Errorf("query %s has %d table entries, derived %d", b.id, tableIdx, len(field.Tables))
 		}
+		refIdx := 0
+		for li := b.start; li < b.end; li++ {
+			m := queryIndexRefLineRe.FindStringSubmatch(out[li])
+			if m == nil {
+				continue
+			}
+			if refIdx >= len(field.IndexRef) {
+				return nil, false, fmt.Errorf("query %s has more index_ref entries than derived", b.id)
+			}
+			ref := field.IndexRef[refIdx]
+			refIdx++
+			if strings.TrimSpace(m[2]) != ref.Index {
+				return nil, false, fmt.Errorf("query %s index_ref %s does not align with %s", b.id, strings.TrimSpace(m[2]), ref.Index)
+			}
+			cols := "[ ]"
+			if len(ref.Columns) > 0 {
+				cols = "[ " + strings.Join(ref.Columns, ", ") + " ]"
+			}
+			newLine := m[1] + m[2] + m[3] + cols + m[4]
+			if newLine != out[li] {
+				out[li] = newLine
+				changed = true
+			}
+		}
+		if refIdx != len(field.IndexRef) {
+			return nil, false, fmt.Errorf("query %s has %d index_ref entries, derived %d", b.id, refIdx, len(field.IndexRef))
+		}
 	}
 	if !changed {
 		return src, false, nil
@@ -148,7 +183,7 @@ func queryTableFieldsDrift(path, file string, fields []QueryTableFields) (string
 		return "", fmt.Errorf("%s: %w", file, err)
 	}
 	if changed {
-		return fmt.Sprintf("%s: query tables[].references/redundancy is stale; run make gen-graph", file), nil
+		return fmt.Sprintf("%s: query tables[].references/redundancy or index_ref.columns is stale; run make gen-graph", file), nil
 	}
 	return "", nil
 }

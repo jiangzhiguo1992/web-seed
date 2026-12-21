@@ -424,7 +424,7 @@ func (c *Checker) resolveTypeFieldNullable(typ, name string) (bool, bool) {
 			return strings.HasPrefix(strings.TrimSpace(f.Type), "*"), true
 		}
 		for i := range entity.Fields {
-			if entity.Fields[i].JSONName == name {
+			if entity.Fields[i].exported() && entity.Fields[i].JSONName == name {
 				if entity.Fields[i].HasNullable {
 					return entity.Fields[i].Nullable, true
 				}

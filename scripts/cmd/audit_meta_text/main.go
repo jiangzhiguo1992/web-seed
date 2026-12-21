@@ -68,7 +68,7 @@ var specKeys = map[string]bool{
 	"max_len": true, "pattern": true, "required": true, "type": true, "types": true,
 	"description": true, "default": true, "enum": true, "unique": true, "unique_key": true,
 	"generated": true, "write": true, "root_map": true, "items": true, "properties": true,
-	"additionalProperties": true, "soft": true, "const": true, "fields": true,
+	"additionalProperties": true, "const": true, "fields": true,
 	"item_fields": true, "node_ref": true, "len": true, "min": true, "max": true,
 }
 

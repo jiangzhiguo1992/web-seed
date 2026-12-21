@@ -106,13 +106,14 @@ func TestQueryCacheRefs(t *testing.T) {
 }
 
 func TestQueryArchiveRefs(t *testing.T) {
+	archiveRef := "data.storage.tables.postgres.webseed.x_archive"
 	archive := storageArchiveEntry{source: "data.tables.x", promotable: true, ageBy: "created_at"}
-	archives := map[string]storageArchiveEntry{"data.storage.tables.postgres.webseed.x_archive": archive}
-	ref := queryArchiveRef{Archive: "data.storage.tables.postgres.webseed.x_archive", Promotable: true, HasPromotable: true, AgeBy: "created_at"}
+	archives := map[string]storageArchiveEntry{archiveRef: archive}
 	readQ := &queryInfo{
 		ID: "data.queries.x.queries.q", File: "x.yaml",
-		Targets: []string{"data.tables.x"},
-		Archive: []queryArchiveRef{ref},
+		Targets:   []string{"data.tables.x"},
+		TableRefs: []queryTableRef{{Table: "data.tables.x", Kind: "read"}},
+		Archive:   []string{archiveRef},
 	}
 
 	c := newQueryStorageChecker(readQ, nil, archives)
@@ -121,77 +122,53 @@ func TestQueryArchiveRefs(t *testing.T) {
 		t.Fatalf("valid archive ref reported: %v", c.errs)
 	}
 
-	mismatchQ := *readQ
-	mismatchQ.Archive = []queryArchiveRef{{Archive: ref.Archive, Promotable: false, HasPromotable: true}}
-	c = newQueryStorageChecker(&mismatchQ, nil, archives)
-	c.checkQueryStorageRefs()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must match storage promotable") {
-		t.Fatalf("archive promotable mismatch not reported: %v", c.errs)
-	}
-
-	missingFlagQ := *readQ
-	missingFlagQ.Archive = []queryArchiveRef{{Archive: ref.Archive, AgeBy: "created_at"}}
-	c = newQueryStorageChecker(&missingFlagQ, nil, archives)
-	c.checkQueryStorageRefs()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "requires promotable") {
-		t.Fatalf("missing promotable not reported: %v", c.errs)
-	}
-
-	missingAgeQ := *readQ
-	missingAgeQ.Archive = []queryArchiveRef{{Archive: ref.Archive, Promotable: true, HasPromotable: true}}
-	c = newQueryStorageChecker(&missingAgeQ, nil, archives)
-	c.checkQueryStorageRefs()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "requires age_by") {
-		t.Fatalf("missing age_by not reported: %v", c.errs)
-	}
-
-	ageMismatchQ := *readQ
-	ageMismatchQ.Archive = []queryArchiveRef{{Archive: ref.Archive, Promotable: true, HasPromotable: true, AgeBy: "updated_at"}}
-	c = newQueryStorageChecker(&ageMismatchQ, nil, archives)
-	c.checkQueryStorageRefs()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must match storage age_by") {
-		t.Fatalf("archive age_by mismatch not reported: %v", c.errs)
-	}
-
-	notPromotable := map[string]storageArchiveEntry{"data.storage.tables.postgres.webseed.x_archive": {source: "data.tables.x", promotable: false, ageBy: "created_at"}}
-	readOnlyRef := queryArchiveRef{Archive: ref.Archive, Promotable: false, HasPromotable: true}
-	readOnlyQ := *readQ
-	readOnlyQ.Archive = []queryArchiveRef{readOnlyRef}
-	c = newQueryStorageChecker(&readOnlyQ, nil, notPromotable)
-	c.checkQueryStorageRefs()
-	if len(c.errs) != 0 {
-		t.Fatalf("valid non-promotable archive ref reported: %v", c.errs)
-	}
-
-	ageOnReadOnlyQ := *readQ
-	ageOnReadOnlyQ.Archive = []queryArchiveRef{{Archive: ref.Archive, Promotable: false, HasPromotable: true, AgeBy: "created_at"}}
-	c = newQueryStorageChecker(&ageOnReadOnlyQ, nil, notPromotable)
-	c.checkQueryStorageRefs()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "age_by is only allowed when promotable is true") {
-		t.Fatalf("age_by on non-promotable ref not reported: %v", c.errs)
-	}
-
 	unknownQ := *readQ
-	unknownQ.Archive = []queryArchiveRef{{Archive: "data.storage.tables.postgres.webseed.y_archive", Promotable: true, HasPromotable: true, AgeBy: "created_at"}}
+	unknownQ.Archive = []string{"data.storage.tables.postgres.webseed.y_archive"}
 	c = newQueryStorageChecker(&unknownQ, nil, archives)
 	c.checkQueryStorageRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared in storage.tables") {
 		t.Fatalf("unknown archive not reported: %v", c.errs)
 	}
 
+	foreignQ := *readQ
+	foreignQ.Targets = []string{"data.tables.y"}
+	c = newQueryStorageChecker(&foreignQ, nil, archives)
+	c.checkQueryStorageRefs()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "archive source data.tables.x is not in query tables") {
+		t.Fatalf("foreign archive source not reported: %v", c.errs)
+	}
+
+	writeOnlyQ := *readQ
+	writeOnlyQ.TableRefs = []queryTableRef{{Table: "data.tables.x", Kind: "update"}}
+	c = newQueryStorageChecker(&writeOnlyQ, nil, archives)
+	c.checkQueryStorageRefs()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "is only allowed when query reads source table") {
+		t.Fatalf("archive on non-read query not reported: %v", c.errs)
+	}
+
 	noRefQ := *readQ
 	noRefQ.Archive = nil
 	c = newQueryStorageChecker(&noRefQ, nil, archives)
 	c.checkQueryStorageRefs()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "no query declares archive.promotable:true") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "must list archive "+archiveRef) {
+		t.Fatalf("missing read archive coverage not reported: %v", c.errs)
+	}
+
+	unreferencedQ := *readQ
+	unreferencedQ.TableRefs = []queryTableRef{{Table: "data.tables.y", Kind: "read"}}
+	unreferencedQ.Targets = []string{"data.tables.y"}
+	unreferencedQ.Archive = nil
+	c = newQueryStorageChecker(&unreferencedQ, nil, archives)
+	c.checkQueryStorageRefs()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "no query lists it in archive") {
 		t.Fatalf("unreferenced promotable archive not reported: %v", c.errs)
 	}
 
-	undeclaredNameQ := *readQ
-	undeclaredNameQ.Archive = []queryArchiveRef{{Archive: "data.storage.tables.postgres.webseed.x_archived", Promotable: true, HasPromotable: true, AgeBy: "created_at"}}
-	c = newQueryStorageChecker(&undeclaredNameQ, nil, archives)
+	notPromotable := map[string]storageArchiveEntry{archiveRef: {source: "data.tables.x", promotable: false, ageBy: "created_at"}}
+	readOnlyQ := *readQ
+	c = newQueryStorageChecker(&readOnlyQ, nil, notPromotable)
 	c.checkQueryStorageRefs()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "is not declared in storage.tables") {
-		t.Fatalf("undeclared archive name not reported: %v", c.errs)
+	if len(c.errs) != 0 {
+		t.Fatalf("valid non-promotable archive ref reported: %v", c.errs)
 	}
 }

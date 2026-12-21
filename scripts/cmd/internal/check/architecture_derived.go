@@ -147,7 +147,7 @@ func (c *Checker) archDerivedExpected(kind string) (map[string]bool, error) {
 			return nil, err
 		}
 		out := map[string]bool{}
-		for _, id := range archStringList(doc["supported_engines"]) {
+		for _, id := range archStringList(doc["supported_tables"]) {
 			out[id] = true
 		}
 		return out, nil

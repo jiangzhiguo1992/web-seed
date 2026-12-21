@@ -91,7 +91,7 @@ func TestQueryTableGeneratedFieldsSyncAndCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(drift) == 0 || !strings.Contains(strings.Join(drift, "\n"), "references/redundancy is stale") {
+	if len(drift) == 0 || !strings.Contains(strings.Join(drift, "\n"), "query tables[].references/redundancy or index_ref.columns is stale") {
 		t.Fatalf("expected query table fields drift, got %v", drift)
 	}
 	if _, err := snap.Write(root); err != nil {

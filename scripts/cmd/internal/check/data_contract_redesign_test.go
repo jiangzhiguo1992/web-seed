@@ -93,7 +93,7 @@ func TestQueryArchiveReadCoverage(t *testing.T) {
 	c.checkQueryStorageRefs()
 	mustContainRule(t, c.errs, "query-archive-read-coverage")
 
-	q.Archive = []queryArchiveRef{{Archive: archiveRef, Promotable: false, HasPromotable: true}}
+	q.Archive = []string{archiveRef}
 	c = newQueryStorageChecker(q, nil, archives)
 	c.checkQueryStorageRefs()
 	if len(c.errs) != 0 {

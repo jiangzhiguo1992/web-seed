@@ -49,20 +49,24 @@ var storageArchiveFields = storageFieldSet("archive_of", "description", "promota
 var storageCacheFields = storageFieldSet("cache_of", "key", "retention", "unit", "ttl")
 
 // storageObjectFields 是对象存储条目的字段集；对象存储条目不保存字节与 URL，
-// 只声明对象类别与权威元数据表的列映射及通用对象存储策略。
+// 只声明对象类别、权威元数据表与通用对象存储策略；元数据列映射由所有对象类别共用。
 var storageObjectFields = storageFieldSet(
-	"table", "description", "key_column",
-	"filename_column", "content_type_column", "size_column", "checksum_column", "visibility_column",
-	"checksum_algorithm", "min_bytes", "max_bytes", "allowed_content_types",
-	"storage_class", "encryption",
-	"presign", "multipart", "lifecycle",
+	"table", "description", "max_bytes", "allowed_types",
+	"storage_class", "encryption", "url_ttl_min", "obj_expire_days",
 )
 
-var storagePresignFields = storageFieldSet("upload_ttl_seconds", "download_ttl_seconds", "max_ttl_seconds")
-
-var storageMultipartFields = storageFieldSet("threshold_bytes", "part_size_bytes", "max_parts")
-
-var storageLifecycleFields = storageFieldSet("expire_after_days", "abort_incomplete_multipart_days")
+// storageObjectColumnMappings 是所有对象类别共用的固定元数据列映射（与 attachment 一致）。
+var storageObjectColumnMappings = []struct {
+	column string
+	want   string
+}{
+	{"object_key", "string"},
+	{"original_name", "string"},
+	{"content_type", "string"},
+	{"size_bytes", "integer"},
+	{"sha256", "string"},
+	{"visibility", "integer"},
+}
 
 // storageIdentifierRe 约束 database / 对象契约 ID 的 snake_case 形状。
 var storageIdentifierRe = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
@@ -157,24 +161,10 @@ func (c *Checker) checkStorage(tableIDs map[string]string, schema *Schema) {
 		c.rulef("storage-registry", "%s: tables must be a map keyed by engine", rel)
 		return
 	}
-	supported := stringSet(asList(doc["supported_engines"]))
-	supportedCache := stringSet(asList(doc["supported_cache_engines"]))
-	supportedObject := stringSet(asList(doc["supported_object_engines"]))
-	notSupported := stringSet(asList(doc["not_supported_topologies"]))
-	for _, name := range sortedStringSetKeys(supported) {
-		if notSupported[name] {
-			c.rulef("storage-engine", "%s: %s cannot be both supported and not_supported", rel, name)
-		}
-	}
-	for _, name := range sortedStringSetKeys(supportedCache) {
-		if notSupported[name] {
-			c.rulef("storage-engine", "%s: %s cannot be both supported and not_supported", rel, name)
-		}
-	}
+	supported := stringSet(asList(doc["supported_tables"]))
+	supportedCache := stringSet(asList(doc["supported_caches"]))
+	supportedObject := stringSet(asList(doc["supported_objects"]))
 	for _, name := range sortedStringSetKeys(supportedObject) {
-		if notSupported[name] {
-			c.rulef("storage-object-engine", "%s: %s cannot be both supported and not_supported", rel, name)
-		}
 		if supported[name] || supportedCache[name] {
 			c.rulef("storage-object-engine", "%s: %s cannot be both a table/cache engine and an object engine", rel, name)
 		}
@@ -209,7 +199,7 @@ func (c *Checker) checkStorage(tableIDs map[string]string, schema *Schema) {
 			c.rulef("storage-object-engine", "%s: objects.%s is required for supported object engine", rel, engine)
 		}
 	}
-	idGenerations := stringSet(asList(doc["id_generation_methods"]))
+	idGenerations := stringSet(asList(doc["id_generations"]))
 	entries, archives := c.checkStorageTables(rawTables, tableIDs, idGenerations, rel)
 	c.checkStorageArchives(archives, entries, tableIDs)
 	c.checkStorageCaches(doc, entries, rel)
@@ -281,7 +271,7 @@ func (c *Checker) checkStorageTables(rawTables map[string]any, tableIDs map[stri
 				if !ok || idGeneration == "" {
 					c.rulef("storage-id-generation", "%s: id_generation is required for normal entries", where)
 				} else if !idGenerations[idGeneration] {
-					c.rulef("storage-id-generation", "%s: id_generation %q is not declared in id_generation_methods", where, idGeneration)
+					c.rulef("storage-id-generation", "%s: id_generation %q is not declared in id_generations", where, idGeneration)
 				}
 				id, _ := entry["table"].(string)
 				if id == "" {
@@ -507,182 +497,50 @@ func (c *Checker) checkStorageObjects(doc map[string]any, entries map[string]*st
 				}
 				tables[table] = objectID
 
-				keyRef, _ := entry["key_column"].(string)
-				keyCol := ""
-				if keyRef == "" {
-					c.rulef("storage-object-registry", "%s: key_column is required", where)
-				} else if col, ok := c.storageObjectColumn(table, keyRef); !ok {
-					c.rulef("storage-object-registry", "%s: key_column %s is not a column of %s", where, keyRef, table)
-				} else {
-					keyCol = col
-					if got := c.storageObjectColumnType(table, col); got != "string" {
-						c.rulef("storage-object-registry", "%s: key_column %s must be a string column, got %s", where, keyRef, got)
-					}
-				}
-				seenCols := map[string]bool{}
-				if keyCol != "" {
-					seenCols[keyCol] = true
-				}
-				for _, mapping := range []struct {
-					field string
-					want  string
-				}{
-					{"filename_column", "string"},
-					{"content_type_column", "string"},
-					{"size_column", "integer"},
-					{"checksum_column", "string"},
-					{"visibility_column", "integer"},
-				} {
-					ref, _ := entry[mapping.field].(string)
-					if ref == "" {
-						continue
-					}
-					col, ok := c.storageObjectColumn(table, ref)
-					if !ok {
-						c.rulef("storage-object-registry", "%s: %s %s is not a column of %s", where, mapping.field, ref, table)
-						continue
-					}
-					if seenCols[col] {
-						c.rulef("storage-object-registry", "%s: %s %s repeats column %s", where, mapping.field, ref, col)
-						continue
-					}
-					seenCols[col] = true
-					if got := c.storageObjectColumnType(table, col); got != mapping.want {
-						c.rulef("storage-object-registry", "%s: %s %s must be a %s column, got %s", where, mapping.field, ref, mapping.want, got)
+				for _, mapping := range storageObjectColumnMappings {
+					if !c.columnExists(table, mapping.column) {
+						c.rulef("storage-object-registry", "%s: generic metadata column %s is missing from %s", where, mapping.column, table)
+					} else if got := c.storageObjectColumnType(table, mapping.column); got != mapping.want {
+						c.rulef("storage-object-registry", "%s: generic metadata column %s on %s must be %s, got %s", where, mapping.column, table, mapping.want, got)
 					}
 				}
 
-				checksumColumn, _ := entry["checksum_column"].(string)
-				checksumAlgorithm, _ := entry["checksum_algorithm"].(string)
-				if checksumColumn != "" && checksumAlgorithm == "" {
-					c.rulef("storage-object-policy", "%s: checksum_column requires checksum_algorithm", where)
+				if _, ok := entry["max_bytes"]; !ok {
+					c.rulef("storage-object-policy", "%s: max_bytes is required", where)
 				}
-				if checksumColumn == "" && checksumAlgorithm != "" {
-					c.rulef("storage-object-policy", "%s: checksum_algorithm is only allowed with checksum_column", where)
-				}
-
-				minBytes, hasMin := storageObjectInt(c, entry, "min_bytes", where)
-				if hasMin && minBytes < 0 {
-					c.rulef("storage-object-policy", "%s: min_bytes must be >= 0", where)
-				}
-				maxBytes, hasMax := storageObjectInt(c, entry, "max_bytes", where)
-				if hasMax && maxBytes < 1 {
+				if maxBytes, hasMax := storageObjectInt(c, entry, "max_bytes", where); hasMax && maxBytes < 1 {
 					c.rulef("storage-object-policy", "%s: max_bytes must be >= 1", where)
 				}
-				if hasMin && hasMax && minBytes > maxBytes {
-					c.rulef("storage-object-policy", "%s: min_bytes must not exceed max_bytes", where)
+				if _, ok := entry["allowed_types"]; !ok {
+					c.rulef("storage-object-policy", "%s: allowed_types is required", where)
 				}
-				if rawTypes, ok := entry["allowed_content_types"]; ok {
+				if rawTypes, ok := entry["allowed_types"]; ok {
 					types, ok := asList2(rawTypes)
 					if !ok || len(types) == 0 {
-						c.rulef("storage-object-policy", "%s: allowed_content_types must be a non-empty list", where)
+						c.rulef("storage-object-policy", "%s: allowed_types must be a non-empty list", where)
 					} else {
 						seenTypes := map[string]bool{}
 						for _, rawType := range types {
 							mime, _ := rawType.(string)
 							lower := strings.ToLower(mime)
 							if lower != mime || !validStorageObjectMime(lower) {
-								c.rulef("storage-object-policy", "%s: allowed_content_types item %q must be MIME type/subtype or wildcard", where, mime)
+								c.rulef("storage-object-policy", "%s: allowed_types item %q must be MIME type/subtype or wildcard", where, mime)
 							}
 							if seenTypes[lower] {
-								c.rulef("storage-object-policy", "%s: allowed_content_types repeats %q", where, mime)
+								c.rulef("storage-object-policy", "%s: allowed_types repeats %q", where, mime)
 							}
 							seenTypes[lower] = true
 						}
 					}
 				}
-				if rawPresign, ok := entry["presign"]; ok {
-					presign, ok := asMap(rawPresign)
-					if !ok {
-						c.rulef("storage-object-policy", "%s.presign must be an object", where)
-					} else {
-						c.checkObjectNestedFields(presign, storagePresignFields, where+".presign")
-						uploadTTL, hasUpload := storageObjectInt(c, presign, "upload_ttl_seconds", where+".presign")
-						downloadTTL, hasDownload := storageObjectInt(c, presign, "download_ttl_seconds", where+".presign")
-						maxTTL, hasMaxTTL := storageObjectInt(c, presign, "max_ttl_seconds", where+".presign")
-						for _, field := range []struct {
-							name  string
-							value int64
-						}{
-							{"upload_ttl_seconds", uploadTTL},
-							{"download_ttl_seconds", downloadTTL},
-							{"max_ttl_seconds", maxTTL},
-						} {
-							if _, present := presign[field.name]; present && field.value < 1 {
-								c.rulef("storage-object-policy", "%s.presign: %s must be >= 1", where, field.name)
-							}
-						}
-						if (hasUpload || hasDownload) && !hasMaxTTL {
-							c.rulef("storage-object-policy", "%s.presign: max_ttl_seconds is required when upload/download TTL is declared", where)
-						}
-						if hasMaxTTL && ((hasUpload && maxTTL < uploadTTL) || (hasDownload && maxTTL < downloadTTL)) {
-							c.rulef("storage-object-policy", "%s.presign: max_ttl_seconds must not be less than upload/download TTL", where)
-						}
-					}
-				}
-				if rawMultipart, ok := entry["multipart"]; ok {
-					multipart, ok := asMap(rawMultipart)
-					if !ok {
-						c.rulef("storage-object-policy", "%s.multipart must be an object", where)
-					} else {
-						c.checkObjectNestedFields(multipart, storageMultipartFields, where+".multipart")
-						threshold, hasThreshold := storageObjectInt(c, multipart, "threshold_bytes", where+".multipart")
-						partSize, hasPart := storageObjectInt(c, multipart, "part_size_bytes", where+".multipart")
-						maxParts, hasParts := storageObjectInt(c, multipart, "max_parts", where+".multipart")
-						if hasThreshold && threshold < 1 {
-							c.rulef("storage-object-policy", "%s.multipart: threshold_bytes must be >= 1", where)
-						}
-						if hasPart && partSize < 1 {
-							c.rulef("storage-object-policy", "%s.multipart: part_size_bytes must be >= 1", where)
-						}
-						if hasParts && maxParts < 1 {
-							c.rulef("storage-object-policy", "%s.multipart: max_parts must be >= 1", where)
-						}
-						if hasThreshold && hasMax && threshold > maxBytes {
-							c.rulef("storage-object-policy", "%s.multipart: threshold_bytes must not exceed max_bytes", where)
-						}
-						if hasThreshold && hasPart && threshold < partSize {
-							c.rulef("storage-object-policy", "%s.multipart: threshold_bytes must not be less than part_size_bytes", where)
-						}
-						if hasPart && hasParts && hasMax && partSize*maxParts < maxBytes {
-							c.rulef("storage-object-policy", "%s.multipart: part_size_bytes * max_parts must cover max_bytes", where)
-						}
-					}
-				}
-				if rawLifecycle, ok := entry["lifecycle"]; ok {
-					lifecycle, ok := asMap(rawLifecycle)
-					if !ok {
-						c.rulef("storage-object-policy", "%s.lifecycle must be an object", where)
-					} else {
-						c.checkObjectNestedFields(lifecycle, storageLifecycleFields, where+".lifecycle")
-						for _, field := range []string{"expire_after_days", "abort_incomplete_multipart_days"} {
-							if value, present := storageObjectInt(c, lifecycle, field, where+".lifecycle"); present && value < 1 {
-								c.rulef("storage-object-policy", "%s.lifecycle: %s must be >= 1", where, field)
-							}
-						}
+				for _, field := range []string{"url_ttl_min", "obj_expire_days"} {
+					if value, present := storageObjectInt(c, entry, field, where); present && value < 1 {
+						c.rulef("storage-object-policy", "%s: %s must be >= 1", where, field)
 					}
 				}
 			}
 		}
 	}
-}
-
-// checkObjectNestedFields 拒绝对象存储嵌套策略中的未知字段（schema 校验之外的双保险）。
-func (c *Checker) checkObjectNestedFields(entry map[string]any, allowed map[string]bool, where string) {
-	for _, key := range sortedAnyKeys(entry) {
-		if !allowed[key] {
-			c.rulef("storage-object-fields", "%s: field %q is not allowed", where, key)
-		}
-	}
-}
-
-// storageObjectColumn 解析并确认列属于对象条目绑定的权威表。
-func (c *Checker) storageObjectColumn(table, ref string) (string, bool) {
-	t, col, ok := contractid.SplitTableColumn(ref)
-	if !ok || t != table || !c.columnExists(t, col) {
-		return "", false
-	}
-	return col, true
 }
 
 // storageObjectColumnType 返回列声明类型族；列缺失时返回空串。
@@ -694,7 +552,7 @@ func (c *Checker) storageObjectColumnType(table, col string) string {
 	return c.resolvedColumnType(meta.typ)
 }
 
-// storageObjectInt 读取对象条目的可选整数字段；缺失返回 false，类型非法时报告规则错误。
+// storageObjectInt 读取对象条目的整数字段；缺失返回 false，类型非法时报告规则错误。
 func storageObjectInt(c *Checker, entry map[string]any, field, where string) (int64, bool) {
 	raw, ok := entry[field]
 	if !ok {

@@ -122,11 +122,12 @@ type queryFileScaffold struct {
 
 // queryCRUDScaffold 以固定键序输出 crud，避免 Go map 的随机顺序。
 type queryCRUDScaffold struct {
-	Tables []queryCRUDTableScaffold
-	Create []queryCRUDEntry
-	Delete []queryCRUDEntry
-	Update []queryCRUDEntry
-	Read   []queryCRUDEntry
+	Tables   []queryCRUDTableScaffold
+	Create   []queryCRUDEntry
+	Delete   []queryCRUDEntry
+	Update   []queryCRUDEntry
+	Read     []queryCRUDEntry
+	Services []string
 }
 
 // queryCRUDTableScaffold 是 crud.tables 的一项；archives/caches 由 gen-graph 写回。
@@ -180,6 +181,13 @@ func (c queryCRUDScaffold) MarshalYAML() (any, error) {
 		{Kind: yaml.ScalarNode, Value: "delete"}, crudMapNode(c.Delete),
 		{Kind: yaml.ScalarNode, Value: "update"}, crudMapNode(c.Update),
 		{Kind: yaml.ScalarNode, Value: "read"}, crudMapNode(c.Read),
+		{Kind: yaml.ScalarNode, Value: "services"}, func() *yaml.Node {
+			seq := &yaml.Node{Kind: yaml.SequenceNode}
+			for _, service := range c.Services {
+				seq.Content = append(seq.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: service})
+			}
+			return seq
+		}(),
 	}}, nil
 }
 
@@ -236,14 +244,16 @@ func (r queryTableScaffold) MarshalYAML() (any, error) {
 }
 
 type queryReturnScaffold struct {
-	Name string `yaml:"id"`
-	Kind string `yaml:"kind"`
-	Type string `yaml:"type,omitempty"`
+	Name        string `yaml:"id"`
+	Kind        string `yaml:"kind"`
+	Type        string `yaml:"type,omitempty"`
+	Description string `yaml:"description"`
 }
 
 type queryParamScaffold struct {
-	Name string `yaml:"id"`
-	Type string `yaml:"type"`
+	Name        string `yaml:"id"`
+	Type        string `yaml:"type"`
+	Description string `yaml:"description"`
 }
 
 func RenderTable(s *Schema, name, module, summary string) ([]byte, error) {
@@ -491,7 +501,7 @@ func RenderEntity(s *Schema, name, tableID, ownerModule, summary string) ([]byte
 	}
 	if err := requireSupported(fieldsField.ItemFields, map[string]bool{
 		"name": true, "id": true, "description": true, "type": true,
-		"source": true, "sensitivity": true,
+		"export": true, "source": true, "sensitivity": true,
 	}, "data.entities.fields"); err != nil {
 		return nil, err
 	}
@@ -571,7 +581,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string, columns []str
 		return nil, fmt.Errorf("RenderQuery: params is missing in schema")
 	}
 	if err := requireSupported(paramsField.ItemFields, map[string]bool{
-		"id": true, "type": true,
+		"id": true, "type": true, "description": true,
 	}, "data.queries.queries.params"); err != nil {
 		return nil, err
 	}
@@ -580,7 +590,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string, columns []str
 		return nil, fmt.Errorf("RenderQuery: returns is missing in schema")
 	}
 	if err := requireSupported(returnsField.ItemFields, map[string]bool{
-		"id": true, "kind": true,
+		"id": true, "kind": true, "description": true,
 	}, "data.queries.queries.returns"); err != nil {
 		return nil, err
 	}
@@ -623,8 +633,8 @@ func RenderQuery(s *Schema, name, module, tableID, summary string, columns []str
 			ID:          queryName,
 			Description: "TODO: 查询语义",
 			Tables:      []queryTableScaffold{{Table: tableID, Kind: "read", Columns: []string{"id"}}},
-			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "id", Type: "_types.customs.id"}},
-			Returns:     []queryReturnScaffold{{Name: "exists", Kind: "scalar", Type: "_types.basics.boolean"}, {Name: "err", Kind: "error"}},
+			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context", Description: "请求上下文"}, {Name: "id", Type: "_types.customs.id", Description: "主键 ID"}},
+			Returns:     []queryReturnScaffold{{Name: "exists", Kind: "scalar", Type: "_types.basics.boolean", Description: "是否存在"}, {Name: "err", Kind: "error", Description: "错误"}},
 			Errors:      []string{},
 			IndexRef:    []queryIndexRefScaffold{{Index: tableID + ".indexes.pk", Columns: []string{"id"}}},
 			UsedBy:      []string{},

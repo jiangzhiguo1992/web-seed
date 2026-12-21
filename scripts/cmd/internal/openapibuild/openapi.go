@@ -1514,6 +1514,9 @@ func entitySchema(fields []any, enums map[string][]any, columns map[string]colum
 		if f == nil {
 			continue
 		}
+		if exported, ok := f["export"].(bool); ok && !exported {
+			continue
+		}
 		source := asMap(f["source"])
 		if asMap(source["join"]) != nil {
 			continue

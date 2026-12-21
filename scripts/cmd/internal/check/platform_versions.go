@@ -420,8 +420,8 @@ func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 	engineSet := map[string]bool{}
 	cacheSet := map[string]bool{}
 	if storageErr == nil {
-		supportedEngines = archStringList(storageDoc["supported_engines"])
-		supportedCaches = archStringList(storageDoc["supported_cache_engines"])
+		supportedEngines = archStringList(storageDoc["supported_tables"])
+		supportedCaches = archStringList(storageDoc["supported_caches"])
 		for _, engine := range supportedEngines {
 			engineSet[engine] = true
 		}
@@ -508,7 +508,7 @@ var versionNumberRe = regexp.MustCompile(`^\d+(\.\d+){0,2}$`)
 
 // checkVersionsThirdParties 校验托管第三方服务集成：
 // 与 platform.versions.services（自建/可部署的外部运行时引擎）分离，不要求容器镜像；
-// data.storage.supported_object_engines 的每个引擎必须在此以 object_storage 类别登记。
+// data.storage.supported_objects 的每个引擎必须在此登记。
 func (c *Checker) checkVersionsThirdParties(rel string, doc map[string]any) {
 	type thirdParty struct {
 		ID        string
@@ -559,7 +559,7 @@ func (c *Checker) checkVersionsThirdParties(rel string, doc map[string]any) {
 	if storageErr != nil {
 		return
 	}
-	for _, engine := range archStringList(storageDoc["supported_object_engines"]) {
+	for _, engine := range archStringList(storageDoc["supported_objects"]) {
 		if _, ok := byID[engine]; !ok {
 			c.rulef("versions-third-party", "%s: data object storage engine %s is not registered in platform.versions.third_parties", rel, engine)
 		}

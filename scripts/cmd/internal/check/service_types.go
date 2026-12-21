@@ -456,6 +456,9 @@ func (c *Checker) entityFieldType(entityID, name string) (string, bool) {
 		return "", false
 	}
 	for _, f := range e.Fields {
+		if !f.exported() {
+			continue
+		}
 		if f.JSONName == name || f.Name == name {
 			return f.Type, true
 		}

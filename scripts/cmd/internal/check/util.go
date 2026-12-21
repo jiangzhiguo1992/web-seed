@@ -380,6 +380,9 @@ func (c *Checker) collectTypeFields(typ string, out map[string]string, seen map[
 			return
 		}
 		for _, field := range entity.Fields {
+			if !field.exported() {
+				continue
+			}
 			name := field.JSONName
 			if name == "" {
 				name = snakeCase(field.Name)
@@ -477,6 +480,9 @@ func (c *Checker) collectTypeFieldTypes(typ string, out map[string]string, seen 
 			return
 		}
 		for _, field := range entity.Fields {
+			if !field.exported() {
+				continue
+			}
 			name := field.JSONName
 			if name == "" {
 				name = snakeCase(field.Name)

@@ -21,7 +21,7 @@ func TestStorageIDGenerationSchemaOrderAndDefault(t *testing.T) {
 	var tables Field
 	for i, field := range schema.Fields {
 		switch field.Name {
-		case "id_generation_methods":
+		case "id_generations":
 			methodsIdx = i
 		case "tables":
 			tablesIdx = i
@@ -29,14 +29,14 @@ func TestStorageIDGenerationSchemaOrderAndDefault(t *testing.T) {
 		}
 	}
 	if methodsIdx < 0 || tablesIdx < 0 {
-		t.Fatalf("id_generation_methods or tables field missing: methods=%d tables=%d", methodsIdx, tablesIdx)
+		t.Fatalf("id_generations or tables field missing: methods=%d tables=%d", methodsIdx, tablesIdx)
 	}
 	if methodsIdx > tablesIdx {
-		t.Fatalf("id_generation_methods must be declared before tables, got indexes %d and %d", methodsIdx, tablesIdx)
+		t.Fatalf("id_generations must be declared before tables, got indexes %d and %d", methodsIdx, tablesIdx)
 	}
 	methodsField := schema.Fields[methodsIdx]
 	if !methodsField.Required || !methodsField.Unique || methodsField.Pattern == "" {
-		t.Fatalf("id_generation_methods must be required, unique and patterned: %#v", methodsField)
+		t.Fatalf("id_generations must be required, unique and patterned: %#v", methodsField)
 	}
 	if gen, ok := contractspec.FindField(tables.ItemFields, "id_generation"); !ok {
 		t.Fatal("tables item field id_generation missing")
@@ -54,13 +54,13 @@ func TestStorageIDGenerationContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	methods := stringSet(asList(doc["id_generation_methods"]))
+	methods := stringSet(asList(doc["id_generations"]))
 	for _, want := range []string{
 		"auto_increment", "database_sequence", "snowflake", "segment",
 		"uuid_v7", "nanoid", "objectid",
 	} {
 		if !methods[want] {
-			t.Fatalf("id_generation_methods missing %q: %v", want, sortedStringSetKeys(methods))
+			t.Fatalf("id_generations missing %q: %v", want, sortedStringSetKeys(methods))
 		}
 	}
 	rawTables, ok := asMap(doc["tables"])
@@ -96,7 +96,7 @@ func TestStorageIDGenerationContract(t *testing.T) {
 					t.Fatalf("tables.%s.%s.%s must declare id_generation", engine, database, key)
 				}
 				if !methods[gen] {
-					t.Fatalf("tables.%s.%s.%s id_generation %q is not in id_generation_methods", engine, database, key, gen)
+					t.Fatalf("tables.%s.%s.%s id_generation %q is not in id_generations", engine, database, key, gen)
 				}
 				if gen != "auto_increment" {
 					t.Fatalf("tables.%s.%s.%s id_generation = %q, want default auto_increment", engine, database, key, gen)
@@ -116,8 +116,8 @@ summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
-supported_engines: [postgres]
-id_generation_methods: [auto_increment, snowflake]
+supported_tables: [postgres]
+id_generations: [auto_increment, snowflake]
 tables:
   postgres:
     webseed:
@@ -150,7 +150,7 @@ tables:
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		`tables.postgres.webseed.z: id_generation is required for normal entries`,
-		`tables.postgres.webseed.w: id_generation "bogus" is not declared in id_generation_methods`,
+		`tables.postgres.webseed.w: id_generation "bogus" is not declared in id_generations`,
 		`tables.postgres.webseed.x_archive: field "id_generation" is not allowed for archive entries`,
 	} {
 		if !strings.Contains(got, want) {

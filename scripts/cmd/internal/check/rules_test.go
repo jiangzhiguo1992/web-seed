@@ -145,9 +145,9 @@ func TestSoftZonesMarked(t *testing.T) {
 	if !ok {
 		t.Fatal("data.entities.validation missing")
 	}
-	expr, ok := contractspec.FindField(validation.ItemFields, "expr")
-	if !ok || !expr.Soft {
-		t.Fatalf("data.entities.validation.expr must be marked soft")
+	desc, ok := contractspec.FindField(validation.ItemFields, "description")
+	if !ok || !desc.Required {
+		t.Fatalf("data.entities.validation.description must be required")
 	}
 	tableSchema, _, err := contractspec.LoadSchemaByType(root, "data.tables")
 	if err != nil {
@@ -158,8 +158,8 @@ func TestSoftZonesMarked(t *testing.T) {
 		t.Fatal("data.tables.constraints missing")
 	}
 	constraintDesc, ok := contractspec.FindField(constraints.ItemFields, "description")
-	if !ok || constraintDesc.Soft || !constraintDesc.Required {
-		t.Fatalf("data.tables.constraints.description must be required and non-soft")
+	if !ok || !constraintDesc.Required {
+		t.Fatalf("data.tables.constraints.description must be required")
 	}
 	indexes, ok := contractspec.FindField(tableSchema.Fields, "indexes")
 	if !ok {
@@ -171,18 +171,6 @@ func TestSoftZonesMarked(t *testing.T) {
 	indexComment, ok := contractspec.FindField(indexes.ItemFields, "comment")
 	if !ok || !indexComment.Required {
 		t.Fatal("data.tables.indexes.comment must be required")
-	}
-}
-
-func TestSoftFieldTypes(t *testing.T) {
-	if err := validateFieldTypes([]Field{{Name: "x", Type: "_types.basics.string", Soft: true}}, testValueTypes(), false); err != nil {
-		t.Fatalf("soft string field rejected: %v", err)
-	}
-	if err := validateFieldTypes([]Field{{Name: "x", Type: "_types.basics.any", Soft: true}}, testValueTypes(), false); err != nil {
-		t.Fatalf("soft any field rejected: %v", err)
-	}
-	if err := validateFieldTypes([]Field{{Name: "x", Type: "_types.basics.integer", Soft: true}}, testValueTypes(), false); err == nil {
-		t.Fatal("soft on integer field must fail")
 	}
 }
 

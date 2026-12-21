@@ -14,9 +14,9 @@ func TestStorageObjectsContractBinding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	engines := stringSet(asList(doc["supported_object_engines"]))
+	engines := stringSet(asList(doc["supported_objects"]))
 	if !engines["huawei_obs"] {
-		t.Fatalf("supported_object_engines must include huawei_obs: %v", sortedStringSetKeys(engines))
+		t.Fatalf("supported_objects must include huawei_obs: %v", sortedStringSetKeys(engines))
 	}
 	objects, ok := asMap(doc["objects"])
 	if !ok {
@@ -35,53 +35,30 @@ func TestStorageObjectsContractBinding(t *testing.T) {
 		if !ok {
 			t.Fatalf("storage.objects.huawei_obs.%s.attachment missing", bucket)
 		}
-		if _, exists := entry["key_prefix"]; exists {
-			t.Fatalf("objects.huawei_obs.%s.attachment must not declare key_prefix", bucket)
-		}
-		want := map[string]string{
-			"table":               "data.tables.attachment",
-			"key_column":          "data.tables.attachment.columns.object_key",
-			"filename_column":     "data.tables.attachment.columns.original_name",
-			"content_type_column": "data.tables.attachment.columns.content_type",
-			"size_column":         "data.tables.attachment.columns.size_bytes",
-			"checksum_column":     "data.tables.attachment.columns.sha256",
-			"visibility_column":   "data.tables.attachment.columns.visibility",
-			"checksum_algorithm":  "sha256",
-			"storage_class":       "standard",
-			"encryption":          "sse_obs",
-		}
-		for field, expected := range want {
-			if got, _ := entry[field].(string); got != expected {
-				t.Fatalf("objects.huawei_obs.%s.attachment.%s = %q, want %q", bucket, field, got, expected)
-			}
+		if got, _ := entry["table"].(string); got != "data.tables.attachment" {
+			t.Fatalf("objects.huawei_obs.%s.attachment.table = %q", bucket, got)
 		}
 		if got, _ := toInt(entry["max_bytes"]); got != 10485760 {
 			t.Fatalf("objects.huawei_obs.%s.attachment.max_bytes = %v, want 10485760", bucket, entry["max_bytes"])
 		}
-		for _, removed := range []string{"versioning", "object_lock"} {
+		allowed, ok := asList2(entry["allowed_types"])
+		if !ok || len(allowed) != 1 || allowed[0] != "*/*" {
+			t.Fatalf("objects.huawei_obs.%s.attachment.allowed_types = %v, want [*/*]", bucket, entry["allowed_types"])
+		}
+		if got, _ := toInt(entry["url_ttl_min"]); got != 60 {
+			t.Fatalf("objects.huawei_obs.%s.attachment.url_ttl_min = %v, want 60", bucket, entry["url_ttl_min"])
+		}
+		if _, exists := entry["obj_expire_days"]; exists {
+			t.Fatalf("objects.huawei_obs.%s.attachment.obj_expire_days must be omitted for unlimited retention", bucket)
+		}
+		for _, removed := range []string{
+			"versioning", "object_lock", "key_prefix", "key_column", "filename_column",
+			"content_type_column", "size_column", "visibility_column", "checksum_column",
+			"checksum_algorithm", "min_bytes", "allowed_content_types", "presign", "multipart", "lifecycle",
+		} {
 			if _, exists := entry[removed]; exists {
 				t.Fatalf("objects.huawei_obs.%s.attachment must not declare %s", bucket, removed)
 			}
-		}
-		presign, ok := asMap(entry["presign"])
-		if !ok {
-			t.Fatalf("objects.huawei_obs.%s.attachment.presign missing", bucket)
-		}
-		if upload, _ := toInt(presign["upload_ttl_seconds"]); upload != 900 {
-			t.Fatalf("presign.upload_ttl_seconds = %v, want 900", presign["upload_ttl_seconds"])
-		}
-		if download, _ := toInt(presign["download_ttl_seconds"]); download != 300 {
-			t.Fatalf("presign.download_ttl_seconds = %v, want 300", presign["download_ttl_seconds"])
-		}
-		if maxTTL, _ := toInt(presign["max_ttl_seconds"]); maxTTL != 3600 {
-			t.Fatalf("presign.max_ttl_seconds = %v, want 3600", presign["max_ttl_seconds"])
-		}
-		multipart, ok := asMap(entry["multipart"])
-		if !ok {
-			t.Fatalf("objects.huawei_obs.%s.attachment.multipart missing", bucket)
-		}
-		if threshold, _ := toInt(multipart["threshold_bytes"]); threshold != 8388608 {
-			t.Fatalf("multipart.threshold_bytes = %v, want 8388608", multipart["threshold_bytes"])
 		}
 	}
 }
@@ -119,6 +96,8 @@ func storageObjectTestRoot(t *testing.T, body string) (string, *Checker) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/data/storage.yaml", body)
 	columns := map[string]columnMeta{
+		"id":            {typ: "_types.basics.integer.64", primaryKey: true},
+		"created_at":    {typ: "_types.basics.timestamp.long"},
 		"object_key":    {typ: "_types.basics.string"},
 		"original_name": {typ: "_types.basics.string"},
 		"content_type":  {typ: "_types.basics.string"},
@@ -137,11 +116,10 @@ func storageObjectTestRoot(t *testing.T, body string) (string, *Checker) {
 }
 
 func TestStorageObjectRules(t *testing.T) {
-	body := `supported_engines: [postgres]
-supported_cache_engines: [redis]
-supported_object_engines: [huawei_obs, minio]
-not_supported_topologies: [huawei_obs]
-id_generation_methods: [auto_increment]
+	body := `supported_tables: [postgres]
+supported_caches: [redis]
+supported_objects: [huawei_obs, minio]
+id_generations: [auto_increment]
 tables:
   postgres:
     webseed:
@@ -152,51 +130,42 @@ objects:
       attachment:
         table: data.tables.attachment
         description: "x"
-        key_column: data.tables.attachment.columns.object_key
-        filename_column: data.tables.attachment.columns.original_name
-        content_type_column: data.tables.attachment.columns.content_type
-        size_column: data.tables.attachment.columns.size_bytes
-        checksum_column: data.tables.attachment.columns.sha256
-        visibility_column: data.tables.attachment.columns.visibility
+        max_bytes: 0
+        allowed_types: [ "image/*", "bad" ]
+        url_ttl_min: 0
+        obj_expire_days: 0
         checksum_algorithm: sha256
-        max_bytes: 100
-        allowed_content_types: [ "image/*", "bad" ]
-        presign: { upload_ttl_seconds: 100, max_ttl_seconds: 50 }
-        multipart: { threshold_bytes: 30, part_size_bytes: 40, max_parts: 2 }
-        lifecycle: { noncurrent_version_after_days: 7 }
         bogus: 1
   ghost:
     webseed:
-      other: { table: data.tables.attachment, description: "x", key_column: data.tables.attachment.columns.object_key }
+      other: { table: data.tables.attachment, description: "x" }
 `
-	root, c := storageObjectTestRoot(t, body)
-	_ = root
+	_, c := storageObjectTestRoot(t, body)
 	c.checkStorage(map[string]string{"data.tables.attachment": "attachment.yaml"}, nil)
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"[storage-object-engine]", "objects.minio is required", "objects.ghost is not a supported object engine",
-		"huawei_obs cannot be both supported and not_supported",
 		"[storage-object-fields]", `field "bogus" is not allowed for object entries`,
-		"[storage-object-policy]", "allowed_content_types item \"bad\" must be MIME type/subtype",
-		"max_ttl_seconds must not be less than upload/download TTL",
-		"threshold_bytes must not be less than part_size_bytes",
-		"part_size_bytes * max_parts must cover max_bytes",
-		`field "noncurrent_version_after_days" is not allowed`,
+		`field "checksum_algorithm" is not allowed for object entries`,
+		"[storage-object-policy]", "max_bytes must be >= 1",
+		"allowed_types item \"bad\" must be MIME type/subtype",
+		"url_ttl_min must be >= 1",
+		"obj_expire_days must be >= 1",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
 	}
-	if strings.Contains(got, "key_prefix") {
-		t.Fatalf("legacy key_prefix still referenced: %s", got)
+	if strings.Contains(got, "supported and not_supported") {
+		t.Fatalf("removed not_supported_topologies check still emitted: %s", got)
 	}
 }
 
 func TestStorageObjectPolicyAndBucketEdges(t *testing.T) {
-	body := `supported_engines: [postgres]
-supported_cache_engines: [redis]
-supported_object_engines: [huawei_obs]
-id_generation_methods: [auto_increment]
+	body := `supported_tables: [postgres]
+supported_caches: [redis]
+supported_objects: [huawei_obs]
+id_generations: [auto_increment]
 tables:
   postgres:
     webseed:
@@ -207,24 +176,24 @@ objects:
       attachment:
         table: data.tables.attachment
         description: "x"
-        key_column: data.tables.attachment.columns.object_key
         max_bytes: 100
-        presign: { upload_ttl_seconds: 100 }
-        multipart: { threshold_bytes: 200, part_size_bytes: 10, max_parts: 2 }
+        allowed_types: [ ]
+        url_ttl_min: 5
+        obj_expire_days: 30
     Bad_Bucket:
       attachment:
         table: data.tables.attachment
         description: "x"
-        key_column: data.tables.attachment.columns.object_key
+        max_bytes: 100
+        allowed_types: [ "Image/*" ]
 `
 	_, c := storageObjectTestRoot(t, body)
 	c.checkStorage(map[string]string{"data.tables.attachment": "attachment.yaml"}, nil)
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"bucket name must match",
-		"max_ttl_seconds is required when upload/download TTL is declared",
-		"threshold_bytes must not exceed max_bytes",
-		"part_size_bytes * max_parts must cover max_bytes",
+		"allowed_types must be a non-empty list",
+		"allowed_types item \"Image/*\" must be MIME type/subtype",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
@@ -232,11 +201,11 @@ objects:
 	}
 }
 
-func TestStorageObjectColumnMappingErrors(t *testing.T) {
-	body := `supported_engines: [postgres]
-supported_cache_engines: [redis]
-supported_object_engines: [huawei_obs]
-id_generation_methods: [auto_increment]
+func TestStorageObjectGenericColumnMapping(t *testing.T) {
+	body := `supported_tables: [postgres]
+supported_caches: [redis]
+supported_objects: [huawei_obs]
+id_generations: [auto_increment]
 tables:
   postgres:
     webseed:
@@ -247,25 +216,18 @@ objects:
       attachment:
         table: data.tables.attachment
         description: "x"
-        key_column: data.tables.attachment.columns.missing
-        filename_column: data.tables.attachment.columns.object_key
-        content_type_column: data.tables.attachment.columns.original_name
-        size_column: data.tables.attachment.columns.content_type
-        checksum_algorithm: sha256
-    webseed-staging:
-      missing_table:
-        table: data.tables.nope
-        description: "x"
-        key_column: data.tables.attachment.columns.object_key
+        max_bytes: 100
+        allowed_types: [ "*/*" ]
 `
 	_, c := storageObjectTestRoot(t, body)
+	c.tableColumns["data.tables.attachment"]["size_bytes"] = columnMeta{typ: "_types.basics.string"}
+	delete(c.tableColumns["data.tables.attachment"], "sha256")
 	c.checkStorage(map[string]string{"data.tables.attachment": "attachment.yaml"}, nil)
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"[storage-object-registry]",
-		"key_column data.tables.attachment.columns.missing is not a column of data.tables.attachment",
-		"data.tables.nope is not a registered authority table",
-		"[storage-object-policy]", "checksum_algorithm is only allowed with checksum_column",
+		"generic metadata column sha256 is missing from data.tables.attachment",
+		"generic metadata column size_bytes on data.tables.attachment must be integer, got string",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)

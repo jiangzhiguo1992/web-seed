@@ -3518,15 +3518,16 @@ func TestHTTPResponseHeaderFromAndValue(t *testing.T) {
 	}
 }
 
-func TestStorageSupportedNotSupportedDisjoint(t *testing.T) {
+func TestStorageObjectEngineDisjoint(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "contracts/data")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := `supported_engines: [postgres]
-not_supported_topologies: [sharding]
-id_generation_methods: [auto_increment]
+	body := `supported_tables: [postgres]
+supported_caches: [redis]
+supported_objects: [postgres]
+id_generations: [auto_increment]
 tables:
   postgres:
     webseed:
@@ -3537,24 +3538,9 @@ tables:
 	}
 	c := &Checker{root: root}
 	c.checkStorage(map[string]string{"data.tables.x": "x.yaml"}, nil)
-	if strings.Contains(strings.Join(c.errs, "\n"), "cannot be both supported and not_supported") {
-		t.Fatalf("disjoint engines reported: %v", c.errs)
-	}
-}
-
-func TestStorageWithoutNotSupported(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/data/storage.yaml", `supported_engines: [postgres]
-id_generation_methods: [auto_increment]
-tables:
-  postgres:
-    webseed:
-      x: { table: data.tables.x, id_generation: auto_increment, description: "x" }
-`)
-	c := &Checker{root: root}
-	c.checkStorage(map[string]string{"data.tables.x": "x.yaml"}, nil)
-	if strings.Contains(strings.Join(c.errs, "\n"), "cannot be both supported and not_supported") {
-		t.Fatalf("missing not_supported_topologies reported: %v", c.errs)
+	mustContainRule(t, c.errs, "storage-object-engine")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "cannot be both a table/cache engine and an object engine") {
+		t.Fatalf("overlapping object engine not reported: %v", c.errs)
 	}
 }
 

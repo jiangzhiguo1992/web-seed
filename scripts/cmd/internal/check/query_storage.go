@@ -13,9 +13,9 @@ import (
 //   - 缓存引用必须是已登记的逻辑缓存，且表在 query.tables 中；
 //   - 查询声明了与缓存键同名的入参时，该缓存键列必须出现在同表 index_ref[].columns 中；
 //   - 凡引用了某 cache 的 cache_of 表的查询都必须列出该表的全部逻辑缓存；
-//   - 归档引用必须存在，promotable 与 storage 一致，源表在 query.tables 中；
-//   - 凡对归档源表存在 kind=read 项的查询都必须列出该源表的归档；
-//   - 回迁入口：每个 storage promotable 归档至少被一个 archive.promotable:true 查询引用。
+//   - 归档引用必须存在，且仅当 query.tables 中存在该归档源表的 kind=read 项时可列出；
+//   - 凡对归档源表存在 kind=read 项的查询都必须精确列出该源表的全部归档；
+//   - 回迁入口：每个 storage promotable 归档至少被一个 query.archive 列表引用。
 func (c *Checker) checkQueryStorageRefs() {
 	usedCaches := map[string]bool{}
 	usedArchives := map[string]bool{}
@@ -77,39 +77,34 @@ func (c *Checker) checkQueryStorageRefs() {
 					break
 				}
 			}
-			if !readsSource || hasQueryArchive(q.Archive, ref) {
+			if !readsSource || containsString(q.Archive, ref) {
 				continue
 			}
 			c.rulef("query-archive-read-coverage", "%s: read of archive source %s must list archive %s", where, entry.source, ref)
 		}
-		for _, ref := range q.Archive {
-			entry, ok := c.archiveEntries[ref.Archive]
+		for _, archiveRef := range q.Archive {
+			entry, ok := c.archiveEntries[archiveRef]
 			if !ok {
-				c.rulef("query-archive-ref", "%s: archive %s is not declared in storage.tables", where, ref.Archive)
+				c.rulef("query-archive-ref", "%s: archive %s is not declared in storage.tables", where, archiveRef)
 				continue
 			}
 			source := entry.source
-			if !ref.HasPromotable {
-				c.rulef("query-archive-ref", "%s: archive %s requires promotable", where, ref.Archive)
-			} else if ref.Promotable != entry.promotable {
-				c.rulef("query-archive-ref", "%s: archive %s promotable=%t must match storage promotable=%t", where, ref.Archive, ref.Promotable, entry.promotable)
-			}
 			if !q.tableSet()[source] {
 				c.rulef("query-archive-ref", "%s: archive source %s is not in query tables", where, source)
 				continue
 			}
-			if ref.Promotable && ref.AgeBy == "" {
-				c.rulef("query-archive-ref", "%s: archive %s promotable query requires age_by", where, ref.Archive)
+			readsSource := false
+			for _, tref := range q.TableRefs {
+				if tref.Kind == "read" && c.resolveTableID(tref.Table) == source {
+					readsSource = true
+					break
+				}
 			}
-			if !ref.Promotable && ref.AgeBy != "" {
-				c.rulef("query-archive-ref", "%s: archive %s age_by is only allowed when promotable is true", where, ref.Archive)
+			if !readsSource {
+				c.rulef("query-archive-ref", "%s: archive %s is only allowed when query reads source table %s", where, archiveRef, source)
+				continue
 			}
-			if ref.Promotable {
-				usedArchives[ref.Archive] = true
-			}
-			if ref.Promotable && ref.AgeBy != entry.ageBy {
-				c.rulef("query-archive-ref", "%s: archive %s age_by %q must match storage age_by %q", where, ref.Archive, ref.AgeBy, entry.ageBy)
-			}
+			usedArchives[archiveRef] = true
 		}
 	}
 	for _, ref := range cacheRefs {
@@ -124,7 +119,7 @@ func (c *Checker) checkQueryStorageRefs() {
 	sort.Strings(sources)
 	for _, source := range sources {
 		if c.archiveEntries[source].promotable && !usedArchives[source] {
-			c.rulef("query-archive-used-by", "archive %s is promotable but no query declares archive.promotable:true", source)
+			c.rulef("query-archive-used-by", "archive %s is promotable but no query lists it in archive", source)
 		}
 	}
 }
@@ -137,16 +132,6 @@ func sortedArchiveRefs(entries map[string]storageArchiveEntry) []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-// hasQueryArchive 判断 query.archive 是否已列出指定归档。
-func hasQueryArchive(refs []queryArchiveRef, archive string) bool {
-	for _, ref := range refs {
-		if ref.Archive == archive {
-			return true
-		}
-	}
-	return false
 }
 
 // cacheKeySources 返回读查询可用于缓存键的列：同表 index_ref[].columns。

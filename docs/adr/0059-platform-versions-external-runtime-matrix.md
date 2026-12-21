@@ -1,5 +1,7 @@
 # ADR 0059：platform.versions 扩展为全仓外部版本矩阵
 
+> 2026-12-21 迁移说明（现行契约）：本文历史正文中的 `supported_engines` / `supported_cache_engines` 已分别更名为 `supported_tables` / `supported_caches`，`supported_object_engines` 已更名为 `supported_objects`，`id_generation_methods` 已更名为 `id_generations`，`not_supported_topologies` 已删除。历史正文保留原貌；现行字段与语义以 [`contracts/_meta/data.storage.yaml`](../../contracts/_meta/data.storage.yaml) 为准。
+
 > 2026-12-17 复核：托管第三方服务与对象存储改由 ADR 0060 的 `third_parties` 登记（huawei_sms、sentry、huawei_obs），不再按 `services` 规则处理；本文中“对象存储待按 services 规则登记”的描述已被取代。
 
 - 状态：已采纳（2026-12-17 已实施；同日复核修订）

@@ -23,7 +23,7 @@ func TestQueryErrorsMustCoverConstraintAndIndexErrors(t *testing.T) {
 		tableIndexes: map[string][]tableIndex{
 			"data.tables.account": {{
 				name: "uq_account_number", columns: []string{"number"}, unique: true,
-				errors: []string{"platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN"},
+				onViolation: "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN",
 			}},
 		},
 	}
@@ -184,18 +184,18 @@ func TestTableErrorOwnerAndIndexErrors(t *testing.T) {
 	doc["indexes"] = []any{
 		map[string]any{
 			"id": "uq_x_code", "columns": []any{"code"}, "unique": true, "comment": "x",
-			"errors":  []any{"platform.errors.common.errors.DICTIONARY_INVALID"},
-			"used_by": []any{"data.queries.x.queries.q"},
+			"on_violation": "platform.errors.common.errors.DICTIONARY_INVALID",
+			"used_by":      []any{"data.queries.x.queries.q"},
 		},
 		map[string]any{
 			"id": "idx_x_missing", "columns": []any{"code"}, "comment": "x",
-			"errors":  []any{"platform.errors.account.errors.MISSING"},
-			"used_by": []any{"data.queries.x.queries.q"},
+			"on_violation": "platform.errors.account.errors.MISSING",
+			"used_by":      []any{"data.queries.x.queries.q"},
 		},
 	}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"[table-error-owner]", "[index-errors]", "MISSING"} {
+	for _, want := range []string{"[table-error-owner]", "[index-on-violation]", "MISSING"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in %v", want, c.errs)
 		}

@@ -112,6 +112,7 @@
 | data.entities | entity-table-covered | entity-table-covered | 0 | 1 |
 | data.entities | entity-name | entity-name | 1 | 0 |
 | data.entities | entity-field-name | entity-field-name | 1 | 0 |
+| data.entities | entity-field-export | entity-field-export | 1 | 0 |
 | data.entities | entity-name-unique | entity-name-unique | 0 | 1 |
 | data.entities | entity-owner-module | entity-owner-module | 1 | 1 |
 | data.entities | entity-key-order | entity-key-order | 0 | 1 |
@@ -131,7 +132,7 @@
 | data.entities | entity-error-owner | entity-error-owner | 1 | 0 |
 | data.entities | entity-validation-ref | entity-validation-ref | 2 | 0 |
 | data.entities | entity-validation-used-by | entity-validation-used-by | 2 | 0 |
-| data.entities | entity-used-by | entity-used-by | 1 | 0 |
+| data.entities | entity-used-by | entity-used-by | 2 | 0 |
 | data.entities | entity-included-by | entity-included-by | 1 | 1 |
 | data.entities | entity-relation-arity | entity-relation-arity | 1 | 0 |
 | data.entities | entity-do-not-specific | entity-do-not-specific | 1 | 1 |
@@ -151,6 +152,7 @@
 | data.queries | query-table-derived | query-table-derived | 1 | 0 |
 | data.queries | query-crud-scope | query-crud-scope | 5 | 0 |
 | data.queries | query-crud-storage | query-crud-storage | 2 | 0 |
+| data.queries | query-crud-services | query-crud-services | 2 | 0 |
 | data.queries | query-crud-coverage | query-crud-coverage | 2 | 0 |
 | data.queries | query-params | query-params | 1 | 1 |
 | data.queries | query-pagination | query-pagination | 1 | 1 |
@@ -172,6 +174,7 @@
 | data.queries | query-archive-read-coverage | query-archive-read-coverage | 1 | 0 |
 | data.queries | query-constraint-coverage | query-constraint-coverage | 1 | 0 |
 | data.queries | query-used-by | query-used-by | 1 | 1 |
+| data.queries | query-entity-ref | query-entity-ref | 1 | 0 |
 | data.queries | query-do-not-specific | query-do-not-specific | 1 | 1 |
 | data.storage | storage-registry | storage-registry | 2 | 0 |
 | data.storage | storage-id-generation | storage-id-generation | 1 | 0 |
@@ -183,10 +186,10 @@
 | data.storage | storage-cache-key | storage-cache-key | 1 | 0 |
 | data.storage | storage-cache-used-by | storage-cache-used-by | 1 | 1 |
 | data.storage | storage-engine | storage-engine | 1 | 0 |
-| data.storage | storage-object-engine | storage-object-engine | 1 | 0 |
+| data.storage | storage-object-engine | storage-object-engine | 2 | 1 |
 | data.storage | storage-object-fields | storage-object-fields | 1 | 0 |
 | data.storage | storage-object-registry | storage-object-registry | 1 | 0 |
-| data.storage | storage-object-policy | storage-object-policy | 2 | 0 |
+| data.storage | storage-object-policy | storage-object-policy | 1 | 0 |
 | data.storage | storage-retention | storage-retention | 1 | 0 |
 | data.storage | storage-duration | storage-duration | 1 | 0 |
 | data.storage | storage-ttl-bound | storage-ttl-bound | 1 | 1 |
@@ -208,7 +211,7 @@
 | data.tables | index-live-only | index-live-only | 1 | 0 |
 | data.tables | constraint-fields | constraint-fields | 1 | 0 |
 | data.tables | constraint-columns | constraint-columns | 1 | 0 |
-| data.tables | index-errors | index-errors | 1 | 0 |
+| data.tables | index-on-violation | index-on-violation | 1 | 0 |
 | data.tables | table-error-owner | table-error-owner | 1 | 0 |
 | data.tables | constraint-ref | constraint-ref | 2 | 0 |
 | data.tables | constraint-used-by | constraint-used-by | 1 | 0 |

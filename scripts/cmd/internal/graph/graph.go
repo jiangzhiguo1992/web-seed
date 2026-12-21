@@ -55,11 +55,12 @@ type Snapshot struct {
 	TableSummaries      map[string]string   // table ID → summary；storage 普通条目的 description
 	TableFiles          map[string]string
 	EntityFiles         map[string]string
-	QueryFiles          map[string][]string           // query file → query IDs in item order
-	QueryCRUD           map[string]*QueryCRUD         // query file → 列级 CRUD 反向索引
-	QueryTableFields    map[string][]QueryTableFields // query file → 每查询的生成表字段
-	EnumFiles           map[string][]string           // enum file → enum IDs in item order
-	Pages               map[string]PageRefs           // page ID → 入边/出边
+	QueryFiles          map[string][]string             // query file → query IDs in item order
+	QueryCRUD           map[string]*QueryCRUD           // query file → 列级 CRUD 反向索引
+	QueryTableFields    map[string][]QueryTableFields   // query file → 每查询的生成表字段
+	QueryStorageFields  map[string][]QueryStorageFields // query file → 每查询的生成归档/缓存字段
+	EnumFiles           map[string][]string             // enum file → enum IDs in item order
+	Pages               map[string]PageRefs             // page ID → 入边/出边
 	PageFiles           map[string]string
 	Anchors             *Anchors
 	ConfigParams        map[string]ConfigParamLineage // 参数全路径（不含 platform.configs. 前缀）→ 计划应用位置
@@ -188,6 +189,7 @@ func Compute(root string) (*Snapshot, error) {
 	entityFiles := map[string]string{}
 	queryFiles := map[string][]string{}
 	queryTableFields := map[string][]QueryTableFields{}
+	queryStorageFields := map[string][]QueryStorageFields{}
 	queryCRUDEntries := map[string][]queryCRUDQuery{}
 	queryCRUDScopes := map[string][]QueryCRUDTable{}
 	queryServices := map[string]map[string]bool{}
@@ -198,6 +200,7 @@ func Compute(root string) (*Snapshot, error) {
 	tableDocs := map[string]map[string]any{}
 	tableSummaries := map[string]string{}
 	tableUnique := map[string][][]string{}
+	tableIndexColumns := map[string]map[string][]string{}
 	for _, f := range glob(root, filepath.Join(tableTarget.dir, tableTarget.glob)) {
 		if filepath.Base(f) == "_base.yaml" {
 			continue
@@ -227,6 +230,14 @@ func Compute(root string) (*Snapshot, error) {
 			}
 		}
 		tableUnique[id] = uniqueSets
+		indexCols := map[string][]string{"pk": {"id"}}
+		for _, raw := range asList(doc["indexes"]) {
+			idx, _ := asMap(raw)
+			if name, _ := idx["id"].(string); name != "" {
+				indexCols[name] = stringList(idx["columns"])
+			}
+		}
+		tableIndexColumns[id] = indexCols
 	}
 	tableColumns, err := loadTableColumns(root, tableTarget.dir, tableDocs, storageRefs)
 	if err != nil {
@@ -361,6 +372,8 @@ func Compute(root string) (*Snapshot, error) {
 			queryFiles[fileRel] = append(queryFiles[fileRel], qid)
 			queryCRUDEntries[fileRel] = append(queryCRUDEntries[fileRel], queryCRUDQuery{Name: name, Refs: queryTableEntries(m)})
 			tableFields := QueryTableFields{ID: name}
+			storageFields := QueryStorageFields{ID: name}
+			seenStorageTables := map[string]bool{}
 			for _, rawTable := range asList(m["tables"]) {
 				tm, _ := asMap(rawTable)
 				table, _ := tm["table"].(string)
@@ -371,6 +384,13 @@ func Compute(root string) (*Snapshot, error) {
 				resolved := storageRefs[table]
 				if resolved == "" {
 					resolved = table
+				}
+				if !seenStorageTables[resolved] {
+					seenStorageTables[resolved] = true
+					storageFields.Caches = append(storageFields.Caches, cachesByTable[resolved]...)
+				}
+				if kind == "read" {
+					storageFields.Archive = append(storageFields.Archive, archivesByTable[resolved]...)
 				}
 				entry := QueryTableFieldsEntry{Kind: kind}
 				switch kind {
@@ -385,7 +405,11 @@ func Compute(root string) (*Snapshot, error) {
 				}
 				tableFields.Tables = append(tableFields.Tables, entry)
 			}
-			queryTableFields[fileRel] = append(queryTableFields[fileRel], tableFields)
+			sort.Strings(storageFields.Caches)
+			storageFields.Caches = uniqueStrings(storageFields.Caches)
+			sort.Strings(storageFields.Archive)
+			storageFields.Archive = uniqueStrings(storageFields.Archive)
+			queryStorageFields[fileRel] = append(queryStorageFields[fileRel], storageFields)
 			for _, rawC := range asList(m["constraints"]) {
 				cid, _ := rawC.(string)
 				if cid == "" {
@@ -411,10 +435,27 @@ func Compute(root string) (*Snapshot, error) {
 					}
 				}
 			}
+			for _, entityID := range queryEntityRefsFromRaw(m) {
+				es := entities[entityID]
+				if es == nil {
+					return nil, fmt.Errorf("%s: query %s references entity %s which is not a data.entities contract", fileRel, name, entityID)
+				}
+				es.queries[qid] = true
+			}
 			for _, rawRef := range asList(m["index_ref"]) {
 				ref, _ := asMap(rawRef)
 				index, _ := ref["index"].(string)
 				table, name, ok := contractid.SplitTableIndex(index)
+				// 索引无法解析时保留原声明，让 checker 报引用错误，避免生成器把列清空。
+				cols := stringList(ref["columns"])
+				if ok {
+					if name == "pk" {
+						cols = []string{"id"}
+					} else if found, exists := tableIndexColumns[table][name]; exists {
+						cols = append([]string{}, found...)
+					}
+				}
+				tableFields.IndexRef = append(tableFields.IndexRef, QueryIndexRefFields{Index: index, Columns: cols})
 				if !ok || name == "pk" {
 					continue
 				}
@@ -425,6 +466,7 @@ func Compute(root string) (*Snapshot, error) {
 					ts.indexUsedBy[name][qid] = true
 				}
 			}
+			queryTableFields[fileRel] = append(queryTableFields[fileRel], tableFields)
 		}
 	}
 
@@ -436,7 +478,6 @@ func Compute(root string) (*Snapshot, error) {
 		}
 		queryCRUD[file] = crud
 	}
-
 	for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
 		doc, err := loadYAML(f)
 		if err != nil {
@@ -478,6 +519,16 @@ func Compute(root string) (*Snapshot, error) {
 				}
 			}
 		}
+	}
+
+	for file, crud := range queryCRUD {
+		steps := map[string]bool{}
+		for _, qid := range queryFiles[file] {
+			for stepID := range queryServices[qid] {
+				steps[stepID] = true
+			}
+		}
+		crud.Services = sortedKeys(steps)
 	}
 
 	// validation：flow step 与 service step 共用 data.entities.validation.used_by 反向索引。
@@ -551,6 +602,7 @@ func Compute(root string) (*Snapshot, error) {
 		QueryFiles:          queryFiles,
 		QueryCRUD:           queryCRUD,
 		QueryTableFields:    queryTableFields,
+		QueryStorageFields:  queryStorageFields,
 	}
 	for id, ts := range tables {
 		indexes := map[string][]string{}
@@ -753,6 +805,15 @@ func (s *Snapshot) Write(root string) ([]string, error) {
 				changed = append(changed, file)
 			}
 		}
+		if fields := s.QueryStorageFields[file]; fields != nil {
+			ok, err := syncQueryStorageFieldsFile(filepath.Join(root, file), fields)
+			if err != nil {
+				return changed, err
+			}
+			if ok {
+				changed = append(changed, file)
+			}
+		}
 	}
 	for _, file := range sortedQueryFiles(s.EnumFiles) {
 		ids := s.EnumFiles[file]
@@ -928,6 +989,15 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		}
 		if fields := s.QueryTableFields[file]; fields != nil {
 			msg, err := queryTableFieldsDrift(filepath.Join(root, file), file, fields)
+			if err != nil {
+				return nil, err
+			}
+			if msg != "" {
+				drift = append(drift, msg)
+			}
+		}
+		if fields := s.QueryStorageFields[file]; fields != nil {
+			msg, err := queryStorageDrift(filepath.Join(root, file), file, fields)
 			if err != nil {
 				return nil, err
 			}
@@ -1495,6 +1565,27 @@ func queryTableRefs(m map[string]any) []string {
 		}
 	}
 	return out
+}
+
+// queryEntityRefsFromRaw 收集 params/returns 的 type 中直接引用的 entity ID。
+func queryEntityRefsFromRaw(m map[string]any) []string {
+	set := map[string]bool{}
+	add := func(raw any) {
+		if typ, ok := raw.(string); ok {
+			if id := entityTypeID(typ); id != "" {
+				set[id] = true
+			}
+		}
+	}
+	for _, raw := range asList(m["params"]) {
+		p, _ := asMap(raw)
+		add(p["type"])
+	}
+	for _, raw := range asList(m["returns"]) {
+		r, _ := asMap(raw)
+		add(r["type"])
+	}
+	return sortedKeys(set)
 }
 
 func stringList(v any) []string {

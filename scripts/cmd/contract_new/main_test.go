@@ -638,6 +638,7 @@ model:
 fields:
   - id: Code
     description: "编码"
+    export: true
     source: { column: data.tables.scaffold_note.columns.code }
 validation: [ ]
 `

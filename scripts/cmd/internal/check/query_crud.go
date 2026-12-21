@@ -29,8 +29,9 @@ type queryCRUDTable struct {
 }
 
 type queryCRUD struct {
-	Tables []queryCRUDTable
-	Kinds  map[string]map[string][]string // kind → "table.column" → 查询名
+	Tables   []queryCRUDTable
+	Kinds    map[string]map[string][]string // kind → "table.column" → 查询名
+	Services []string
 }
 
 // queryKindColumns 是 (table, kind) 的列集合；四层 map 便于双向对账。
@@ -65,6 +66,7 @@ func parseQueryCRUD(doc map[string]any) *queryCRUD {
 		}
 		crud.Kinds[kind] = entries
 	}
+	crud.Services = stringList(m["services"])
 	return crud
 }
 
@@ -190,6 +192,7 @@ func (c *Checker) checkQueryCRUDDoc(qd queryDoc) {
 	for _, name := range sortedKeysOf(crudTable) {
 		c.checkCRUDStorage(where, name, crudTable[name], tableByShort[name])
 	}
+	c.checkCRUDServices(where, qd, local)
 
 	// crud 键：表名必须解析到 crud.tables，列必须属于该表，查询名必须存在。
 	expected := queryKindColumns{}
@@ -280,6 +283,46 @@ func (c *Checker) checkQueryCRUDDoc(qd queryDoc) {
 		}
 	}
 	c.compareQueryKinds(where, expected, actual)
+}
+
+// checkCRUDServices 双向对账 crud.services 与 kind=query service step 的引用关系：
+// 既拒绝悬空/越界的 step，也拒绝遗漏的引用。
+func (c *Checker) checkCRUDServices(where string, qd queryDoc, local map[string]*queryInfo) {
+	if qd.crud == nil {
+		return
+	}
+	usage := c.queryServiceStepUsage()
+	want := map[string]bool{}
+	for _, q := range local {
+		for stepID := range usage[q.ID] {
+			want[stepID] = true
+		}
+	}
+	known := map[string]bool{}
+	for _, steps := range usage {
+		for stepID := range steps {
+			known[stepID] = true
+		}
+	}
+	got := map[string]bool{}
+	for _, stepID := range qd.crud.Services {
+		if got[stepID] {
+			continue
+		}
+		got[stepID] = true
+		if !known[stepID] {
+			c.rulef("query-crud-services", "%s: crud.services %s is not a kind=query service step", where, stepID)
+			continue
+		}
+		if !want[stepID] {
+			c.rulef("query-crud-services", "%s: crud.services %s does not reference a query in this file", where, stepID)
+		}
+	}
+	for _, stepID := range sortedKeys(want) {
+		if !got[stepID] {
+			c.rulef("query-crud-services", "%s: crud.services must include %s", where, stepID)
+		}
+	}
 }
 
 // checkCRUDStorage 双向校验 crud.tables 的 archives/caches 与 storage 的 archive_of/cache_of：
