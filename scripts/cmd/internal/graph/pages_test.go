@@ -5,28 +5,19 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-)
 
-func writeGraphFile(t *testing.T, root, rel, body string) {
-	t.Helper()
-	path := filepath.Join(root, rel)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-		t.Fatal(err)
-	}
-}
+	"go.yaml.in/yaml/v4"
+)
 
 func TestComputePageRefsUsesTypedContainers(t *testing.T) {
 	root := t.TempDir()
-	writeGraphFile(t, root, "contracts/_meta/feature.pages.yaml", `id: meta.feature.pages
+	writeFixture(t, root, "contracts/_meta/feature.pages.yaml", `id: meta.feature.pages
 targets:
   dir: contracts/features/pages
   glob: "*.yaml"
   id: feature.pages.<file>
 `)
-	writeGraphFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
+	writeFixture(t, root, "contracts/features/routes.yaml", `id: feature.routes
 redirects:
   - { from: /, to: /host }
 admin:
@@ -36,7 +27,7 @@ admin:
   iframes: []
   popups: []
 `)
-	writeGraphFile(t, root, "contracts/features/pages/host.yaml", `id: feature.pages.host
+	writeFixture(t, root, "contracts/features/pages/host.yaml", `id: feature.pages.host
 info:
   name: host
   params: {}
@@ -59,7 +50,7 @@ actions:
     steps:
       - { id: back, kind: views, views: { kind: page_out, target: feature.pages.host }, output: [ { id: id, type: _types.customs.id } ], goto: $end }
 `)
-	writeGraphFile(t, root, "contracts/features/pages/dialog.yaml", `id: feature.pages.dialog
+	writeFixture(t, root, "contracts/features/pages/dialog.yaml", `id: feature.pages.dialog
 info:
   name: dialog
   params:
@@ -157,5 +148,107 @@ ui:
 `
 	if string(out) != want {
 		t.Fatalf("unexpected refs block:\n%s", out)
+	}
+}
+
+func TestApplyPageRefsOrderedInsertsBeforeFollowingField(t *testing.T) {
+	src := []byte(`info:
+  name: host
+  params: {}
+  returns: {}
+  inits: []
+
+ui:
+  body: []
+`)
+	infoOrder := []string{"name", "deprecated", "params", "returns", "routes", "exports", "topics", "inits"}
+	out, err := applyPageRefsOrdered(src, PageRefs{Entry: []PageRef{{Target: "index"}}}, infoOrder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(out)
+	idxReturns := strings.Index(text, "  returns:")
+	idxRoutes := strings.Index(text, "  routes:")
+	idxInits := strings.Index(text, "  inits:")
+	if idxReturns < 0 || idxRoutes < 0 || idxInits < 0 || !(idxReturns < idxRoutes && idxRoutes < idxInits) {
+		t.Fatalf("routes inserted at wrong field position:\n%s", text)
+	}
+	if !strings.Contains(text, "    entry:\n      - { action: index }") {
+		t.Fatalf("routes block missing:\n%s", text)
+	}
+	var parsed map[string]any
+	if err := yaml.Unmarshal(out, &parsed); err != nil {
+		t.Fatalf("rewritten page invalid: %v\n%s", err, text)
+	}
+	info, _ := asMap(parsed["info"])
+	if _, ok := info["routes"]; !ok {
+		t.Fatalf("info.routes missing after insert:\n%s", text)
+	}
+}
+
+func TestApplyPageRefsReplacesMultilineFlowRoutes(t *testing.T) {
+	src := []byte(`info:
+  name: host
+  params: {}
+  returns: {}
+  routes: {
+    entry: [],
+    exit: [],
+    pages: [],
+    iframes: [],
+    popups: []
+  }
+  inits: []
+
+ui:
+  body: []
+`)
+	out, err := applyPageRefsOrdered(src, PageRefs{Entry: []PageRef{{Target: "index"}}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(out)
+	if strings.Contains(text, "\n  }\n") {
+		t.Fatalf("multiline flow closing brace left behind:\n%s", text)
+	}
+	if !strings.Contains(text, "  routes:\n    entry:\n      - { action: index }\n") {
+		t.Fatalf("routes not canonicalized:\n%s", text)
+	}
+	var parsed map[string]any
+	if err := yaml.Unmarshal(out, &parsed); err != nil {
+		t.Fatalf("rewritten page invalid: %v\n%s", err, text)
+	}
+	info, _ := asMap(parsed["info"])
+	routes, _ := asMap(info["routes"])
+	if _, ok := routes["entry"]; !ok {
+		t.Fatalf("routes payload missing after replace:\n%s", text)
+	}
+	if strings.Contains(text, "entry: [],") {
+		t.Fatalf("old flow routes remained:\n%s", text)
+	}
+}
+
+func TestSyncPageRefsFileRejectsInvalidInputWithoutWriting(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "page.yaml")
+	for name, src := range map[string]string{
+		"malformed": "info: [\n",
+		"no-info":   "id: feature.pages.x\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := syncPageRefsFile(path, PageRefs{}); err == nil {
+				t.Fatal("expected page refs sync error")
+			}
+			got, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != src {
+				t.Fatalf("file modified on error:\n%s", got)
+			}
+		})
 	}
 }

@@ -165,15 +165,9 @@ func TestIndexRefNonSingleLineFormatting(t *testing.T) {
 	if !strings.Contains(string(src), old) {
 		t.Fatal("index_ref fixture anchor not found")
 	}
-	write := func(text string) {
-		t.Helper()
-		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
 
 	// 非单行 block 排版且值正确：不应误报漂移，也不应重写排版。
-	write(strings.Replace(string(src), old, blockStyle, 1))
+	writeTestFile(t, path, strings.Replace(string(src), old, blockStyle, 1))
 	snap, err := Compute(root)
 	if err != nil {
 		t.Fatal(err)
@@ -198,7 +192,7 @@ func TestIndexRefNonSingleLineFormatting(t *testing.T) {
 	// 非单行 block/flow mapping 排版且值过期：check 报漂移，write 规范化写回。
 	for name, style := range map[string]string{"block": staleBlockStyle, "multiline-flow": multiLineFlow, "multiline-flow-separate-close": multiLineFlowSeparateClose} {
 		t.Run(name, func(t *testing.T) {
-			write(strings.Replace(string(src), old, style, 1))
+			writeTestFile(t, path, strings.Replace(string(src), old, style, 1))
 			snap, err := Compute(root)
 			if err != nil {
 				t.Fatal(err)
@@ -321,15 +315,9 @@ func TestQueryTableEntryNonSingleLineFormatting(t *testing.T) {
       - { id: err, kind: error, description: "错误" }
     used_by: []
 `
-	write := func(text string) {
-		t.Helper()
-		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
 
 	// 块式 delete 条目且 references 正确：必须保持原排版、不报告漂移。
-	write(withQueries(deleteGood, ""))
+	writeTestFile(t, path, withQueries(deleteGood, ""))
 	snap, err := Compute(root)
 	if err != nil {
 		t.Fatal(err)
@@ -343,7 +331,7 @@ func TestQueryTableEntryNonSingleLineFormatting(t *testing.T) {
 	}
 
 	// 块式 delete 条目 references 过期：规范化为单行 flow，写回 expected references。
-	write(withQueries(deleteStale, ""))
+	writeTestFile(t, path, withQueries(deleteStale, ""))
 	snap, err = Compute(root)
 	if err != nil {
 		t.Fatal(err)
@@ -361,7 +349,7 @@ func TestQueryTableEntryNonSingleLineFormatting(t *testing.T) {
 	}
 
 	// 多行 flow update 条目：保留手写 join，移除错误的 redundancy 字段。
-	write(withQueries("", updateFlow))
+	writeTestFile(t, path, withQueries("", updateFlow))
 	snap, err = Compute(root)
 	if err != nil {
 		t.Fatal(err)

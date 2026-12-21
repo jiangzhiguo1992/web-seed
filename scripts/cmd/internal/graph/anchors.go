@@ -1829,6 +1829,16 @@ func flowScalar(s string) string {
 }
 
 func fieldBlockEnd(lines []string, start, end, fieldIndent int) int {
+	// 字段值若是跨行 flow 集合，其闭合行可能缩进到与字段同级甚至更低，
+	// 不能按块缩进规则截断，否则会遗留悬空的闭合括号。
+	if start > 0 && start <= len(lines) {
+		if open := flowValueStart(lines[start-1]); open >= 0 {
+			joined := strings.Join(lines[start-1:end], "\n")
+			if close := flowCollectionClose(joined, open); close >= 0 {
+				return start + strings.Count(joined[:close+1], "\n")
+			}
+		}
+	}
 	j := start
 	for j < end {
 		if strings.TrimSpace(lines[j]) == "" {
@@ -1848,6 +1858,68 @@ func fieldBlockEnd(lines []string, start, end, fieldIndent int) int {
 		j++
 	}
 	return j
+}
+
+func flowValueStart(line string) int {
+	colon := strings.Index(line, ":")
+	if colon < 0 {
+		return -1
+	}
+	for i := colon + 1; i < len(line); i++ {
+		switch line[i] {
+		case ' ', '\t':
+			continue
+		case '[', '{':
+			return i
+		default:
+			return -1
+		}
+	}
+	return -1
+}
+
+func flowCollectionClose(s string, open int) int {
+	var stack []byte
+	var quote byte
+	for i := open; i < len(s); i++ {
+		c := s[i]
+		if quote != 0 {
+			if quote == '"' && c == '\\' {
+				i++
+				continue
+			}
+			if c == quote {
+				if quote == '\'' && i+1 < len(s) && s[i+1] == '\'' {
+					i++
+					continue
+				}
+				quote = 0
+			}
+			continue
+		}
+		switch c {
+		case '\'', '"':
+			quote = c
+		case '[', '{':
+			stack = append(stack, c)
+		case ']', '}':
+			if len(stack) == 0 {
+				return -1
+			}
+			want := byte(']')
+			if stack[len(stack)-1] == '{' {
+				want = '}'
+			}
+			if c != want {
+				return -1
+			}
+			stack = stack[:len(stack)-1]
+			if len(stack) == 0 {
+				return i
+			}
+		}
+	}
+	return -1
 }
 
 func lineIndent(s string) int {

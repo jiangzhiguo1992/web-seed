@@ -21,6 +21,23 @@ func writeFixture(t *testing.T, root, rel, body string) {
 	}
 }
 
+// writeTestFile 写入已有路径的测试数据；临时目录与文件创建由调用方负责。
+func writeTestFile(t *testing.T, path, body string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func readTestText(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
 // writeTargets 为 graph.Compute 提供 _meta targets，避免测试依赖生产回退。
 func writeTargets(t *testing.T, root, tableDir, entityDir, queryDir string) {
 	t.Helper()

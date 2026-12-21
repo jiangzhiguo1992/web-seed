@@ -167,9 +167,7 @@ func TestGeneratedFieldWritersRejectInvalidInputWithoutWriting(t *testing.T) {
 	for _, tc := range generatedWriterErrorCases() {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "x.yaml")
-			if err := os.WriteFile(path, []byte(tc.src), 0o644); err != nil {
-				t.Fatal(err)
-			}
+			writeTestFile(t, path, tc.src)
 			changed, err := tc.run(path)
 			if err == nil {
 				t.Fatalf("expected error, got changed=%v", changed)
@@ -201,9 +199,7 @@ func TestGeneratedFieldDriftRejectsMalformedYAML(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "x.yaml")
 	src := "queries: [\n"
-	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeTestFile(t, path, src)
 	if _, err := queryCRUDDrift(path, "x.yaml", sampleQueryCRUD()); err == nil {
 		t.Fatal("queryCRUDDrift must reject malformed yaml")
 	}

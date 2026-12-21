@@ -383,9 +383,10 @@ func applyPageRefsOrdered(src []byte, refs PageRefs, infoOrder []string) ([]byte
 		return nil, fmt.Errorf("missing info mapping")
 	}
 	lines := strings.Split(strings.TrimSuffix(string(src), "\n"), "\n")
-	start, end, found := mappingKeyRange(info, "routes", infoEnd)
+	start, boundary, found := mappingKeyBoundary(info, "routes", infoEnd)
 	block := renderPageRefsBlock(refs)
 	if found {
+		end := trimTrailingBlankComments(lines, start, boundary)
 		return yamlstyle.SpaceEmptyCollections(replaceLines(lines, start, end, block)), nil
 	}
 	// 按模板找到 routes 前后第一个已存在字段：优先插到后置字段之前，否则插到前置字段之后。
@@ -396,7 +397,7 @@ func applyPageRefsOrdered(src []byte, refs PageRefs, infoOrder []string) ([]byte
 			passedRoutes = true
 			continue
 		}
-		rangeStart, rangeEnd, exists := mappingKeyRange(info, k, infoEnd)
+		rangeStart, _, exists := mappingKeyBoundary(info, k, infoEnd)
 		if !exists {
 			continue
 		}
@@ -404,10 +405,8 @@ func applyPageRefsOrdered(src []byte, refs PageRefs, infoOrder []string) ([]byte
 			after = k
 		} else if before == "" {
 			before = k
-			_ = rangeStart
-			return yamlstyle.SpaceEmptyCollections(insertLines(lines, rangeStart-1, block)), nil
+			return yamlstyle.SpaceEmptyCollections(insertLines(lines, rangeStart, block)), nil
 		}
-		_ = rangeEnd
 	}
 	if after != "" {
 		return yamlstyle.SpaceEmptyCollections(insertLines(lines, mappingInsertLine(info, after, infoEnd), block)), nil

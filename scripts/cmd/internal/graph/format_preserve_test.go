@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"go.yaml.in/yaml/v4"
 )
 
 func TestSyncItemFieldBlockPreservesBlankSeparator(t *testing.T) {
@@ -293,5 +295,84 @@ other: x
 	}
 	if strings.Count(string(got), "- cap.services.x.steps.b") != 1 {
 		t.Fatalf("duplicate list item after internal blank line:\n%s", got)
+	}
+}
+
+func TestSyncNestedFieldReplacesMultilineFlowList(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "x.yaml")
+	src := `mount:
+  resources: [
+    account,
+    old
+  ]
+  path: /
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := syncNestedField(path, "mount", "resources", []string{"account", "beta"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !changed {
+		t.Fatal("multiline flow resources must be rewritten")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `mount:
+  resources:
+    - account
+    - beta
+  path: /
+`
+	if string(got) != want {
+		t.Fatalf("unexpected nested field rewrite:\n%s", got)
+	}
+	var parsed map[string]any
+	if err := yaml.Unmarshal(got, &parsed); err != nil {
+		t.Fatalf("rewritten nested field invalid: %v\n%s", err, got)
+	}
+}
+
+func TestSyncItemFieldBlockReplacesMultilineFlowList(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "x.yaml")
+	src := `rules:
+  - id: r1
+    used_by: [
+      cap.services.x.steps.old,
+      cap.services.x.steps.old2
+    ]
+    summary: "first"
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"cap.services.x.steps.a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !changed {
+		t.Fatal("multiline flow used_by must be rewritten")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `rules:
+  - id: r1
+    used_by:
+      - cap.services.x.steps.a
+    summary: "first"
+`
+	if string(got) != want {
+		t.Fatalf("unexpected item field rewrite:\n%s", got)
+	}
+	var parsed map[string]any
+	if err := yaml.Unmarshal(got, &parsed); err != nil {
+		t.Fatalf("rewritten item field invalid: %v\n%s", err, got)
 	}
 }

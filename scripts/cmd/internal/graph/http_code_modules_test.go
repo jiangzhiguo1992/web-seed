@@ -15,13 +15,7 @@ func writeHTTPCodeFixture(t *testing.T, root, response, registry string) {
 		"contracts/platform/registry.yaml": registry,
 	}
 	for rel, body := range files {
-		path := filepath.Join(root, rel)
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
+		writeFixture(t, root, rel, body)
 	}
 }
 

@@ -11,22 +11,7 @@ func TestSyncItemFieldBlockFlow(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "x.yaml")
 
-	write := func(body string) {
-		t.Helper()
-		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	read := func() string {
-		t.Helper()
-		b, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(b)
-	}
-
-	write("constraints:\n  - { name: ck_x, description: \"x > 0\", used_by: [] }\n")
+	writeTestFile(t, path, "constraints:\n  - { name: ck_x, description: \"x > 0\", used_by: [] }\n")
 	changed, err := syncItemFieldBlock(path, "constraints", "name", "ck_x", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
@@ -34,7 +19,7 @@ func TestSyncItemFieldBlockFlow(t *testing.T) {
 	if !changed {
 		t.Fatal("expected flow item update")
 	}
-	got := read()
+	got := readTestText(t, path)
 	if !strings.Contains(got, "used_by: [ data.queries.q.queries.get ]") {
 		t.Fatalf("flow used_by not replaced:\n%s", got)
 	}
@@ -50,7 +35,7 @@ func TestSyncItemFieldBlockFlow(t *testing.T) {
 		t.Fatal("flow update must be idempotent")
 	}
 
-	write("constraints:\n  - { name: ck_y, description: \"y > 0\", source: { join: { from: a, to: b } } }\n")
+	writeTestFile(t, path, "constraints:\n  - { name: ck_y, description: \"y > 0\", source: { join: { from: a, to: b } } }\n")
 	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_y", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +43,7 @@ func TestSyncItemFieldBlockFlow(t *testing.T) {
 	if !changed {
 		t.Fatal("expected flow item insertion")
 	}
-	got = read()
+	got = readTestText(t, path)
 	if !strings.Contains(got, "source: { join: { from: a, to: b } }") {
 		t.Fatalf("nested flow map lost:\n%s", got)
 	}
@@ -73,7 +58,7 @@ func TestSyncItemFieldBlockFlow(t *testing.T) {
 	if !changed {
 		t.Fatal("expected flow item empty update")
 	}
-	got = read()
+	got = readTestText(t, path)
 	if !strings.Contains(got, "used_by: [ ]") {
 		t.Fatalf("flow used_by not emptied:\n%s", got)
 	}
@@ -82,22 +67,7 @@ func TestSyncItemFieldBlockFlow(t *testing.T) {
 func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "x.yaml")
-	write := func(body string) {
-		t.Helper()
-		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	read := func() string {
-		t.Helper()
-		b, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(b)
-	}
-
-	write("constraints:\n  - { name: ck_m,\n      description: \"m > 0\",\n      used_by: [] }\n")
+	writeTestFile(t, path, "constraints:\n  - { name: ck_m,\n      description: \"m > 0\",\n      used_by: [] }\n")
 	changed, err := syncItemFieldBlock(path, "constraints", "name", "ck_m", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
@@ -105,7 +75,7 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 	if !changed {
 		t.Fatal("expected multiline flow item update")
 	}
-	got := read()
+	got := readTestText(t, path)
 	if !strings.Contains(got, "used_by: [ data.queries.q.queries.get ]") {
 		t.Fatalf("multiline used_by not replaced:\n%s", got)
 	}
@@ -113,7 +83,7 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 		t.Fatalf("multiline layout lost:\n%s", got)
 	}
 
-	write("constraints:\n  - { name: ck_n,\n      description: \"n > 0\" }\n")
+	writeTestFile(t, path, "constraints:\n  - { name: ck_n,\n      description: \"n > 0\" }\n")
 	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_n", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
@@ -121,7 +91,7 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 	if !changed {
 		t.Fatal("expected multiline flow item insertion")
 	}
-	got = read()
+	got = readTestText(t, path)
 	if !strings.Contains(got, ", used_by: [ data.queries.q.queries.get ]") {
 		t.Fatalf("multiline used_by not inserted:\n%s", got)
 	}
@@ -129,7 +99,7 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 		t.Fatalf("multiline insertion lost fields:\n%s", got)
 	}
 
-	write("constraints:\n  - { name: ck_s, description: \"a,b:c\", used_by: [] }\n")
+	writeTestFile(t, path, "constraints:\n  - { name: ck_s, description: \"a,b:c\", used_by: [] }\n")
 	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_s", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
@@ -137,12 +107,12 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 	if !changed {
 		t.Fatal("expected quoted value update")
 	}
-	got = read()
+	got = readTestText(t, path)
 	if !strings.Contains(got, "description: \"a,b:c\"") {
 		t.Fatalf("quoted comma/colon value corrupted:\n%s", got)
 	}
 
-	write("constraints:\n  - { name: ck_c, used_by: [] } # keep\n")
+	writeTestFile(t, path, "constraints:\n  - { name: ck_c, used_by: [] } # keep\n")
 	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_c", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
@@ -150,12 +120,12 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 	if !changed {
 		t.Fatal("expected trailing comment update")
 	}
-	got = read()
+	got = readTestText(t, path)
 	if !strings.Contains(got, "# keep") {
 		t.Fatalf("trailing comment lost:\n%s", got)
 	}
 
-	write("constraints:\n  - { \"name\": \"ck_q\", \"used_by\": [] }\n")
+	writeTestFile(t, path, "constraints:\n  - { \"name\": \"ck_q\", \"used_by\": [] }\n")
 	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_q", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
@@ -163,12 +133,12 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 	if !changed {
 		t.Fatal("expected quoted key update")
 	}
-	got = read()
+	got = readTestText(t, path)
 	if !strings.Contains(got, "\"used_by\": [ data.queries.q.queries.get ]") {
 		t.Fatalf("quoted key not preserved:\n%s", got)
 	}
 
-	write("constraints:\n  -  { name: ck_sp, used_by: [] }\n")
+	writeTestFile(t, path, "constraints:\n  -  { name: ck_sp, used_by: [] }\n")
 	changed, err = syncItemFieldBlock(path, "constraints", "name", "ck_sp", "used_by", []string{"data.queries.q.queries.get"})
 	if err != nil {
 		t.Fatal(err)
@@ -176,7 +146,7 @@ func TestSyncItemFieldBlockFlowMultiline(t *testing.T) {
 	if !changed {
 		t.Fatal("expected extra-space flow item update")
 	}
-	got = read()
+	got = readTestText(t, path)
 	if !strings.Contains(got, "used_by: [ data.queries.q.queries.get ]") {
 		t.Fatalf("extra-space flow item not updated:\n%s", got)
 	}
