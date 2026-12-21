@@ -23,9 +23,9 @@ toolchains:
 tools:
   - { id: docker, description: "容器引擎", version: "24.0", manifests: [ scripts/check-deploys.sh ] }
   - { id: docker_compose, description: "服务编排工具", version: 2.20.0, manifests: [ scripts/check-deploys.sh ] }
-  - { id: nginx, description: "静态资源托管工具", version: "1.27", manifests: [ deploys/web/Dockerfile ], dockers: { nginx: 1.27-alpine } }
+  - { id: nginx, description: "静态资源托管工具", version: "1.27", dockers: { nginx: 1.27-alpine }, manifests: [ deploys/web/Dockerfile ] }
 services:
-  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }
+  - { id: postgres, description: "示例数据库引擎", version: "17", dockers: { postgres: 17-alpine }, manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
 third_parties:
   - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, version: "3.0", manifests: [ contracts/data/storage.yaml ] }
 specs:
@@ -49,9 +49,9 @@ toolchains:
 tools:
   - { id: docker, description: "容器引擎", version: "24.0", manifests: [ scripts/check-deploys.sh ] }
   - { id: docker_compose, description: "服务编排工具", version: 2.20.0, manifests: [ scripts/check-deploys.sh ] }
-  - { id: nginx, description: "静态资源托管工具", version: "1.27", manifests: [ deploys/web/Dockerfile ], dockers: { nginx: 1.27-alpine } }
+  - { id: nginx, description: "静态资源托管工具", version: "1.27", dockers: { nginx: 1.27-alpine }, manifests: [ deploys/web/Dockerfile ] }
 services:
-  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }
+  - { id: postgres, description: "示例数据库引擎", version: "17", dockers: { postgres: 17-alpine }, manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
 third_parties:
   - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, version: "3.0", manifests: [ contracts/data/storage.yaml ] }
 specs:
@@ -169,10 +169,10 @@ func TestVersionsMetaFieldOrderAndLimits(t *testing.T) {
 		field string
 		order []string
 	}{
-		{"toolchains", []string{"id", "description", "version", "manifests", "dockers"}},
-		{"tools", []string{"id", "description", "version", "manifests", "dockers"}},
-		{"services", []string{"id", "description", "version", "manifests", "dockers"}},
-		{"third_parties", []string{"id", "description", "provider", "version", "manifests", "dockers"}},
+		{"toolchains", []string{"id", "description", "version", "dockers", "manifests"}},
+		{"tools", []string{"id", "description", "version", "dockers", "manifests"}},
+		{"services", []string{"id", "description", "version", "dockers", "manifests"}},
+		{"third_parties", []string{"id", "description", "provider", "version", "dockers", "manifests"}},
 		{"specs", []string{"id", "description", "version"}},
 	} {
 		f, ok := contractspec.FindField(schema.Fields, tc.field)
@@ -343,9 +343,9 @@ func TestVersionsContractRejectsInvalidShape(t *testing.T) {
 		},
 		{
 			name: "duplicate service id",
-			old:  `  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }`,
-			new: `  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }
-  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }`,
+			old:  `  - { id: postgres, description: "示例数据库引擎", version: "17", dockers: { postgres: 17-alpine }, manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
+			new: `  - { id: postgres, description: "示例数据库引擎", version: "17", dockers: { postgres: 17-alpine }, manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+  - { id: postgres, description: "示例数据库引擎", version: "17", dockers: { postgres: 17-alpine }, manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
 			want: []string{"[schema.unique]", `duplicate "postgres"`},
 		},
 		{
@@ -611,7 +611,7 @@ func TestVersionsImageCoverage(t *testing.T) {
 	}
 	contract := strings.Replace(versionsTestContract,
 		`  - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ] }`,
-		`  - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ], dockers: { node: 20-alpine } }`, 1)
+		`  - { id: node, description: "Node 工具链", version: "26", dockers: { node: 20-alpine }, manifests: [ apps/web/package.json ] }`, 1)
 	writeCapFile(t, root, "contracts/platform/versions.yaml", contract)
 	c.errs = nil
 	c.checkVersions()
@@ -836,8 +836,8 @@ func TestVersionsServices(t *testing.T) {
 	})
 	t.Run("manifest does not mention service", func(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
-			`manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }`,
-			`manifests: [ contracts/data/storage.yaml, deploys/compose.yaml, README.md ], dockers: { postgres: 17-alpine } }`, 1)
+			`dockers: { postgres: 17-alpine }, manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
+			`dockers: { postgres: 17-alpine }, manifests: [ contracts/data/storage.yaml, deploys/compose.yaml, README.md ] }`, 1)
 		root := versionsFixture(t, contract)
 		writeCapFile(t, root, "README.md", "no engine here\n")
 		c := &Checker{root: root}
@@ -849,8 +849,8 @@ func TestVersionsServices(t *testing.T) {
 	})
 	t.Run("service outside storage allowed with manifests", func(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
-			`  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }`,
-			`  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }
+			`  - { id: postgres, description: "示例数据库引擎", version: "17", dockers: { postgres: 17-alpine }, manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
+			`  - { id: postgres, description: "示例数据库引擎", version: "17", dockers: { postgres: 17-alpine }, manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
   - { id: smtp, description: "外部邮件服务", version: "1", manifests: [ smtp.yaml ] }`, 1)
 		root := versionsFixture(t, contract)
 		writeCapFile(t, root, "smtp.yaml", "smtp endpoint\n")
@@ -911,8 +911,8 @@ func TestVersionsThirdParties(t *testing.T) {
 	})
 	t.Run("third party must not also be a service", func(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
-			"services:\n  - { id: postgres, description: \"示例数据库引擎\", version: \"17\", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }",
-			"services:\n  - { id: postgres, description: \"示例数据库引擎\", version: \"17\", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }\n  - { id: sentry, description: \"示例监控服务\", version: \"7\", manifests: [ contracts/platform/versions.yaml ] }", 1)
+			"services:\n  - { id: postgres, description: \"示例数据库引擎\", version: \"17\", dockers: { postgres: 17-alpine }, manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }",
+			"services:\n  - { id: postgres, description: \"示例数据库引擎\", version: \"17\", dockers: { postgres: 17-alpine }, manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }\n  - { id: sentry, description: \"示例监控服务\", version: \"7\", manifests: [ contracts/platform/versions.yaml ] }", 1)
 		contract = strings.Replace(contract, "third_parties:\n", "third_parties:\n  - { id: sentry, description: \"示例监控\", provider: sentry, version: \"7\", manifests: [ contracts/platform/versions.yaml ] }\n", 1)
 		root := versionsFixture(t, contract)
 		c := &Checker{root: root}
@@ -1234,11 +1234,70 @@ func TestVersionsDockersMetaAndData(t *testing.T) {
 func TestVersionsDockerMustBeReferenced(t *testing.T) {
 	contract := strings.Replace(versionsTestContract,
 		`  - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ] }`,
-		`  - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ], dockers: { node: 26-alpine } }`, 1)
+		`  - { id: node, description: "Node 工具链", version: "26", dockers: { node: 26-alpine }, manifests: [ apps/web/package.json ] }`, 1)
 	root := versionsFixture(t, contract)
 	c := &Checker{root: root}
 	c.checkVersions()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-image]") || !strings.Contains(got, "is not referenced by any Dockerfile") {
 		t.Fatalf("unused dockers entry not reported: %v", c.errs)
+	}
+}
+
+func TestVersionsDockersEmptyTagRejected(t *testing.T) {
+	contract := strings.Replace(versionsTestContract,
+		`  - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ] }`,
+		`  - { id: node, description: "Node 工具链", version: "26", dockers: { node: "" }, manifests: [ apps/web/package.json ] }`, 1)
+	root := versionsFixture(t, contract)
+	c := &Checker{root: root}
+	c.checkVersions()
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[versions-image]") || !strings.Contains(got, "requires a non-empty image id and tag") {
+		t.Fatalf("empty dockers tag not reported: %v", c.errs)
+	}
+}
+
+func TestVersionsDockersSchemaKeyAndMinItems(t *testing.T) {
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.versions")
+	if err != nil {
+		t.Fatal(err)
+	}
+	toolchains, _ := contractspec.FindField(schema.Fields, "toolchains")
+	dockers, ok := contractspec.FindField(toolchains.ItemFields, "dockers")
+	if !ok {
+		t.Fatal("toolchains.dockers missing")
+	}
+	newChecker := func() *Checker {
+		return &Checker{valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
+	}
+	c := newChecker()
+	c.validateValue(map[string]any{"localhost:5000/nginx": "1.27-alpine"}, dockers, "toolchains.dockers")
+	if len(c.errs) != 0 {
+		t.Fatalf("registry-port image id rejected: %v", c.errs)
+	}
+	c = newChecker()
+	c.validateValue(map[string]any{}, dockers, "toolchains.dockers")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[schema.range]") {
+		t.Fatalf("empty dockers map accepted: %v", c.errs)
+	}
+}
+
+func TestVersionsMetaDockersStaysSingleLineFlow(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(repoRoot(t), "contracts/_meta/platform.versions.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, line := range strings.Split(string(raw), "\n") {
+		if !strings.Contains(line, "name: dockers") {
+			continue
+		}
+		count++
+		trimmed := strings.TrimSpace(line)
+		if !strings.HasPrefix(trimmed, "- {") || !strings.Contains(line, "type: '_types.structures.map<_types.basics.string, _types.basics.string>'") {
+			t.Fatalf("dockers meta field must stay on a single flow-mapping line with quoted map type: %q", line)
+		}
+	}
+	if count != 4 {
+		t.Fatalf("dockers meta fields = %d, want 4", count)
 	}
 }

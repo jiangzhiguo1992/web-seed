@@ -148,3 +148,31 @@ func TestRegistryMetaProtocolPatternsAndMinItems(t *testing.T) {
 		}
 	}
 }
+
+func TestRegistrySchemaRejectsBadProtocolsAndEmptyBindings(t *testing.T) {
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.registry")
+	if err != nil {
+		t.Fatal(err)
+	}
+	newChecker := func() *Checker {
+		return &Checker{valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
+	}
+	clients, _ := contractspec.FindField(schema.Fields, "clients")
+	modules, _ := contractspec.FindField(clients.ItemFields, "modules")
+	protocols, _ := contractspec.FindField(clients.ItemFields, "protocols")
+	c := newChecker()
+	c.validateValue([]any{}, modules, "clients.modules")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[schema.range]") {
+		t.Fatalf("empty clients.modules accepted: %v", c.errs)
+	}
+	c = newChecker()
+	c.validateValue(map[string]any{"http": []any{"cap.protocols.http.account"}}, protocols, "clients.protocols")
+	if len(c.errs) != 0 {
+		t.Fatalf("valid protocols pattern rejected: %v", c.errs)
+	}
+	c = newChecker()
+	c.validateValue(map[string]any{"http": []any{"http.account"}}, protocols, "clients.protocols")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[schema.pattern]") {
+		t.Fatalf("invalid protocols value accepted: %v", c.errs)
+	}
+}

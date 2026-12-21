@@ -1176,6 +1176,12 @@ func TestAccessAuths(t *testing.T) {
 			want: "duplicate auths.http operation cap.protocols.http.x.paths.admin.v1.x/{id}.post",
 		},
 		{
+			name: "invalid protocol prefix",
+			old:  "  http:\n    - " + bearer,
+			new:  "  http:\n    - rpc.protocols.http.x.paths.admin.v1.x.post",
+			want: "must be a declared HTTP operation id",
+		},
+		{
 			name: "unsupported protocol key",
 			old:  "auths:\n  http:",
 			new:  "auths:\n  rpc:\n    - cap.protocols.http.x.paths.admin.v1.x.get\n  http:",

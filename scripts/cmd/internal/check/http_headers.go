@@ -123,7 +123,7 @@ func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 func (c *Checker) checkHeaderEnum(rel, label string, header openapispec.HeaderDef, expected []string, excludeRequestOnly bool) {
 	expectedSet := map[string]bool{}
 	for _, value := range expected {
-		expectedSet[normalizeMediaType(value)] = true
+		expectedSet[headerValueToken(value)] = true
 	}
 	if len(header.Enum) == 0 {
 		c.rulef("http-headers", "%s: %s must declare enum", rel, label)
@@ -131,7 +131,7 @@ func (c *Checker) checkHeaderEnum(rel, label string, header openapispec.HeaderDe
 	}
 	actual := map[string]bool{}
 	for _, raw := range header.Enum {
-		value := normalizeMediaType(raw)
+		value := headerValueToken(raw)
 		if value == "" {
 			continue
 		}
@@ -268,9 +268,18 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 			if !requestHeaders[key] {
 				c.rulef("http-headers", "%s request.headers[%d]: header %s is not registered in platform.protocol.http.request.headers", where, i, name)
 			}
+			if key == "content-type" || key == "accept" {
+				label := "Content-Type"
+				if key == "accept" {
+					label = "Accept"
+				}
+				if _, hasType := header["type"]; hasType {
+					c.rulef("http-headers", "%s request.headers[%d]: %s must declare a fixed value from platform.protocol.http.request.headers[%s].enum, not type", where, i, name, label)
+				}
+			}
 			if key == "content-type" {
 				value, _ := header["value"].(string)
-				if mediaType := normalizeMediaType(value); mediaType != "" {
+				if mediaType := headerValueToken(value); mediaType != "" {
 					if !contentTypeSet[mediaType] {
 						c.rulef("http-headers", "%s request.headers[%d]: Content-Type %s is not in platform.protocol.http.request.headers[Content-Type].enum", where, i, mediaType)
 					} else if kind := contentTypeKind(mediaType); kind != "" && requestBodyKind != "" && kind != requestBodyKind {
@@ -288,7 +297,7 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 				continue
 			}
 			for _, rawToken := range strings.Split(value, ",") {
-				token := normalizeMediaType(rawToken)
+				token := headerValueToken(rawToken)
 				if token == "" {
 					continue
 				}
@@ -328,7 +337,7 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 					}
 					if key == "content-type" {
 						value, _ := header["value"].(string)
-						if mediaType := normalizeMediaType(value); mediaType != "" {
+						if mediaType := headerValueToken(value); mediaType != "" {
 							declared = mediaType
 							if !responseContentTypeSet[mediaType] {
 								c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s is not in platform.protocol.http.response.headers[Content-Type].enum", where, status, variantIndex, i, mediaType)
@@ -337,7 +346,6 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 									c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s maps to kind %s, must equal response.data.kind %s", where, status, variantIndex, i, mediaType, kind, bodyKind)
 								}
 							}
-							contentTypes = append(contentTypes, mediaType)
 						}
 					}
 				}
@@ -390,6 +398,12 @@ func (c *Checker) checkHTTPHeaderUsage(policy openapispec.HTTPPolicy) {
 			c.rulef("http-headers", "platform.protocol.http.response.headers.%s is platform-echoed and must not be declared in cap.protocols.http", header.Name)
 		}
 	}
+}
+
+// headerValueToken 把 cap 契约中显式声明的媒体类型值归一为可比较 token；
+// 与 normalizeMediaType 不同，它不剥离参数：契约值必须逐字取自平台枚举，不能靠 charset 等参数绕过。
+func headerValueToken(value string) string {
+	return strings.ToLower(strings.TrimSpace(value))
 }
 
 func normalizeMediaType(value string) string {

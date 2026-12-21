@@ -732,3 +732,74 @@ func TestHTTPRuntimeHeadersBelongToTransport(t *testing.T) {
 		}
 	}
 }
+
+func TestHTTPRegistryRequiresFixedHeaderEnumValue(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HeaderValues: openapispec.HeaderValues{
+			Accepts:      []string{"application/json"},
+			ContentTypes: []string{"application/json"},
+		},
+		Headers: openapispec.HeaderPolicy{
+			Request: []openapispec.HeaderDef{
+				{Name: "Accept", Source: "client", Enum: []string{"application/json"}},
+				{Name: "Content-Type", Source: "client", Enum: []string{"application/json"}},
+			},
+			Response: []openapispec.HeaderDef{
+				{Name: "Content-Type", Source: "server", Enum: []string{"application/json"}},
+			},
+		},
+	}
+	docFor := func(requestHeader map[string]any, responseValue string) map[string]any {
+		op := map[string]any{
+			"request": map[string]any{"headers": []any{requestHeader}},
+			"response": map[string]any{"200": []any{map[string]any{
+				"headers": []any{map[string]any{"name": "Content-Type", "value": responseValue}},
+				"data":    map[string]any{"kind": "json"},
+			}}},
+		}
+		return map[string]any{"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{"x": map[string]any{"post": op}}}}}
+	}
+	run := func(doc map[string]any) []string {
+		c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
+		c.checkHTTPHeaderRegistry("x.yaml", doc, policy)
+		return c.errs
+	}
+	for _, tc := range []struct {
+		name string
+		hdr  map[string]any
+		want string
+	}{
+		{"accept type", map[string]any{"name": "Accept", "type": "_types.basics.string"}, "Accept must declare a fixed value from platform.protocol.http.request.headers[Accept].enum, not type"},
+		{"content-type type", map[string]any{"name": "Content-Type", "type": "_types.basics.string"}, "Content-Type must declare a fixed value from platform.protocol.http.request.headers[Content-Type].enum, not type"},
+		{"accept parameters", map[string]any{"name": "Accept", "value": "application/json; charset=utf-8"}, "Accept value application/json; charset=utf-8 is not in platform.protocol.http.request.headers[Accept].enum"},
+		{"request content-type parameters", map[string]any{"name": "Content-Type", "value": "application/json; charset=utf-8"}, "Content-Type application/json; charset=utf-8 is not in platform.protocol.http.request.headers[Content-Type].enum"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := strings.Join(run(docFor(tc.hdr, "application/json")), "\n")
+			if !strings.Contains(got, tc.want) {
+				t.Fatalf("missing %q in %v", tc.want, got)
+			}
+		})
+	}
+	t.Run("response content-type parameters", func(t *testing.T) {
+		got := strings.Join(run(docFor(map[string]any{"name": "Accept", "value": "application/json"}, "application/json; charset=utf-8")), "\n")
+		if !strings.Contains(got, "response.200[0].headers[0]: Content-Type application/json; charset=utf-8 is not in platform.protocol.http.response.headers[Content-Type].enum") {
+			t.Fatalf("parameterized response Content-Type accepted: %v", got)
+		}
+	})
+}
+
+func TestHTTPResponseContentTypeErrorReportedOnce(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HeaderValues: openapispec.HeaderValues{Accepts: []string{"application/json"}, ContentTypes: []string{"application/json"}},
+		Headers: openapispec.HeaderPolicy{
+			Request:  []openapispec.HeaderDef{{Name: "Accept", Source: "client"}},
+			Response: []openapispec.HeaderDef{{Name: "Content-Type", Source: "server"}},
+		},
+	}
+	c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
+	c.checkHTTPHeaderRegistry("x.yaml", acceptDoc("application/json", "text/plain"), policy)
+	if n := strings.Count(strings.Join(c.errs, "\n"), "response.200[0].headers[0]: Content-Type text/plain is not in platform.protocol.http.response.headers[Content-Type].enum"); n != 1 {
+		t.Fatalf("response Content-Type enum error count = %d, want 1: %v", n, c.errs)
+	}
+}

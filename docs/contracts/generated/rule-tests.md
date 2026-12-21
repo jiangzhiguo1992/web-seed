@@ -347,7 +347,7 @@
 | platform.registry | owner-client | owner-client | 1 | 0 |
 | platform.versions | versions-toolchain | versions-toolchain | 6 | 0 |
 | platform.versions | versions-tool | versions-tool | 5 | 0 |
-| platform.versions | versions-image | versions-image | 4 | 0 |
+| platform.versions | versions-image | versions-image | 5 | 0 |
 | platform.versions | versions-service | versions-service | 4 | 0 |
 | platform.versions | versions-third-party | versions-third-party | 5 | 0 |
 | platform.versions | versions-spec | versions-spec | 2 | 0 |

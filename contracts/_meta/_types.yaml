@@ -189,7 +189,6 @@ schemas:
             type: _types.basics.string
             required: true
             description: "违反规则时的错误文案"
-
   array:
     description: "数组节点；items 是元素值域"
     keys:
@@ -223,7 +222,6 @@ schemas:
             type: _types.basics.string
             required: true
             description: "违反规则时的错误文案"
-
   map:
     description: "映射节点；键固定为 string（JSON 对象键），values 是值域；integer key 用 _types.structures.map，不进入 schema 节点"
     keys:
@@ -255,7 +253,6 @@ schemas:
         required: false
         description: "映射级校验规则"
         item_fields: *value_validation
-
   scalar:
     description: "标量节点；type 指向 _types.basics.* 或 _types.customs.*"
     keys:
@@ -269,7 +266,6 @@ schemas:
         required: false
         description: "标量级校验规则"
         item_fields: *value_validation
-
   ref:
     description: "引用节点；type 指向 entity、enum 或全限定本地 schema"
     keys:

@@ -343,6 +343,8 @@ func (c *Checker) checkVersionsImages(rel string, doc map[string]any, allPaths [
 	byID := map[string]string{}
 	for _, docker := range dockers {
 		if docker.ID == "" || docker.Version == "" {
+			where := docker.OwnerKind + "." + docker.OwnerID
+			c.rulef("versions-image", "%s: %s.dockers entry requires a non-empty image id and tag (got id=%q tag=%q)", rel, where, docker.ID, docker.Version)
 			continue
 		}
 		ref := docker.ID + ":" + docker.Version

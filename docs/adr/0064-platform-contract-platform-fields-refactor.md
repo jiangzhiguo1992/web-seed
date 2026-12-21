@@ -17,10 +17,16 @@
 5. **configs 与 env**：`platform.configs.backend/frontend` 每个参数项 `name` 改为 `id`，参数全路径变为 `platform.configs.<域>.<组>.<id>`，gen-config/gen-env/gen-graph 与 checker 同步读取 `id`。`platform.env` 删除 `configs`：原内容不改值改为 `backend[]`（每项 `name`→`id`）；新增 `frontend[]`，环境 `id` 与 backend 一一对应，字段按前端运行期实际需要收敛为 `id`、`description`、`api_base_url`（API 客户端基地址）、`web_base_url`（页面公开基地址/回跳外链）、`debug`（调试输出与开发工具开关）。`environment-shape` 校验两端 id 唯一且集合相等、backend 的 https 约束，以及 frontend 的 api/base URL 必须与同 id backend 一致（同一环境同地址，防止双写漂移）；`config-env-enums` 读取 `backend[].id`；`config-single-source` 按 backend/frontend 分域对账，避免跨域误判。
 6. **logs**：`required[]` 与 `fields.*[]`（经 `node_ref: log_field`）的字段标识从 `name` 全部改为 `id`；meta 增加 `unique_key: id`，checker 与日志测试同步。
 7. **registry**：`clients.*.protocols` 与 `modules.*.protocols` 的值列表增加 `pattern: ^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`（约束 value 而不只是 key_patterns），并在 inventory 规则中要求 key 与协议段一致；`clients.*.modules` 与 `modules.*.clients` 增加 `min_items: 1`。为保持 min_items=1 与双向绑定，mobile client 补齐共享模块、各模块 clients 加入 mobile。
-8. **versions 镜像归位**：删除顶层 `images` 字段与数据类型；在 `toolchains`/`tools`/`services`/`third_parties` 条目的 item_fields 末尾增加可选 `dockers`（`map<imageId, imageTag>`，required=false、min_items=1、使用时才展示）：`go` 挂 `golang` 与 `gcr.io/distroless/static-debian12`，`node` 挂 `node`，新增 `tools.nginx` 挂 `nginx`，`services.postgres/redis` 各挂同名镜像。checker 汇总四个列表的 `dockers` 与 Dockerfile FROM、deploys/工作流 image: 双向对账（未登记、缺 tag、重复登记、声明但无引用均报错）；service 的 dockers 需含同 basename 镜像且 tag 落在服务版本线；`LoadVersionTools` 跳过声明 `dockers` 的容器化工具，因此 nginx 不要求本机 CLI，docker/docker_compose/nginx 必须存在于 tools。
+8. **versions 镜像归位**：删除顶层 `images` 字段与数据类型；在 `toolchains`/`tools`/`services`/`third_parties` 条目的 item_fields 增加可选 `dockers`（位于 `version` 之后、`manifests` 之前；`map<imageId, imageTag>`，required=false、min_items=1、使用时才展示）：`go` 挂 `golang` 与 `gcr.io/distroless/static-debian12`，`node` 挂 `node`，新增 `tools.nginx` 挂 `nginx`，`services.postgres/redis` 各挂同名镜像。checker 汇总四个列表的 `dockers` 与 Dockerfile FROM、deploys/工作流 image: 双向对账（未登记、缺 tag、重复登记、声明但无引用均报错）；service 的 dockers 需含同 basename 镜像且 tag 落在服务版本线；`LoadVersionTools` 跳过声明 `dockers` 的容器化工具，因此 nginx 不要求本机 CLI，docker/docker_compose/nginx 必须存在于 tools。
 
 ## 影响
 
 - `_meta`、实现契约、checker、gen-graph、gen-config/gen-env、spec/policy、测试与当前文档同步修改；历史 ADR 仅作为当时记录保留，不再作为现状依据。
 - 所有新增/修改约束均补单测（i18n used_by 双向/悬空/未使用格式、HTTP enum 双向与 cap 取值、Host/User-Agent 位置、env 两端 id 与地址对账、registry pattern/min_items、versions dockers 是否使用/元字段位置、access auths 显式与 limits 不限下界等）。
 - 校验命令：`make contract-check`、`make gen-check`、`cd scripts/cmd && go test ./...`。
+
+## 2026-12-21 边界复核补强
+
+- 修复 `platform.versions` 元契约 `dockers` 的完整类型 `map<string, string>`：保持单行 flow 展示，并用单引号包裹包含逗号的 `type`，避免此前未加引号时被逗号截断；字段顺序固定为 `version, dockers, manifests`；`dockers` 镜像标识允许带端口的 registry 前缀，空 tag/空标识直接报错。
+- cap 请求头 `Content-Type`/`Accept` 必须声明固定 `value`（不能用 `type` 绕过枚举），且 `value` 逐字（忽略大小写与首尾空白，不剥离参数）取自平台 enum；响应 `Content-Type` 同样不允许通过 `; charset=` 等参数绕过枚举。
+- 修复响应 Content-Type "不被 Accept 接受" 重复报错；补充 registry pattern/min_items 的实际 schema 拒绝测试、access auths 非法前缀测试、HTTP 固定值/参数绕过测试、versions dockers 空 tag/端口键/空映射测试，并同步规则测试映射。

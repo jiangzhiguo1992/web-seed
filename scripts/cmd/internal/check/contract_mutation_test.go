@@ -179,8 +179,8 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "response headers must be unique case-insensitively",
 			file:     "contracts/platform/protocol/http/response.yaml",
-			old:      "  - { name: Content-Type, source: server, cors: false, description: \"有 body 时必填；值只能取本项 enum（与 platform.protocol.http.request.header_values.content-types 中非 form/multipart 项双向一致）且 kind 等于响应 body.kind\", enum: [ application/json, text/plain, application/octet-stream ] }\n",
-			new:      "  - { name: Content-Type, source: server, cors: false, description: \"有 body 时必填；值只能取本项 enum（与 platform.protocol.http.request.header_values.content-types 中非 form/multipart 项双向一致）且 kind 等于响应 body.kind\", enum: [ application/json, text/plain, application/octet-stream ] }\n  - { name: content-type, source: server, cors: false, description: \"dup\" }\n",
+			old:      "  - { name: Content-Type, source: server, cors: false, enum: [ application/json, text/plain, application/octet-stream ], description: \"有 body 时必填；值只能取本项 enum（与 platform.protocol.http.request.header_values.content-types 中非 form/multipart 项双向一致）且 kind 等于响应 body.kind\" }\n",
+			new:      "  - { name: Content-Type, source: server, cors: false, enum: [ application/json, text/plain, application/octet-stream ], description: \"有 body 时必填；值只能取本项 enum（与 platform.protocol.http.request.header_values.content-types 中非 form/multipart 项双向一致）且 kind 等于响应 body.kind\" }\n  - { name: content-type, source: server, cors: false, enum: [ application/json ], description: \"dup\" }\n",
 			wantRule: "http-headers",
 			wantText: "headers duplicate response header content-type",
 		},
