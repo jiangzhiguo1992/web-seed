@@ -65,9 +65,9 @@ constraints:
 indexes:
   - id: uq_account_number
     columns: [ number ]
-    unique: true
     comment: "账号编号全局唯一；软删后不释放"
-    errors: [ platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN ]
+    unique: true
+    on_violation: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
     used_by:
       - data.queries.account.queries.create_account
       - data.queries.account.queries.exists_account_number
@@ -75,6 +75,5 @@ indexes:
   - id: idx_account_created_at_id
     columns: [ deleted_at, created_at, id ]
     comment: "列表游标分页"
-    errors: [ ]
     used_by:
       - data.queries.account.queries.list_accounts

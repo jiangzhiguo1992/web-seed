@@ -137,18 +137,18 @@ constraints:
 indexes:
   - id: uq_token_access_hash
     columns: [ access_token_hash ]
-    unique: true
     comment: "访问令牌哈希全局唯一查找"
-    errors: [ platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED ]
+    unique: true
+    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.token.queries.create_token
       - data.queries.token.queries.get_token_by_access
 
   - id: uq_token_refresh_hash
     columns: [ refresh_token_hash ]
-    unique: true
     comment: "刷新令牌哈希全局唯一查找"
-    errors: [ platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED ]
+    unique: true
+    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.token.queries.create_token
       - data.queries.token.queries.get_token_by_refresh
@@ -157,14 +157,12 @@ indexes:
   - id: idx_token_account_status
     columns: [ deleted_at, account_id, status ]
     comment: "按账号与状态列出/吊销令牌"
-    errors: [ ]
     used_by:
       - data.queries.token.queries.revoke_tokens_by_account
 
   - id: idx_token_refresh_expire_at
     columns: [ deleted_at, refresh_expire_at ]
     comment: "过期令牌清理"
-    errors: [ ]
     used_by:
       - data.queries.token.queries.delete_expired_tokens
       - data.queries.token.queries.expire_tokens

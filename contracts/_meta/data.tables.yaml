@@ -69,7 +69,7 @@ fields:
       - { name: nullable, type: _types.basics.boolean, required: true, default: false, description: "是否可空" }
       - { name: primary_key, type: _types.basics.boolean, required: false, default: false, description: "基类主键标记" }
       - { name: default, type: _types.basics.any, required: false, description: "字面量默认值" }
-      - { name: default_sql, type: _types.basics.string, soft: true, required: false, description: "SQL 表达式默认值" }
+      - { name: default_sql, type: _types.basics.string, required: false, description: "SQL 表达式默认值" }
       # 类型族参数由 _meta/_types.yaml 的 basics.params 注入
       - { name: sensitivity, type: _types.basics.string, required: false, enum: [ public, pii, secret ], default: public, description: "敏感级别" }
       - { name: comment, type: _types.basics.string, required: false, max_len: 1024, description: "列 COMMENT" }
@@ -111,10 +111,10 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^(idx|uq)_[a-z][a-z0-9_]*$', description: "索引名" }
       - { name: columns, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "索引列" }
+      - { name: comment, type: _types.basics.string, required: true, description: "索引语义的软约束描述，同时作为 DDL COMMENT ON INDEX" }
       - { name: unique, type: _types.basics.boolean, required: false, default: false, description: "是否唯一" }
       - { name: live_only, type: _types.basics.boolean, required: false, default: false, description: "只约束未软删行" }
-      - { name: comment, type: _types.basics.string, required: true, description: "索引语义的软约束描述，同时作为 DDL COMMENT ON INDEX" }
-      - { name: errors, type: _types.structures.set<_types.basics.string>, required: true, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "唯一索引冲突映射的错误码；无冲突语义写 []" }
+      - { name: on_violation, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "唯一索引冲突映射的错误码；无冲突语义省略" }
       - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "使用该索引的 query 项 ID；至少一个，由 gen-graph 写入" }
 
 rules:
@@ -134,8 +134,8 @@ rules:
   - { id: index-live-only, text: "live_only 只有 unique 索引可设为 true；设为 true 时要求表存在 nullable 的 deleted_at 列", implemented_by: [ index-live-only ] }
   - { id: constraint-fields, text: "on_violation 必须是存在的 platform.errors.*", implemented_by: [ constraint-fields ] }
   - { id: constraint-columns, text: "constraints[].columns 非空、去重且每项必须是本表已声明列（含继承列）", implemented_by: [ constraint-columns ] }
-  - { id: index-errors, text: "indexes[].errors 每项必须是存在的 platform.errors.*；无冲突语义写 []", implemented_by: [ index-errors ] }
-  - { id: table-error-owner, text: "constraints[].on_violation 与 indexes[].errors 的错误必须属于本表 owner_module，或 _base（platform.errors.base）与 system", implemented_by: [ table-error-owner ] }
+  - { id: index-on-violation, text: "indexes[].on_violation 必须是存在的 platform.errors.*；非唯一索引或无冲突语义省略", implemented_by: [ index-on-violation ] }
+  - { id: table-error-owner, text: "constraints[].on_violation 与 indexes[].on_violation 的错误必须属于本表 owner_module，或 _base（platform.errors.base）与 system", implemented_by: [ table-error-owner ] }
   - { id: constraint-ref, text: "query.constraints[] 必须指向查询写表上的 ck_ 约束", implemented_by: [ constraint-ref ] }
   - { id: constraint-used-by, text: "constraints[].used_by 必须等于 query.constraints[] 中引用本约束的查询集合；由 gen-graph 写入，禁止手改", implemented_by: [ constraint-used-by ] }
   - { id: table-queries-generated, text: "table.queries 由 make gen-graph 写入，禁止手改；只记 query 直接入边", implemented_by: [ table-queries-generated ] }

@@ -114,23 +114,21 @@ constraints: [ ]
 indexes:
   - id: uq_attachment_object_key
     columns: [ object_key ]
-    unique: true
     comment: "对象 key 全局唯一；软删后不释放"
-    errors: [ platform.errors.common.errors.ATTACHMENT_OBJECT_KEY_TAKEN ]
+    unique: true
+    on_violation: platform.errors.common.errors.ATTACHMENT_OBJECT_KEY_TAKEN
     used_by:
       - data.queries.attachment.queries.create_attachment
 
   - id: idx_attachment_owner
     columns: [ deleted_at, owner_table_name, owner_id, purpose, sort, id ]
     comment: "按所有者与用途列出附件并保持顺序"
-    errors: [ ]
     used_by:
       - data.queries.attachment.queries.list_attachments
 
   - id: idx_attachment_stale_upload
     columns: [ status, created_at ]
     comment: "定位长时间停留在 uploading 或 failure 的附件"
-    errors: [ ]
     used_by:
       - data.queries.attachment.queries.soft_delete_stale_failed_uploads
       - data.queries.attachment.queries.soft_delete_stale_uploads

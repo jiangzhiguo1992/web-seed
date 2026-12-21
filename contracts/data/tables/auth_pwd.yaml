@@ -89,18 +89,18 @@ constraints:
 indexes:
   - id: uq_auth_pwd_username
     columns: [ username ]
-    unique: true
     comment: "登录名全局唯一；软删后不释放"
-    errors: [ platform.errors.account.errors.AUTH_USERNAME_TAKEN ]
+    unique: true
+    on_violation: platform.errors.account.errors.AUTH_USERNAME_TAKEN
     used_by:
       - data.queries.auth.queries.create_auth_pwd
       - data.queries.auth.queries.get_auth_pwd_by_username
 
   - id: uq_auth_pwd_account
     columns: [ account_id ]
-    unique: true
     comment: "账号绑定全局唯一；软删行 account_id 置 NULL 后释放"
-    errors: [ platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED ]
+    unique: true
+    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     used_by:
       - data.queries.auth.queries.create_auth_pwd
       - data.queries.auth.queries.soft_delete_auth_pwd_by_account

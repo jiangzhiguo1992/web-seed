@@ -90,9 +90,9 @@ constraints:
 indexes:
   - id: uq_auth_email_username_domain
     columns: [ username, domain ]
-    unique: true
     comment: "邮箱全局唯一；软删后不释放"
-    errors: [ platform.errors.account.errors.AUTH_EMAIL_TAKEN ]
+    unique: true
+    on_violation: platform.errors.account.errors.AUTH_EMAIL_TAKEN
     used_by:
       - data.queries.auth.queries.create_auth_email
       - data.queries.auth.queries.get_auth_email_by_username_domain
@@ -100,9 +100,9 @@ indexes:
 
   - id: uq_auth_email_account
     columns: [ account_id ]
-    unique: true
     comment: "账号绑定全局唯一；软删行 account_id 置 NULL 后释放"
-    errors: [ platform.errors.account.errors.AUTH_EMAIL_TAKEN ]
+    unique: true
+    on_violation: platform.errors.account.errors.AUTH_EMAIL_TAKEN
     used_by:
       - data.queries.auth.queries.create_auth_email
       - data.queries.auth.queries.soft_delete_auth_email_by_account
