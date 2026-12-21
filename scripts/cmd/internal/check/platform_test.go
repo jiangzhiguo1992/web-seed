@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 func environmentDoc() map[string]any {
@@ -54,16 +56,29 @@ func TestEnvironmentHTTPS(t *testing.T) {
 }
 
 func TestEnvironmentDuplicateName(t *testing.T) {
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.env")
+	if err != nil {
+		t.Fatal(err)
+	}
+	backend, ok := contractspec.FindField(schema.Fields, "backend")
+	if !ok {
+		t.Fatal("platform.env backend field missing")
+	}
 	doc := map[string]any{
 		"backend": []any{
-			map[string]any{"id": "dev", "debug": true},
-			map[string]any{"id": "dev", "debug": false},
+			map[string]any{"id": "dev", "description": "x", "api_base_url": "http://localhost:8080", "web_base_url": "http://localhost:5173"},
+			map[string]any{"id": "dev", "description": "x", "api_base_url": "http://localhost:8080", "web_base_url": "http://localhost:5173"},
 		},
 	}
-	c := &Checker{}
+	c := &Checker{valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
+	c.validateValue(doc["backend"], backend, "platform.env.backend")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "dev"`) {
+		t.Fatalf("schema must own duplicate environment id, got %v", c.errs)
+	}
+	c = &Checker{}
 	c.checkEnvironmentShape("x.yaml", doc)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "duplicate environment dev") {
-		t.Fatalf("duplicate environment not reported: %v", c.errs)
+	if strings.Contains(strings.Join(c.errs, "\n"), "duplicate environment") {
+		t.Fatalf("environment-shape must not duplicate schema.unique for duplicate env id: %v", c.errs)
 	}
 }
 

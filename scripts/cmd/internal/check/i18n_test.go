@@ -179,7 +179,8 @@ func TestI18nCatalog(t *testing.T) {
 		{
 			name: "duplicate id",
 			doc:  strings.Replace(i18nBase, "id: selected_count", "id: yes", 1),
-			want: "duplicate string id platform.i18n.common.strings.yes",
+			want: `duplicate "yes"`,
+			rule: "schema.unique",
 		},
 		{
 			name: "string param with format",
@@ -414,4 +415,32 @@ strings:
 		t.Fatalf("unused format drift not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "i18n-formats")
+}
+
+func TestI18nFormatUsedByDuplicateOwnedBySchema(t *testing.T) {
+	doc := strings.Replace(i18nBase,
+		"    used_by:\n      - platform.i18n.common.strings.created_at\n",
+		"    used_by:\n      - platform.i18n.common.strings.created_at\n      - platform.i18n.common.strings.created_at\n", 1)
+	errs := runI18n(t, doc, i18nProject)
+	got := strings.Join(errs, "\n")
+	if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "platform.i18n.common.strings.created_at"`) {
+		t.Fatalf("duplicate format used_by must be owned by schema.unique: %v", errs)
+	}
+	if strings.Contains(got, "[i18n-formats]") {
+		t.Fatalf("duplicate format used_by must not also report i18n-formats: %v", errs)
+	}
+}
+
+func TestI18nStringUsedByDuplicateOwnedBySchema(t *testing.T) {
+	doc := strings.Replace(i18nBase,
+		"    used_by:\n      - { id: platform.errors.common, count: 1 }\n  - id: selected_count",
+		"    used_by:\n      - { id: platform.errors.common, count: 1 }\n      - { id: platform.errors.common, count: 1 }\n  - id: selected_count", 1)
+	errs := runI18n(t, doc, i18nProject)
+	got := strings.Join(errs, "\n")
+	if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "platform.errors.common"`) {
+		t.Fatalf("duplicate string used_by must be owned by schema.unique: %v", errs)
+	}
+	if strings.Contains(got, "[i18n-used-by]") {
+		t.Fatalf("duplicate string used_by must not also report i18n-used-by drift: %v", errs)
+	}
 }

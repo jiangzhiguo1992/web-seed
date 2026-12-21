@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 const validLogFieldGroupsDoc = `required:
@@ -25,8 +27,18 @@ fields:
 func checkLogFieldGroups(t *testing.T, doc string) []string {
 	t.Helper()
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/logs.yaml", doc)
-	c := &Checker{root: root}
+	full := "id: platform.logs\nsummary: \"x\"\nschema_version: 1\nstability: draft\ndo_not: []\n" + doc
+	writeCapFile(t, root, "contracts/platform/logs.yaml", full)
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.logs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{root: root, valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
+	loaded, err := loadYAML(filepath.Join(root, "contracts/platform/logs.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.validateDoc(loaded, schema.Fields, "contracts/platform/logs.yaml")
 	c.checkLogFields()
 	return c.errs
 }
@@ -39,16 +51,16 @@ func TestLogFieldGroupsValid(t *testing.T) {
 
 func TestLogFieldGroupsRequireAllLayers(t *testing.T) {
 	missing := strings.Replace(validLogFieldGroupsDoc, "  flows:\n    - { id: flow, type: _types.basics.string, pii: false }\n", "", 1)
-	got := strings.Join(checkLogFieldGroups(t, missing), "\n")
-	if !strings.Contains(got, "fields is missing aspect group flows") {
-		t.Fatalf("missing aspect group not reported: %s", got)
+	missingErrs := checkLogFieldGroups(t, missing)
+	got := strings.Join(missingErrs, "\n")
+	if !strings.Contains(got, "[schema.required]") || !strings.Contains(got, `missing required field "flows"`) {
+		t.Fatalf("missing aspect group must be owned by schema.required: %s", got)
 	}
-	mustContainRule(t, checkLogFieldGroups(t, missing), "log-field-groups")
 
 	empty := strings.Replace(validLogFieldGroupsDoc, "  flows:\n    - { id: flow, type: _types.basics.string, pii: false }\n", "  flows: []\n", 1)
 	got = strings.Join(checkLogFieldGroups(t, empty), "\n")
-	if !strings.Contains(got, "fields.flows must declare at least one field") {
-		t.Fatalf("empty aspect group not reported: %s", got)
+	if !strings.Contains(got, "[schema.range]") || !strings.Contains(got, "0 items < min_items 1") {
+		t.Fatalf("empty aspect group must be owned by schema.range: %s", got)
 	}
 }
 
@@ -68,7 +80,8 @@ func TestLogFieldGroupsRejectDuplicateAndRequiredOverlap(t *testing.T) {
 		"  queries:\n    - { id: query, type: _types.basics.string, pii: false }\n    - { id: query, type: _types.basics.string, pii: false }\n    - { id: time, type: _types.basics.string, pii: false }\n", 1)
 	got := strings.Join(checkLogFieldGroups(t, doc), "\n")
 	for _, want := range []string{
-		"fields.queries[1] duplicate query",
+		"[schema.unique]",
+		`duplicate "query"`,
 		"fields.queries[2] (time) must not duplicate required",
 	} {
 		if !strings.Contains(got, want) {
@@ -80,8 +93,8 @@ func TestLogFieldGroupsRejectDuplicateAndRequiredOverlap(t *testing.T) {
 		"required:\n  - { id: time, type: _types.basics.string }\n",
 		"required:\n  - { id: time, type: _types.basics.string }\n  - { id: time, type: _types.basics.string }\n", 1)
 	got = strings.Join(checkLogFieldGroups(t, doc), "\n")
-	if !strings.Contains(got, "required[1] duplicate time") {
-		t.Fatalf("duplicate required field not reported: %s", got)
+	if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "time"`) {
+		t.Fatalf("duplicate required field must be owned by schema.unique: %s", got)
 	}
 }
 

@@ -376,11 +376,11 @@ func syncFile(path string, usage map[string][]Ref) (bool, error) {
 }
 
 func sameRefs(a, b []Ref) bool {
-	if len(a) != len(b) {
+	as := uniqueRefs(a)
+	bs := uniqueRefs(b)
+	if len(as) != len(bs) {
 		return false
 	}
-	as := append([]Ref{}, a...)
-	bs := append([]Ref{}, b...)
 	sort.Slice(as, func(i, j int) bool { return as[i].ID < as[j].ID })
 	sort.Slice(bs, func(i, j int) bool { return bs[i].ID < bs[j].ID })
 	for i := range as {
@@ -389,6 +389,21 @@ func sameRefs(a, b []Ref) bool {
 		}
 	}
 	return true
+}
+
+// uniqueRefs 去掉完全相同的 {id,count} 重复项；完全重复的 used_by 项由契约
+// schema 的 unique_key 报告，避免同一条重复既报 schema.unique 又报 used_by 漂移。
+func uniqueRefs(refs []Ref) []Ref {
+	seen := map[Ref]bool{}
+	out := make([]Ref, 0, len(refs))
+	for _, ref := range refs {
+		if seen[ref] {
+			continue
+		}
+		seen[ref] = true
+		out = append(out, ref)
+	}
+	return out
 }
 
 func topLevelID(n *yaml.Node) string {

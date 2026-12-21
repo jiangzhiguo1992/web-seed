@@ -66,11 +66,23 @@ func TestPlatformConfigsValid(t *testing.T) {
 }
 
 func TestPlatformConfigsUnique(t *testing.T) {
-	root := configsFixtureRoot(t)
-	writeCapFile(t, root, "contracts/platform/configs.yaml", configsFixture()+`    - { id: nav_width, kind: integer, default: 240, description: "重复", applies_to: [ platform.protocol.http.middleware ], persist: public }
-`)
-	errs := runPlatformConfigs(t, root)
-	mustContainRule(t, errs, "config-unique")
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.configs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	frontend, ok := contractspec.FindField(schema.Fields, "frontend")
+	if !ok {
+		t.Fatal("platform.configs frontend field missing")
+	}
+	value := map[string]any{"layout": []any{
+		map[string]any{"id": "nav_width", "kind": "integer", "default": 240, "description": "x", "applies_to": []any{"platform.protocol.http.middleware"}, "persist": "public"},
+		map[string]any{"id": "nav_width", "kind": "integer", "default": 240, "description": "重复", "applies_to": []any{"platform.protocol.http.middleware"}, "persist": "public"},
+	}}
+	c := &Checker{valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
+	c.validateValue(value, frontend, "platform.configs.frontend")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "nav_width"`) {
+		t.Fatalf("duplicate config param id must be owned by schema.unique: %v", c.errs)
+	}
 }
 
 func TestPlatformConfigsUniqueEnv(t *testing.T) {

@@ -132,17 +132,13 @@ func (c *Checker) configParamByPath(path string) (configParam, bool) {
 
 func (c *Checker) checkPlatformConfigs(rel string, doc map[string]any) {
 	params := map[string]configParam{}
-	seenPath := map[string]bool{}
 	seenEnv := map[string]bool{}
 
 	eachConfigParam(doc, func(p configParam) {
 		if p.Path == "" {
 			return
 		}
-		if seenPath[p.Path] {
-			c.rulef("config-unique", "%s: duplicate config param %s", rel, p.Path)
-		}
-		seenPath[p.Path] = true
+		// 同一组内的重复 id（同全路径）由 configs 的 schema.unique_key 报错，这里只建索引。
 		params[p.Path] = p
 		paramRel := fmt.Sprintf("%s.%s", rel, p.Path)
 

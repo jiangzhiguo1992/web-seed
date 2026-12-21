@@ -207,7 +207,6 @@ func TestEnvironmentShape(t *testing.T) {
 	})
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"duplicate environment dev",
 		"api_base_url must use https",
 		"[environment-shape]",
 	} {

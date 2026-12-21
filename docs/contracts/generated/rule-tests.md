@@ -296,7 +296,7 @@
 | platform.architecture | architecture-relation | architecture-relation | 2 | 0 |
 | platform.architecture | architecture-dependency | architecture-dependency | 2 | 0 |
 | platform.architecture | architecture-boundary | architecture-boundary | 3 | 0 |
-| platform.configs | config-unique | config-unique | 2 | 0 |
+| platform.configs | config-unique | config-unique | 1 | 0 |
 | platform.configs | config-single-source | config-single-source | 1 | 0 |
 | platform.configs | config-secret | config-secret | 3 | 0 |
 | platform.configs | config-cross | config-cross | 4 | 1 |
@@ -320,14 +320,14 @@
 | platform.i18n | i18n-owner-module | i18n-owner-module | 1 | 1 |
 | platform.i18n | i18n-refs | i18n-refs | 4 | 2 |
 | platform.i18n | i18n-catalog | i18n-catalog | 0 | 1 |
-| platform.i18n | i18n-used-by | i18n-used-by | 1 | 1 |
+| platform.i18n | i18n-used-by | i18n-used-by | 2 | 1 |
 | platform.i18n | i18n-ref-owner | i18n-ref-owner | 1 | 1 |
-| platform.i18n | i18n-formats | i18n-formats | 2 | 1 |
+| platform.i18n | i18n-formats | i18n-formats | 3 | 1 |
 | platform.inits | inits-structure | inits-structure | 5 | 1 |
 | platform.inits | inits-refs | inits-refs | 3 | 0 |
 | platform.inits | inits-client | inits-client | 2 | 0 |
 | platform.inits | inits-params | inits-params | 7 | 1 |
-| platform.logs | log-field-groups | log-field-groups | 2 | 1 |
+| platform.logs | log-field-groups | log-field-groups | 1 | 0 |
 | platform.protocol.http.request | http-headers | http-headers, http-shape, routes-auth-header | 9 | 2 |
 | platform.protocol.http.response | http-response-statuses | http-response-statuses | 1 | 0 |
 | platform.protocol.http.response | http-error-codes | http-error-codes | 1 | 1 |
@@ -345,11 +345,11 @@
 | platform.registry | client-inventory | client-inventory | 1 | 0 |
 | platform.registry | module-inventory | module-inventory | 1 | 0 |
 | platform.registry | owner-client | owner-client | 1 | 0 |
-| platform.versions | versions-toolchain | versions-toolchain | 6 | 0 |
+| platform.versions | versions-toolchain | versions-toolchain | 5 | 0 |
 | platform.versions | versions-tool | versions-tool | 5 | 0 |
 | platform.versions | versions-image | versions-image | 6 | 0 |
 | platform.versions | versions-service | versions-service | 4 | 0 |
-| platform.versions | versions-third-party | versions-third-party | 5 | 0 |
+| platform.versions | versions-third-party | versions-third-party | 4 | 0 |
 | platform.versions | versions-spec | versions-spec | 2 | 0 |
 | platform.versions | versions-library | versions-library | 2 | 0 |
 | feature.flows | feature.flows.account.rules.number_format | cap.services.account.services.create.steps.validate, feature.flows.account.operations.create.steps.create, feature.flows.account.operations.create.steps.validateForm | 0 | 0 |

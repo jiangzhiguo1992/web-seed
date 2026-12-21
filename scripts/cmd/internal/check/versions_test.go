@@ -736,11 +736,9 @@ func TestVersionsToolchainDuplicatesAndNodeBoundary(t *testing.T) {
 			`  - { id: go, description: "Go 工具链", version: 1.27.0, manifests: [ apps/api/go.mod ] }
   - { id: go, description: "Go 工具链重复项", version: 1.27.0, manifests: [ apps/api/go.mod ] }
 `, 1)
-		root := versionsFixture(t, contract)
-		c := &Checker{root: root}
-		c.checkVersions()
-		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-toolchain]") || !strings.Contains(got, "duplicate toolchain id go") {
-			t.Fatalf("duplicate toolchain not reported: %v", c.errs)
+		got := strings.Join(validateVersionsContract(t, contract), "\n")
+		if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "go"`) {
+			t.Fatalf("duplicate toolchain id must be owned by schema.unique: %s", got)
 		}
 	})
 	t.Run("node engines substring must be standalone version", func(t *testing.T) {
@@ -888,12 +886,9 @@ func TestVersionsThirdParties(t *testing.T) {
 	t.Run("duplicate third party", func(t *testing.T) {
 		const line = `  - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, version: "3.0", manifests: [ contracts/data/storage.yaml ] }`
 		contract := strings.Replace(versionsTestContract, line, line+"\n"+line, 1)
-		root := versionsFixture(t, contract)
-		c := &Checker{root: root}
-		c.checkVersions()
-		got := strings.Join(c.errs, "\n")
-		if !strings.Contains(got, "[versions-third-party]") || !strings.Contains(got, "duplicate third-party id huawei_obs") {
-			t.Fatalf("duplicate third-party not reported: %v", c.errs)
+		got := strings.Join(validateVersionsContract(t, contract), "\n")
+		if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "huawei_obs"`) {
+			t.Fatalf("duplicate third-party id must be owned by schema.unique: %s", got)
 		}
 	})
 	t.Run("third party manifest does not mention id", func(t *testing.T) {
@@ -1032,11 +1027,9 @@ func TestVersionsLibraryGroups(t *testing.T) {
 	t.Run("duplicate library id in group", func(t *testing.T) {
 		row := `    - { id: lib, description: "示例 Go 库", source: "example.com/lib", version: v1.0.0, manifests: [ apps/api/go.mod ], forbidden: [ ] }`
 		contract := strings.Replace(versionsTestContract, row, row+"\n"+row, 1)
-		root := versionsFixture(t, contract)
-		c := &Checker{root: root}
-		c.checkVersions()
-		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "libraries.apps.api duplicate library id lib") {
-			t.Fatalf("duplicate library id not reported:\n%s", got)
+		got := strings.Join(validateVersionsContract(t, contract), "\n")
+		if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "lib"`) {
+			t.Fatalf("duplicate library id must be owned by schema.unique: %s", got)
 		}
 	})
 

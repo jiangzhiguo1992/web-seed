@@ -18,13 +18,16 @@ func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 		return
 	}
 	seenReq := map[string]bool{}
+	seenReqRaw := map[string]bool{}
 	acceptRegistered := false
 	for i, header := range policy.Headers.Request {
 		name := header.Name
-		if seenReq[strings.ToLower(name)] {
+		if seenReq[strings.ToLower(name)] && !seenReqRaw[name] {
+			// 仅大小写不同的重名由 checker 报；完全相同的重名由 schema.unique_key 报。
 			c.rulef("http-headers", "%s: headers[%d] duplicate header %s", rel, i, name)
 		}
 		seenReq[strings.ToLower(name)] = true
+		seenReqRaw[name] = true
 		if strings.EqualFold(name, "Authorization") && header.Source != "client" {
 			c.rulef("http-headers", "%s: Authorization source must be client", rel)
 		}
@@ -50,13 +53,16 @@ func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 		}
 	}
 	seenResp := map[string]bool{}
+	seenRespRaw := map[string]bool{}
 	responseContentType := false
 	for _, header := range policy.Headers.Response {
 		key := strings.ToLower(header.Name)
-		if seenResp[key] {
+		if seenResp[key] && !seenRespRaw[header.Name] {
+			// 仅大小写不同的重名由 checker 报；完全相同的重名由 schema.unique_key 报。
 			c.rulef("http-headers", "%s: headers duplicate response header %s", rel, header.Name)
 		}
 		seenResp[key] = true
+		seenRespRaw[header.Name] = true
 		if strings.EqualFold(header.Name, "Content-Type") {
 			responseContentType = true
 			if header.Source != "server" {

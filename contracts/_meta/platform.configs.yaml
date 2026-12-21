@@ -78,7 +78,7 @@ fields:
       - { name: applies_to, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "该参数将要应用到的前端契约文件 ID 或实现位置；目标无需已登记或已实现，不做存在性校验" }
 
 rules:
-  - { id: config-unique, text: "backend/frontend 下参数全路径（域名.组名.id）唯一；env 全局唯一且只能属于一个参数", implemented_by: [ config-unique ] }
+  - { id: config-unique, text: "backend/frontend 每组参数 id 由 schema.unique_key 校验唯一；env 全局唯一且只能属于一个参数由本规则校验", implemented_by: [ config-unique ] }
   - { id: config-single-source, text: "platform.env.backend / platform.env.frontend 中声明的环境配置字段不得在对应域 platform.configs 中重复登记为同名参数；环境切换配置只在 platform.env 定义，platform.configs 只登记与部署环境无关的参数", implemented_by: [ config-single-source ] }
   - { id: config-secret, text: "persist 为 sensitive 或 encrypted 时必须声明 env、禁止 default；persist 为 public 时无此要求", implemented_by: [ config-secret ] }
   - { id: config-cross, text: "platform.configs.backend.security.auth.access_ttl 必须小于 platform.configs.backend.security.auth.refresh_ttl；platform.configs.backend.security.session.idle_timeout 必须小于 platform.configs.backend.security.session.absolute_timeout；四个参数必须存在且声明可解析的 duration default；platform.configs.backend.runtime.database_max_idle_conns 不得大于 platform.configs.backend.runtime.database_max_conns，两个参数必须存在且声明数值 default", implemented_by: [ config-cross ] }

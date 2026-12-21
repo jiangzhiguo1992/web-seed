@@ -37,3 +37,10 @@
 - 区分 schema 约束与 checker 归属：HTTP 请求/响应头 enum 的完全重复与显式空列表只由 meta 报 `schema.unique` / `schema.range`，checker 仅补报归一后（大小写/空白）重复和缺失 enum；`auths.http` 的重复只由 `access-auth` 报（取消与其重叠的 meta `unique`）；versions `dockers` 的空 key / 非字符串 tag 只报 `schema.*`，空字符串 tag 才报 `versions-image`。
 - 消除同缺陷重复/级联：Accept 仅声明 `type` 只报一条 `http-headers` 固定 value 错误；响应 Content-Type 非法 enum 不再级联 body.kind/不被 Accept 接受等重复消息；已由 `http-headers` 覆盖的 Content-Type normalizer 错误不再重复报 `http-shape`；归一化失败时登记原始 response code 的已用集合，避免把 op 中实际声明的错误码误报为未使用；Host/User-Agent 位置错误合并为单条。
 - 回归测试：`TestMetaContractsRejectTruncatedFlowTypes`、`TestHTTPHeaderEnumDiagnosticsSplitBetweenSchemaAndChecker`、`TestHTTPHeaderNormalizeCascadeClassification`、`TestHTTPHeaderRegistryEnumErrorsAreNotDuplicated`、`TestHTTPHeaderEnumMutationReportsSingleHTTPHeadersError`、`TestVersionsDockersSchemaOwnedErrorsNotDuplicated`。
+
+## 2026-12-21 历史 schema/checker 双重校验去重
+
+- `platform.env` 的 backend/frontend `id` 重复：由 `unique_key: id` 报 `schema.unique`，`environment-shape` 只保留两端 id 集合与 URL 对账。
+- `platform.logs` 的重复字段、缺失/空/未知切面分组：由 `schema.unique` / `schema.range` / `schema.required` / `schema.unknown-field` 报告；`log-field-groups` 只保留分组定制化、与 required 重叠和跨组 shape 一致性等语义约束。
+- `platform.i18n`：重复 format/string id 与重复 `used_by` 归 schema；`formats.used_by` 缺失/空列表归 schema；`strings.used_by` 的完全重复项在 `i18nusage.sameRefs` 中去重，只由 `schema.unique_key` 报错，语义漂移仍由 `i18n-used-by` 报。
+- `platform.configs` 每组重复参数 id 归 `schema.unique_key`（`config-unique` 只保留跨参数 env 名唯一）；`platform.versions` 各类列表重复 id 归 `schema.unique_key`；HTTP headers 完全重复归 `schema.unique_key`，仅大小写不同的重名仍由 `http-headers` 报。

@@ -208,9 +208,7 @@ func (c *Checker) checkI18nFormats(rel string, doc map[string]any, locales map[s
 			c.rulef("i18n-formats", "%s: formats[%d] requires id", rel, i)
 			continue
 		}
-		if seen[name] {
-			c.rulef("i18n-formats", "%s: duplicate format id %s", rel, name)
-		}
+		// 完全重复的 id 由 formats 的 schema.unique_key 报错，这里只标记去重。
 		seen[name] = true
 		kind, _ := item["kind"].(string)
 		kinds["formats."+name] = kind
@@ -301,9 +299,7 @@ func (c *Checker) checkI18nStrings(rel, stem string, doc map[string]any, locales
 			module = "base"
 		}
 		full := "platform.i18n." + module + ".strings." + id
-		if seen[full] {
-			c.rulef("i18n-catalog", "%s: duplicate string id %s", rel, full)
-		}
+		// 同文件重复的 string id 由 strings 的 schema.unique_key 报错，这里只标记去重。
 		seen[full] = true
 		c.checkI18nString(rel, i, item, full, locales, formatKinds, formatRefs)
 	}
@@ -410,17 +406,25 @@ func (c *Checker) checkI18nFormatUsedBy(rel string, doc map[string]any, formatKi
 		if _, ok := formatKinds[format]; !ok {
 			continue
 		}
+		rawUsedBy, hasUsedBy := item["used_by"]
+		if !hasUsedBy {
+			// 缺失字段由 schema.required 报错。
+			continue
+		}
+		usedByList := asList(rawUsedBy)
+		if len(usedByList) == 0 {
+			// 显式空列表（或格式非列表）由 schema.range/schema.type 报错。
+			continue
+		}
 		expected := formatRefs[format]
 		actual := map[string]bool{}
-		for _, rawID := range asList(item["used_by"]) {
+		for _, rawID := range usedByList {
 			stringID, _ := rawID.(string)
 			if stringID == "" {
 				c.rulef("i18n-formats", "%s: formats[%d] (%s) used_by item must be a string id", rel, i, id)
 				continue
 			}
-			if actual[stringID] {
-				c.rulef("i18n-formats", "%s: formats[%d] (%s) used_by has duplicate string %s", rel, i, id, stringID)
-			}
+			// 完全相同的重复项由 used_by 的 schema.unique 报错，这里只做集合对账。
 			actual[stringID] = true
 			if !seen[stringID] {
 				c.rulef("i18n-formats", "%s: formats[%d] (%s) used_by references unknown string %s", rel, i, id, stringID)

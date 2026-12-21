@@ -208,7 +208,7 @@ func (c *Checker) checkVersionsToolchains(rel string, doc map[string]any, allPat
 		item, _ := asMap(raw)
 		id := stringValue(item["id"])
 		if _, ok := toolchains[id]; ok {
-			c.rulef("versions-toolchain", "%s: duplicate toolchain id %s", rel, id)
+			// 重复 id 由 schema.unique_key 报错；跳过重复项，保留首项做后续对账。
 			continue
 		}
 		toolchains[id] = item
@@ -313,9 +313,7 @@ func (c *Checker) checkVersionsTools(rel string, doc map[string]any) {
 		if id == "" {
 			continue
 		}
-		if seen[id] {
-			c.rulef("versions-tool", "%s: duplicate tool %s", rel, id)
-		}
+		// 重复 id 由 schema.unique_key 报错。
 		seen[id] = true
 		version := stringValue(item["version"])
 		if version == "" {
@@ -444,7 +442,7 @@ func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 			continue
 		}
 		if _, dup := byID[svc.ID]; dup {
-			c.rulef("versions-service", "%s: duplicate service id %s", rel, svc.ID)
+			// 重复 id 由 schema.unique_key 报错。
 			continue
 		}
 		if svc.Version == "" || !versionNumberRe.MatchString(svc.Version) {
@@ -594,7 +592,7 @@ func (c *Checker) checkVersionsSpecs(rel string, doc map[string]any) {
 			continue
 		}
 		if seen[id] {
-			c.rulef("versions-spec", "%s: duplicate spec %s", rel, id)
+			// 重复 id 由 schema.unique_key 报错。
 			continue
 		}
 		seen[id] = true
@@ -665,7 +663,7 @@ func (c *Checker) checkVersionsLibraries(rel string, doc map[string]any, goMods 
 			id := stringValue(item["id"])
 			if id != "" {
 				if ids[id] {
-					c.rulef("versions-library", "%s: libraries.%s duplicate library id %s", rel, group, id)
+					// 同组重复 id 由 libraries 的 schema.unique_key 报错。
 				}
 				ids[id] = true
 			}

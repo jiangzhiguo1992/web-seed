@@ -86,16 +86,14 @@ func (c *Checker) checkEnvironmentShape(rel string, doc map[string]any) {
 	for _, domain := range []string{"backend", "frontend"} {
 		ids := map[string]bool{}
 		items := map[string]map[string]any{}
-		for i, raw := range asList(doc[domain]) {
+		for _, raw := range asList(doc[domain]) {
 			item, _ := asMap(raw)
 			if item == nil {
 				continue
 			}
 			id, _ := item["id"].(string)
 			if id != "" {
-				if ids[id] {
-					c.rulef("environment-shape", "%s: %s[%d] duplicate environment %s", rel, domain, i, id)
-				}
+				// 重复 id 由 schema.unique_key 报告；这里只建集合做跨端对账。
 				ids[id] = true
 				items[id] = item
 			}

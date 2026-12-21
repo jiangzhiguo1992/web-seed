@@ -157,8 +157,8 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			file:     "contracts/platform/logs.yaml",
 			old:      "  queries:\n",
 			new:      "  queries:\n    - { id: query, type: _types.basics.string, pii: false }\n",
-			wantRule: "log-field-groups",
-			wantText: "fields.queries[1] duplicate query",
+			wantRule: "schema.unique",
+			wantText: `duplicate "query"`,
 		},
 		{
 			name:     "backend message must be ASCII English",

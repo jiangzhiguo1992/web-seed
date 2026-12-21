@@ -196,3 +196,12 @@ do_not:
 		t.Fatalf("includeProse should scan description fields: %+v", files)
 	}
 }
+
+func TestSameRefsIgnoresExactDuplicates(t *testing.T) {
+	if !sameRefs([]Ref{{ID: "a", Count: 1}, {ID: "a", Count: 1}}, []Ref{{ID: "a", Count: 1}}) {
+		t.Fatal("exact duplicate refs must compare equal to the canonical list")
+	}
+	if sameRefs([]Ref{{ID: "a", Count: 1}, {ID: "a", Count: 2}}, []Ref{{ID: "a", Count: 1}}) {
+		t.Fatal("conflicting counts must still drift")
+	}
+}
