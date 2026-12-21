@@ -126,10 +126,10 @@ operations:
         errors:
           - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
             sources:
-              - { err: feature.flows.account.rules.number_format }
+              - feature.flows.account.rules.number_format
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             sources:
-              - { err: feature.flows.account.rules.nickname_length }
+              - feature.flows.account.rules.nickname_length
         rules:
           - { rule: feature.flows.account.rules.number_format, implemented_by: [ self ] }
           - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ self ] }
@@ -155,7 +155,7 @@ operations:
         errors:
           - error: platform.errors.account.errors.ACCOUNT_USER_ID_INVALID
             sources:
-              - { err: feature.flows.account.rules.account_id_format }
+              - feature.flows.account.rules.account_id_format
         rules:
           - { rule: feature.flows.account.rules.account_id_format, implemented_by: [ self ] }
         goto: validate
@@ -168,17 +168,21 @@ operations:
         output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+            code: 60004
             sources:
-              - { code: 60004, err: platform.i18n.account.strings.nickname_invalid }
+              - self
           - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+            code: 60003
             sources:
-              - { code: 60003, err: platform.i18n.account.strings.number_invalid }
+              - self
           - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+            code: 60002
             sources:
-              - { code: 60002, err: platform.i18n.account.strings.number_taken }
+              - self
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             sources:
-              - { code: 60006, err: platform.i18n.account.strings.illegal_transition }
+              - self
         rules:
           - { rule: feature.flows.account.rules.number_unique, implemented_by: [ cap.services.account.services.create.steps.check_unique ] }
           - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ cap.services.account.services.create.steps.validate ] }
@@ -194,17 +198,21 @@ operations:
           - { id: account, type: data.entities.account, nullable: false, description: "创建后的账号" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+            code: 60004
             sources:
-              - { code: 60004, err: platform.i18n.account.strings.nickname_invalid }
+              - cap.protocols.http.account.paths.admin.v1.account.post.response.422
           - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+            code: 60003
             sources:
-              - { code: 60003, err: platform.i18n.account.strings.number_invalid }
+              - cap.protocols.http.account.paths.admin.v1.account.post.response.422
           - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+            code: 60002
             sources:
-              - { code: 60002, err: platform.i18n.account.strings.number_taken }
+              - cap.protocols.http.account.paths.admin.v1.account.post.response.409
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             sources:
-              - { code: 60006, err: platform.i18n.account.strings.illegal_transition }
+              - cap.protocols.http.account.paths.admin.v1.account.post.response.409
         protocol: cap.protocols.http.account.paths.admin.v1.account.post
         rules:
           - { rule: feature.flows.account.rules.number_format, implemented_by: [ cap.services.account.services.create.steps.validate ] }
@@ -240,11 +248,13 @@ operations:
           - { id: account, type: data.entities.account, nullable: false, description: "账号详情" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             sources:
-              - { code: 60001, err: platform.i18n.account.strings.not_found }
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.get.response.404
           - error: platform.errors.base.errors.COMMON_FORBIDDEN
+            code: 10003
             sources:
-              - { code: 10003, err: platform.i18n.base.strings.forbidden }
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.get.response.403
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.get
         rules:
           - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.get.steps.load ] }
@@ -257,11 +267,13 @@ operations:
         output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             sources:
-              - { code: 60001, err: platform.i18n.account.strings.not_found }
+              - self
           - error: platform.errors.base.errors.COMMON_FORBIDDEN
+            code: 10003
             sources:
-              - { code: 10003, err: platform.i18n.base.strings.forbidden }
+              - self
         rules:
           - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.get.steps.load ] }
         goto: $end
@@ -289,7 +301,7 @@ operations:
         errors:
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
             sources:
-              - { err: feature.flows.account.rules.nickname_length }
+              - feature.flows.account.rules.nickname_length
         rules:
           - { rule: feature.flows.account.rules.account_id_format, implemented_by: [ self ] }
           - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ self ] }
@@ -302,17 +314,21 @@ operations:
         output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             sources:
-              - { code: 60007, err: platform.i18n.account.strings.already_deleted }
+              - self
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+            code: 60004
             sources:
-              - { code: 60004, err: platform.i18n.account.strings.nickname_invalid }
+              - self
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             sources:
-              - { code: 60001, err: platform.i18n.account.strings.not_found }
+              - self
           - error: platform.errors.base.errors.COMMON_FORBIDDEN
+            code: 10003
             sources:
-              - { code: 10003, err: platform.i18n.base.strings.forbidden }
+              - self
         rules:
           - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.update.steps.validate ] }
           - { rule: feature.flows.account.rules.deleted_cannot_modify, implemented_by: [ cap.services.account.services.update.steps.validate ] }
@@ -325,17 +341,21 @@ operations:
         output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             sources:
-              - { code: 60007, err: platform.i18n.account.strings.already_deleted }
+              - self
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+            code: 60004
             sources:
-              - { code: 60004, err: platform.i18n.account.strings.nickname_invalid }
+              - self
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             sources:
-              - { code: 60001, err: platform.i18n.account.strings.not_found }
+              - self
           - error: platform.errors.base.errors.COMMON_FORBIDDEN
+            code: 10003
             sources:
-              - { code: 10003, err: platform.i18n.base.strings.forbidden }
+              - self
         rules:
           - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ cap.services.account.services.update.steps.validate ] }
         goto: update
@@ -349,18 +369,21 @@ operations:
           - { id: account, type: data.entities.account, nullable: false, description: "更新后的账号" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             sources:
-              - { code: 60007, err: platform.i18n.account.strings.already_deleted }
-
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.409
           - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+            code: 60004
             sources:
-              - { code: 60004, err: platform.i18n.account.strings.nickname_invalid }
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.422
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             sources:
-              - { code: 60001, err: platform.i18n.account.strings.not_found }
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.404
           - error: platform.errors.base.errors.COMMON_FORBIDDEN
+            code: 10003
             sources:
-              - { code: 10003, err: platform.i18n.base.strings.forbidden }
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.403
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.put
         rules:
           - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.update.steps.validate ] }
@@ -395,14 +418,17 @@ operations:
         output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             sources:
-              - { code: 60007, err: platform.i18n.account.strings.already_deleted }
+              - self
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             sources:
-              - { code: 60006, err: platform.i18n.account.strings.illegal_transition }
+              - self
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             sources:
-              - { code: 60001, err: platform.i18n.account.strings.not_found }
+              - self
         rules:
           - { rule: feature.flows.account.rules.activate_requires_pending_or_suspended, implemented_by: [ cap.services.account.services.activate.steps.check ] }
         goto: activate
@@ -415,17 +441,17 @@ operations:
           - { id: account, type: data.entities.account, nullable: false, description: "激活后的账号" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             sources:
-              - code: 60007
-                err: platform.i18n.account.strings.already_deleted
+              - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.409
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             sources:
-              - code: 60006
-                err: platform.i18n.account.strings.illegal_transition
+              - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.409
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             sources:
-              - code: 60001
-                err: platform.i18n.account.strings.not_found
+              - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.404
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post
         permissions:
           - platform.rbac.permissions.account_update
@@ -464,17 +490,17 @@ operations:
         output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             sources:
-              - code: 60007
-                err: platform.i18n.account.strings.already_deleted
+              - self
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             sources:
-              - code: 60006
-                err: platform.i18n.account.strings.illegal_transition
+              - self
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             sources:
-              - code: 60001
-                err: platform.i18n.account.strings.not_found
+              - self
         rules:
           - { rule: feature.flows.account.rules.suspend_requires_active, implemented_by: [ cap.services.account.services.suspend.steps.check ] }
         goto: suspend
@@ -488,17 +514,17 @@ operations:
           - { id: account, type: data.entities.account, nullable: false, description: "封禁后的账号" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             sources:
-              - code: 60007
-                err: platform.i18n.account.strings.already_deleted
+              - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.409
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             sources:
-              - code: 60006
-                err: platform.i18n.account.strings.illegal_transition
+              - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.409
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             sources:
-              - code: 60001
-                err: platform.i18n.account.strings.not_found
+              - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.404
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post
         rules:
           - { rule: feature.flows.account.rules.suspend_requires_active, implemented_by: [ cap.services.account.services.suspend.steps.check ] }
@@ -532,29 +558,29 @@ operations:
         output: [ ]
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+            code: 60007
             sources:
-              - code: 60007
-                err: platform.i18n.account.strings.already_deleted
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409
           - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            code: 60006
             sources:
-              - code: 60006
-                err: platform.i18n.account.strings.illegal_transition
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409
           - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+            code: 60001
             sources:
-              - code: 60001
-                err: platform.i18n.account.strings.not_found
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.404
           - error: platform.errors.base.errors.COMMON_INTERNAL
+            code: 10007
             sources:
-              - code: 10007
-                err: platform.i18n.base.strings.internal
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.500
           - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+            code: 60011
             sources:
-              - code: 60011
-                err: platform.i18n.account.strings.auth.phone_taken
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409
           - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+            code: 60012
             sources:
-              - code: 60012
-                err: platform.i18n.account.strings.auth.email_taken
+              - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.delete
         rules:
           - { rule: feature.flows.account.rules.deleted_cannot_modify, implemented_by: [ cap.services.account.services.delete.steps.check ] }

@@ -172,9 +172,9 @@ operations:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "字典详情" }
         errors:
           - error: platform.errors.common.errors.DICTIONARY_NOT_FOUND
+            code: 30001
             sources:
-              - code: 30001
-                err: platform.i18n.common.strings.dictionary.not_found
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get.response.404
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.get_by_id.steps.check ] }
@@ -210,13 +210,13 @@ operations:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "字典详情" }
         errors:
           - error: platform.errors.common.errors.DICTIONARY_NOT_FOUND
+            code: 30001
             sources:
-              - code: 30001
-                err: platform.i18n.common.strings.dictionary.not_found
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get.response.404
           - error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN
+            code: 30002
             sources:
-              - code: 30002
-                err: platform.i18n.common.strings.dictionary.code_taken
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get.response.409
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
         rules:
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.get.steps.check ] }
@@ -251,7 +251,7 @@ operations:
         errors:
           - error: platform.errors.common.errors.DICTIONARY_INVALID
             sources:
-              - err: feature.flows.dictionary.rules.dictionary_input_format
+              - feature.flows.dictionary.rules.dictionary_input_format
         rules:
           - { rule: feature.flows.dictionary.rules.dictionary_input_format, implemented_by: [ self ] }
         goto: validate
@@ -265,9 +265,9 @@ operations:
         output: [ ]
         errors:
           - error: platform.errors.common.errors.DICTIONARY_INVALID
+            code: 30003
             sources:
-              - code: 30003
-                err: platform.i18n.common.strings.dictionary.invalid
+              - self
         rules:
           - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.check_code, cap.services.dictionary.services.create.steps.validate ] }
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
@@ -288,17 +288,17 @@ operations:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "创建后的字典" }
         errors:
           - error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN
+            code: 30002
             sources:
-              - code: 30002
-                err: platform.i18n.common.strings.dictionary.code_taken
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.409
           - error: platform.errors.common.errors.DICTIONARY_INVALID
+            code: 30003
             sources:
-              - code: 30003
-                err: platform.i18n.common.strings.dictionary.invalid
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422
           - error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID
+            code: 30004
             sources:
-              - code: 30004
-                err: platform.i18n.common.strings.dictionary.parent_invalid
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post
         rules:
           - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.check_code, cap.services.dictionary.services.create.steps.validate ] }
@@ -332,7 +332,7 @@ operations:
         errors:
           - error: platform.errors.common.errors.DICTIONARY_INVALID
             sources:
-              - err: feature.flows.dictionary.rules.dictionary_update_format
+              - feature.flows.dictionary.rules.dictionary_update_format
         rules:
           - { rule: feature.flows.dictionary.rules.dictionary_id_format, implemented_by: [ self ] }
           - { rule: feature.flows.dictionary.rules.dictionary_update_format, implemented_by: [ self ] }
@@ -346,9 +346,9 @@ operations:
         output: [ ]
         errors:
           - error: platform.errors.common.errors.DICTIONARY_INVALID
+            code: 30003
             sources:
-              - code: 30003
-                err: platform.i18n.common.strings.dictionary.invalid
+              - self
         rules:
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
           - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.update.steps.check ] }
@@ -368,13 +368,13 @@ operations:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "更新后的字典" }
         errors:
           - error: platform.errors.common.errors.DICTIONARY_INVALID
+            code: 30003
             sources:
-              - code: 30003
-                err: platform.i18n.common.strings.dictionary.invalid
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put.response.422
           - error: platform.errors.common.errors.DICTIONARY_NOT_FOUND
+            code: 30001
             sources:
-              - code: 30001
-                err: platform.i18n.common.strings.dictionary.not_found
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put.response.404
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put
         rules:
           - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
@@ -413,13 +413,13 @@ operations:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "移动后的字典" }
         errors:
           - error: platform.errors.common.errors.DICTIONARY_NOT_FOUND
+            code: 30001
             sources:
-              - code: 30001
-                err: platform.i18n.common.strings.dictionary.not_found
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post.response.404
           - error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID
+            code: 30004
             sources:
-              - code: 30004
-                err: platform.i18n.common.strings.dictionary.parent_invalid
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post.response.422
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
         rules:
           - { rule: feature.flows.dictionary.rules.move_acyclic, implemented_by: [ cap.services.dictionary.services.move.steps.validate_cycle ] }
@@ -459,13 +459,13 @@ operations:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "启停后的字典" }
         errors:
           - error: platform.errors.common.errors.DICTIONARY_ILLEGAL_TRANSITION
+            code: 30005
             sources:
-              - code: 30005
-                err: platform.i18n.common.strings.dictionary.illegal_transition
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post.response.409
           - error: platform.errors.common.errors.DICTIONARY_NOT_FOUND
+            code: 30001
             sources:
-              - code: 30001
-                err: platform.i18n.common.strings.dictionary.not_found
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post.response.404
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
         rules:
           - { rule: feature.flows.dictionary.rules.status_transition, implemented_by: [ cap.services.dictionary.services.set_status.steps.validate ] }
@@ -500,13 +500,13 @@ operations:
         output: [ ]
         errors:
           - error: platform.errors.common.errors.DICTIONARY_HAS_CHILDREN
+            code: 30006
             sources:
-              - code: 30006
-                err: platform.i18n.common.strings.dictionary.has_children
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete.response.409
           - error: platform.errors.common.errors.DICTIONARY_NOT_FOUND
+            code: 30001
             sources:
-              - code: 30001
-                err: platform.i18n.common.strings.dictionary.not_found
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete.response.404
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete
         rules:
           - { rule: feature.flows.dictionary.rules.delete_has_children, implemented_by: [ cap.services.dictionary.services.delete.steps.check_children ] }
@@ -533,7 +533,7 @@ operations:
         errors:
           - error: platform.errors.common.errors.DICTIONARY_INVALID
             sources:
-              - err: feature.flows.dictionary.rules.import_input_format
+              - feature.flows.dictionary.rules.import_input_format
         rules:
           - { rule: feature.flows.dictionary.rules.import_input_format, implemented_by: [ self ] }
         goto: import
@@ -546,17 +546,17 @@ operations:
           - { id: result, type: cap.services.dictionary.schemas.ImportResult, nullable: false, description: "导入结果" }
         errors:
           - error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN
+            code: 30002
             sources:
-              - code: 30002
-                err: platform.i18n.common.strings.dictionary.code_taken
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.409
           - error: platform.errors.common.errors.DICTIONARY_INVALID
+            code: 30003
             sources:
-              - code: 30003
-                err: platform.i18n.common.strings.dictionary.invalid
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.422
           - error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID
+            code: 30004
             sources:
-              - code: 30004
-                err: platform.i18n.common.strings.dictionary.parent_invalid
+              - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.422
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post
         rules:
           - { rule: feature.flows.dictionary.rules.import_codes_unique, implemented_by: [ cap.services.dictionary.services.import.steps.validate_import ] }

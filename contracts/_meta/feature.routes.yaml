@@ -72,6 +72,8 @@ fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "路由本地 ID；全局唯一" }
           - { name: path, type: _types.basics.string, required: true, pattern: &route_path '^/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*)(/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*))*$|^/$', description: "URL 路径；参数用 :name" }
           - { name: page, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "挂载的 feature.pages 页面 ID" }
+        min_items: 1
+        max_items: 1
       - name: pages
         type: _types.structures.list<_types.structures.object>
         required: true
