@@ -78,14 +78,12 @@ jobs:
         with:
           go-version-file: scripts/cmd/go.mod
           cache-dependency-path: scripts/cmd/go.sum
-      - run: make check-rule-ids
       - run: make audit-types
-      - run: make contract-check
       - name: version matrix summary
         run: make versions-report
       - name: check index registration
-        run: time make check-index
-      - run: make gen-check-core
+        run: make check-index
+      - run: make gen-check
 
   derive-smoke:
     runs-on: ubuntu-latest

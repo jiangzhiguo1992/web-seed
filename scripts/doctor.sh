@@ -1,44 +1,17 @@
 #!/usr/bin/env bash
-# 仓库健康检查：编译、静态检查、格式、文档、生成物。
+# 仓库健康检查：只编排现有 Makefile 闸门，不复制各工具的校验逻辑。
+# 完整生成物校验与全量测试仍在 make gen-check / make test-tools / CI 执行。
 set -euo pipefail
-cd "$(dirname "$0")/.."
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
 
-echo "== go build =="
-(cd apps/api && go build ./...)
-
-echo "== go vet =="
-(cd apps/api && go vet ./...)
-
-echo "== gofmt =="
-unformatted=$(cd apps/api && gofmt -l .)
-if [[ -n "$unformatted" ]]; then
-  echo "gofmt required:"
-  echo "$unformatted"
-  exit 1
-fi
-
-echo "== docs =="
-./scripts/check-docs.sh
-
-echo "== contract tools =="
-(cd scripts/cmd && go build ./... && go vet ./...)
-unformatted=$(cd scripts/cmd && gofmt -l .)
-if [[ -n "$unformatted" ]]; then
-  echo "contract tools gofmt required:"
-  echo "$unformatted"
-  exit 1
-fi
-
-echo "== contracts =="
-make audit-types
-./scripts/contract/validate.sh
-
-echo "== design styles =="
+make build-api lint-api check-docs lint-tools audit-types contract-check
 if [[ ! -f apps/web/packages/design-system/theme.css || ! -f apps/web/packages/design-system/design-system.json ]]; then
   echo "design style artifacts missing; run: make gen-styles"
   exit 1
 fi
-make gen-styles-check
+make gen-styles-check SKIP_CONTRACT_CHECK=1
 make gen-pages-coverage
+(cd scripts/cmd && go build ./...)
 
 echo "doctor: ok"

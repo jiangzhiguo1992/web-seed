@@ -140,6 +140,16 @@ func mustReplace(t *testing.T, s, old, new string) string {
 	return strings.Replace(s, old, new, 1)
 }
 
+func TestFlowStepRuleDuplicateOwnedBySchema(t *testing.T) {
+	line := "          - { rule: feature.flows.x.rules.r1, implemented_by: [ cap.services.x.services.create.steps.create ] }\n"
+	flow := strings.Replace(validFlowYAML(), line, line+line, 1)
+	c := newFlowChecker(t, flow, validFlowPageYAML())
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "feature.flows.x.rules.r1"`) {
+		t.Fatalf("duplicate step rule must be owned by schema.unique: %v", c.errs)
+	}
+}
+
 func TestFlowRulesClosureIncludesOtherFlows(t *testing.T) {
 	c := &Checker{
 		serviceRules: map[string]map[string]bool{

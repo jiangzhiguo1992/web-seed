@@ -91,7 +91,7 @@ web-seed/
 │           └── eslint-config/   [P] ESLint flat config（P7 接入）
 │
 ├── deploys/                     [C] 部署资产：compose.yaml + api/web Dockerfile（构建上下文在 apps 内）
-├── scripts/                     [C] derive / doctor / check-docs / gen-env / contract / cmd
+├── scripts/                     [C] derive / doctor / check-docs / check-deploys / gen-env / derive-smoke / pre-commit / contract / cmd
 └── .github/                     [C] CI（contract/api/web/e2e/docs/self）+ PR 模板
 ```
 
@@ -182,10 +182,7 @@ make build-web        # apps/web/admin/dist
 | `make contract-new type=data.tables name=note` | 从 `_meta` 生成契约骨架 |
 | `make contract-check` | 校验契约结构、ID、约束/索引、`used_by`、`owner_module` 写归属、`persistence.queries`（data.tables / data.enums 试点） |
 | `make check-index` | 校验 `index.yaml` 全类型登记及 renderer/targets ID 一致 |
-| `make contract-graph` | 锚点图校验（P2） |
-| `make contract-impact id=<id>` | 影响面分析（P2） |
 | `make contract-compat` | 破坏性变更检测（P5） |
-| `make db-verify` | 迁移与契约目标态比对（P5） |
 | `make doctor` | 编译、格式、文档、生成物健康检查 |
 | `make check-docs` | 校验文档关键路径与相对链接 |
 | `make compose-up` / `down` | 本地 PostgreSQL + Redis（`deploys/compose.yaml`） |
@@ -193,7 +190,7 @@ make build-web        # apps/web/admin/dist
 | `make deploy-check` | 校验 Dockerfile 构建上下文与 `deploys/compose.yaml` 配置 |
 | `make deploy-build` | 实际构建 API / Web 镜像（需要 Docker daemon 与镜像仓库网络） |
 | `make derive` | 派生新项目（读取 `contracts/project.yaml` 的 `derive` 区块） |
-| `make derive-smoke` | 派生烟雾测试（临时目录派生后跑 `contract-check` + `gen-check-core`） |
+| `make derive-smoke` | 派生烟雾测试（临时目录派生后跑 `gen-check` + 全量工具测试） |
 
 ---
 
@@ -220,7 +217,7 @@ make build-web        # apps/web/admin/dist
 - 禁止手改 `generated/`
 - 禁止绕过 `apps/web/packages/api-client` 直连 `fetch`
 - 禁止在 `features` 契约里直接引用 `data.*`（页面必须走 capability）
-- CI 必须 `make gen && git diff --exit-code` + `make contract-check` + `make contract-graph`
+- CI 必须 `make gen && git diff --exit-code` + `make gen-check` + 全量工具测试
 
 当前已可用的闸门见 `docs/guides/architecture.md` 附录 A。
 

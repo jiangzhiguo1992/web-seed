@@ -1977,8 +1977,8 @@ enums:
 	c := writeEnumContract(t, body)
 	c.checkEnums(loadEnumSchemaForTest(t))
 	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[schema.unique-names]") {
-		t.Fatalf("duplicate enum name must use generic rule: %v", c.errs)
+	if !strings.Contains(errs, "[schema.unique]") {
+		t.Fatalf("duplicate enum id must be owned by schema.unique: %v", c.errs)
 	}
 }
 
@@ -3032,14 +3032,22 @@ func TestDefaultRules(t *testing.T) {
 }
 
 func TestUniqueColumnNames(t *testing.T) {
+	root, err := filepath.Abs("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, err := loadSchema(filepath.Join(root, "contracts/_meta/data.tables.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	c := &Checker{}
 	doc := minimalTableDoc()
 	doc["columns"] = append(doc["columns"].([]any), map[string]any{
 		"id": "code", "type": "_types.basics.string",
 	})
-	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unique-names]") {
-		t.Fatalf("duplicate column name not checked: %v", c.errs)
+	c.validateDoc(doc, schema.Fields, "contracts/data/tables/x.yaml")
+	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unique]") {
+		t.Fatalf("duplicate column id must be owned by schema.unique: %v", c.errs)
 	}
 }
 

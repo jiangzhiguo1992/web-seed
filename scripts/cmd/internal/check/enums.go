@@ -66,9 +66,7 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 			}
 			name, _ := m["id"].(string)
 			id := contractid.EnumID(fileID, name)
-			if prev, ok := names[name]; ok {
-				c.rulef("schema.unique-names", "%s: enums[%d]: duplicate name %s (also %s)", rel, i, name, prev)
-			}
+			// enums[].id 的重复由 schema.unique_key 报 schema.unique。
 			names[name] = rel
 			fileNames[name] = true
 			values := map[string]bool{}
@@ -106,9 +104,6 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 			sort.Slice(orderedValues, func(a, b int) bool { return orderedValues[a].code < orderedValues[b].code })
 			for _, item := range orderedValues {
 				c.enumValueOrder[id] = append(c.enumValueOrder[id], item.value)
-			}
-			if _, exists := enums[id]; exists {
-				c.rulef("schema.unique-names", "%s: enums[%d]: duplicate enum id %s", rel, i, id)
 			}
 			enums[id] = values
 			c.checkEnumUsedBy(rel, i, id, m, usages[id])

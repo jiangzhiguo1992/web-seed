@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # 契约校验入口：rule_ids 与 used_by 新鲜度 + 全部契约结构与引用校验。
+# 三个校验均为只读，可并行执行；输出按固定顺序汇总，避免并发日志交错。
 # 生成物（openapi/db/errors）由 make gen-check 单独校验；本脚本不构建 OpenAPI。
 
 set -euo pipefail
@@ -7,8 +8,22 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT/scripts/cmd"
 
-go run ./gen_rule_ids -check
-go run ./gen_graph -root "$ROOT" -check
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/contract-check.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
 
 # 直接 go run，避免在 SourceTree 等工具的临时目录里生成并执行未签名二进制（macOS 可能 SIGKILL）。
-go run ./contract_check -root "$ROOT"
+go run ./gen_rule_ids -check >"$tmp/rule_ids.log" 2>&1 &
+pid_rule_ids=$!
+go run ./gen_graph -root "$ROOT" -check >"$tmp/graph.log" 2>&1 &
+pid_graph=$!
+go run ./contract_check -root "$ROOT" >"$tmp/check.log" 2>&1 &
+pid_check=$!
+
+status=0
+wait "$pid_rule_ids" || status=1
+wait "$pid_graph" || status=1
+wait "$pid_check" || status=1
+cat "$tmp/rule_ids.log"
+cat "$tmp/graph.log"
+cat "$tmp/check.log"
+exit "$status"

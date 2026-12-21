@@ -183,30 +183,19 @@ func (c *Checker) checkServiceDoc(doc map[string]any, rel string, schema *Schema
 		c.checkTypeRefs(types, typeNames, rel)
 		c.checkPageSchemas(types, rel)
 	}
-	seen := map[string]bool{}
 	for _, raw := range asList(doc["services"]) {
 		item, _ := asMap(raw)
 		name, _ := item["id"].(string)
 		c.addServiceUsedByDeclared(contractid.ServiceID(fileID, name), item["used_by"])
-		if seen[name] {
-			c.rulef("service-unique", "%s: duplicate service %s", rel, name)
-		}
-		seen[name] = true
+		// service/param/return/step 及 step 子项的重复 id 由 schema.unique_key/unique 报 schema.unique。
 		params := asList(item["params"])
 		if len(params) == 0 {
 			c.rulef("service-signature", "%s.%s: params[0] must be ctx", rel, name)
 		} else if first, _ := asMap(params[0]); first["id"] != "ctx" || first["type"] != "context.Context" {
 			c.rulef("service-signature", "%s.%s: params[0] must be ctx context.Context", rel, name)
 		}
-		seenParams := map[string]bool{}
 		for _, rawParam := range params {
 			pm, _ := asMap(rawParam)
-			if pn, _ := pm["id"].(string); pn != "" {
-				if seenParams[pn] {
-					c.rulef("service-signature", "%s.%s: duplicate param %s", rel, name, pn)
-				}
-				seenParams[pn] = true
-			}
 			c.checkServiceParamDefault(pm, rel, name)
 		}
 		returns := asList(item["returns"])
@@ -215,16 +204,9 @@ func (c *Checker) checkServiceDoc(doc map[string]any, rel string, schema *Schema
 		} else if last, _ := asMap(returns[len(returns)-1]); last["id"] != "err" || last["type"] != "error" {
 			c.rulef("service-signature", "%s.%s: returns must end with err error", rel, name)
 		}
-		seenReturns := map[string]bool{}
 		for _, rawReturn := range returns {
 			rm, _ := asMap(rawReturn)
 			rn, _ := rm["id"].(string)
-			if rn != "" {
-				if seenReturns[rn] {
-					c.rulef("service-signature", "%s.%s: duplicate return %s", rel, name, rn)
-				}
-				seenReturns[rn] = true
-			}
 			if rn == "err" {
 				if value, _ := rm["value"].(string); value != "*" {
 					c.rulef("service-signature", "%s.%s: return err must declare value \"*\"", rel, name)
@@ -310,9 +292,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 	for i, raw := range steps {
 		step, _ := asMap(raw)
 		stepID, _ := step["id"].(string)
-		if _, exists := stepIndex[stepID]; exists {
-			c.rulef("service-unique", "%s: duplicate step id %s", rel, stepID)
-		} else {
+		if _, exists := stepIndex[stepID]; !exists {
 			stepIndex[stepID] = i
 		}
 		kind, _ := step["kind"].(string)
@@ -479,16 +459,8 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		}
 
 		if rawPermissions, ok := step["permissions"]; ok {
-			permissions := stringList(rawPermissions)
-			if len(permissions) == 0 {
-				c.rulef("permission-step", "%s: step %s permissions must not be empty", rel, stepID)
-			}
-			seenPermission := map[string]bool{}
-			for _, permission := range permissions {
-				if seenPermission[permission] {
-					c.rulef("permission-step", "%s: step %s duplicates permission %s", rel, stepID, permission)
-				}
-				seenPermission[permission] = true
+			// permissions 为空或重复由 schema.range / schema.unique 校验。
+			for _, permission := range stringList(rawPermissions) {
 				if !c.permissionExists(permission) {
 					c.rulef("permission-catalog", "%s: step %s references unknown permission %s", rel, stepID, permission)
 				}
@@ -496,12 +468,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		}
 
 		refs := stepLifecycleRefs(step["lifecycles"])
-		seenLc := map[string]bool{}
 		for _, lc := range refs {
-			if seenLc[lc.Ref] {
-				c.rulef("service-unique", "%s: step %s duplicate lifecycle ref %s", rel, stepID, lc.Ref)
-			}
-			seenLc[lc.Ref] = true
 			if !lifecycleRefs[lc.Ref] {
 				c.rulef("service-ref", "%s: step %s unknown lifecycle ref %s", rel, stepID, lc.Ref)
 				continue
@@ -516,15 +483,10 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 
 		stepOutput := map[string]returnType{}
 		if step["output"] != nil {
-			seenOut := map[string]bool{}
 			for _, rawOut := range asList(step["output"]) {
 				om, _ := asMap(rawOut)
 				name, _ := om["id"].(string)
 				typ, _ := om["type"].(string)
-				if seenOut[name] {
-					c.rulef("service-unique", "%s: step %s duplicate output %s", rel, stepID, name)
-				}
-				seenOut[name] = true
 				c.checkTypeName(om["type"], typeNames, rel+":"+stepID)
 				if name != "" && typ != "" {
 					nullable, _ := om["nullable"].(bool)
@@ -552,9 +514,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		seenErrors := map[string]bool{}
 		declaredErrorSources := map[string]map[string]bool{}
 		for _, item := range declaredErrors {
-			if seenErrors[item.Code] {
-				c.rulef("service-unique", "%s: step %s duplicate error %s", rel, stepID, item.Code)
-			}
+			// 重复 error 由 schema.unique_key 报 schema.unique；这里只合并来源集合。
 			seenErrors[item.Code] = true
 			if declaredErrorSources[item.Code] == nil {
 				declaredErrorSources[item.Code] = map[string]bool{}
@@ -622,9 +582,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		seenRules := map[string]bool{}
 		declaredRuleSources := map[string]map[string]bool{}
 		for _, item := range declaredRules {
-			if seenRules[item.Rule] {
-				c.rulef("service-unique", "%s: step %s duplicate rule %s", rel, stepID, item.Rule)
-			}
+			// 重复 rule 由 schema.unique_key 报 schema.unique；这里只合并来源集合。
 			seenRules[item.Rule] = true
 			if declaredRuleSources[item.Rule] == nil {
 				declaredRuleSources[item.Rule] = map[string]bool{}
@@ -757,7 +715,6 @@ func (c *Checker) parseInputMap(v any, rel, stepID, where string) map[string]any
 		c.rulef("service-step-fields", "%s: step %s %s input must be a list", rel, stepID, where)
 		return out
 	}
-	seen := map[string]bool{}
 	for _, raw := range items {
 		item, _ := asMap(raw)
 		name, _ := item["id"].(string)
@@ -766,10 +723,6 @@ func (c *Checker) parseInputMap(v any, rel, stepID, where string) map[string]any
 			c.rulef("service-step-fields", "%s: step %s %s input item requires name and value", rel, stepID, where)
 			continue
 		}
-		if seen[name] {
-			c.rulef("service-unique", "%s: step %s %s duplicate input %s", rel, stepID, where, name)
-		}
-		seen[name] = true
 		out[name] = value
 	}
 	return out

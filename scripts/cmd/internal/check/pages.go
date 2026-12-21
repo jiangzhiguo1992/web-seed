@@ -2662,9 +2662,7 @@ func (c *Checker) checkPageNavOverlay(rel string, pi *pageInfo, routes map[strin
 				c.rulef("page-refs", "%s: routes.%s requires action and target", rel, section.key)
 				continue
 			}
-			if seen[ref] {
-				c.rulef("page-refs", "%s: duplicate routes.%s entry %s", rel, section.key, ref.action)
-			}
+			// routes.pages/iframes/popups 的 action 重复由 schema.unique_key 报 schema.unique。
 			seen[ref] = true
 			if !section.want[ref] {
 				c.rulef("page-refs", "%s: routes.%s entry %s -> %s is not a %s step of this page", rel, section.key, ref.action, ref.target, section.label)
@@ -2788,17 +2786,13 @@ func (c *Checker) checkPageActionReturns(rel, name string, action pageActionInfo
 	for i, step := range action.Steps {
 		index[step.ID] = i
 	}
-	seen := map[string]bool{}
 	for _, ret := range action.Returns {
 		where := fmt.Sprintf("%s.actions.%s.returns.%s", rel, name, ret.ID)
 		if ret.ID == "" {
 			c.rulef("page-returns", "%s: return id is required", where)
 			continue
 		}
-		if seen[ret.ID] {
-			c.rulef("page-returns", "%s: duplicate return %s", where, ret.ID)
-		}
-		seen[ret.ID] = true
+		// 重复 return id 由 schema.unique_key 报 schema.unique。
 		if ret.Value == "" {
 			c.rulef("page-returns", "%s: return %s requires value", where, ret.ID)
 			continue
@@ -2831,9 +2825,7 @@ func (c *Checker) checkPageStepList(rel, prefix string, steps []pageStepInfo, pi
 			c.rulef("page-action-steps", "%s: %s[%d] requires id", rel, prefix, i)
 			continue
 		}
-		if _, exists := index[step.ID]; exists {
-			c.rulef("page-action-steps", "%s: %s duplicate step id %s", rel, prefix, step.ID)
-		}
+		// 重复 step id 由 actions.*.steps 的 schema.unique_key 报 schema.unique。
 		index[step.ID] = i
 	}
 	for i, step := range steps {

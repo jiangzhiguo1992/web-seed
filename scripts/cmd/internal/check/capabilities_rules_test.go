@@ -759,14 +759,6 @@ func TestServiceLifecycleGate(t *testing.T) {
 		t.Fatalf("gate-only step rejected: %v", c.errs)
 	}
 
-	c.errs = nil
-	duplicate := serviceGateDoc([]any{
-		"cap.lifecycles.x.gates.admin",
-		"cap.lifecycles.x.gates.admin",
-	}, []any{})
-	c.checkServiceItem(duplicate, "f", "cap.services.x.services.run", "x",
-		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, c.lifecycleRefs, map[string]bool{})
-	mustContainRule(t, c.errs, "service-unique")
 }
 
 func TestServiceRuleClosure(t *testing.T) {
@@ -1526,13 +1518,13 @@ queues:
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account, type: data.entities.account, required: true, description: "account" }
-    emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.consume
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [cap.services.x.services.emit.steps.emit]
 `
 	writeCapFile(t, root, rel, valid)
 	c := &Checker{
@@ -1570,7 +1562,6 @@ queues:
     kind: event
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
-    emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers:
       - id: consume
         summary: "x"
@@ -1578,6 +1569,7 @@ queues:
         max_concurrency: 1
         execution_timeout: 30s
         lease_ttl: 1h
+    emitted_by: [cap.services.x.services.emit.steps.emit]
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
@@ -1629,7 +1621,6 @@ queues:
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
       - { id: extra, type: _types.basics.string, required: false, description: "payload 可多出未被消费的字段" }
-    emitted_by: [ cap.services.x.services.emit.steps.emit ]
     consumers:
       - id: consume
         summary: "x"
@@ -1641,6 +1632,7 @@ queues:
         service: cap.services.x.services.get2
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [ cap.services.x.services.emit.steps.emit ]
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
@@ -1692,13 +1684,13 @@ queues:
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account, type: data.entities.account, required: true, description: "account" }
-    emitted_by: [ cap.services.x.services.emit.steps.emit ]
     consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [ cap.services.x.services.emit.steps.emit ]
 `)
 	services := map[string]serviceMeta{
 		"cap.services.x.services.emit": {},
@@ -1732,13 +1724,13 @@ queues:
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "id" }
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
-    emitted_by: [ cap.services.x.services.issue.steps.emit ]
     consumers:
       - id: send
         summary: "x"
         service: cap.services.x.services.send
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [ cap.services.x.services.issue.steps.emit ]
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
@@ -1802,7 +1794,6 @@ queues:
     kind: command
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "id" }
-    emitted_by: [ cap.services.x.services.issue.steps.emit ]
     consumers:
       - id: first
         summary: "x"
@@ -1814,6 +1805,7 @@ queues:
         service: cap.services.x.services.other
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [ cap.services.x.services.issue.steps.emit ]
 `)
 	c.errs = nil
 	c.checkQueuesDoc(schema, map[string]serviceMeta{
@@ -1860,13 +1852,13 @@ queues:
     kind: event
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
-    emitted_by: [cap.services.x.services.get.steps.emit]
     consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [cap.services.x.services.get.steps.emit]
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{"cap.services.x.services.get": {}}
@@ -1895,13 +1887,13 @@ queues: []
     kind: event
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
-    emitted_by: [cap.services.x.services.get.steps.emit]
     consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [cap.services.x.services.get.steps.emit]
 `)
 	c.errs = nil
 	c.checkQueuesDoc(schema, services, serviceIDs)
@@ -3933,13 +3925,13 @@ queues:
     kind: command
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
-    emitted_by: [cap.services.x.services.emit.steps.send]
     consumers:
       - id: notify
         summary: "x"
         service: cap.services.x.services.consume
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [cap.services.x.services.emit.steps.send]
 `)
 	c := &Checker{
 		root: root,
@@ -3974,13 +3966,13 @@ queues:
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
-    emitted_by: [cap.services.x.services.create.steps.emit_a]
     consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.consume
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [cap.services.x.services.create.steps.emit_a]
 `)
 	c := &Checker{
 		root: root,
@@ -4013,13 +4005,13 @@ queues:
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account_id, type: _types.basics.string, required: true, description: "账号 ID" }
-    emitted_by: [cap.services.x.services.create.steps.emit_b]
     consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.consume
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [cap.services.x.services.create.steps.emit_b]
 `)
 	c = &Checker{
 		root: root,
@@ -4054,26 +4046,26 @@ queues:
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
-    emitted_by: [cap.services.x.services.emit.steps.a]
     consumers:
       - id: handle
         summary: "x"
         service: cap.services.x.services.handle
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [cap.services.x.services.emit.steps.a]
   - id: second
     summary: "x"
     kind: command
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
-    emitted_by: [cap.services.x.services.emit.steps.b]
     consumers:
       - id: handle
         summary: "x"
         service: cap.services.x.services.handle
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [cap.services.x.services.emit.steps.b]
 `)
 	steps := map[string]bool{
 		"cap.services.x.services.emit.steps.a": true,
@@ -4108,8 +4100,8 @@ queues:
     kind: command
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
-    emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers: []
+    emitted_by: [cap.services.x.services.emit.steps.emit]
 `)
 	c := &Checker{root: root}
 	c.checkQueuesDoc(schema, map[string]serviceMeta{"cap.services.x.services.emit": {}}, map[string]bool{"cap.services.x.services.emit.steps.emit": true})
@@ -4135,13 +4127,13 @@ queues:
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: account_id, type: _types.basics.integer.64, required: true, description: "账号 ID" }
-    emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers:
       - id: consume
         summary: "x"
         service: cap.services.x.services.get
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [cap.services.x.services.emit.steps.emit]
 `
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
@@ -4211,7 +4203,6 @@ queues:
 ` + orderingLine + `    payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
       - { id: sequence, type: _types.basics.integer, required: true, description: "排序号" }
-    emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers:
       - id: send
         summary: "x"
@@ -4219,6 +4210,7 @@ queues:
         max_concurrency: ` + maxConcurrency + `
         execution_timeout: ` + executionTimeout + `
 ` + leaseLine + `
+    emitted_by: [cap.services.x.services.emit.steps.emit]
 `
 	}
 	rel := "contracts/capabilities/queues.yaml"
@@ -4278,13 +4270,13 @@ queues:
     timeout: ` + ttl + `
     payload:
       - { id: id, type: _types.basics.integer.64, required: true, description: "message id" }
-    emitted_by: [cap.services.x.services.emit.steps.emit]
     consumers:
       - id: send
         summary: "x"
         service: cap.services.x.services.send
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [cap.services.x.services.emit.steps.emit]
 `
 	}
 	rel := "contracts/capabilities/queues.yaml"

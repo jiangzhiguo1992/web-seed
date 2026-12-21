@@ -70,7 +70,6 @@
 | cap.services | service-used-by | service-used-by | 1 | 1 |
 | cap.services | service-id | service-id | 1 | 1 |
 | cap.services | service-signature | service-signature, service-output-value | 2 | 1 |
-| cap.services | service-unique | service-unique | 2 | 2 |
 | cap.services | service-schema | service-schema | 1 | 1 |
 | cap.services | service-ref | service-ref, entity-validation-ref | 8 | 1 |
 | cap.services | service-owner-write | service-owner-write | 1 | 1 |
@@ -285,7 +284,7 @@
 | platform.access | access-audit-storage | access-audit-storage | 2 | 2 |
 | platform.access | audit-policy | audit-policy | 1 | 2 |
 | platform.access | access-record-wiring | access-record-wiring | 1 | 0 |
-| platform.access | access-limit | access-limit | 2 | 2 |
+| platform.access | access-limit | access-limit | 0 | 1 |
 | platform.access | access-auth | access-auth | 3 | 1 |
 | platform.access | access-rate-limit-policy | access-rate-limit-policy | 2 | 1 |
 | platform.architecture | architecture-tree | architecture-tree | 9 | 0 |

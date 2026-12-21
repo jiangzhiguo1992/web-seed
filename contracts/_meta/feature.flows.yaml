@@ -162,6 +162,7 @@ fields:
             type: _types.structures.list<_types.structures.object>
             required: true
             min_items: 1
+            unique_key: rule
             description: "本步骤必须满足的规则；顺序即执行顺序，由该步骤的 frontend/backend 实现载体覆盖，不能为空"
             item_fields:
               - { name: rule, type: _types.basics.string, required: true, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*$', description: "规则 ID；必须是某个 flow 声明的规则，允许跨流程引用" }
@@ -197,7 +198,7 @@ rules:
   - { id: flow-step-when, text: "when 只允许 kind=when 且必须有非空 when 分支；每个分支必须有 input/expr/goto；when.input 必须在本步 input 中声明；expr 只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !，引用的每个 input 都必须在本步声明；每个 input 必须被至少一个分支引用；kind=when 不得声明 protocol/operation 与 errors，output 必须为空", implemented_by: [ flow-step-when ] }
   - { id: flow-step-goto, text: "goto 必填；除 $end 外只能指向本 operation 内更靠后的 step，保证控制流无环；第一个 step 必须能经 goto 到达所有 step，不得有不可达 step", implemented_by: [ flow-step-goto ] }
   - { id: flow-operation-io, text: "operation.params/returns 名称唯一且非空；params.type/returns.type 必须是调用链中的类型；params.default 省略表示必填，default 必须与声明类型兼容，default:null 必须 nullable:true；每个 step.output 必须声明 nullable；nullable 描述成功路径", implemented_by: [ flow-operation-io, schema.type ] }
-  - { id: flow-operation-rules, text: "每个 step.rules 必须非空、同一 step 内 rule 唯一且只能引用已声明的流程规则，允许跨流程引用；operation 闭包内的每条 service/lifecycle/被调用 operation 规则必须出现在 operation 的某个 step.rules；同一条规则允许出现在多个 step；闭包是可能集", implemented_by: [ flow-operation-rules ] }
+  - { id: flow-operation-rules, text: "每个 step.rules 必须非空（同一 step 内 rule 唯一性由 schema.unique_key 校验）且只能引用已声明的流程规则，允许跨流程引用；operation 闭包内的每条 service/lifecycle/被调用 operation 规则必须出现在 operation 的某个 step.rules；同一条规则允许出现在多个 step；闭包是可能集", implemented_by: [ flow-operation-rules ] }
   - { id: flow-operation-rule-anchor, text: "backend step.rules[].implemented_by 必须等于 operation 闭包内该规则的全部直接实现 service step ID；声明 operation 的 frontend step 必须列全部被调用 operation 中实现该规则的 step ID；本地 frontend/when step.rules[].implemented_by 固定为 [ self ]；由 gen-graph 写回并精确比对", implemented_by: [ flow-operation-rule-anchor ] }
   - { id: flow-rule-usage, text: "每条规则必须被至少一个流程的 step.rules 引用；允许跨流程引用，使用方不要求与声明方相同", implemented_by: [ flow-rule-usage ] }
   - { id: flow-rule-anchor, text: "rules[].used_by 必须等于引用或实现该规则的全部 step 集合（service step 与 flow step，均具体到 steps）；由 gen-graph 写回并精确比对", implemented_by: [ flow-rule-anchor ] }

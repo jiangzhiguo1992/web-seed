@@ -21,13 +21,6 @@ const (
 	accessAuditReportService   = "cap.services.audit.services.report"
 )
 
-var accessLimitKinds = map[string]bool{
-	"global":  true,
-	"ip":      true,
-	"account": true,
-	"device":  true,
-}
-
 var accessRecordSideOrder = []string{"backend", "frontend"}
 
 var accessRecordSideTable = map[string]string{
@@ -104,17 +97,7 @@ func (c *Checker) checkAccess() {
 		return
 	}
 	rel := accessRel
-	if s, _ := doc["id"].(string); s != "platform.access" {
-		c.rulef("schema.required", "%s: id must be platform.access", rel)
-	}
-	if s, _ := doc["summary"].(string); s == "" {
-		c.rulef("schema.required", "%s: summary must not be empty", rel)
-	}
-	for _, key := range []string{"schema_version", "stability", "do_not", "limits", "auths", "audits", "records"} {
-		if _, ok := doc[key]; !ok {
-			c.rulef("schema.required", "%s: missing required field %s", rel, key)
-		}
-	}
+	// 顶层 id/summary 与必填字段、固定字段键由 platform.access schema 校验。
 
 	queueIDs, queuePayloads := c.loadAccessQueues()
 	topics := c.loadTopics()
@@ -403,37 +386,22 @@ func (c *Checker) checkAccessAudits(rel string, doc map[string]any, queueIDs map
 	if !ok {
 		return audits
 	}
-	for key := range auditsMap {
-		switch key {
-		case "backend", "frontend":
-		default:
-			c.rulef("schema.unknown-field", "%s: audits has unknown field %s", rel, key)
-		}
-	}
 	seenIDs := map[string]string{}
 	seenBackendProtocols := map[string]string{}
 	seenFrontendActions := map[string]string{}
 	decode := func(list string, i int, raw any, backend bool) (accessAudit, string) {
 		where := fmt.Sprintf("audits.%s[%d]", list, i)
 		item, _ := asMap(raw)
-		allowed := map[string]bool{"id": true, "event": true, "table": true, "record": true}
-		if backend {
-			allowed["protocol"] = true
-		} else {
-			allowed["action"] = true
-		}
-		for key := range item {
-			if !allowed[key] {
-				c.rulef("schema.unknown-field", "%s: %s has unknown field %s", rel, where, key)
-			}
-		}
 		audit := accessAudit{backend: backend}
 		audit.id = c.accessAuditString(rel, where, "id", item["id"])
 		if audit.id == "" || !match(accessAuditIDPattern, audit.id) {
 			c.rulef("access-audit", "%s: %s.id %q must match %s", rel, where, audit.id, accessAuditIDPattern)
 		}
 		if prev, exists := seenIDs[audit.id]; exists && audit.id != "" {
-			c.rulef("access-audit", "%s: duplicate audit id %q (already declared at %s)", rel, audit.id, prev)
+			if !strings.HasPrefix(prev, "audits."+list+"[") {
+				// 同一列表内的重复由 unique_key: id 报 schema.unique；这里只报两端全局重复。
+				c.rulef("access-audit", "%s: duplicate audit id %q (already declared at %s)", rel, audit.id, prev)
+			}
 		} else if audit.id != "" {
 			seenIDs[audit.id] = where
 		}
@@ -657,22 +625,8 @@ func (c *Checker) loadAccessTableColumns() map[string]map[string]accessColumn {
 
 func (c *Checker) checkAccessStorageTables(rel string, recordsRoot map[string]any) map[string]int {
 	out := map[string]int{}
-	for key := range recordsRoot {
-		switch key {
-		case "fields", "tables":
-		default:
-			c.rulef("schema.unknown-field", "%s: records has unknown field %s", rel, key)
-		}
-	}
 	for i, raw := range asList(recordsRoot["tables"]) {
 		item, _ := asMap(raw)
-		for key := range item {
-			switch key {
-			case "table", "used_by":
-			default:
-				c.rulef("schema.unknown-field", "%s: records.tables[%d] has unknown field %s", rel, i, key)
-			}
-		}
 		name, _ := item["table"].(string)
 		if name == "" {
 			continue
@@ -784,18 +738,10 @@ func (c *Checker) parseAccessRecords(rel string, recordsRoot map[string]any) acc
 	if !ok {
 		return out
 	}
-	for key := range records {
-		switch key {
-		case "backend", "frontend":
-		default:
-			c.rulef("schema.unknown-field", "%s: records.fields has unknown field %s", rel, key)
-		}
-	}
 	for _, side := range accessRecordSideOrder {
 		rec := accessRecords{required: map[string]bool{}, optional: map[string]bool{}, forbidden: map[string]bool{}}
 		raw, exists := records[side]
 		if !exists {
-			c.rulef("audit-policy", "%s: records.fields is missing %s", rel, side)
 			out[side] = rec
 			continue
 		}
@@ -803,13 +749,6 @@ func (c *Checker) parseAccessRecords(rel string, recordsRoot map[string]any) acc
 		if !ok {
 			out[side] = rec
 			continue
-		}
-		for key := range group {
-			switch key {
-			case "required", "optional", "forbidden":
-			default:
-				c.rulef("schema.unknown-field", "%s: records.fields.%s has unknown field %s", rel, side, key)
-			}
 		}
 		for _, rawName := range asList(group["required"]) {
 			if name, _ := rawName.(string); name != "" {
@@ -881,58 +820,22 @@ func (c *Checker) checkAuditFailureQuality(rel string) {
 
 // checkAccessLimits 校验 limits[]：id 唯一、protocols 数组引用具体 HTTP operation、kind 枚举、count/window_seconds 整数（不设下界）与 (operation, kind) 唯一性。
 func (c *Checker) checkAccessLimits(rel string, doc map[string]any, protocolOps map[string]accessProtocolOp) {
-	seenIDs := map[string]int{}
 	seenProtocolKind := map[string]string{}
 	coveredProtocols := map[string]bool{}
 	for i, raw := range asList(doc["limits"]) {
 		item, _ := asMap(raw)
-		for key := range item {
-			switch key {
-			case "id", "protocols", "kind", "count", "window_seconds":
-			default:
-				c.rulef("schema.unknown-field", "%s: limits[%d] has unknown field %s", rel, i, key)
-			}
-		}
-		id, _ := item["id"].(string)
 		kind, _ := item["kind"].(string)
-		_, countOK := toInt(item["count"])
-		_, windowOK := toInt(item["window_seconds"])
-		if id == "" || !match(accessAuditIDPattern, id) {
-			c.rulef("access-limit", "%s: limits[%d].id %q must match %s", rel, i, id, accessAuditIDPattern)
-		}
-		if prev, ok := seenIDs[id]; ok && id != "" {
-			c.rulef("access-limit", "%s: duplicate limit id %q (limits[%d] and limits[%d])", rel, id, prev, i)
-		} else if id != "" {
-			seenIDs[id] = i
-		}
-		if !accessLimitKinds[kind] {
-			c.rulef("access-limit", "%s: limits[%d].kind %q must be one of global/ip/account/device", rel, i, kind)
-		}
-		if !countOK {
-			c.rulef("access-limit", "%s: limits[%d].count must be an integer, got %v", rel, i, item["count"])
-		}
-		if !windowOK {
-			c.rulef("access-limit", "%s: limits[%d].window_seconds must be an integer, got %v", rel, i, item["window_seconds"])
-		}
+		// id/kind/count/window_seconds 与 protocols 的必填、类型、枚举、pattern、
+		// min_items、unique 约束由 platform.access schema 校验；这里只做跨条目语义对账。
 		protocols, _ := asList2(item["protocols"])
-		if len(protocols) == 0 {
-			c.rulef("access-limit", "%s: limits[%d].protocols must be a non-empty array of concrete HTTP operation ids", rel, i)
-		}
-		seenInItem := map[string]bool{}
 		for _, rawProtocol := range protocols {
 			protocol, _ := rawProtocol.(string)
-			if protocol == "" || !match(accessProtocolOpPattern, protocol) {
-				c.rulef("access-limit", "%s: limits[%d].protocols item %q must reference a concrete HTTP operation id (cap.protocols.<proto>.<file>.paths.<...>.<method>), not a protocol file contract or protocol type", rel, i, protocol)
-				continue
-			}
 			if _, ok := protocolOps[protocol]; !ok {
-				c.rulef("access-limit", "%s: limits[%d].protocols item %q is not a declared HTTP operation", rel, i, protocol)
+				if protocol != "" {
+					c.rulef("access-limit", "%s: limits[%d].protocols item %q is not a declared HTTP operation", rel, i, protocol)
+				}
 				continue
 			}
-			if seenInItem[protocol] {
-				c.rulef("access-limit", "%s: limits[%d].protocols has duplicate operation %s", rel, i, protocol)
-			}
-			seenInItem[protocol] = true
 			coveredProtocols[protocol] = true
 			key := protocol + "\x00" + kind
 			if kind != "" {

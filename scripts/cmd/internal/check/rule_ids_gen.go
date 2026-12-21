@@ -337,7 +337,6 @@ var knownRuleIDs = map[string]bool{
 	"service-step-shape":          true,
 	"service-step-target":         true,
 	"service-transaction":         true,
-	"service-unique":              true,
 	"service-used-by":             true,
 	"service-when-refs":           true,
 	"service-when-shape":          true,

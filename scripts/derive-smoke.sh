@@ -20,8 +20,7 @@ tar -C "$ROOT" \
 
 cd "$TMP"
 make derive project=demo-smoke module=github.com/example/demo-smoke/apps/api scope=@demo-smoke >/dev/null
-make contract-check
-make gen-check-core
+make gen-check
 (cd scripts/cmd && go test ./... -count=1)
 pnpm -C apps/web install --frozen-lockfile
 pnpm -C apps/web -r --if-present typecheck

@@ -191,8 +191,7 @@ fields:
 rules:
   - { id: service-used-by, text: "service.used_by 必须等于引用该 service 的 protocol operation / 异步任务 / 调用方 service 项 / platform.inits backend 方法 ID 集合；由 gen-graph 写入，禁止手改", implemented_by: [ service-used-by ] }
   - { id: service-id, text: "契约 ID 必须与 targets 派生一致，且全局唯一；service 项 ID 全局唯一", implemented_by: [ service-id ] }
-  - { id: service-signature, text: "params[0] 必须是 ctx context.Context；params/returns 的 id 唯一；returns 最后一项必须是 {id: err, type: error, value: \"*\"} 且只能出现一次；err.value 固定为 *，非 err 不得写 *", implemented_by: [ service-signature, service-output-value ] }
-  - { id: service-unique, text: "service id、step.id、step 内 output/input/rules/errors 项、step.lifecycles 的同一 ref 均不得重复", implemented_by: [ service-unique ] }
+  - { id: service-signature, text: "params[0] 必须是 ctx context.Context；params/returns 的 id 唯一性由 schema.unique_key 校验；returns 最后一项必须是 {id: err, type: error, value: \"*\"} 且只能出现一次；err.value 固定为 *，非 err 不得写 *", implemented_by: [ service-signature, service-output-value ] }
   - { id: service-schema, text: "schemas 名必须是 Go 标识符且全局唯一；schema 类型名在所有 service 文件中全局唯一", implemented_by: [ service-schema ] }
   - { id: service-ref, text: "query / service / queue / cron / lifecycles / rules / validations 引用必须存在；params/returns/schemas 中的 data.enums.* / data.entities.* / 本地类型必须存在（语法由 service-param-type 校验）；queue 必须指向 cap.queues，cron 必须指向 cap.crons；kind=cron_start / cron_stop 不得位于该 cron 的 handler service；protocol 必须以 cap.protocols.external. 开头且指向 cap.protocols.external 契约已声明的 operations.<id>（外部协议 operation 必须存在）", implemented_by: [ service-ref, entity-validation-ref ] }
   - { id: service-owner-write, text: "query 的写表必须属于 service 文件的 owner_module；跨模块写必须走 kind=service", implemented_by: [ service-owner-write ] }

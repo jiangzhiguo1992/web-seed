@@ -5,7 +5,7 @@ APP_API := apps/api
 COMPOSE_FILE := deploys/compose.yaml
 
 .PHONY: help build build-api build-web test test-api test-tools test-web test-e2e lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck versions-report deploy-check deploy-build \
-        gen gen-openapi gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-check contract-new contract-check contract-graph contract-impact contract-compat contract-compat-staged contract-compat-baseline db-verify \
+        gen gen-openapi gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-check migrate-generated contract-new contract-check contract-compat contract-compat-staged contract-compat-baseline \
         gen-config gen-config-check gen-env gen-env-check gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage gen-i18n-usage-check coverage-api audit-types audit-meta-text audit-architecture dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
 
 help: ## 显示可用目标
@@ -121,12 +121,10 @@ gen-i18n-usage: ## 扫描 platform.i18n.strings 引用 → strings[].used_by
 gen-i18n-usage-check: ## 校验 strings[].used_by 是否最新
 	cd scripts/cmd && go run ./gen_i18n_usage -root "$(CURDIR)" -check
 
-gen-check-core: ## 校验除规则测试映射外的生成物；apps/build/contracts 投影（env/OpenAPI）重新生成
+gen-check-core: ## 校验除规则测试映射外的全部生成物与契约（contract-check 已含 rule-ids/graph 校验）
 	$(MAKE) gen-i18n-usage-check
 	$(MAKE) contract-check
-	$(MAKE) check-rule-ids
 	$(MAKE) gen-widget-usage-check
-	$(MAKE) gen-graph-check
 	$(MAKE) gen-config-check
 	$(MAKE) gen-env
 	$(MAKE) gen-http-routes-check
@@ -233,14 +231,6 @@ gen-rule-ids: ## 从 checker 的 rulef(...) 生成 rule_ids_gen.go
 check-rule-ids: ## 校验 rule_ids_gen.go 是否最新（AST 扫描，独立于 contract-check）
 	cd scripts/cmd && go run ./gen_rule_ids -check
 
-contract-graph: ## 锚点图校验：重复/悬空/越层/循环/孤儿（P2）
-	@echo "contract-graph: 尚未实现（P2）"
-	@exit 1
-
-contract-impact: ## 影响面分析：make contract-impact id=<id>（P2）
-	@echo "contract-impact: 尚未实现（P2）"
-	@exit 1
-
 contract-compat: ## 兼容检测：enum append-only（id/value/code，默认 HEAD^1）；CONTRACT_BASELINE_REF 时对比 OpenAPI
 	./scripts/contract/compat.sh
 
@@ -249,10 +239,6 @@ contract-compat-staged: ## pre-commit：只对 index 中的 enum 做 append-only
 
 contract-compat-baseline: ## oasdiff 与 origin/main 对比（一次性迁移/发布前手动跑）
 	CONTRACT_BASELINE_REF=origin/main ./scripts/contract/compat.sh
-
-db-verify: ## 空库重放迁移并与契约目标态比对（P5）
-	@echo "db-verify: 尚未实现（P5）"
-	@exit 1
 
 test-e2e: ## Playwright 页面/UI/a11y 测试（可选 E2E_BASE_URL；未设置时自动启动 Vite）
 	pnpm -C apps/web/admin test:e2e

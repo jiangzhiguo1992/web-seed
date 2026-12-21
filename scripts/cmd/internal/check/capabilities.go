@@ -299,9 +299,7 @@ func (c *Checker) checkCapabilities() {
 				continue
 			}
 			id := contractid.ServiceID(fileID, name)
-			if serviceIDs[id] {
-				c.rulef("service-id", "%s: duplicate service id %s", relPath(c.root, file), id)
-			}
+			// services[].id 的重复由 schema.unique_key 报 schema.unique。
 			serviceIDs[id] = true
 			serviceItemIDs[id] = true
 			kind, _ := item["kind"].(string)

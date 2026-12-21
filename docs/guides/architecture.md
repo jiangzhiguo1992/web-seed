@@ -90,7 +90,7 @@
 - [x] `apps/web/admin` 骨架（`src/{app,pages,features,shared}`）
 - [x] `apps/web/packages/{api-client,ui-kit,design-system,tsconfig,eslint-config}`
 - [x] `deploys/compose.yaml`（profiles: core/data/mail/object/observability）
-- [x] `scripts/{derive,doctor,check-docs,gen-env}.sh` 空壳 + `make help`
+- [x] `scripts/{derive,doctor,check-docs,gen-env}.sh` + `make help`
 - [x] `Makefile` 预留 `gen` target（P2 实现），空跑时提示未配置
 
 #### P2 契约生成链
@@ -250,7 +250,7 @@ platform/** ──> (P2) 配置校验 / 常量 / CSS 变量
   `capabilities --persists_via--> data`
 - **capabilities 内部按业务主体组织**：`services` 的 steps 引用 `feature.flows` / `cap.lifecycles` / `cap.queues`；`implemented_by` / `emitted_by` 是反向锚点，不重复声明
 - 图校验禁止任何 `cap.*` → `business.*`（business 层已移除）；`services → lifecycles/rules/queues` 是允许的同组边
-- 影响面：`make contract-impact id=<id>`
+- 影响面：手工检索（P2 目标）
 
 **引用必须写在结构化字段里**（`ref` / `refs` / `capability` / `use` / `emits` / `page` / `route` / `x-*`）。
 写在注释或 `description` 里的 ID 不参与校验——那不是引用，只是文字。
@@ -307,7 +307,7 @@ web-seed/
 │
 ├── deploys/                          [C] compose.yaml + api/Dockerfile + web/Dockerfile
 ├── apps/web/.dockerignore            # Web 构建上下文忽略文件（apps/api/.dockerignore 同理）
-├── scripts/{derive,doctor,check-docs,gen-env}.sh
+├── scripts/{derive,doctor,check-docs,check-deploys,gen-env,derive-smoke,pre-commit}.sh
 ├── scripts/contract/{scaffold,validate}.sh
 ├── scripts/cmd/                    # 契约工具 Go module
 └── .github/{workflows/{ci,template-selftest}.yml, PULL_REQUEST_TEMPLATE.md, ISSUE_TEMPLATE/}
@@ -491,7 +491,7 @@ src/
 五路并行，目标 < 5 分钟：
 
 ```
-contract: gen-diff → contract-graph → oasdiff
+contract: gen-diff → contract-check → oasdiff
 api:      lint → arch-lint → test → build → schema-verify
 web:      lint → typecheck → test → build → client-coverage
 e2e:      compose up → playwright
@@ -502,8 +502,8 @@ self:     doctor（模板自身健康）
 
 ### 7.3 模板治理
 
-- `doctor.sh`：生成物漂移、文档路径失效、孤儿模块、依赖漏洞
-- `derive.sh`：交互式重命名、清示例、重置 git、写入 `docs/DERIVED.md`
+- `scripts/doctor.sh`：生成物漂移、文档路径失效、孤儿模块、依赖漏洞
+- `scripts/derive.sh`：交互式重命名、清示例、重置 git、写入 `docs/DERIVED.md`
 - 模板自带 `template-selftest.yml`，防止模板本身腐烂
 
 ### 7.4 版本锁定
@@ -515,7 +515,7 @@ self:     doctor（模板自身健康）
 版本矩阵属平台契约（`platform/versions.yaml`），不属于 `platform/architecture.yaml`。
 `platform.architecture` 只负责 `apps/` 目录下的约束：tree 唯一根节点是 `apps`，只显式定义地基性特殊节点，范式化文件与子目录分别由所在目录的 `file_naming`/`file_formats` 与 `dir_naming`/`dir_file_formats` 规则隐式覆盖；目录节点可在 kind 后声明 `derived`，要求该目录直属真实条目与对应契约集合一一对应（显式 children 为例外），防止缺失、多余或悬空；`.gitkeep` 不进入 tree、不参与任何校验；dependencies 与 relations 同样只允许 `apps/` 内路径（relations 支持字面文件对与 `{name}` 通配文件路径模板，目录不是合法端点，mapped 必须单行 flow 列表）。`apps/` 之外（contracts、docs、scripts 等）不属于 architecture，写入即报错；`make contract-check` 校验 tree 存在性/声明完整性、规则语法与 relations 双向级联，`make audit-architecture` 只读巡检 apps tree 与 relations 差异。
 
-升级提示：升级 Go/Node/pnpm、依赖、镜像、服务引擎、第三方服务集成或 Docker 工具最低版本后运行 `make versions-report`；它打印矩阵摘要（工具链/工具/镜像/服务引擎/第三方服务/契约规范/各分组依赖数），并对漂移给出 `source`/`version`/manifest 与必填字段提示（`versions-*` 规则同样出现在 `make contract-check` 输出）。`lefthook` 的 `contracts-tools` 钩子已覆盖 `contracts/**`、`apps/**`（含 `apps/web/.nvmrc`）、`deploys/**`、`.github/workflows/**` 与 `scripts/cmd/go.{mod,sum}`，CI 的 `contracts` job 在 `contract-check` 后运行 `versions-report`。
+升级提示：升级 Go/Node/pnpm、依赖、镜像、服务引擎、第三方服务集成或 Docker 工具最低版本后运行 `make versions-report`；它打印矩阵摘要（工具链/工具/镜像/服务引擎/第三方服务/契约规范/各分组依赖数），并对漂移给出 `source`/`version`/manifest 与必填字段提示（`versions-*` 规则同样出现在 `make contract-check` 输出）。`lefthook` 的 `pre-commit` 脚本按暂存路径触发 `contract-check`、`lint-tools` 与文档检查；完整 `gen-check` 与构建放在 `pre-push`，全量工具测试由 CI tools job 与 `make test-tools` 执行。
 
 部署校验：`make deploy-check` 运行 `deploy_check` 静态解析 Dockerfile 的构建上下文与 `COPY` 源路径，通过 `versions_report -check-tools` 校验未声明 `dockers` 的本机工具（Docker / Docker Compose）版本不低于 `platform.versions.tools[].version`，声明 `dockers` 的容器化工具（nginx）仅做镜像登记对账，并执行 `docker compose --profile core -f deploys/compose.yaml config -q`；CI `deploys` job 执行这一步。`make deploy-build`（`scripts/check-deploys.sh --build`）额外执行真实 `docker build`，需要 Docker daemon 与镜像仓库网络，作为手动/发布前验证。
 
@@ -640,7 +640,7 @@ description: 新增 API 端点的完整流程
 
 | # | 闸门 | 检测的漂移 | 时机 | 成本 | 强度 |
 |---|---|---|---|---|---|
-| 0 | **锚点图校验**（`make contract-graph`） | 悬空引用、越层引用、重复 ID、孤儿契约 | CI | 低 | 100% |
+| 0 | **锚点图校验**（P2 未实现） | 悬空引用、越层引用、重复 ID、孤儿契约 | CI | 低 | 100% |
 | 1 | `make gen && git diff --exit-code` | 契约改了，生成物没更新 | CI | 极低 | 100% |
 | 2 | **路由集合 == 契约集合**（Go 测试枚举 chi 路由树，与 OpenAPI `paths` 求对称差） | 新增/删除端点两边不同步 | 单测 | 低 | 100% |
 | 3 | **响应 schema 校验**（`openapi3filter` 挂测试中间件，实际响应必须过契约） | 多返回字段、类型变、必填缺失 | 单测 | 中 | 高 |
@@ -649,7 +649,7 @@ description: 新增 API 端点的完整流程
 | 6 | 禁止手改 `generated/`（文件头 + lint + 重新生成 diff） | AI 直接改生成物而非改契约 | CI | 低 | 100% |
 | 7 | 禁止绕过 client 直连（`no-restricted-imports` 禁 `fetch`/`axios`） | 前端自造请求，逃逸类型检查 | 编译 | 低 | 100% |
 
-> `make contract-check`（结构 / ID / 约束 / 索引 / 引用 / 数据流 / 类型级规则）是闸门 0 的前置校验，已接入 pre-commit 与 CI；`make contract-graph` 尚未实现。
+> `make contract-check`（结构 / ID / 约束 / 索引 / 引用 / 数据流 / 类型级规则）是闸门 0 的前置校验，已接入 pre-commit 与 CI；锚点图校验（P2）尚未实现，当前不提供占位命令。
 
 **闸门 2 是性价比最高的一道**：一个测试函数即可覆盖"新增端点没写契约"和"契约加了端点没实现"两个方向。实现要点：
 

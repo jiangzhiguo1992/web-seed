@@ -399,7 +399,16 @@ func accessErrorsWithSupport(t *testing.T, doc, rel, body string) []string {
 		writeCapFile(t, root, rel, body)
 	}
 	writeCapFile(t, root, "contracts/platform/access.yaml", doc)
-	c := &Checker{root: root}
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.access")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &Checker{root: root, valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
+	loaded, err := loadYAML(filepath.Join(root, "contracts/platform/access.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.validateDoc(loaded, schema.Fields, "contracts/platform/access.yaml")
 	c.pages = loadAccessPagesForTest(t, root)
 	c.httpRoutes = loadAccessHTTPRoutesForTest(t, root)
 	c.checkAccess()
@@ -492,7 +501,7 @@ func TestAccessAuditReferences(t *testing.T) {
 			name: "service field is gone",
 			old:  "      record: backend\n      event: cap.queues.queues.audit_event",
 			new:  "      record: backend\n      service: cap.services.x.services.post\n      event: cap.queues.queues.audit_event",
-			want: "has unknown field service",
+			want: "unknown field \"service\"",
 			rule: "schema.unknown-field",
 		},
 		{
@@ -543,37 +552,37 @@ func TestAccessRemovedAuditFields(t *testing.T) {
 			name: "backend fields is gone",
 			old:  "    - id: x_post\n      table: audit_backend_log",
 			new:  "    - id: x_post\n      fields: { }\n      table: audit_backend_log",
-			want: "audits.backend[0] has unknown field fields",
+			want: "unknown field \"fields\"",
 		},
 		{
 			name: "frontend fields is gone",
 			old:  "    - id: x_frontend\n      table: audit_frontend_log",
 			new:  "    - id: x_frontend\n      fields: { }\n      table: audit_frontend_log",
-			want: "audits.frontend[0] has unknown field fields",
+			want: "unknown field \"fields\"",
 		},
 		{
 			name: "frontend protocol is gone",
 			old:  "      action: feature.pages.p.actions.notify.steps.notifying",
 			new:  "      protocol: cap.protocols.http.audit.paths.admin.v1.audit/report.post\n      action: feature.pages.p.actions.notify.steps.notifying",
-			want: "audits.frontend[0] has unknown field protocol",
+			want: "unknown field \"protocol\"",
 		},
 		{
 			name: "frontend interval_seconds is gone",
 			old:  "      action: feature.pages.p.actions.notify.steps.notifying",
 			new:  "      interval_seconds: 60\n      action: feature.pages.p.actions.notify.steps.notifying",
-			want: "audits.frontend[0] has unknown field interval_seconds",
+			want: "unknown field \"interval_seconds\"",
 		},
 		{
 			name: "frontend batch_size is gone",
 			old:  "      action: feature.pages.p.actions.notify.steps.notifying",
 			new:  "      batch_size: 100\n      action: feature.pages.p.actions.notify.steps.notifying",
-			want: "audits.frontend[0] has unknown field batch_size",
+			want: "unknown field \"batch_size\"",
 		},
 		{
 			name: "frontend actions list field is gone",
 			old:  "      action: feature.pages.p.actions.notify.steps.notifying\nlimits:",
 			new:  "      actions: [ feature.pages.p.actions.notify.steps.notifying ]\n      action: feature.pages.p.actions.notify.steps.notifying\nlimits:",
-			want: "audits.frontend[0] has unknown field actions",
+			want: "unknown field \"actions\"",
 		},
 	}
 	for _, tc := range cases {
@@ -889,18 +898,21 @@ func TestAccessLimits(t *testing.T) {
 		old  string
 		new  string
 		want string
+		rule string
 	}{
 		{
 			name: "protocol type instead of operation id",
 			old:  allOps,
 			new:  "protocols: [ http ]",
-			want: "must reference a concrete HTTP operation id",
+			want: "does not match",
+			rule: "schema.pattern",
 		},
 		{
 			name: "protocol file contract instead of operation id",
 			old:  allOps,
 			new:  "protocols: [ cap.protocols.http.x ]",
-			want: "must reference a concrete HTTP operation id",
+			want: "does not match",
+			rule: "schema.pattern",
 		},
 		{
 			name: "unknown operation",
@@ -912,19 +924,22 @@ func TestAccessLimits(t *testing.T) {
 			name: "empty protocols array",
 			old:  allOps,
 			new:  "protocols: [ ]",
-			want: "protocols must be a non-empty array",
+			want: "0 items < min_items 1",
+			rule: "schema.range",
 		},
 		{
 			name: "duplicate operation inside one limits item",
 			old:  allOps,
 			new:  "protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post', 'cap.protocols.http.x.paths.admin.v1.x/{id}.post' ]",
-			want: "protocols has duplicate operation cap.protocols.http.x.paths.admin.v1.x/{id}.post",
+			want: `duplicate "cap.protocols.http.x.paths.admin.v1.x/{id}.post"`,
+			rule: "schema.unique",
 		},
 		{
 			name: "duplicate limit id",
 			old:  "id: x_account",
 			new:  "id: x_global",
-			want: "duplicate limit id \"x_global\"",
+			want: `duplicate "x_global"`,
+			rule: "schema.unique",
 		},
 		{
 			name: "duplicate operation and kind across items",
@@ -942,13 +957,15 @@ func TestAccessLimits(t *testing.T) {
 			name: "unknown limit kind",
 			old:  "kind: global",
 			new:  "kind: tenant",
-			want: "must be one of global/ip/account/device",
+			want: "not in enum",
+			rule: "schema.enum",
 		},
 		{
 			name: "missing window_seconds",
 			old:  ", window_seconds: 60",
 			new:  "",
-			want: "window_seconds must be an integer",
+			want: `missing required field "window_seconds"`,
+			rule: "schema.required",
 		},
 	}
 	for _, tc := range cases {
@@ -957,16 +974,20 @@ func TestAccessLimits(t *testing.T) {
 			if !strings.Contains(strings.Join(errs, "\n"), tc.want) {
 				t.Fatalf("missing %q in: %v", tc.want, errs)
 			}
-			mustContainRule(t, errs, "access-limit")
+			rule := tc.rule
+			if rule == "" {
+				rule = "access-limit"
+			}
+			mustContainRule(t, errs, rule)
 		})
 	}
 	for _, kind := range []string{"token", "session"} {
 		t.Run("removed limit kind "+kind, func(t *testing.T) {
 			errs := accessErrors(t, strings.Replace(validAccessDoc, "kind: global", "kind: "+kind, 1))
-			if !strings.Contains(strings.Join(errs, "\n"), "must be one of global/ip/account/device") {
+			if !strings.Contains(strings.Join(errs, "\n"), "not in enum") {
 				t.Fatalf("removed kind %s accepted: %v", kind, errs)
 			}
-			mustContainRule(t, errs, "access-limit")
+			mustContainRule(t, errs, "schema.enum")
 		})
 	}
 }
@@ -1086,13 +1107,13 @@ must_test:
 func TestAccessUnknownFields(t *testing.T) {
 	extraAudit := strings.Replace(validAccessDoc, "      table: audit_backend_log\n      record: backend", "      table: audit_backend_log\n      permissions: [ ]\n      record: backend", 1)
 	errs := accessErrors(t, extraAudit)
-	if !strings.Contains(strings.Join(errs, "\n"), "audits.backend[0] has unknown field permissions") {
+	if !strings.Contains(strings.Join(errs, "\n"), "unknown field \"permissions\"") {
 		t.Fatalf("unknown audit field not reported: %v", errs)
 	}
 
 	extraLimit := strings.Replace(validAccessDoc, "count: 100", "count: 100, burst: 10", 1)
 	errs = accessErrors(t, extraLimit)
-	if !strings.Contains(strings.Join(errs, "\n"), "limits[0] has unknown field burst") {
+	if !strings.Contains(strings.Join(errs, "\n"), "unknown field \"burst\"") {
 		t.Fatalf("unknown limit field not reported: %v", errs)
 	}
 }

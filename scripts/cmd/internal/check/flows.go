@@ -85,7 +85,6 @@ var flowStepCommonFields = map[string]bool{
 func (c *Checker) parseFlowStepRules(where, stepID, kind string, step map[string]any) []flowOperationRule {
 	operation := stringValue(step["operation"])
 	var out []flowOperationRule
-	seen := map[string]bool{}
 	for _, raw := range asList(step["rules"]) {
 		item, _ := asMap(raw)
 		ruleID := stringValue(item["rule"])
@@ -93,11 +92,7 @@ func (c *Checker) parseFlowStepRules(where, stepID, kind string, step map[string
 			c.rulef("flow-operation-rules", "%s.steps.%s: rule id is required", where, stepID)
 			continue
 		}
-		if seen[ruleID] {
-			c.rulef("flow-operation-rules", "%s.steps.%s: duplicate rule %s", where, stepID, ruleID)
-			continue
-		}
-		seen[ruleID] = true
+		// 同一 step 内 rule 重复由 step.rules 的 schema.unique_key 报 schema.unique。
 		rule := flowOperationRule{Rule: ruleID, ImplementedBy: sourceList(item["implemented_by"])}
 		switch {
 		case kind == "when":
@@ -141,7 +136,6 @@ func (c *Checker) parseFlowStepRules(where, stepID, kind string, step map[string
 // parseFlowSteps 解析并校验 step 的结构与命名。
 func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowStep {
 	var out []flowStep
-	seen := map[string]bool{}
 	for _, raw := range asList(operation["steps"]) {
 		item, _ := asMap(raw)
 		id := stringValue(item["id"])
@@ -149,10 +143,7 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 			c.rulef("flow-operation-steps", "%s: step id is required", where)
 			continue
 		}
-		if seen[id] {
-			c.rulef("flow-operation-steps", "%s: duplicate step id %s", where, id)
-		}
-		seen[id] = true
+		// 重复 step id 由 operations[].steps 的 schema.unique_key 报 schema.unique。
 		kind := stringValue(item["kind"])
 		switch kind {
 		case "frontend":
@@ -227,7 +218,6 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 		if len(step.Rules) == 0 {
 			c.rulef("flow-operation-steps", "%s.steps.%s: step requires non-empty rules", where, id)
 		}
-		inputSeen := map[string]bool{}
 		for _, rawIn := range asList(item["input"]) {
 			in, _ := asMap(rawIn)
 			name := stringValue(in["id"])
@@ -236,13 +226,9 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 				c.rulef("flow-step-io", "%s.steps.%s: input id is required", where, id)
 				continue
 			}
-			if inputSeen[name] {
-				c.rulef("flow-step-io", "%s.steps.%s: duplicate input %s", where, id, name)
-			}
-			inputSeen[name] = true
+			// 重复 input/output id 由 schema.unique_key 报 schema.unique。
 			step.Input = append(step.Input, flowStepInput{ID: name, Value: value, Default: in["default"]})
 		}
-		outputSeen := map[string]bool{}
 		for _, rawOut := range asList(item["output"]) {
 			o, _ := asMap(rawOut)
 			name := stringValue(o["id"])
@@ -251,10 +237,6 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 				c.rulef("flow-step-io", "%s.steps.%s: output id is required", where, id)
 				continue
 			}
-			if outputSeen[name] {
-				c.rulef("flow-step-io", "%s.steps.%s: duplicate output %s", where, id, name)
-			}
-			outputSeen[name] = true
 			step.Output = append(step.Output, flowStepOutput{ID: name, Type: typ, Nullable: boolValue(o["nullable"])})
 		}
 		out = append(out, step)
@@ -1196,17 +1178,13 @@ func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, c
 			c.collectTypeFieldTypes(rt.typ, returnFields, map[string]bool{})
 		}
 	}
-	seen := map[string]bool{}
 	for _, raw := range asList(operation["params"]) {
 		item, _ := asMap(raw)
 		name := stringValue(item["id"])
 		if name == "" {
 			continue
 		}
-		if seen[name] {
-			c.rulef("flow-operation-io", "%s: duplicate param name %s", where, name)
-		}
-		seen[name] = true
+		// 重复 param/return id 由 schema.unique_key 报 schema.unique。
 		typ, ok := paramTypes[name]
 		if !ok {
 			c.rulef("flow-operation-io", "%s: param %s is not a parameter or object field of any service in the operation call chain", where, name)
@@ -1216,17 +1194,12 @@ func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, c
 			c.rulef("flow-operation-io", "%s: param %s type %s does not match service type %s", where, name, declared, typ)
 		}
 	}
-	seen = map[string]bool{}
 	for _, raw := range asList(operation["returns"]) {
 		item, _ := asMap(raw)
 		name := stringValue(item["id"])
 		if name == "" {
 			continue
 		}
-		if seen[name] {
-			c.rulef("flow-operation-io", "%s: duplicate return name %s", where, name)
-		}
-		seen[name] = true
 		if name == "err" {
 			continue
 		}
@@ -1449,7 +1422,7 @@ func (c *Checker) checkFlowPipelines(pipelines map[string][]flowPipelineDef, ope
 			}
 			k := flowPipelineKey{flow, def.ID}
 			if _, exists := defs[k]; exists {
-				c.rulef("flow-structure", "%s: duplicate pipelines id %s", def.Rel, def.ID)
+				// 重复 pipeline id 由 pipelines 的 schema.unique_key 报 schema.unique。
 				continue
 			}
 			defs[k] = def

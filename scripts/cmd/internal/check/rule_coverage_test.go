@@ -384,13 +384,32 @@ func TestServiceStructuralRules(t *testing.T) {
 		}
 	})
 
-	t.Run("service-unique", func(t *testing.T) {
+	t.Run("service unique ids owned by schema", func(t *testing.T) {
+		root, err := filepath.Abs("../../../..")
+		if err != nil {
+			t.Fatal(err)
+		}
+		schema, err := loadSchema(filepath.Join(root, "contracts/_meta/cap.services.yaml"))
+		if err != nil {
+			t.Fatal(err)
+		}
 		d := base()
 		d["steps"] = []any{logicStep("a"), logicStep("a")}
 		c := &Checker{}
-		got := runServiceItem(t, d, c)
-		if !strings.Contains(got, "duplicate step id") || !strings.Contains(got, "[service-unique]") {
-			t.Fatalf("missing service-unique: %s", got)
+		c.validateDoc(map[string]any{"id": "cap.services.x", "services": []any{d}}, schema.Fields, "contracts/capabilities/services/x.yaml")
+		if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unique]") {
+			t.Fatalf("duplicate step id must be owned by schema.unique: %v", c.errs)
+		}
+
+		// step.lifecycles 属于 list<string> + unique: true，同样由 schema 报唯一性。
+		lcStep := logicStep("a")
+		lcStep["lifecycles"] = []any{"cap.lifecycles.x.gates.admin", "cap.lifecycles.x.gates.admin"}
+		d2 := base()
+		d2["steps"] = []any{lcStep}
+		c = &Checker{}
+		c.validateDoc(map[string]any{"id": "cap.services.x", "services": []any{d2}}, schema.Fields, "contracts/capabilities/services/x.yaml")
+		if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unique]") {
+			t.Fatalf("duplicate lifecycle refs must be owned by schema.unique: %v", c.errs)
 		}
 	})
 

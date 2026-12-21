@@ -704,13 +704,9 @@ func (c *Checker) isEntityType(typ string) bool {
 }
 
 func (c *Checker) checkEntityFields(e *entityInfo) {
-	names := map[string]bool{}
 	cols := map[string]string{}
 	for _, f := range e.Fields {
-		if names[f.Name] {
-			c.rulef("schema.unique-names", "%s: duplicate field name %s", e.Rel, f.Name)
-		}
-		names[f.Name] = true
+		// fields[].id 的重复由 schema.unique_key 报 schema.unique。
 		where := fmt.Sprintf("%s: fields.%s", e.Rel, f.Name)
 		if f.BaseRedeclared {
 			c.rulef("entity-no-base-fields", "%s: redeclares base field; only status may specialize to data.enums.*", where)
@@ -1245,7 +1241,6 @@ func (c *Checker) resolvedColumnType(typ string) string {
 }
 
 func (c *Checker) checkEntityValidation(e *entityInfo) {
-	seen := map[string]bool{}
 	for _, raw := range asList(e.Doc["validation"]) {
 		m, ok := asMap(raw)
 		if !ok {
@@ -1253,10 +1248,7 @@ func (c *Checker) checkEntityValidation(e *entityInfo) {
 		}
 		name, _ := m["id"].(string)
 		where := fmt.Sprintf("%s: validation.%s", e.Rel, name)
-		if seen[name] {
-			c.rulef("schema.unique-names", "%s: duplicate validation id %s", e.Rel, name)
-		}
-		seen[name] = true
+		// validation[].id 的重复由 schema.unique_key 报 schema.unique。
 		if code, _ := m["on_violation"].(string); code != "" {
 			if c.errorIsFrontendFull(code) {
 				c.rulef("error-kind", "%s: frontend error %s must not be referenced by backend validation", where, code)

@@ -229,8 +229,8 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			file:     "contracts/platform/access.yaml",
 			old:      "protocols: [ cap.protocols.http.account.paths.admin.v1.account.get, cap.protocols.http.account.paths.admin.v1.account.post",
 			new:      "protocols: [ cap.protocols.http.account, cap.protocols.http.account.paths.admin.v1.account.get, cap.protocols.http.account.paths.admin.v1.account.post",
-			wantRule: "access-limit",
-			wantText: "must reference a concrete HTTP operation id",
+			wantRule: "schema.pattern",
+			wantText: "does not match",
 		},
 		{
 			name:     "permission requirement protocol must reference an existing HTTP operation",

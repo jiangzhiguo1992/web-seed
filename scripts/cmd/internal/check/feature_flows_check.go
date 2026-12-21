@@ -223,9 +223,7 @@ func (c *Checker) checkFlowOperation(f *featureFlowDoc, op *featureFlowOp, allOp
 	}
 	index := map[string]int{}
 	for i, s := range op.Steps {
-		if _, dup := index[s.ID]; dup {
-			c.rulef("flow-structure", "%s: duplicate step id %s", where, s.ID)
-		}
+		// 重复 step id 由 schema.unique_key 报 schema.unique。
 		index[s.ID] = i
 	}
 	// Operation returns must end with err error.
@@ -379,9 +377,7 @@ func (c *Checker) checkFeatureFlowPipelines(f *featureFlowDoc) {
 	for _, raw := range pipelines {
 		p, _ := asMap(raw)
 		if id := stringValue(p["id"]); id != "" {
-			if pipelineIDs[id] {
-				c.rulef("flow-structure", "%s: duplicate pipeline id %s", f.Rel, id)
-			}
+			// 重复 pipeline id 由 schema.unique_key 报 schema.unique。
 			pipelineIDs[id] = true
 		}
 	}

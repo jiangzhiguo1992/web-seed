@@ -501,9 +501,7 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 			continue
 		}
 		name, _ := m["id"].(string)
-		if colNames[name] {
-			c.rulef("schema.unique-names", "%s: columns[%d]: duplicate column %q", rel, i, name)
-		}
+		// 重复 id 由 columns 的 schema.unique_key 报 schema.unique。
 		colNames[name] = true
 		allCols[name] = true
 		if inherited[name] {
@@ -529,11 +527,7 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 			continue
 		}
 		name, _ := m["id"].(string)
-		if !constraintNames[name] {
-			constraintNames[name] = true
-		} else {
-			c.rulef("schema.unique-names", "%s: constraints[%d]: duplicate constraint %q", rel, i, name)
-		}
+		constraintNames[name] = true
 		if code, _ := m["on_violation"].(string); code != "" {
 			if c.errorIsFrontendFull(code) {
 				c.rulef("error-kind", "%s: constraints[%d] (%s): frontend error %s must not be referenced by backend", rel, i, name, code)
@@ -578,11 +572,8 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 			continue
 		}
 		name, _ := m["id"].(string)
-		if !indexNames[name] {
-			indexNames[name] = true
-		} else {
-			c.rulef("schema.unique-names", "%s: indexes[%d]: duplicate index %q", rel, i, name)
-		}
+		// 重复 id 由 indexes 的 schema.unique_key 报 schema.unique。
+		indexNames[name] = true
 		c.checkIndexUsedBy(m, want, rel, i, name)
 		where := fmt.Sprintf("%s: indexes[%d] (%s)", rel, i, name)
 		for _, x := range asList(m["columns"]) {

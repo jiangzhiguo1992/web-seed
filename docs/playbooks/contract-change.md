@@ -55,7 +55,6 @@ grep -n "<关键词>" contracts/index.yaml
 影响面（生成器落地后）：
 
 ```bash
-make contract-impact id=<被修改的 ID>
 ```
 
 ---
@@ -167,7 +166,7 @@ make test-web                # Playwright 组件验收（Table / Dialog）；无
 
 任一失败都不允许提交。
 
-> `contract-graph` / `contract-impact` 尚未实现，命令会明确失败；`contract-compat` 覆盖枚举 id/value/code 的 append-only；设置 `CONTRACT_BASELINE_REF` 时会读取基线 ref 的旧产物，或在临时 worktree 中重新生成基线 OpenAPI，再跑 oasdiff；当前闸门是 `contract-check` 与 `gen-check`。
+> 锚点图/影响面（P2）尚未实现，当前不提供占位命令；`contract-compat` 覆盖枚举 id/value/code 的 append-only；设置 `CONTRACT_BASELINE_REF` 时会读取基线 ref 的旧产物，或在临时 worktree 中重新生成基线 OpenAPI，再跑 oasdiff；当前闸门是 `contract-check` 与 `gen-check`。
 
 枚举改名的影响：
 
@@ -185,7 +184,6 @@ pre-commit 只对已暂存的枚举内容执行 append-only（基线 `HEAD`，�
 
 ```bash
 make gen-db
-make db-verify      # 空库 apply 全部迁移 → dump → 与契约目标态比对
 ```
 
 - 迁移由生成器产出，禁止手写
@@ -205,7 +203,7 @@ PR 必须包含：
 - [ ] 生成物（`make gen` 产出）
 - [ ] 实现改动
 - [ ] 测试改动
-- [ ] 影响面报告（`make contract-impact` 输出，或手工列出）
+- [ ] 影响面报告（手工列出；自动报告为 P2 未实现目标）
 - [ ] 若新增约束：说明本次沉淀了哪条（见 `contracts/README.md` 5.4）
 
 PR 描述模板已包含上述清单。
@@ -220,7 +218,7 @@ PR 描述模板已包含上述清单。
 - [ ] 编译通过（Go + TS）
 - [ ] 测试通过（含路由比对、响应 schema）
 - [ ] 破坏性变更已升版本或走弃用流程
-- [ ] 数据变更已通过 `db-verify`
+- [ ] 数据变更已通过迁移重放与目标态比对（自动校验为 P5 未实现目标）
 - [ ] `index.yaml` 已同步（新增/删除契约文件时）
 - [ ] 生成物未被手改
 

@@ -17,8 +17,6 @@ queues:
       - { id: account_id, type: _types.customs.id, required: true, description: "账号 ID" }
       - { id: account, type: data.entities.account, required: true, description: "账号实体" }
       - { id: issued_at, type: _types.basics.timestamp.long, required: true, description: "签发时间" }
-    emitted_by:
-      - cap.services.token.services.issue.steps.emit_issued
     consumers:
       - id: record_issued
         summary: "消费 token_issued，记录签发审计"
@@ -27,6 +25,8 @@ queues:
         execution_timeout: 30s
         lease_ttl: 1m
         retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
+    emitted_by:
+      - cap.services.token.services.issue.steps.emit_issued
 
   - id: notify_deleted
     summary: "异步通知账号注销"
@@ -36,8 +36,6 @@ queues:
       - { id: id, type: _types.customs.id, required: true, description: "消息 ID（复用被注销账号 ID），用于识别重复消息" }
       - { id: account_id, type: _types.customs.id, required: true, description: "账号 ID" }
       - { id: deleted_at, type: _types.basics.timestamp.long, required: true, description: "软删时间" }
-    emitted_by:
-      - cap.services.account.services.delete.steps.notify_deleted
     consumers:
       - id: notify
         summary: "账号注销通知的唯一消费者"
@@ -46,6 +44,8 @@ queues:
         execution_timeout: 3m
         lease_ttl: 5m
         retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
+    emitted_by:
+      - cap.services.account.services.delete.steps.notify_deleted
 
   - id: audit_event
     summary: "审计事件异步落库"
@@ -53,8 +53,6 @@ queues:
     payload:
       - { id: id, type: _types.basics.string, required: true, description: "消息 ID（取审计事件 event_id），用于识别重复消息" }
       - { id: record, type: cap.services.audit.schemas.AuditEvent, required: true, description: "审计事件记录" }
-    emitted_by:
-      - platform.protocol.http.middleware.audits
     consumers:
       - id: record
         summary: "消费 audit_event，写入审计日志"
@@ -63,3 +61,5 @@ queues:
         execution_timeout: 30s
         lease_ttl: 1m
         retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
+    emitted_by:
+      - platform.protocol.http.middleware.audits

@@ -21,13 +21,13 @@ queues:
     kind: event
 ` + capacityLine + `    payload:
       - { id: id, type: _types.basics.string, required: true, description: "id" }
-    emitted_by: [ cap.services.x.services.emit.steps.emit ]
     consumers:
       - id: c
         summary: "x"
         service: cap.services.x.services.consume
         max_concurrency: 1
         execution_timeout: 30s
+    emitted_by: [ cap.services.x.services.emit.steps.emit ]
 `
 	}
 	services := map[string]serviceMeta{"cap.services.x.services.consume": {}}

@@ -574,9 +574,7 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 			if name == "" {
 				continue
 			}
-			if seenFields[name] {
-				c.rulef("page-widget-binds", "%s: source %s schema duplicates field %s", fd.Rel, key, name)
-			}
+			// schema.fields[].name 的重复由 schema.unique_key 报 schema.unique。
 			seenFields[name] = true
 			expectedFieldType, exists := fields[name]
 			if !exists && len(fields) > 0 {
@@ -611,34 +609,7 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 
 func (c *Checker) checkFeatureInfoSignatures(fd *featureContainerDoc) {
 	info := fd.Info
-	for key, raw := range asMapValue(info["params"]) {
-		seen := map[string]bool{}
-		for _, item := range asList(raw) {
-			m, _ := asMap(item)
-			name := stringValue(m["id"])
-			if name == "" {
-				continue
-			}
-			if seen[name] {
-				c.rulef("page-structure", "%s: info.params.%s duplicate item %s", fd.Rel, key, name)
-			}
-			seen[name] = true
-		}
-	}
-	for key, raw := range asMapValue(info["returns"]) {
-		seen := map[string]bool{}
-		for _, item := range asList(raw) {
-			m, _ := asMap(item)
-			name := stringValue(m["id"])
-			if name == "" {
-				continue
-			}
-			if seen[name] {
-				c.rulef("page-structure", "%s: info.returns.%s duplicate item %s", fd.Rel, key, name)
-			}
-			seen[name] = true
-		}
-	}
+	// info.params/returns 的重复 id 由 schema.unique_key 报 schema.unique。
 	for _, raw := range asList(info["inits"]) {
 		ref := stringValue(raw)
 		if !strings.HasPrefix(ref, fd.ID+".actions.") || c.featureAction(fd, ref) == nil {
@@ -736,9 +707,7 @@ func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
 		index := map[string]int{}
 		stepByID := map[string]*featureStep{}
 		for i, s := range steps {
-			if _, dup := index[s.ID]; dup {
-				c.rulef("page-action-steps", "%s: actions.%s duplicate step id %s", fd.Rel, name, s.ID)
-			}
+			// 重复 step id 由 actions.*.steps 的 schema.unique_key 报 schema.unique。
 			index[s.ID], stepByID[s.ID] = i, s
 		}
 		for i, s := range steps {
@@ -1139,7 +1108,7 @@ func (c *Checker) checkFeatureRoutes() {
 		if !c.clientSet()[key] {
 			c.rulef("route-structure", "%s: client %s must be registered", rel, key)
 		}
-		seenByClient := map[string]bool{}
+		seenRouteIDByClient := map[string]string{}
 		for _, cat := range []string{"index", "pages", "iframes", "popups"} {
 			for i, rawItem := range asList(group[cat]) {
 				item, _ := asMap(rawItem)
@@ -1152,10 +1121,13 @@ func (c *Checker) checkFeatureRoutes() {
 				if id == "" || path == "" {
 					continue
 				}
-				if seenByClient[id] {
+				if prevCat, exists := seenRouteIDByClient[id]; exists && prevCat != cat {
+					// 同类别列表内的重复 id 由 schema.unique_key 报 schema.unique；
+					// 跨类别（index/pages/iframes/popups）仍由 checker 报客户端内重复。
 					c.rulef("route-structure", "%s: duplicate route id %s in client %s", where, id, key)
+				} else if !exists {
+					seenRouteIDByClient[id] = cat
 				}
-				seenByClient[id] = true
 				if paths[path] {
 					c.rulef("route-structure", "%s: duplicate route path %s", where, path)
 				}

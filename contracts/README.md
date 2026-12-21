@@ -251,11 +251,9 @@ capabilities 内部允许 `services → lifecycles/rules/queues/crons`：`kind: 
 
 ### 3.3 图校验（⬜ P2）
 
-以下为 P2 目标；`make contract-graph` / `make contract-impact` 当前是占位目标（`exit 1`），尚未产生保护。
+以下为 P2 目标，尚未实现，当前不提供占位命令；由 `make contract-check` 与 `make contract-compat` 提供现有保护。
 
 ```bash
-make contract-graph     # 校验 + 按需生成 graph / lineage
-make contract-impact id=data.tables.account.columns.number
 ```
 
 | 检查 | 失败 |
@@ -288,7 +286,7 @@ cap.lifecycles.account ─subjects(status)→ data.entities.account ─table→ 
 1. 是否破坏兼容？是 → 升版本或走弃用流程
 2. 是否需要新版本？URL major（`/v1` → `/v2`）
 3. 是否需要数据迁移？先改 `data/tables`，再生成迁移
-4. 影响面是什么？`make contract-impact id=<id>` 输出受影响的 API、页面、测试、生成物（⬜ P2 未实现，当前靠人工检索）
+4. 影响面是什么？当前靠人工检索（影响面报告为 P2 未实现目标）
 
 **变更必须原子**：一个 PR 内同时包含 契约 + 生成物 + 实现 + 测试。
 禁止"先合契约、实现下个 PR 补"——那会让 CI 长期红，闸门失效。
