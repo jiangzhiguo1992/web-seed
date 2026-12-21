@@ -317,6 +317,38 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			wantText: "duplicate route path /account",
 		},
 		{
+			name:     "page operations input must be an operation param",
+			file:     "contracts/features/pages/account_create.yaml",
+			old:      "          - { id: number, value: params.number, description: \"输入 number\" }\n",
+			new:      "          - { id: ghost, value: params.number, description: \"输入 number\" }\n",
+			wantRule: "page-params",
+			wantText: "input ghost is not a parameter of feature.flows.account.operations.create",
+		},
+		{
+			name:     "page operation input type must match operation param",
+			file:     "contracts/features/pages/dictionary_detail.yaml",
+			old:      "          - { id: parent_id, value: params.id, description: \"输入 parent_id\" }\n",
+			new:      "          - { id: parent_id, value: params.offset, description: \"输入 parent_id\" }\n",
+			wantRule: "page-params",
+			wantText: "input parent_id type _types.customs.page_offset does not match operation param parent_id type _types.customs.id",
+		},
+		{
+			name:     "page error must belong to operation error closure",
+			file:     "contracts/features/pages/account_create.yaml",
+			old:      "          - error: platform.errors.account.errors.ACCOUNT_USER_ID_INVALID\n",
+			new:      "          - error: platform.errors.base.errors.COMMON_FORBIDDEN\n",
+			wantRule: "page-lifecycle",
+			wantText: "error platform.errors.base.errors.COMMON_FORBIDDEN is not in operation feature.flows.account.operations.create error closure",
+		},
+		{
+			name:     "page lifecycle must map missing operation error",
+			file:     "contracts/features/pages/account_create.yaml",
+			old:      "          - error: platform.errors.account.errors.ACCOUNT_USER_ID_INVALID\n",
+			new:      "          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID\n",
+			wantRule: "page-lifecycle",
+			wantText: "error platform.errors.account.errors.ACCOUNT_USER_ID_INVALID from operation feature.flows.account.operations.create is not mapped by this step",
+		},
+		{
 			name:     "page mechanical summary copy",
 			file:     "contracts/features/pages/not_found.yaml",
 			old:      "          summary: \"404 提示标题\"\n",
@@ -357,90 +389,83 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			wantText: "wire_mappings.platform.errors.base.errors.COMMON_INTERNAL must not be empty",
 		},
 	}
-	byFile := map[string][]contractMutationCase{}
-	var fileOrder []string
+	sources := map[string]string{}
 	for _, tc := range cases {
-		if _, ok := byFile[tc.file]; !ok {
-			fileOrder = append(fileOrder, tc.file)
+		if _, ok := sources[tc.file]; ok {
+			continue
 		}
-		byFile[tc.file] = append(byFile[tc.file], tc)
-	}
-	for _, file := range fileOrder {
-		fileCases := byFile[file]
-		data, err := os.ReadFile(filepath.Join(root, file))
+		data, err := os.ReadFile(filepath.Join(root, tc.file))
 		if err != nil {
 			t.Fatal(err)
 		}
-		batches := planContractMutationBatches(file, fileCases, string(data))
-		for bi, batch := range batches {
-			bi, batch := bi, batch
-			t.Run(file+"/batch-"+strconv.Itoa(bi), func(t *testing.T) {
-				t.Parallel()
-				tmp := t.TempDir()
-				copyTree(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
+		sources[tc.file] = string(data)
+	}
+	batches := planContractMutationBatches(cases, sources)
+	for bi, batch := range batches {
+		bi, batch := bi, batch
+		t.Run("batch-"+strconv.Itoa(bi), func(t *testing.T) {
+			t.Parallel()
+			tmp := t.TempDir()
+			copyTree(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
+			bodies := map[string]string{}
+			for _, tc := range batch {
+				body, ok := bodies[tc.file]
+				if !ok {
+					body = sources[tc.file]
+				}
+				if !strings.Contains(body, tc.old) {
+					t.Fatalf("mutation target not found in %s: %q", tc.file, tc.old)
+				}
+				bodies[tc.file] = strings.Replace(body, tc.old, tc.new, 1)
+			}
+			for file, body := range bodies {
 				path := filepath.Join(tmp, file)
-				data, err := os.ReadFile(path)
-				if err != nil {
-					t.Fatal(err)
-				}
-				body := string(data)
-				for _, tc := range batch {
-					if !strings.Contains(body, tc.old) {
-						t.Fatalf("mutation target not found in %s: %q", tc.file, tc.old)
-					}
-					body = strings.Replace(body, tc.old, tc.new, 1)
-				}
 				if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 					t.Fatal(err)
 				}
-				errs := RunWithOptions(tmp, Options{AllowMissingRuleTests: true, SkipCodeLayout: true})
-				got := strings.Join(errs, "\n")
-				for _, tc := range batch {
-					if !strings.Contains(got, "["+tc.wantRule+"]") || !strings.Contains(got, tc.wantText) {
-						t.Fatalf("%s: want [%s] containing %q, got:\n%s", tc.name, tc.wantRule, tc.wantText, got)
-					}
+			}
+			errs := RunWithOptions(tmp, Options{AllowMissingRuleTests: true, SkipCodeLayout: true})
+			got := strings.Join(errs, "\n")
+			for _, tc := range batch {
+				if !strings.Contains(got, "["+tc.wantRule+"]") || !strings.Contains(got, tc.wantText) {
+					t.Fatalf("%s: want [%s] containing %q, got:\n%s", tc.name, tc.wantRule, tc.wantText, got)
 				}
-			})
-		}
+			}
+		})
 	}
 }
 
-// planContractMutationBatches 把同文件、互不覆盖锚点的 mutation 合到一次完整 checker 运行中，
-// 显著减少重复的全仓校验；锚点被前一条替换覆盖的 mutation 自动进入下一批，保持隔离。
-func planContractMutationBatches(file string, cases []contractMutationCase, src string) [][]contractMutationCase {
+// planContractMutationBatches 把互不覆盖锚点的 mutation 合到一次完整 checker 运行中；
+// 锚点被前一条替换覆盖的 mutation 自动进入下一批，避免相互覆盖。语义上相互影响的个别
+// HTTP mutation 仍由后续测试验证并隔离。
+func planContractMutationBatches(cases []contractMutationCase, sources map[string]string) [][]contractMutationCase {
 	var batches [][]contractMutationCase
-	// HTTP header/平台映射的 mutation 会互相影响其他规则或中断 schema.load，保留逐条隔离以维持每项规则独立可见。
-	if file == "contracts/capabilities/protocols/http/account.yaml" {
-		for _, tc := range cases {
+	var remaining []contractMutationCase
+	for _, tc := range cases {
+		// 这些 mutation 会破坏全局 schema/HTTP 基础数据，使同批其它规则的诊断被抑制，必须逐条运行。
+		if tc.file == "contracts/capabilities/protocols/http/account.yaml" ||
+			(tc.file == "contracts/platform/protocol/http/response.yaml" && tc.name == "wire mappings target list must not be empty") {
 			batches = append(batches, []contractMutationCase{tc})
+			continue
 		}
-		return batches
-	}
-	remaining := append([]contractMutationCase(nil), cases...)
-	if file == "contracts/platform/protocol/http/response.yaml" {
-		var groupable []contractMutationCase
-		for _, tc := range cases {
-			if tc.name == "wire mappings target list must not be empty" {
-				batches = append(batches, []contractMutationCase{tc})
-			} else {
-				groupable = append(groupable, tc)
-			}
-		}
-		remaining = groupable
+		remaining = append(remaining, tc)
 	}
 	for len(remaining) > 0 {
-		body := src
+		bodies := map[string]string{}
 		var batch, next []contractMutationCase
 		for _, tc := range remaining {
+			body, ok := bodies[tc.file]
+			if !ok {
+				body = sources[tc.file]
+			}
 			if strings.Contains(body, tc.old) {
-				body = strings.Replace(body, tc.old, tc.new, 1)
+				bodies[tc.file] = strings.Replace(body, tc.old, tc.new, 1)
 				batch = append(batch, tc)
 			} else {
 				next = append(next, tc)
 			}
 		}
 		if len(batch) == 0 {
-			// 锚点在原始文件中不存在时由子测试明确报出，避免死循环。
 			batch = append(batch, remaining[0])
 			next = remaining[1:]
 		}

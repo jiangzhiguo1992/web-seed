@@ -26,6 +26,9 @@ type rawFlowOp struct {
 
 // rawFlowOps 读取全部 flow operation；结构错误由主流程校验，这里只建索引。
 func (c *Checker) rawFlowOps() map[string]*rawFlowOp {
+	if c.rawFlowOpsCache != nil {
+		return c.rawFlowOpsCache
+	}
 	out := map[string]*rawFlowOp{}
 	schema, err := c.loadSchemaByType("feature.flows")
 	if err != nil {
@@ -129,6 +132,7 @@ func (c *Checker) rawFlowOps() map[string]*rawFlowOp {
 			out[op.ID] = op
 		}
 	}
+	c.rawFlowOpsCache = out
 	return out
 }
 
@@ -430,7 +434,7 @@ func (c *Checker) flowStepSourceType(op *rawFlowOp, value string) string {
 }
 
 // checkOperationErrorCoverage 校验 operation 的每个错误都出现在某个 step.errors。
-func (c *Checker) checkOperationErrorCoverage(op *rawFlowOp, ops map[string]*rawFlowOp, stack map[string]bool) map[string]bool {
+func (c *Checker) operationErrorClosure(op *rawFlowOp, ops map[string]*rawFlowOp, stack map[string]bool) map[string]bool {
 	closure := map[string]bool{}
 	if stack[op.ID] {
 		return closure
@@ -450,13 +454,23 @@ func (c *Checker) checkOperationErrorCoverage(op *rawFlowOp, ops map[string]*raw
 		case "frontend":
 			if step.Operation != "" {
 				if callee := ops[step.Operation]; callee != nil {
-					for code := range c.checkOperationErrorCoverage(callee, ops, stack) {
+					for code := range c.operationErrorClosure(callee, ops, stack) {
 						closure[code] = true
 					}
 				}
 			}
 		}
+		for _, entry := range step.Errors {
+			if entry.Code != "" {
+				closure[entry.Code] = true
+			}
+		}
 	}
+	return closure
+}
+
+func (c *Checker) checkOperationErrorCoverage(op *rawFlowOp, ops map[string]*rawFlowOp, stack map[string]bool) map[string]bool {
+	closure := c.operationErrorClosure(op, ops, stack)
 	declared := map[string]bool{}
 	for _, step := range op.Steps {
 		for _, entry := range step.Errors {

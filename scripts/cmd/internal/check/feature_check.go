@@ -399,6 +399,7 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 	c.checkFeatureActions(fd)
 	c.checkFeatureCopy(fd)
 	c.checkFeatureFieldBindings(fd)
+	c.checkFeatureFieldSensitivity(fd)
 }
 
 // checkFeatureCopy 校验 widget 文案与来源字段说明具有业务语义，而不是字段名/类型的机械复述。
@@ -419,6 +420,43 @@ func (c *Checker) checkFeatureCopy(fd *featureContainerDoc) {
 			typ := stringValue(field["type"])
 			if desc == "" || desc == name || desc == typ || pageMechanicalCopy.MatchString(desc) {
 				c.rulef("page-copy", "%s: source %s field %s description must be business copy, got %q", fd.Rel, key, name, stringValue(field["description"]))
+			}
+		}
+	}
+}
+
+// checkFeatureFieldSensitivity 校验解析到实体 secret 字段的来源字段必须显式 secret/edit，不能作为展示字段。
+func (c *Checker) checkFeatureFieldSensitivity(fd *featureContainerDoc) {
+	for key, raw := range fd.Sources {
+		source, _ := asMap(raw)
+		schema, _ := asMap(source["schema"])
+		allowed := map[string]string{}
+		for _, rawBinding := range asList(source["actions"]) {
+			binding, _ := asMap(rawBinding)
+			if stringValue(binding["from"]) != "returns" {
+				continue
+			}
+			action := c.featureAction(fd, stringValue(binding["action"]))
+			if action == nil {
+				continue
+			}
+			ret := featureFieldByName(featureParamList(action, "returns"), stringValue(binding["field"]))
+			if ret == nil {
+				continue
+			}
+			c.collectTypeFields(stringValue(ret["type"]), allowed, map[string]bool{})
+		}
+		for _, rawField := range asList(schema["fields"]) {
+			field, _ := asMap(rawField)
+			name := stringValue(field["name"])
+			if name == "" || allowed[name] != sensitivitySecret {
+				continue
+			}
+			if !boolValue(field["secret"]) {
+				c.rulef("page-field-sensitivity", "%s: source %s secret field %s must declare secret: true", fd.Rel, key, name)
+			}
+			if !boolValue(field["edit"]) {
+				c.rulef("page-field-sensitivity", "%s: source %s display widget must not bind secret field %s", fd.Rel, key, name)
 			}
 		}
 	}
@@ -692,6 +730,24 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 				c.rulef("page-widget-binds", "%s: source %s field %s is nullable in source but non-nullable in schema", fd.Rel, key, name)
 			}
 		}
+		fieldNames := map[string]bool{}
+		for _, rawField := range asList(schema["fields"]) {
+			field, _ := asMap(rawField)
+			if name := stringValue(field["name"]); name != "" {
+				fieldNames[name] = true
+			}
+		}
+		for _, rawField := range asList(schema["fields"]) {
+			field, _ := asMap(rawField)
+			name := stringValue(field["name"])
+			expr := stringValue(field["expr"])
+			if name == "" || expr == "" {
+				continue
+			}
+			if err := validateFieldExpr(expr, fieldNames); err != nil {
+				c.rulef("page-params", "%s: source %s field %s expr %q %s", fd.Rel, key, name, expr, err)
+			}
+		}
 		// params 的整组来源必须在 schema.fields 中覆盖全部必填动作参数；
 		// 只做“字段存在则校验类型”会放过 schema 漏掉必填字段的对接缺口。
 		if from == "params" && field == "" {
@@ -799,6 +855,7 @@ func (c *Checker) featureStepList(fd *featureContainerDoc, rawAction any) []*fea
 }
 
 func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
+	var flowOps map[string]*rawFlowOp
 	for name, rawAction := range fd.Actions {
 		action, _ := asMap(rawAction)
 		steps := c.featureStepList(fd, rawAction)
@@ -821,7 +878,7 @@ func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
 				if s.Operation == "" {
 					c.rulef("page-action-steps", "%s: operations step requires operation", where)
 				} else {
-					c.checkFeatureOperationCall(fd, where, s, steps[:i])
+					c.checkFeatureOperationCall(fd, action, where, s, steps[:i])
 				}
 			}
 			if s.Kind == "actions" {
@@ -888,12 +945,49 @@ func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
 				}
 			}
 		}
+		for _, s := range steps {
+			if s.Kind != "operations" || s.Operation == "" {
+				continue
+			}
+			if flowOps == nil {
+				flowOps = c.rawFlowOps()
+			}
+			op := flowOps[s.Operation]
+			if op == nil {
+				continue
+			}
+			closure := c.operationErrorClosure(op, flowOps, map[string]bool{})
+			declared := map[string]bool{}
+			for _, rawErr := range s.Errors {
+				code := stringValue(rawErr["error"])
+				if code == "" {
+					continue
+				}
+				declared[code] = true
+				if !closure[code] {
+					c.rulef("page-lifecycle", "%s.actions.%s.steps.%s: error %s is not in operation %s error closure", fd.Rel, name, s.ID, code, s.Operation)
+				}
+			}
+			var missing []string
+			for code := range closure {
+				if !declared[code] {
+					missing = append(missing, code)
+				}
+			}
+			sort.Strings(missing)
+			for _, code := range missing {
+				c.rulef("page-lifecycle", "%s.actions.%s.steps.%s: error %s from operation %s is not mapped by this step", fd.Rel, name, s.ID, code, s.Operation)
+			}
+		}
 		c.checkFeatureStepReachability(fd.Rel+".actions."+name, steps, index)
 		_ = action
 	}
 }
 
 func (c *Checker) featureFlows() map[string]map[string]any {
+	if c.featureFlowsCache != nil {
+		return c.featureFlowsCache
+	}
 	schema, err := c.loadSchemaByType("feature.flows")
 	if err != nil {
 		return nil
@@ -916,10 +1010,11 @@ func (c *Checker) featureFlows() map[string]map[string]any {
 			}
 		}
 	}
+	c.featureFlowsCache = out
 	return out
 }
 
-func (c *Checker) checkFeatureOperationCall(fd *featureContainerDoc, where string, step *featureStep, prior []*featureStep) {
+func (c *Checker) checkFeatureOperationCall(fd *featureContainerDoc, action map[string]any, where string, step *featureStep, prior []*featureStep) {
 	op := c.featureFlows()[step.Operation]
 	if op == nil {
 		c.rulef("page-protocol", "%s: unknown flow operation %s", where, step.Operation)
@@ -939,8 +1034,37 @@ func (c *Checker) checkFeatureOperationCall(fd *featureContainerDoc, where strin
 		}
 	}
 	for _, id := range step.InputIDs {
-		if featureFieldByName(params, id) == nil && !containsString(step.InputIDs, id) {
+		if featureFieldByName(params, id) == nil {
+			c.rulef("page-params", "%s: input %s is not a parameter of %s", where, id, step.Operation)
+		}
+	}
+	actionParams := featureParamList(action, "params")
+	for _, rawIn := range asList(step.Raw["input"]) {
+		in, _ := asMap(rawIn)
+		id := stringValue(in["id"])
+		value := stringValue(in["value"])
+		param := featureFieldByName(params, id)
+		if param == nil || !strings.HasPrefix(value, "params.") {
 			continue
+		}
+		root := strings.TrimPrefix(value, "params.")
+		if i := strings.IndexAny(root, ".["); i >= 0 {
+			root = root[:i]
+		}
+		src := featureFieldByName(actionParams, root)
+		if src == nil {
+			if root != "access_token" {
+				c.rulef("page-action-steps", "%s: input %s references unknown action param %s", where, id, root)
+			}
+			continue
+		}
+		srcType := stringValue(src["type"])
+		dstType := stringValue(param["type"])
+		if srcType != "" && dstType != "" && srcType != dstType && !c.pageTypeCompatible(srcType, dstType) {
+			c.rulef("page-params", "%s: input %s type %s does not match operation param %s type %s", where, id, srcType, id, dstType)
+		}
+		if boolValue(src["nullable"]) && !boolValue(param["nullable"]) {
+			c.rulef("page-params", "%s: input %s source is nullable but operation param is not", where, id)
 		}
 	}
 	ret := map[string]map[string]any{}

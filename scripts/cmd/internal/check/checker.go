@@ -30,28 +30,31 @@ type Field = contractspec.Field
 var baseColumns = []string{"id", "status", "created_at", "updated_at", "deleted_at"}
 
 type Checker struct {
-	root              string
-	errs              []string
-	schemaCache       map[string]*Schema
-	schemaCacheErr    map[string]error
-	projectNameValue  string
-	projectNameLoaded bool
-	tableOwners       map[string]string
-	baseID            string
-	inheritedCols     map[string]map[string]bool
-	declaredRuleIDs   map[string]bool
-	queryIDs          map[string]string
-	queryTables       map[string]map[string]bool
-	tableIndexes      map[string][]tableIndex
-	tablePrimaryKey   map[string][]string
-	cacheEntries      map[string]storageCacheEntry
-	archiveEntries    map[string]storageArchiveEntry
-	storageTables     map[string]string
-	tableObjects      map[string]map[string]bool
-	objectNames       map[string]string
-	tableTargets      contractspec.Targets
-	entityTargets     contractspec.Targets
-	queryTargets      contractspec.Targets
+	root                 string
+	errs                 []string
+	schemaCache          map[string]*Schema
+	schemaCacheErr       map[string]error
+	rawFlowOpsCache      map[string]*rawFlowOp
+	featureFlowsCache    map[string]map[string]any
+	featureFlowDocsCache []*featureFlowDoc
+	projectNameValue     string
+	projectNameLoaded    bool
+	tableOwners          map[string]string
+	baseID               string
+	inheritedCols        map[string]map[string]bool
+	declaredRuleIDs      map[string]bool
+	queryIDs             map[string]string
+	queryTables          map[string]map[string]bool
+	tableIndexes         map[string][]tableIndex
+	tablePrimaryKey      map[string][]string
+	cacheEntries         map[string]storageCacheEntry
+	archiveEntries       map[string]storageArchiveEntry
+	storageTables        map[string]string
+	tableObjects         map[string]map[string]bool
+	objectNames          map[string]string
+	tableTargets         contractspec.Targets
+	entityTargets        contractspec.Targets
+	queryTargets         contractspec.Targets
 
 	// 实体与查询解析索引。
 	tableColumns              map[string]map[string]columnMeta
@@ -225,6 +228,9 @@ func (c *Checker) rulef(rule, format string, args ...any) {
 }
 
 func (c *Checker) run() {
+	c.rawFlowOpsCache = nil
+	c.featureFlowsCache = nil
+	c.featureFlowDocsCache = nil
 	c.checkContractProseQuotes()
 	c.checkFieldPlacement()
 	c.checkDoNotDuplicates()

@@ -28,6 +28,9 @@ type featureFlowOp struct {
 }
 
 func (c *Checker) loadFeatureFlowDocs() []*featureFlowDoc {
+	if c.featureFlowDocsCache != nil {
+		return c.featureFlowDocsCache
+	}
 	schema, err := c.loadSchemaByType("feature.flows")
 	if err != nil {
 		return nil
@@ -67,6 +70,7 @@ func (c *Checker) loadFeatureFlowDocs() []*featureFlowDoc {
 		}
 		out = append(out, fd)
 	}
+	c.featureFlowDocsCache = out
 	return out
 }
 

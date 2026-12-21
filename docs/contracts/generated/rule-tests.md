@@ -267,12 +267,12 @@
 | feature.pages | page-returns | page-returns | 4 | 0 |
 | feature.pages | page-topics | page-topics, schema.unique | 2 | 1 |
 | feature.pages | page-action-effects | page-action-effects | 2 | 0 |
-| feature.pages | page-params | page-params | 1 | 0 |
+| feature.pages | page-params | page-params | 1 | 1 |
 | feature.pages | page-protocol | page-protocol | 2 | 0 |
 | feature.pages | page-refs | page-refs | 3 | 1 |
-| feature.pages | page-lifecycle | page-lifecycle | 1 | 0 |
+| feature.pages | page-lifecycle | page-lifecycle | 1 | 1 |
 | feature.pages | page-field-refs | page-field-refs | 1 | 1 |
-| feature.pages | page-field-sensitivity | page-field-sensitivity | 1 | 0 |
+| feature.pages | page-field-sensitivity | page-field-sensitivity | 3 | 0 |
 | feature.popups | popup-structure | popup-structure | 2 | 0 |
 | feature.routes | route-structure | route-structure, schema.range | 3 | 1 |
 | feature.routes | route-redirect | route-redirect | 1 | 0 |
