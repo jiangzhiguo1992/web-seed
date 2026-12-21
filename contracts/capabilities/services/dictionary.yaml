@@ -320,9 +320,7 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: parent_id
-            expr: "input.parent_id == null"
-            goto: create_dictionary
+          - { input: parent_id, expr: "input.parent_id == null", goto: create_dictionary }
         rules: [ ]
         goto: load_parent
       - id: load_parent
@@ -625,9 +623,7 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: parent_id
-            expr: "input.parent_id == null"
-            goto: move_dictionary
+          - { input: parent_id, expr: "input.parent_id == null", goto: move_dictionary }
         rules: [ ]
         goto: load_parent
       - id: load_parent

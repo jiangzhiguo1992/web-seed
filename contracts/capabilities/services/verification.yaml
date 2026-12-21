@@ -305,9 +305,7 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: affected_rows
-            expr: "input.affected_rows == 1"
-            goto: build_verification
+          - { input: affected_rows, expr: "input.affected_rows == 1", goto: build_verification }
         rules: [ ]
         goto: deny_stale
       - id: deny_stale
@@ -340,9 +338,7 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: auth_type
-            expr: "input.auth_type == 'phone'"
-            goto: prepare_sms
+          - { input: auth_type, expr: "input.auth_type == 'phone'", goto: prepare_sms }
         rules: [ ]
         goto: send_email
       - id: prepare_sms
@@ -398,9 +394,7 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: delivered
-            expr: "input.delivered == false"
-            goto: status_failed
+          - { input: delivered, expr: "input.delivered == false", goto: status_failed }
         rules: [ ]
         goto: $end
       - id: send_email
@@ -423,9 +417,7 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: delivered
-            expr: "input.delivered == false"
-            goto: status_failed
+          - { input: delivered, expr: "input.delivered == false", goto: status_failed }
         rules: [ ]
         goto: $end
       - id: status_failed
@@ -675,21 +667,11 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: outcome
-            expr: "input.outcome == 'success'"
-            goto: new_action_id
-          - input: outcome
-            expr: "input.outcome == 'mismatch'"
-            goto: new_action_id
-          - input: outcome
-            expr: "input.outcome == 'expired'"
-            goto: record_failure
-          - input: outcome
-            expr: "input.outcome == 'attempts_exceeded'"
-            goto: record_failure
-          - input: outcome
-            expr: "input.outcome == 'invalid'"
-            goto: record_failure
+          - { input: outcome, expr: "input.outcome == 'success'", goto: new_action_id }
+          - { input: outcome, expr: "input.outcome == 'mismatch'", goto: new_action_id }
+          - { input: outcome, expr: "input.outcome == 'expired'", goto: record_failure }
+          - { input: outcome, expr: "input.outcome == 'attempts_exceeded'", goto: record_failure }
+          - { input: outcome, expr: "input.outcome == 'invalid'", goto: record_failure }
         rules: [ ]
         goto: record_failure
       - id: new_action_id
@@ -727,12 +709,8 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: outcome
-            expr: "input.outcome == 'success'"
-            goto: consume
-          - input: outcome
-            expr: "input.outcome == 'mismatch'"
-            goto: increment
+          - { input: outcome, expr: "input.outcome == 'success'", goto: consume }
+          - { input: outcome, expr: "input.outcome == 'mismatch'", goto: increment }
         rules: [ ]
         goto: deny_invalid
       - id: record_failure
@@ -760,12 +738,8 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: outcome
-            expr: "input.outcome == 'expired'"
-            goto: deny_expired
-          - input: outcome
-            expr: "input.outcome == 'attempts_exceeded'"
-            goto: deny_attempts
+          - { input: outcome, expr: "input.outcome == 'expired'", goto: deny_expired }
+          - { input: outcome, expr: "input.outcome == 'attempts_exceeded'", goto: deny_attempts }
         rules: [ ]
         goto: deny_invalid
       - id: consume
@@ -869,9 +843,7 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: verified
-            expr: "input.verified == false"
-            goto: $end
+          - { input: verified, expr: "input.verified == false", goto: $end }
         rules: [ ]
         goto: dispatch
       - id: dispatch
@@ -882,12 +854,8 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: auth_type
-            expr: "input.auth_type == 'phone'"
-            goto: apply_phone_verified
-          - input: auth_type
-            expr: "input.auth_type == 'email'"
-            goto: apply_email_verified
+          - { input: auth_type, expr: "input.auth_type == 'phone'", goto: apply_phone_verified }
+          - { input: auth_type, expr: "input.auth_type == 'email'", goto: apply_email_verified }
         rules: [ ]
         goto: $end
       - id: apply_phone_verified

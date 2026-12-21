@@ -13,12 +13,7 @@ do_not:
 clients:
   admin:
     summary: "管理端"
-    modules:
-      - system
-      - common
-      - stats
-      - notice
-      - account
+    modules: [ system, common, stats, notice, account ]
     pages:
       - feature.pages.account_create
       - feature.pages.account_detail
@@ -56,12 +51,7 @@ clients:
 
   web:
     summary: "网页端"
-    modules:
-      - system
-      - common
-      - stats
-      - notice
-      - account
+    modules: [ system, common, stats, notice, account ]
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -70,12 +60,7 @@ clients:
 
   mobile:
     summary: "移动端"
-    modules:
-      - system
-      - common
-      - stats
-      - notice
-      - account
+    modules: [ system, common, stats, notice, account ]
     pages: [ ]
     iframes: [ ]
     popups: [ ]

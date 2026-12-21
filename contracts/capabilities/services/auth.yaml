@@ -113,15 +113,9 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: auth_type
-            expr: "input.auth_type == 'pwd'"
-            goto: get_auth_pwd_by_username
-          - input: auth_type
-            expr: "input.auth_type == 'phone'"
-            goto: phone_code
-          - input: auth_type
-            expr: "input.auth_type == 'email'"
-            goto: split_identifier
+          - { input: auth_type, expr: "input.auth_type == 'pwd'", goto: get_auth_pwd_by_username }
+          - { input: auth_type, expr: "input.auth_type == 'phone'", goto: phone_code }
+          - { input: auth_type, expr: "input.auth_type == 'email'", goto: split_identifier }
         rules: [ ]
         goto: reject_type
       - id: phone_code
@@ -257,12 +251,8 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: success
-            expr: "input.success == true"
-            goto: record_login_success
-          - input: success
-            expr: "input.success == false && input.auth_type == 'pwd' && input.reason == 'bad_password'"
-            goto: pwd_failure_id
+          - { input: success, expr: "input.success == true", goto: record_login_success }
+          - { input: success, expr: "input.success == false && input.auth_type == 'pwd' && input.reason == 'bad_password'", goto: pwd_failure_id }
         rules: [ ]
         goto: reject
       - id: record_login_success
@@ -425,18 +415,10 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: action
-            expr: "input.action == 'create'"
-            goto: create_status
-          - input: action
-            expr: "input.action == 'update'"
-            goto: check_password_update
-          - input: action
-            expr: "input.action == 'enable'"
-            goto: enable_status
-          - input: action
-            expr: "input.action == 'disable'"
-            goto: disable_status
+          - { input: action, expr: "input.action == 'create'", goto: create_status }
+          - { input: action, expr: "input.action == 'update'", goto: check_password_update }
+          - { input: action, expr: "input.action == 'enable'", goto: enable_status }
+          - { input: action, expr: "input.action == 'disable'", goto: disable_status }
         rules: [ ]
         goto: $end
       - id: create_status
@@ -633,9 +615,7 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: action
-            expr: "input.action == 'update' || input.action == 'disable'"
-            goto: revoke_tokens
+          - { input: action, expr: "input.action == 'update' || input.action == 'disable'", goto: revoke_tokens }
         rules: [ ]
         goto: $end
       - id: revoke_tokens
@@ -718,18 +698,10 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: action
-            expr: "input.action == 'create'"
-            goto: create_status
-          - input: action
-            expr: "input.action == 'enable'"
-            goto: enable_status
-          - input: action
-            expr: "input.action == 'disable'"
-            goto: disable_status
-          - input: action
-            expr: "input.action == 'replace'"
-            goto: replace_status
+          - { input: action, expr: "input.action == 'create'", goto: create_status }
+          - { input: action, expr: "input.action == 'enable'", goto: enable_status }
+          - { input: action, expr: "input.action == 'disable'", goto: disable_status }
+          - { input: action, expr: "input.action == 'replace'", goto: replace_status }
         rules: [ ]
         goto: $end
       - id: replace_status
@@ -981,9 +953,7 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: action
-            expr: "input.action == 'replace' || input.action == 'disable'"
-            goto: revoke_tokens
+          - { input: action, expr: "input.action == 'replace' || input.action == 'disable'", goto: revoke_tokens }
         rules: [ ]
         goto: $end
       - id: revoke_tokens
@@ -1067,18 +1037,10 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: action
-            expr: "input.action == 'create'"
-            goto: create_status
-          - input: action
-            expr: "input.action == 'enable'"
-            goto: enable_status
-          - input: action
-            expr: "input.action == 'disable'"
-            goto: disable_status
-          - input: action
-            expr: "input.action == 'replace'"
-            goto: replace_status
+          - { input: action, expr: "input.action == 'create'", goto: create_status }
+          - { input: action, expr: "input.action == 'enable'", goto: enable_status }
+          - { input: action, expr: "input.action == 'disable'", goto: disable_status }
+          - { input: action, expr: "input.action == 'replace'", goto: replace_status }
         rules: [ ]
         goto: $end
       - id: replace_status
@@ -1346,9 +1308,7 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: action
-            expr: "input.action == 'replace' || input.action == 'disable'"
-            goto: revoke_tokens
+          - { input: action, expr: "input.action == 'replace' || input.action == 'disable'", goto: revoke_tokens }
         rules: [ ]
         goto: $end
       - id: revoke_tokens
@@ -1383,9 +1343,7 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: auth_pwd_id
-            expr: "input.auth_pwd_id == null"
-            goto: $end
+          - { input: auth_pwd_id, expr: "input.auth_pwd_id == null", goto: $end }
         rules: [ ]
         goto: reset_id
       - id: reset_id

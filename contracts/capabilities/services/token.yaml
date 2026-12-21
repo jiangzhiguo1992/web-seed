@@ -213,9 +213,7 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: revoked_at
-            expr: "input.revoked_at != null"
-            goto: revoke_reuse
+          - { input: revoked_at, expr: "input.revoked_at != null", goto: revoke_reuse }
         rules: [ ]
         goto: load_account
       - id: revoke_reuse

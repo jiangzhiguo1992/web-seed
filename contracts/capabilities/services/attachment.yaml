@@ -374,9 +374,7 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - input: replaces_id
-            expr: "input.replaces_id == null"
-            goto: $end
+          - { input: replaces_id, expr: "input.replaces_id == null", goto: $end }
         rules: [ ]
         goto: soft_delete_old
       - id: soft_delete_old
