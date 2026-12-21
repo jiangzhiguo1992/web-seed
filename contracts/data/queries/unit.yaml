@@ -74,6 +74,10 @@ crud:
     unit.step: [ get_unit_by_code, list_units, list_unit_children ]
     unit.sort: [ get_unit_by_code, list_units, list_unit_children ]
     unit.remark: [ get_unit_by_code, list_units, list_unit_children ]
+  services:
+    - cap.services.unit.services.get.steps.load
+    - cap.services.unit.services.list.steps.list_units
+    - cap.services.unit.services.list_children.steps.children
 
 queries:
   - id: get_unit_by_code
@@ -81,11 +85,11 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: code, type: _types.basics.string }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: code, type: _types.basics.string, description: "编码或区号" }
     returns:
-      - { id: unit, kind: entity, type: data.entities.unit, nullable: true }
-      - { id: err, kind: error }
+      - { id: unit, kind: entity, type: data.entities.unit, nullable: true, description: "计量单位实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     index_ref:
@@ -98,13 +102,13 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: dimension, type: _types.basics.string, nullable: true }
-      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: dimension, type: _types.basics.string, nullable: true, description: "量纲" }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移量" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
     returns:
-      - { id: units, list: true, kind: entity, type: data.entities.unit }
-      - { id: err, kind: error }
+      - { id: units, list: true, kind: entity, type: data.entities.unit, description: "计量单位实体列表" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.unit.indexes.idx_unit_dimension_sort, columns: [ deleted_at, dimension, sort, id ] }
@@ -116,13 +120,13 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.customs.id }
-      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: parent_id, type: _types.customs.id, description: "父节点 ID" }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移量" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
     returns:
-      - { id: units, list: true, kind: entity, type: data.entities.unit }
-      - { id: err, kind: error }
+      - { id: units, list: true, kind: entity, type: data.entities.unit, description: "计量单位实体列表" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.unit.indexes.idx_unit_parent, columns: [ parent_id ] }

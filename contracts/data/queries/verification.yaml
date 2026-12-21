@@ -100,7 +100,7 @@ crud:
   read:
     verification_body.id: [ create_verification, mark_verification_sent, get_latest_verification, consume_verification, increment_verification_attempt, set_verification_status ]
     verification_body.status: [ create_verification, get_latest_verification, expire_stale_verifications, revoke_exhausted_verifications, revoke_active_verifications_by_auth, revoke_active_verifications_by_account ]
-    verification_body.created_at: [ create_verification, get_latest_verification ]
+    verification_body.created_at: [ create_verification, get_latest_verification, revoke_active_verifications_by_auth ]
     verification_body.updated_at: [ create_verification, get_latest_verification ]
     verification_body.deleted_at: [ create_verification, get_latest_verification, expire_stale_verifications, revoke_exhausted_verifications, revoke_active_verifications_by_auth ]
     verification_body.account_id: [ create_verification, get_latest_verification, revoke_active_verifications_by_account ]
@@ -125,6 +125,20 @@ crud:
     verification_action.device_id: [ create_verification_action ]
     verification_action.location: [ create_verification_action ]
     verification_action.input_hash: [ create_verification_action ]
+  services:
+    - cap.services.verification.services.cleanup.steps.expire_stale
+    - cap.services.verification.services.cleanup.steps.revoke_exhausted
+    - cap.services.verification.services.record_failure.steps.log
+    - cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
+    - cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth
+    - cap.services.verification.services.send.steps.create
+    - cap.services.verification.services.send.steps.mark_failed
+    - cap.services.verification.services.send.steps.mark_sent
+    - cap.services.verification.services.send.steps.revoke_old
+    - cap.services.verification.services.verify.steps.consume
+    - cap.services.verification.services.verify.steps.increment
+    - cap.services.verification.services.verify.steps.load_verification
+    - cap.services.verification.services.verify.steps.log_action
 
 queries:
   - id: create_verification
@@ -133,20 +147,20 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: create, columns: [ id, created_at, updated_at, account_id, auth_type, auth_id, purpose, code_hash, content, expire_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, auth_type, auth_id, purpose, code_hash, content, sent_at, expire_at, consumed_at, attempt_count ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
+      - data.storage.tables.postgres.webseed.verification_body_archive
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: account_id, type: _types.customs.id }
-      - { id: auth_type, type: data.enums.account.enums.auth_type }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose }
-      - { id: auth_id, type: _types.customs.id }
-      - { id: code_hash, type: _types.basics.string }
-      - { id: content, type: _types.basics.string, nullable: true }
-      - { id: expire_at, type: _types.basics.timestamp.long }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证类型" }
+      - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "用途" }
+      - { id: auth_id, type: _types.customs.id, description: "认证绑定 ID" }
+      - { id: code_hash, type: _types.basics.string, description: "验证码哈希" }
+      - { id: content, type: _types.basics.string, nullable: true, description: "验证消息内容快照" }
+      - { id: expire_at, type: _types.basics.timestamp.long, description: "过期时间" }
     returns:
-      - { id: row, kind: entity, type: data.entities.verification_body }
-      - { id: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.verification_body, description: "验证体数据实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
@@ -168,15 +182,15 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at, sent_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
+      - data.storage.tables.postgres.webseed.verification_body_archive
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: sent_at, type: _types.basics.timestamp.long }
-      - { id: status, type: data.enums.account.enums.verification_status }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: sent_at, type: _types.basics.timestamp.long, description: "发送时间" }
+      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
@@ -194,16 +208,16 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, auth_type, auth_id, purpose, code_hash, content, sent_at, expire_at, consumed_at, attempt_count ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
+      - data.storage.tables.postgres.webseed.verification_body_archive
     params:
-      - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.customs.id }
-      - { id: auth_type, type: data.enums.account.enums.auth_type }
-      - { id: auth_id, type: _types.customs.id }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证类型" }
+      - { id: auth_id, type: _types.customs.id, description: "认证绑定 ID" }
+      - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "用途" }
     returns:
-      - { id: row, kind: entity, type: data.entities.verification_body }
-      - { id: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.verification_body, description: "验证体数据实体" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_auth_purpose, columns: [ deleted_at, auth_type, auth_id, purpose, created_at ] }
@@ -216,16 +230,16 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at, consumed_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
+      - data.storage.tables.postgres.webseed.verification_body_archive
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: consumed_at, type: _types.basics.timestamp.long }
-      - { id: updated_at, type: _types.basics.timestamp.long }
-      - { id: status, type: data.enums.account.enums.verification_status }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: consumed_at, type: _types.basics.timestamp.long, description: "消费时间" }
+      - { id: updated_at, type: _types.basics.timestamp.long, description: "更新时间" }
+      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.account.errors.AUTH_VERIFICATION_INVALID
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
@@ -244,15 +258,15 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at, attempt_count ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
+      - data.storage.tables.postgres.webseed.verification_body_archive
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: attempt_count, type: _types.basics.integer.32 }
-      - { id: status, type: data.enums.account.enums.verification_status }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: attempt_count, type: _types.basics.integer.32, description: "验证尝试次数" }
+      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
@@ -269,14 +283,14 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
+      - data.storage.tables.postgres.webseed.verification_body_archive
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: status, type: data.enums.account.enums.verification_status }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
@@ -293,15 +307,15 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ status, deleted_at, expire_at ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
+      - data.storage.tables.postgres.webseed.verification_body_archive
     params:
-      - { id: ctx, type: context.Context }
-      - { id: now, type: _types.basics.timestamp.long }
-      - { id: status, type: data.enums.account.enums.verification_status }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: now, type: _types.basics.timestamp.long, description: "当前时间" }
+      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100, description: "分页大小" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
@@ -318,15 +332,15 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ status, deleted_at, attempt_count ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
+      - data.storage.tables.postgres.webseed.verification_body_archive
     params:
-      - { id: ctx, type: context.Context }
-      - { id: max_attempts, type: _types.basics.integer.32 }
-      - { id: status, type: data.enums.account.enums.verification_status }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: max_attempts, type: _types.basics.integer.32, description: "最大尝试次数" }
+      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100, description: "分页大小" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
@@ -341,25 +355,25 @@ queries:
     description: "按认证目标作废活跃验证体"
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
-      - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ status, deleted_at, auth_type, auth_id, purpose ] }
+      - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ status, deleted_at, auth_type, auth_id, purpose, created_at ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
+      - data.storage.tables.postgres.webseed.verification_body_archive
     params:
-      - { id: ctx, type: context.Context }
-      - { id: auth_type, type: data.enums.account.enums.auth_type }
-      - { id: auth_id, type: _types.customs.id }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose, nullable: true }
-      - { id: status, type: data.enums.account.enums.verification_status }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证类型" }
+      - { id: auth_id, type: _types.customs.id, description: "认证绑定 ID" }
+      - { id: purpose, type: data.enums.account.enums.verification_purpose, nullable: true, description: "用途" }
+      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
       - data.tables.verification_body.constraints.ck_verification_consumed_status
     index_ref:
-      - { index: data.tables.verification_body.indexes.idx_verification_auth_purpose, columns: [ deleted_at, auth_type, auth_id, purpose ] }
+      - { index: data.tables.verification_body.indexes.idx_verification_auth_purpose, columns: [ deleted_at, auth_type, auth_id, purpose, created_at ] }
     used_by:
       - cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth
       - cap.services.verification.services.send.steps.revoke_old
@@ -370,14 +384,14 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ status, account_id ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.verification_body_archive, promotable: false }
+      - data.storage.tables.postgres.webseed.verification_body_archive
     params:
-      - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.customs.id }
-      - { id: status, type: data.enums.account.enums.verification_status }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
@@ -394,20 +408,20 @@ queries:
       - { table: data.storage.tables.postgres.webseed.verification_action, kind: create, columns: [ id, created_at, updated_at, verification_id, account_id, result, request_ip, device_id, location, input_hash ] }
       - { table: data.storage.tables.postgres.webseed.verification_action, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, verification_id, account_id, result, request_ip, device_id, location, input_hash ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.verification_action_archive, promotable: false }
+      - data.storage.tables.postgres.webseed.verification_action_archive
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: verification_id, type: _types.customs.id }
-      - { id: account_id, type: _types.customs.id }
-      - { id: result, type: data.enums.account.enums.verification_result }
-      - { id: request_ip, type: _types.basics.string, nullable: true }
-      - { id: device_id, type: _types.basics.string, nullable: true }
-      - { id: location, type: _types.basics.string, nullable: true }
-      - { id: input_hash, type: _types.basics.string }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: verification_id, type: _types.customs.id, description: "验证体 ID" }
+      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: result, type: data.enums.account.enums.verification_result, description: "执行结果" }
+      - { id: request_ip, type: _types.basics.string, nullable: true, description: "请求来源 IP" }
+      - { id: device_id, type: _types.basics.string, nullable: true, description: "设备标识" }
+      - { id: location, type: _types.basics.string, nullable: true, description: "位置描述" }
+      - { id: input_hash, type: _types.basics.string, description: "输入摘要哈希" }
     returns:
-      - { id: row, kind: entity, type: data.entities.verification_action }
-      - { id: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.verification_action, description: "验证动作数据实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:

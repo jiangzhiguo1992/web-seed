@@ -75,6 +75,17 @@ crud:
     token.revoked_at: [ create_token, get_token_by_refresh, get_token_by_access ]
     token.revoke_reason: [ create_token, get_token_by_refresh, get_token_by_access ]
     token.replaced_by_id: [ create_token, get_token_by_refresh, get_token_by_access ]
+  services:
+    - cap.services.token.services.expire.steps.expire_tokens
+    - cap.services.token.services.issue.steps.create_token
+    - cap.services.token.services.logout.steps.get_token_by_refresh
+    - cap.services.token.services.logout.steps.revoke_token
+    - cap.services.token.services.purge_expired.steps.delete_expired_tokens
+    - cap.services.token.services.refresh.steps.create_token
+    - cap.services.token.services.refresh.steps.load_old
+    - cap.services.token.services.refresh.steps.revoke_token
+    - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+    - cap.services.token.services.verify.steps.load_token
 
 queries:
   - id: create_token
@@ -83,22 +94,22 @@ queries:
       - { table: data.storage.tables.postgres.webseed.token, kind: create, columns: [ id, created_at, updated_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at ] }
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
+      - data.storage.tables.postgres.webseed.token_archive
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: account_id, type: _types.customs.id }
-      - { id: user_id, type: _types.customs.id, nullable: true }
-      - { id: device_id, type: _types.basics.string, nullable: true }
-      - { id: access_token_hash, type: _types.basics.string }
-      - { id: refresh_token_hash, type: _types.basics.string }
-      - { id: access_expire_at, type: _types.basics.timestamp.long }
-      - { id: refresh_expire_at, type: _types.basics.timestamp.long }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: user_id, type: _types.customs.id, nullable: true, description: "关联用户 ID" }
+      - { id: device_id, type: _types.basics.string, nullable: true, description: "设备标识" }
+      - { id: access_token_hash, type: _types.basics.string, description: "访问令牌哈希" }
+      - { id: refresh_token_hash, type: _types.basics.string, description: "刷新令牌哈希" }
+      - { id: access_expire_at, type: _types.basics.timestamp.long, description: "访问令牌过期时间" }
+      - { id: refresh_expire_at, type: _types.basics.timestamp.long, description: "刷新令牌过期时间" }
     returns:
-      - { id: row, kind: entity, type: data.entities.token }
-      - { id: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.token, description: "令牌数据实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
@@ -117,15 +128,15 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
+      - data.storage.tables.postgres.webseed.token_archive
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
-      - { id: ctx, type: context.Context }
-      - { id: refresh_token_hash, type: _types.basics.string }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: refresh_token_hash, type: _types.basics.string, description: "刷新令牌哈希" }
     returns:
-      - { id: row, kind: entity, type: data.entities.token }
-      - { id: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.token, description: "令牌数据实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     index_ref:
@@ -139,15 +150,15 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
+      - data.storage.tables.postgres.webseed.token_archive
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
-      - { id: ctx, type: context.Context }
-      - { id: access_token_hash, type: _types.basics.string }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: access_token_hash, type: _types.basics.string, description: "访问令牌哈希" }
     returns:
-      - { id: row, kind: entity, type: data.entities.token }
-      - { id: err, kind: error }
+      - { id: row, kind: entity, type: data.entities.token, description: "令牌数据实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     index_ref:
@@ -161,18 +172,18 @@ queries:
       - { table: data.storage.tables.postgres.webseed.token, kind: update, columns: [ status, updated_at, revoked_at, revoke_reason, replaced_by_id ] }
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ refresh_token_hash ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
+      - data.storage.tables.postgres.webseed.token_archive
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
-      - { id: ctx, type: context.Context }
-      - { id: refresh_token_hash, type: _types.basics.string }
-      - { id: revoked_at, type: _types.basics.timestamp.long }
-      - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason }
-      - { id: replaced_by_id, type: _types.customs.id, nullable: true }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: refresh_token_hash, type: _types.basics.string, description: "刷新令牌哈希" }
+      - { id: revoked_at, type: _types.basics.timestamp.long, description: "吊销时间" }
+      - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, description: "吊销原因" }
+      - { id: replaced_by_id, type: _types.customs.id, nullable: true, description: "轮换后的新令牌 ID" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.account.errors.AUTH_TOKEN_INVALID
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
@@ -193,18 +204,18 @@ queries:
       - { table: data.storage.tables.postgres.webseed.token, kind: update, columns: [ status, updated_at, revoked_at, revoke_reason ] }
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ status, deleted_at, account_id ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
+      - data.storage.tables.postgres.webseed.token_archive
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
-      - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.customs.id }
-      - { id: revoked_at, type: _types.basics.timestamp.long }
-      - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason }
-      - { id: status, type: data.enums.account.enums.token_status }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: revoked_at, type: _types.basics.timestamp.long, description: "吊销时间" }
+      - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, description: "吊销原因" }
+      - { id: status, type: data.enums.account.enums.token_status, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
@@ -222,17 +233,17 @@ queries:
       - { table: data.storage.tables.postgres.webseed.token, kind: update, columns: [ status, updated_at ] }
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ status, deleted_at, refresh_expire_at ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
+      - data.storage.tables.postgres.webseed.token_archive
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
-      - { id: ctx, type: context.Context }
-      - { id: now, type: _types.basics.timestamp.long }
-      - { id: status, type: data.enums.account.enums.token_status }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: now, type: _types.basics.timestamp.long, description: "当前时间" }
+      - { id: status, type: data.enums.account.enums.token_status, description: "状态" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100, description: "分页大小" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:
@@ -250,15 +261,15 @@ queries:
       - { table: data.storage.tables.postgres.webseed.token, kind: delete, columns: [ deleted_at, refresh_expire_at ], references: [ ] }
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ deleted_at, refresh_expire_at ] }
     archive:
-      - { archive: data.storage.tables.postgres.webseed.token_archive, promotable: true, age_by: updated_at }
+      - data.storage.tables.postgres.webseed.token_archive
     caches:
       - data.storage.caches.redis.web-seed-token
     params:
-      - { id: ctx, type: context.Context }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100, description: "分页大小" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
     constraints:

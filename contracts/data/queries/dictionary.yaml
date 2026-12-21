@@ -55,7 +55,7 @@ crud:
     dictionary.remark: [ update_dictionary ]
     dictionary.extra: [ update_dictionary ]
   read:
-    dictionary.id: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, soft_delete_dictionary, move_dictionary, bulk_create_dictionaries ]
+    dictionary.id: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, exists_dictionary_children, create_dictionary, update_dictionary, set_dictionary_status, soft_delete_dictionary, move_dictionary, bulk_create_dictionaries ]
     dictionary.status: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
     dictionary.created_at: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
     dictionary.updated_at: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
@@ -64,9 +64,28 @@ crud:
     dictionary.code: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, exists_dictionary_code, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary, bulk_create_dictionaries ]
     dictionary.name: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
     dictionary.color: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
-    dictionary.sort: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
+    dictionary.sort: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, exists_dictionary_children, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
     dictionary.remark: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
     dictionary.extra: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
+  services:
+    - cap.services.dictionary.services.create.steps.create_dictionary
+    - cap.services.dictionary.services.create.steps.exists_code
+    - cap.services.dictionary.services.create.steps.load_parent
+    - cap.services.dictionary.services.delete.steps.exists_children
+    - cap.services.dictionary.services.delete.steps.get_dictionary
+    - cap.services.dictionary.services.delete.steps.soft_delete_dictionary
+    - cap.services.dictionary.services.get.steps.get_dictionary
+    - cap.services.dictionary.services.get_by_id.steps.get_dictionary
+    - cap.services.dictionary.services.import.steps.bulk_create_dictionaries
+    - cap.services.dictionary.services.list_children.steps.list_dictionary_children
+    - cap.services.dictionary.services.list_roots.steps.list_root_dictionaries
+    - cap.services.dictionary.services.move.steps.get_dictionary
+    - cap.services.dictionary.services.move.steps.load_parent
+    - cap.services.dictionary.services.move.steps.move_dictionary
+    - cap.services.dictionary.services.set_status.steps.get_dictionary
+    - cap.services.dictionary.services.set_status.steps.set_dictionary_status
+    - cap.services.dictionary.services.update.steps.get_dictionary
+    - cap.services.dictionary.services.update.steps.update_dictionary
 
 queries:
   - id: list_root_dictionaries
@@ -74,12 +93,12 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移量" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
     returns:
-      - { id: dictionaries, list: true, kind: entity, type: data.entities.dictionary }
-      - { id: err, kind: error }
+      - { id: dictionaries, list: true, kind: entity, type: data.entities.dictionary, description: "字典实体列表" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
@@ -91,13 +110,13 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.customs.id }
-      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: parent_id, type: _types.customs.id, description: "父节点 ID" }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移量" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
     returns:
-      - { id: children, list: true, kind: entity, type: data.entities.dictionary }
-      - { id: err, kind: error }
+      - { id: children, list: true, kind: entity, type: data.entities.dictionary, description: "字典实体列表" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
@@ -109,11 +128,11 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: code, type: _types.basics.string }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: code, type: _types.basics.string, description: "编码或区号" }
     returns:
-      - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true }
-      - { id: err, kind: error }
+      - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true, description: "字典实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.common.errors.DICTIONARY_CODE_TAKEN
     index_ref:
@@ -126,11 +145,11 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, nullable: true }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, nullable: true, description: "主键 ID" }
     returns:
-      - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true }
-      - { id: err, kind: error }
+      - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true, description: "字典实体" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
@@ -148,11 +167,11 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ code ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: code, type: _types.basics.string }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: code, type: _types.basics.string, description: "编码或区号" }
     returns:
-      - { id: exists, kind: scalar, type: _types.basics.boolean }
-      - { id: err, kind: error }
+      - { id: exists, kind: scalar, type: _types.basics.boolean, description: "是否存在" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.common.errors.DICTIONARY_CODE_TAKEN
     index_ref:
@@ -163,16 +182,16 @@ queries:
   - id: exists_dictionary_children
     description: "判断是否存在未软删子节点"
     tables:
-      - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ deleted_at, parent_id ] }
+      - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ deleted_at, parent_id, sort, id ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.customs.id }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: parent_id, type: _types.customs.id, description: "父节点 ID" }
     returns:
-      - { id: exists, kind: scalar, type: _types.basics.boolean }
-      - { id: err, kind: error }
+      - { id: exists, kind: scalar, type: _types.basics.boolean, description: "是否存在" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
-      - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id ] }
+      - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
       - cap.services.dictionary.services.delete.steps.exists_children
 
@@ -182,19 +201,19 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: create, columns: [ id, status, created_at, updated_at, parent_id, code, name, color, sort, remark, extra ] }
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: parent_id, type: _types.customs.id, nullable: true }
-      - { id: code, type: _types.basics.string }
-      - { id: name, type: _types.basics.string }
-      - { id: color, type: _types.basics.string, nullable: true }
-      - { id: sort, type: _types.basics.integer.32 }
-      - { id: remark, type: _types.basics.string, nullable: true }
-      - { id: extra, type: _types.basics.json, nullable: true }
-      - { id: status, type: _types.basics.integer.32 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: parent_id, type: _types.customs.id, nullable: true, description: "父节点 ID" }
+      - { id: code, type: _types.basics.string, description: "编码或区号" }
+      - { id: name, type: _types.basics.string, description: "展示名" }
+      - { id: color, type: _types.basics.string, nullable: true, description: "展示颜色" }
+      - { id: sort, type: _types.basics.integer.32, description: "展示顺序" }
+      - { id: remark, type: _types.basics.string, nullable: true, description: "备注" }
+      - { id: extra, type: _types.basics.json, nullable: true, description: "扩展元数据" }
+      - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: dictionary, kind: entity, type: data.entities.dictionary }
-      - { id: err, kind: error }
+      - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.common.errors.DICTIONARY_CODE_TAKEN
       - platform.errors.common.errors.DICTIONARY_PARENT_INVALID
@@ -210,16 +229,16 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: update, columns: [ updated_at, name, color, sort, remark, extra ] }
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: name, type: _types.basics.string }
-      - { id: color, type: _types.basics.string, nullable: true }
-      - { id: sort, type: _types.basics.integer.32 }
-      - { id: remark, type: _types.basics.string, nullable: true }
-      - { id: extra, type: _types.basics.json, nullable: true }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: name, type: _types.basics.string, description: "展示名" }
+      - { id: color, type: _types.basics.string, nullable: true, description: "展示颜色" }
+      - { id: sort, type: _types.basics.integer.32, description: "展示顺序" }
+      - { id: remark, type: _types.basics.string, nullable: true, description: "备注" }
+      - { id: extra, type: _types.basics.json, nullable: true, description: "扩展元数据" }
     returns:
-      - { id: dictionary, kind: entity, type: data.entities.dictionary }
-      - { id: err, kind: error }
+      - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.common.errors.DICTIONARY_INVALID
     index_ref:
@@ -233,12 +252,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: update, columns: [ status, updated_at ] }
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: status, type: _types.basics.integer.32 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: dictionary, kind: entity, type: data.entities.dictionary }
-      - { id: err, kind: error }
+      - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.common.errors.DICTIONARY_ILLEGAL_TRANSITION
     index_ref:
@@ -252,12 +271,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: delete, columns: [ id, status, updated_at, deleted_at ], references: [ data.storage.tables.postgres.webseed.dictionary ] }
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: status, type: _types.basics.integer.32 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.common.errors.DICTIONARY_HAS_CHILDREN
     index_ref:
@@ -271,12 +290,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: update, columns: [ updated_at, parent_id ] }
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: parent_id, type: _types.customs.id, nullable: true }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: parent_id, type: _types.customs.id, nullable: true, description: "父节点 ID" }
     returns:
-      - { id: dictionary, kind: entity, type: data.entities.dictionary }
-      - { id: err, kind: error }
+      - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.common.errors.DICTIONARY_PARENT_INVALID
     index_ref:
@@ -290,12 +309,11 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: create, columns: [ id, created_at, updated_at, parent_id, code, name, color, sort, remark, extra ] }
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, code ] }
     params:
-      - { id: ctx, type: context.Context }
-      - id: items
-        type: _types.structures.list<_types.structures.object>
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: items, type: _types.structures.list<_types.structures.object>, description: "批量创建的字典项数组" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.common.errors.DICTIONARY_CODE_TAKEN
       - platform.errors.common.errors.DICTIONARY_PARENT_INVALID

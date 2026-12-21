@@ -82,6 +82,20 @@ crud:
     attachment.sha256: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
     attachment.visibility: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
     attachment.replaces_id: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+  services:
+    - cap.services.attachment.services.cleanup_stale_uploads.steps.soft_delete_failed
+    - cap.services.attachment.services.cleanup_stale_uploads.steps.soft_delete_stale
+    - cap.services.attachment.services.complete_upload.steps.get_attachment
+    - cap.services.attachment.services.complete_upload.steps.set_attachment_status
+    - cap.services.attachment.services.complete_upload.steps.soft_delete_old
+    - cap.services.attachment.services.create_upload.steps.create_attachment
+    - cap.services.attachment.services.delete.steps.get_attachment
+    - cap.services.attachment.services.delete.steps.soft_delete_attachment
+    - cap.services.attachment.services.fail_upload.steps.get_attachment
+    - cap.services.attachment.services.fail_upload.steps.set_attachment_status
+    - cap.services.attachment.services.get.steps.get_attachment
+    - cap.services.attachment.services.get_download_url.steps.get_attachment
+    - cap.services.attachment.services.list.steps.list_attachments
 
 queries:
   - id: list_attachments
@@ -89,15 +103,15 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: owner_table_name, type: _types.basics.string }
-      - { id: owner_id, type: _types.customs.id }
-      - { id: purpose, type: _types.basics.string, nullable: true }
-      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: owner_table_name, type: _types.basics.string, description: "所有者物理表名" }
+      - { id: owner_id, type: _types.customs.id, description: "所有者行 ID" }
+      - { id: purpose, type: _types.basics.string, nullable: true, description: "用途" }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移量" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
     returns:
-      - { id: attachments, list: true, kind: entity, type: data.entities.attachment }
-      - { id: err, kind: error }
+      - { id: attachments, list: true, kind: entity, type: data.entities.attachment, description: "附件实体列表" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.attachment.indexes.idx_attachment_owner, columns: [ deleted_at, owner_table_name, owner_id, purpose, sort, id ] }
@@ -109,11 +123,11 @@ queries:
     tables:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
     returns:
-      - { id: attachment, kind: entity, type: data.entities.attachment, nullable: true }
-      - { id: err, kind: error }
+      - { id: attachment, kind: entity, type: data.entities.attachment, nullable: true, description: "附件实体" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
@@ -130,23 +144,23 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: create, columns: [ id, status, created_at, updated_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: owner_table_name, type: _types.basics.string }
-      - { id: owner_id, type: _types.customs.id }
-      - { id: purpose, type: _types.basics.string }
-      - { id: sort, type: _types.basics.integer.32 }
-      - { id: object_key, type: _types.basics.string }
-      - { id: original_name, type: _types.basics.string }
-      - { id: content_type, type: _types.basics.string }
-      - { id: size_bytes, type: _types.customs.byte_size }
-      - { id: sha256, type: _types.basics.string, nullable: true }
-      - { id: visibility, type: _types.basics.integer.32 }
-      - { id: status, type: _types.basics.integer.32 }
-      - { id: replaces_id, type: _types.customs.id, nullable: true }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: owner_table_name, type: _types.basics.string, description: "所有者物理表名" }
+      - { id: owner_id, type: _types.customs.id, description: "所有者行 ID" }
+      - { id: purpose, type: _types.basics.string, description: "用途" }
+      - { id: sort, type: _types.basics.integer.32, description: "展示顺序" }
+      - { id: object_key, type: _types.basics.string, description: "对象存储 key" }
+      - { id: original_name, type: _types.basics.string, description: "原始文件名" }
+      - { id: content_type, type: _types.basics.string, description: "MIME 类型" }
+      - { id: size_bytes, type: _types.customs.byte_size, description: "对象大小（字节）" }
+      - { id: sha256, type: _types.basics.string, nullable: true, description: "内容 SHA-256 摘要" }
+      - { id: visibility, type: _types.basics.integer.32, description: "访问级别" }
+      - { id: status, type: _types.basics.integer.32, description: "状态" }
+      - { id: replaces_id, type: _types.customs.id, nullable: true, description: "被替换的旧附件 ID" }
     returns:
-      - { id: attachment, kind: entity, type: data.entities.attachment }
-      - { id: err, kind: error }
+      - { id: attachment, kind: entity, type: data.entities.attachment, description: "附件实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.common.errors.ATTACHMENT_OBJECT_KEY_TAKEN
       - platform.errors.common.errors.ATTACHMENT_OWNER_INVALID
@@ -162,12 +176,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: update, columns: [ status, updated_at ] }
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: status, type: _types.basics.integer.32 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: attachment, kind: entity, type: data.entities.attachment }
-      - { id: err, kind: error }
+      - { id: attachment, kind: entity, type: data.entities.attachment, description: "附件实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
     index_ref:
@@ -182,12 +196,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: delete, columns: [ id, status, updated_at, deleted_at ], references: [ data.storage.tables.postgres.webseed.attachment ] }
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id, nullable: true }
-      - { id: status, type: _types.basics.integer.32 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, nullable: true, description: "主键 ID" }
+      - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
     index_ref:
@@ -202,12 +216,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: delete, columns: [ status, created_at, updated_at, deleted_at ], references: [ data.storage.tables.postgres.webseed.attachment ] }
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ status, created_at ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: cutoff, type: _types.basics.timestamp.long }
-      - { id: status, type: _types.basics.integer.32 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: cutoff, type: _types.basics.timestamp.long, description: "超时判定截止时间" }
+      - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.attachment.indexes.idx_attachment_stale_upload, columns: [ status, created_at ] }
@@ -220,12 +234,12 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: delete, columns: [ status, created_at, updated_at, deleted_at ], references: [ data.storage.tables.postgres.webseed.attachment ] }
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ status, created_at ] }
     params:
-      - { id: ctx, type: context.Context }
-      - { id: cutoff, type: _types.basics.timestamp.long }
-      - { id: status, type: _types.basics.integer.32 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: cutoff, type: _types.basics.timestamp.long, description: "超时判定截止时间" }
+      - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.attachment.indexes.idx_attachment_stale_upload, columns: [ status, created_at ] }

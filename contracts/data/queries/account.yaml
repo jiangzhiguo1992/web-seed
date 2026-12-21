@@ -48,6 +48,28 @@ crud:
     account.number: [ get_account, exists_account_number, list_accounts, create_account, update_account, set_account_status ]
     account.nickname: [ get_account, list_accounts, create_account, update_account, set_account_status ]
     account.user_id: [ get_account, list_accounts, create_account, update_account, set_account_status ]
+  services:
+    - cap.services.account.services.activate.steps.get_account
+    - cap.services.account.services.activate.steps.set_account_status
+    - cap.services.account.services.create.steps.create_account
+    - cap.services.account.services.create.steps.exists_account_number
+    - cap.services.account.services.delete.steps.get_account
+    - cap.services.account.services.delete.steps.soft_delete_account
+    - cap.services.account.services.get.steps.get_account
+    - cap.services.account.services.list.steps.list_accounts
+    - cap.services.account.services.suspend.steps.get_account
+    - cap.services.account.services.suspend.steps.set_account_status
+    - cap.services.account.services.update.steps.get_account
+    - cap.services.account.services.update.steps.update_account
+    - cap.services.auth.services.bind_email.steps.load_account
+    - cap.services.auth.services.bind_password.steps.load_account
+    - cap.services.auth.services.bind_phone.steps.load_account
+    - cap.services.auth.services.login.steps.load_account
+    - cap.services.token.services.issue.steps.load_account
+    - cap.services.token.services.refresh.steps.load_account
+    - cap.services.token.services.verify.steps.get_account
+    - cap.services.verification.services.send.steps.load_account
+    - cap.services.verification.services.verify.steps.load_account
 
 queries:
   - id: get_account
@@ -57,11 +79,11 @@ queries:
     caches:
       - data.storage.caches.redis.web-seed-account
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
     returns:
-      - { id: account, kind: entity, type: data.entities.account }
-      - { id: err, kind: error }
+      - { id: account, kind: entity, type: data.entities.account, description: "账号数据实体" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
@@ -88,11 +110,11 @@ queries:
     caches:
       - data.storage.caches.redis.web-seed-account
     params:
-      - { id: ctx, type: context.Context }
-      - { id: number, type: _types.basics.string }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: number, type: _types.basics.string, description: "账号编号或手机号" }
     returns:
-      - { id: exists, kind: scalar, type: _types.basics.boolean }
-      - { id: err, kind: error }
+      - { id: exists, kind: scalar, type: _types.basics.boolean, description: "是否存在" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
     index_ref:
@@ -107,13 +129,13 @@ queries:
     caches:
       - data.storage.caches.redis.web-seed-account
     params:
-      - { id: ctx, type: context.Context }
-      - { id: status, type: _types.basics.integer.32, nullable: true }
-      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: status, type: _types.basics.integer.32, nullable: true, description: "状态" }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移量" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
     returns:
-      - { id: accounts, list: true, kind: entity, type: data.entities.account }
-      - { id: err, kind: error }
+      - { id: accounts, list: true, kind: entity, type: data.entities.account, description: "账号数据实体列表" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.account.indexes.idx_account_created_at_id, columns: [ deleted_at, created_at, id ] }
@@ -128,15 +150,15 @@ queries:
     caches:
       - data.storage.caches.redis.web-seed-account
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: status, type: _types.basics.integer.32 }
-      - { id: number, type: _types.basics.string }
-      - { id: nickname, type: _types.basics.string }
-      - { id: user_id, type: _types.customs.id, nullable: true }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: status, type: _types.basics.integer.32, description: "状态" }
+      - { id: number, type: _types.basics.string, description: "账号编号或手机号" }
+      - { id: nickname, type: _types.basics.string, description: "昵称" }
+      - { id: user_id, type: _types.customs.id, nullable: true, description: "关联用户 ID" }
     returns:
-      - { id: account, kind: entity, type: data.entities.account }
-      - { id: err, kind: error }
+      - { id: account, kind: entity, type: data.entities.account, description: "账号数据实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
       - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
@@ -155,12 +177,12 @@ queries:
     caches:
       - data.storage.caches.redis.web-seed-account
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: nickname, type: _types.basics.string }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: nickname, type: _types.basics.string, description: "昵称" }
     returns:
-      - { id: account, kind: entity, type: data.entities.account }
-      - { id: err, kind: error }
+      - { id: account, kind: entity, type: data.entities.account, description: "账号数据实体" }
+      - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
@@ -175,12 +197,12 @@ queries:
     caches:
       - data.storage.caches.redis.web-seed-account
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: status, type: _types.basics.integer.32 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: account, kind: entity, type: data.entities.account }
-      - { id: err, kind: error }
+      - { id: account, kind: entity, type: data.entities.account, description: "账号数据实体" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     constraints:
@@ -199,12 +221,12 @@ queries:
     caches:
       - data.storage.caches.redis.web-seed-account
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.customs.id }
-      - { id: status, type: _types.basics.integer.32 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
-      - { id: err, kind: error }
+      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     constraints:
