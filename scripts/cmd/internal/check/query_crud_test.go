@@ -396,3 +396,42 @@ func TestQueryCRUDReservedTable(t *testing.T) {
 		t.Fatalf("reserved crud.tables entry must be allowed: %v", c.errs)
 	}
 }
+
+func TestQueryCRUDServicesReconcile(t *testing.T) {
+	root := t.TempDir()
+	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+services:
+  - id: get
+    steps:
+      - { id: load, kind: query, query: { ref: data.queries.x.queries.q1, tx: none } }
+`)
+	qid := "data.queries.x.queries.q1"
+	stepID := "cap.services.x.services.get.steps.load"
+	c := &Checker{
+		root:       root,
+		queryOrder: []string{qid},
+		queries: map[string]*queryInfo{
+			qid: {ID: qid, Name: "q1", File: "contracts/data/queries/x.yaml"},
+		},
+	}
+	qd := queryDoc{rel: "contracts/data/queries/x.yaml", crud: &queryCRUD{Services: []string{stepID}}}
+	local := map[string]*queryInfo{"q1": c.queries[qid]}
+	c.checkCRUDServices(qd.rel, qd, local)
+	if len(c.errs) != 0 {
+		t.Fatalf("valid crud.services reported: %v", c.errs)
+	}
+
+	c.errs = nil
+	qd.crud.Services = []string{"cap.services.x.services.get.steps.missing"}
+	c.checkCRUDServices(qd.rel, qd, local)
+	if got := entityErrs(c); !strings.Contains(got, "[query-crud-services]") || !strings.Contains(got, "not a kind=query service step") {
+		t.Fatalf("dangling crud.services not reported: %v", c.errs)
+	}
+
+	c.errs = nil
+	qd.crud.Services = nil
+	c.checkCRUDServices(qd.rel, qd, local)
+	if got := entityErrs(c); !strings.Contains(got, "[query-crud-services]") || !strings.Contains(got, "must include") {
+		t.Fatalf("missing crud.services not reported: %v", c.errs)
+	}
+}

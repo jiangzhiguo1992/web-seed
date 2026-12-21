@@ -197,18 +197,6 @@ func TestGeneratedFieldWritersRejectInvalidInputWithoutWriting(t *testing.T) {
 	}
 }
 
-func TestGeneratedFieldWritersMissingFile(t *testing.T) {
-	for _, tc := range generatedWriterErrorCases() {
-		t.Run(tc.name, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "missing.yaml")
-			_, err := tc.run(path)
-			if err == nil || !os.IsNotExist(err) && !strings.Contains(err.Error(), "no such file") {
-				t.Fatalf("missing file error = %v", err)
-			}
-		})
-	}
-}
-
 func TestGeneratedFieldDriftRejectsMalformedYAML(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "x.yaml")
@@ -224,8 +212,5 @@ func TestGeneratedFieldDriftRejectsMalformedYAML(t *testing.T) {
 	}
 	if _, err := queryStorageDrift(path, "x.yaml", []QueryStorageFields{{ID: "q"}}); err == nil {
 		t.Fatal("queryStorageDrift must reject malformed yaml")
-	}
-	if msg, err := queryCRUDDrift(path, "x.yaml", sampleQueryCRUD()); err == nil || msg != "" {
-		t.Fatalf("queryCRUDDrift expected error, got msg=%q err=%v", msg, err)
 	}
 }

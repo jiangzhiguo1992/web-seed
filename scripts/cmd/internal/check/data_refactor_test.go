@@ -217,3 +217,25 @@ func TestStorageArchiveAgeByAcceptsAnySourceColumn(t *testing.T) {
 		t.Fatalf("unknown age_by column not reported: %v", c.errs)
 	}
 }
+
+func TestEnumValuesMustNotBeEmpty(t *testing.T) {
+	root, err := filepath.Abs("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, _, err := contractspec.LoadSchemaByType(root, "data.enums")
+	if err != nil {
+		t.Fatal(err)
+	}
+	enumsField, _ := contractspec.FindField(schema.Fields, "enums")
+	valuesField, ok := contractspec.FindField(enumsField.ItemFields, "values")
+	if !ok || valuesField.MinItems == nil {
+		t.Fatalf("data.enums.enums.values min_items missing: %+v", valuesField)
+	}
+	c := &Checker{}
+	c.validateValue([]any{}, valuesField, "enums[0].values")
+	got := entityErrs(c)
+	if !strings.Contains(got, "[schema.range]") || !strings.Contains(got, "0 items < min_items 1") {
+		t.Fatalf("empty enum values not rejected: %v", c.errs)
+	}
+}
