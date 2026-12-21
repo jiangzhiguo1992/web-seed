@@ -184,3 +184,47 @@ func TestComputeRejectsDanglingQueryEntityRef(t *testing.T) {
 		t.Fatalf("dangling query entity reference must fail Compute, got %v", err)
 	}
 }
+
+func TestSyncQueryUsedByInsertsAfterIndexRef(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "q.yaml")
+	src := `queries:
+  - id: get_a
+    tables:
+      - { table: data.tables.a, kind: read, columns: [ code ] }
+    archive:
+      - data.storage.tables.postgres.webseed.a_archive
+    caches:
+      - data.storage.caches.redis.web-seed-a
+    params:
+      - { id: ctx, type: context.Context, description: "ctx" }
+    returns:
+      - { id: err, kind: error, description: "错误" }
+    errors: [ ]
+    index_ref:
+      - { index: data.tables.a.indexes.uq_a_code, columns: [ code ] }
+`
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	usedBy := [][]string{{"cap.services.x.services.get.steps.load"}}
+	changed, err := syncQueryUsedByFile(path, usedBy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !changed {
+		t.Fatal("missing used_by was not inserted")
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(got)
+	if !strings.Contains(text, "    index_ref:\n      - { index: data.tables.a.indexes.uq_a_code, columns: [ code ] }\n    used_by:\n      - cap.services.x.services.get.steps.load\n") {
+		t.Fatalf("used_by was not inserted after index_ref:\n%s", text)
+	}
+	changed, err = syncQueryUsedByFile(path, usedBy)
+	if err != nil || changed {
+		t.Fatalf("second sync must be idempotent: changed=%v err=%v", changed, err)
+	}
+}

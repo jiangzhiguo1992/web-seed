@@ -3,8 +3,10 @@ package graph
 import (
 	"fmt"
 	"os"
-	"regexp"
+	"sort"
 	"strings"
+
+	"go.yaml.in/yaml/v4"
 )
 
 // QueryTableFields 是某个查询的一行；Tables 与 queries[].tables 按顺序对齐。
@@ -28,12 +30,11 @@ type QueryTableFieldsEntry struct {
 	EmitRedundancy bool
 }
 
-var (
-	queryItemLineRe     = regexp.MustCompile(`^  - id: ([a-z][a-z0-9_]*)\s*$`)
-	queryTableLineRe    = regexp.MustCompile(`^\s*- \{ ?table: .*\}\s*$`)
-	generatedListRe     = regexp.MustCompile(`, (references|redundancy): \[[^\]]*\]`)
-	queryIndexRefLineRe = regexp.MustCompile(`^(\s*- \{ ?index: )([^,]+)(, columns: )\[[^\]]*\]( ?\}\s*)$`)
-)
+type textLineReplacement struct {
+	start int
+	end   int
+	block []string
+}
 
 func renderFlowValueList(values []string) string {
 	if len(values) == 0 {
@@ -42,120 +43,288 @@ func renderFlowValueList(values []string) string {
 	return "[ " + strings.Join(values, ", ") + " ]"
 }
 
-// transformQueryTableFields 在内存中改写查询文件的 tables[].references / tables[].redundancy；
-// 返回改写后的内容与是否发生变化。
+// transformQueryTableFields 按 YAML 语义改写 queries[].tables[].references/redundancy
+// 与 queries[].index_ref[].columns；值已正确时不改动任何排版。
 func transformQueryTableFields(src []byte, fields []QueryTableFields) ([]byte, bool, error) {
+	var nodeDoc yaml.Node
+	if err := yaml.Unmarshal(src, &nodeDoc); err != nil {
+		return nil, false, err
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal(src, &doc); err != nil {
+		return nil, false, err
+	}
+	if len(nodeDoc.Content) == 0 {
+		return nil, false, fmt.Errorf("empty document")
+	}
+	root := nodeDoc.Content[0]
+	_, seqEnd, seq, ok := topLevelNode(root, "queries", totalLines(src))
+	if !ok || seq.Kind != yaml.SequenceNode {
+		return nil, false, fmt.Errorf("queries must be a list")
+	}
+	if len(seq.Content) != len(fields) {
+		return nil, false, fmt.Errorf("query count %d does not match derived query count %d", len(seq.Content), len(fields))
+	}
+	rawQueries := asList(doc["queries"])
 	lines := strings.Split(strings.TrimSuffix(string(src), "\n"), "\n")
-	// 定位 queries: 段内的查询块。
-	type block struct {
-		start int // 0-based line index of "  - id:"
-		end   int // exclusive
-		id    string
-	}
-	var blocks []block
-	inQueries := false
-	for i, line := range lines {
-		if strings.TrimRight(line, " ") == "queries:" {
-			inQueries = true
-			continue
+	var repls []textLineReplacement
+	for bi, item := range seq.Content {
+		if item.Kind != yaml.MappingNode {
+			return nil, false, fmt.Errorf("queries[%d] must be a mapping", bi)
 		}
-		if !inQueries {
-			continue
+		if bi >= len(rawQueries) {
+			return nil, false, fmt.Errorf("queries[%d] missing from YAML document", bi)
 		}
-		if m := queryItemLineRe.FindStringSubmatch(line); m != nil {
-			if len(blocks) > 0 {
-				blocks[len(blocks)-1].end = i
+		qDoc, _ := asMap(rawQueries[bi])
+		qid, _ := qDoc["id"].(string)
+		if qid != fields[bi].ID {
+			return nil, false, fmt.Errorf("query id %s does not align with %s", qid, fields[bi].ID)
+		}
+		itemEnd := seqEnd
+		if bi+1 < len(seq.Content) {
+			if next := seq.Content[bi+1].Line; next > item.Line {
+				itemEnd = next
 			}
-			blocks = append(blocks, block{start: i, end: len(lines), id: m[1]})
 		}
-	}
-	if len(blocks) != len(fields) {
-		return nil, false, fmt.Errorf("query count %d does not match derived query count %d", len(blocks), len(fields))
-	}
-	out := append([]string{}, lines...)
-	changed := false
-	for bi, b := range blocks {
-		field := fields[bi]
-		if field.ID != b.id {
-			return nil, false, fmt.Errorf("query id %s does not align with %s", b.id, field.ID)
+
+		needIndexRewrite, err := validateQueryIndexRefs(qid, qDoc, fields[bi].IndexRef)
+		if err != nil {
+			return nil, false, err
 		}
-		tableIdx := 0
-		for li := b.start; li < b.end; li++ {
-			if !queryTableLineRe.MatchString(out[li]) {
-				continue
+		if needIndexRewrite {
+			start, boundary, ok := mappingKeyBoundary(item, "index_ref", itemEnd)
+			if !ok {
+				return nil, false, fmt.Errorf("query %s: index_ref is missing", qid)
 			}
-			if tableIdx >= len(field.Tables) {
-				return nil, false, fmt.Errorf("query %s has more table entries than derived", b.id)
+			end := trimTrailingBlankComments(lines, start, boundary)
+			indent := leadingIndent(lines[start-1])
+			block := renderQueryIndexRefBlock(indent, fields[bi].IndexRef)
+			repls = append(repls, textLineReplacement{start: start, end: end, block: block})
+		}
+
+		tablesNode, ok := mappingValueNode(item, "tables")
+		if !ok || tablesNode.Kind != yaml.SequenceNode {
+			return nil, false, fmt.Errorf("query %s: tables must be a list", qid)
+		}
+		rawTables := asList(qDoc["tables"])
+		if len(tablesNode.Content) != len(fields[bi].Tables) || len(rawTables) != len(fields[bi].Tables) {
+			return nil, false, fmt.Errorf("query %s: tables has %d entries, derived %d", qid, len(tablesNode.Content), len(fields[bi].Tables))
+		}
+		_, tablesBoundary, ok := mappingKeyBoundary(item, "tables", itemEnd)
+		if !ok {
+			return nil, false, fmt.Errorf("query %s: tables is missing", qid)
+		}
+		for ti, tableNode := range tablesNode.Content {
+			if tableNode.Kind != yaml.MappingNode {
+				return nil, false, fmt.Errorf("query %s: tables[%d] must be a mapping", qid, ti)
 			}
-			entry := field.Tables[tableIdx]
-			tableIdx++
-			newLine, err := rewriteQueryTableLine(out[li], entry)
+			tm, _ := asMap(rawTables[ti])
+			stale, err := validateQueryTableEntry(qid, ti, tm, fields[bi].Tables[ti])
 			if err != nil {
-				return nil, false, fmt.Errorf("query %s: %w", b.id, err)
+				return nil, false, err
 			}
-			if newLine != out[li] {
-				out[li] = newLine
-				changed = true
-			}
-		}
-		if tableIdx != len(field.Tables) {
-			return nil, false, fmt.Errorf("query %s has %d table entries, derived %d", b.id, tableIdx, len(field.Tables))
-		}
-		refIdx := 0
-		for li := b.start; li < b.end; li++ {
-			m := queryIndexRefLineRe.FindStringSubmatch(out[li])
-			if m == nil {
+			if !stale {
 				continue
 			}
-			if refIdx >= len(field.IndexRef) {
-				return nil, false, fmt.Errorf("query %s has more index_ref entries than derived", b.id)
+			start := tableNode.Line
+			if start < 1 || start > len(lines) {
+				return nil, false, fmt.Errorf("query %s: tables[%d] has invalid start line %d", qid, ti, start)
 			}
-			ref := field.IndexRef[refIdx]
-			refIdx++
-			if strings.TrimSpace(m[2]) != ref.Index {
-				return nil, false, fmt.Errorf("query %s index_ref %s does not align with %s", b.id, strings.TrimSpace(m[2]), ref.Index)
+			boundary := tablesBoundary
+			if ti+1 < len(tablesNode.Content) {
+				boundary = tablesNode.Content[ti+1].Line
 			}
-			cols := "[ ]"
-			if len(ref.Columns) > 0 {
-				cols = "[ " + strings.Join(ref.Columns, ", ") + " ]"
+			end := trimTrailingBlankComments(lines, start, boundary)
+			if end <= start {
+				end = start + 1
 			}
-			newLine := m[1] + m[2] + m[3] + cols + m[4]
-			if newLine != out[li] {
-				out[li] = newLine
-				changed = true
-			}
-		}
-		if refIdx != len(field.IndexRef) {
-			return nil, false, fmt.Errorf("query %s has %d index_ref entries, derived %d", b.id, refIdx, len(field.IndexRef))
+			line := canonicalQueryTableLine(lines[start-1], tm, fields[bi].Tables[ti])
+			repls = append(repls, textLineReplacement{start: start, end: end, block: []string{line}})
 		}
 	}
-	if !changed {
+	if len(repls) == 0 {
 		return src, false, nil
 	}
-	return []byte(strings.Join(out, "\n") + "\n"), true, nil
+	sort.Slice(repls, func(i, j int) bool {
+		if repls[i].start == repls[j].start {
+			return repls[i].end > repls[j].end
+		}
+		return repls[i].start > repls[j].start
+	})
+	for _, r := range repls {
+		if r.start < 1 || r.end <= r.start || r.end > len(lines)+1 {
+			return nil, false, fmt.Errorf("invalid replacement range [%d,%d)", r.start, r.end)
+		}
+		next := make([]string, 0, len(lines)-(r.end-r.start)+len(r.block))
+		next = append(next, lines[:r.start-1]...)
+		next = append(next, r.block...)
+		next = append(next, lines[r.end-1:]...)
+		lines = next
+	}
+	out := []byte(strings.Join(lines, "\n") + "\n")
+	if string(out) == string(src) {
+		return src, false, nil
+	}
+	return out, true, nil
 }
 
-func rewriteQueryTableLine(line string, entry QueryTableFieldsEntry) (string, error) {
-	original := strings.TrimSuffix(line, "\n")
-	body := generatedListRe.ReplaceAllString(original, "")
-	body = strings.TrimRight(body, " ")
-	if !strings.HasSuffix(body, "}") {
-		return line, fmt.Errorf("table line must end with '}': %s", line)
+func mappingValueNode(m *yaml.Node, key string) (*yaml.Node, bool) {
+	if m == nil || m.Kind != yaml.MappingNode {
+		return nil, false
 	}
-	add := ""
-	switch entry.Kind {
-	case "delete":
-		add = ", references: " + renderFlowValueList(entry.References)
-	case "update":
-		if entry.EmitRedundancy {
-			add = ", redundancy: " + renderFlowValueList(entry.Redundancy)
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			return m.Content[i+1], true
 		}
 	}
-	if add == "" && body == original {
-		return original, nil
+	return nil, false
+}
+
+// mappingKeyBoundary 返回 key 所在行（1-based）与未裁剪的边界行（exclusive）。
+// 边界取下一个同级 key 或 parentEnd；不依赖 blockEnd，避免多行 flow 的闭合符被漏掉。
+func mappingKeyBoundary(m *yaml.Node, key string, parentEnd int) (int, int, bool) {
+	if m == nil || m.Kind != yaml.MappingNode {
+		return 0, 0, false
 	}
-	prefix := strings.TrimRight(strings.TrimSuffix(body, "}"), " ")
-	return prefix + add + " }", nil
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value != key {
+			continue
+		}
+		start := m.Content[i].Line
+		end := parentEnd
+		if i+2 < len(m.Content) {
+			if next := m.Content[i+2].Line; next > start {
+				end = next
+			}
+		}
+		return start, end, true
+	}
+	return 0, 0, false
+}
+
+// trimTrailingBlankComments 从边界向前裁掉空行与纯注释行，保留它们本身不被重写。
+func trimTrailingBlankComments(lines []string, start, boundary int) int {
+	end := boundary
+	if end > len(lines)+1 {
+		end = len(lines) + 1
+	}
+	for end > start && end-2 < len(lines) {
+		text := strings.TrimSpace(lines[end-2])
+		if text == "" || strings.HasPrefix(text, "#") {
+			end--
+			continue
+		}
+		break
+	}
+	return end
+}
+
+func leadingIndent(line string) string {
+	i := 0
+	for i < len(line) && (line[i] == ' ' || line[i] == '\t') {
+		i++
+	}
+	return line[:i]
+}
+
+func renderQueryIndexRefBlock(indent string, refs []QueryIndexRefFields) []string {
+	block := []string{indent + "index_ref:"}
+	for _, ref := range refs {
+		block = append(block, fmt.Sprintf("%s  - { index: %s, columns: %s }", indent, ref.Index, renderFlowValueList(ref.Columns)))
+	}
+	return block
+}
+
+// validateQueryIndexRefs 按语义比较 queries[].index_ref 与派生值，不依赖单行 flow 排版。
+// 返回 true 表示 index 对齐但 columns 需要生成器重写。
+func validateQueryIndexRefs(queryID string, q map[string]any, want []QueryIndexRefFields) (bool, error) {
+	raw, present := q["index_ref"]
+	if !present {
+		if len(want) == 0 {
+			return false, nil
+		}
+		return false, fmt.Errorf("query %s: index_ref is missing; derived %d entries", queryID, len(want))
+	}
+	refs, ok := raw.([]any)
+	if !ok {
+		return false, fmt.Errorf("query %s: index_ref must be a list, block or flow style is accepted", queryID)
+	}
+	if len(refs) != len(want) {
+		return false, fmt.Errorf("query %s: index_ref has %d entries, derived %d", queryID, len(refs), len(want))
+	}
+	needRewrite := false
+	for i, rawRef := range refs {
+		ref, ok := asMap(rawRef)
+		if !ok {
+			return false, fmt.Errorf("query %s: index_ref[%d] must be a mapping", queryID, i)
+		}
+		index, _ := ref["index"].(string)
+		if index != want[i].Index {
+			return false, fmt.Errorf("query %s: index_ref[%d] index %q does not align with %q", queryID, i, index, want[i].Index)
+		}
+		if !sameOrderedStrings(stringList(ref["columns"]), want[i].Columns) {
+			needRewrite = true
+		}
+	}
+	return needRewrite, nil
+}
+
+// validateQueryTableEntry 比较 tables[] 条目的生成字段：references 仅 delete 存在，
+// redundancy 仅 update 命中冗余组时存在；其他情况下出现即视为漂移。
+func validateQueryTableEntry(queryID string, ti int, tm map[string]any, want QueryTableFieldsEntry) (bool, error) {
+	kind := stringValue(tm["kind"])
+	if kind != want.Kind {
+		return false, fmt.Errorf("query %s: tables[%d] kind %q does not align with %q", queryID, ti, kind, want.Kind)
+	}
+	refsRaw, refsPresent := tm["references"]
+	redRaw, redPresent := tm["redundancy"]
+	refs := stringList(refsRaw)
+	red := stringList(redRaw)
+	stale := false
+	switch want.Kind {
+	case "delete":
+		if !refsPresent || !sameOrderedStrings(refs, want.References) {
+			stale = true
+		}
+		if redPresent {
+			stale = true
+		}
+	default:
+		if refsPresent {
+			stale = true
+		}
+		if want.Kind == "update" && want.EmitRedundancy {
+			if !redPresent || !sameOrderedStrings(red, want.Redundancy) {
+				stale = true
+			}
+		} else if redPresent {
+			stale = true
+		}
+	}
+	return stale, nil
+}
+
+func canonicalQueryTableLine(original string, tm map[string]any, entry QueryTableFieldsEntry) string {
+	indent := ""
+	if i := strings.Index(original, "-"); i >= 0 {
+		indent = original[:i]
+	}
+	table := stringValue(tm["table"])
+	kind := stringValue(tm["kind"])
+	columns := stringList(tm["columns"])
+	line := fmt.Sprintf("%s- { table: %s, kind: %s, columns: %s", indent, table, kind, renderFlowValueList(columns))
+	if join := stringValue(tm["join"]); join != "" {
+		line += ", join: " + join
+	}
+	switch entry.Kind {
+	case "delete":
+		line += ", references: " + renderFlowValueList(entry.References)
+	case "update":
+		if entry.EmitRedundancy {
+			line += ", redundancy: " + renderFlowValueList(entry.Redundancy)
+		}
+	}
+	return line + " }"
 }
 
 func syncQueryTableFieldsFile(path string, fields []QueryTableFields) (bool, error) {

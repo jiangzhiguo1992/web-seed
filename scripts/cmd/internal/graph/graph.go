@@ -1197,7 +1197,7 @@ func syncQueryUsedByFile(path string, usedBy [][]string) (bool, error) {
 	}
 	out := src
 	for i := len(usedBy) - 1; i >= 0; i-- {
-		out, err = applyListItemUsedBy(out, "queries", "archive", i, usedBy[i])
+		out, err = applyListItemUsedBy(out, "queries", "index_ref", i, usedBy[i])
 		if err != nil {
 			return false, fmt.Errorf("%s: %w", path, err)
 		}
