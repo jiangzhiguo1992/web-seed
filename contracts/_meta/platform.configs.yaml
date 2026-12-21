@@ -45,57 +45,17 @@ fields:
     key_patterns: [ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$' ]
     description: "后端配置：功能分组 → 参数列表；组名与 name 拼接为参数全路径"
     item_fields:
-      - name: name
-        type: _types.basics.string
-        required: true
-        pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'
-        description: "参数名；单位进名字（_bytes/_seconds/_days），全路径 = 域名.组名.name"
-      - name: description
-        type: _types.basics.string
-        required: true
-        description: "参数含义与消费语义"
-      - name: env
-        type: _types.basics.string
-        required: false
-        pattern: '^[A-Z][A-Z0-9_]*$'
-        description: "可选环境变量名；有 env 才是部署期可覆盖参数，全局唯一"
-      - name: kind
-        type: _types.basics.string
-        required: true
-        enum: [ string, integer, number, boolean, duration, bytes, list ]
-        description: "值类型；duration 只允许正时长，bytes 只允许正整数"
-      - name: default
-        type: _types.basics.any
-        required: false
-        description: "默认值；persist 为 sensitive/encrypted 时禁止声明默认值"
-      - name: values
-        type: _types.structures.list<_types.basics.any>
-        required: false
-        min_items: 1
-        description: "枚举值域；default 必须在其中"
-      - name: min
-        type: _types.basics.float.64
-        required: false
-        description: "数值下界；只允许 integer/number/bytes"
-      - name: max
-        type: _types.basics.float.64
-        required: false
-        description: "数值上界；只允许 integer/number/bytes"
-      - name: pattern
-        type: _types.basics.string
-        required: false
-        description: "字符串值域正则；必须整体锚定，只允许 string"
-      - name: persist
-        type: _types.basics.string
-        required: true
-        enum: [ public, sensitive, encrypted ]
-        description: "存储与敏感等级：public=明文入库；sensitive=敏感且被 gitignore；encrypted=敏感且加密后上传"
-      - name: applies_to
-        type: _types.structures.list<_types.basics.string>
-        required: true
-        unique: true
-        min_items: 1
-        description: "该参数将要应用到的契约文件 ID 或实现位置；目标无需已登记或已实现，不做存在性校验"
+      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "参数名；单位进名字（_bytes/_seconds/_days），全路径 = 域名.组名.name" }
+      - { name: description, type: _types.basics.string, required: true, description: "参数含义与消费语义" }
+      - { name: env, type: _types.basics.string, required: false, pattern: '^[A-Z][A-Z0-9_]*$', description: "可选环境变量名；有 env 才是部署期可覆盖参数，全局唯一" }
+      - { name: kind, type: _types.basics.string, required: true, enum: [ string, integer, number, boolean, duration, bytes, list ], description: "值类型；duration 只允许正时长，bytes 只允许正整数" }
+      - { name: default, type: _types.basics.any, required: false, description: "默认值；persist 为 sensitive/encrypted 时禁止声明默认值" }
+      - { name: values, type: _types.structures.list<_types.basics.any>, required: false, min_items: 1, description: "枚举值域；default 必须在其中" }
+      - { name: min, type: _types.basics.float.64, required: false, description: "数值下界；只允许 integer/number/bytes" }
+      - { name: max, type: _types.basics.float.64, required: false, description: "数值上界；只允许 integer/number/bytes" }
+      - { name: pattern, type: _types.basics.string, required: false, description: "字符串值域正则；必须整体锚定，只允许 string" }
+      - { name: persist, type: _types.basics.string, required: true, enum: [ public, sensitive, encrypted ], description: "存储与敏感等级：public=明文入库；sensitive=敏感且被 gitignore；encrypted=敏感且加密后上传" }
+      - { name: applies_to, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "该参数将要应用到的契约文件 ID 或实现位置；目标无需已登记或已实现，不做存在性校验" }
 
   - name: frontend
     type: _types.structures.map<_types.basics.string, _types.structures.list<_types.structures.object>>
@@ -103,57 +63,17 @@ fields:
     key_patterns: [ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$' ]
     description: "前端配置：功能分组 → 参数列表；前端契约只消费本组参数"
     item_fields:
-      - name: name
-        type: _types.basics.string
-        required: true
-        pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$'
-        description: "参数名；单位进名字，全路径 = 域名.组名.name"
-      - name: description
-        type: _types.basics.string
-        required: true
-        description: "参数含义与消费语义"
-      - name: env
-        type: _types.basics.string
-        required: false
-        pattern: '^[A-Z][A-Z0-9_]*$'
-        description: "可选环境变量名；全局唯一"
-      - name: kind
-        type: _types.basics.string
-        required: true
-        enum: [ string, integer, number, boolean, duration, bytes, list ]
-        description: "值类型"
-      - name: default
-        type: _types.basics.any
-        required: false
-        description: "默认值；persist 为 sensitive/encrypted 时禁止声明默认值"
-      - name: values
-        type: _types.structures.list<_types.basics.any>
-        required: false
-        min_items: 1
-        description: "枚举值域"
-      - name: min
-        type: _types.basics.float.64
-        required: false
-        description: "数值下界"
-      - name: max
-        type: _types.basics.float.64
-        required: false
-        description: "数值上界"
-      - name: pattern
-        type: _types.basics.string
-        required: false
-        description: "字符串值域正则；必须整体锚定"
-      - name: persist
-        type: _types.basics.string
-        required: true
-        enum: [ public, sensitive, encrypted ]
-        description: "存储与敏感等级：public=明文入库；sensitive=敏感且被 gitignore；encrypted=敏感且加密后上传"
-      - name: applies_to
-        type: _types.structures.list<_types.basics.string>
-        required: true
-        unique: true
-        min_items: 1
-        description: "该参数将要应用到的前端契约文件 ID 或实现位置；目标无需已登记或已实现，不做存在性校验"
+      - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "参数名；单位进名字，全路径 = 域名.组名.name" }
+      - { name: description, type: _types.basics.string, required: true, description: "参数含义与消费语义" }
+      - { name: env, type: _types.basics.string, required: false, pattern: '^[A-Z][A-Z0-9_]*$', description: "可选环境变量名；全局唯一" }
+      - { name: kind, type: _types.basics.string, required: true, enum: [ string, integer, number, boolean, duration, bytes, list ], description: "值类型" }
+      - { name: default, type: _types.basics.any, required: false, description: "默认值；persist 为 sensitive/encrypted 时禁止声明默认值" }
+      - { name: values, type: _types.structures.list<_types.basics.any>, required: false, min_items: 1, description: "枚举值域" }
+      - { name: min, type: _types.basics.float.64, required: false, description: "数值下界" }
+      - { name: max, type: _types.basics.float.64, required: false, description: "数值上界" }
+      - { name: pattern, type: _types.basics.string, required: false, description: "字符串值域正则；必须整体锚定" }
+      - { name: persist, type: _types.basics.string, required: true, enum: [ public, sensitive, encrypted ], description: "存储与敏感等级：public=明文入库；sensitive=敏感且被 gitignore；encrypted=敏感且加密后上传" }
+      - { name: applies_to, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "该参数将要应用到的前端契约文件 ID 或实现位置；目标无需已登记或已实现，不做存在性校验" }
 
 rules:
   - { id: config-unique, text: "backend/frontend 下参数全路径（域名.组名.name）唯一；env 全局唯一且只能属于一个参数", implemented_by: [ config-unique ] }
