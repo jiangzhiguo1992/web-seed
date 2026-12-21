@@ -110,7 +110,7 @@ func (c *Checker) checkAccess() {
 	if s, _ := doc["summary"].(string); s == "" {
 		c.rulef("schema.required", "%s: summary must not be empty", rel)
 	}
-	for _, key := range []string{"schema_version", "stability", "do_not", "limits", "auths", "audits", "storage"} {
+	for _, key := range []string{"schema_version", "stability", "do_not", "limits", "auths", "audits", "records"} {
 		if _, ok := doc[key]; !ok {
 			c.rulef("schema.required", "%s: missing required field %s", rel, key)
 		}
@@ -121,15 +121,15 @@ func (c *Checker) checkAccess() {
 	protocolOps := c.loadAccessProtocols()
 	tableColumns := c.loadAccessTableColumns()
 
-	storage, _ := asMap(doc["storage"])
-	tables := c.checkAccessStorageTables(rel, storage)
-	records := c.parseAccessRecords(rel, storage)
-	rawRecords, _ := asMap(storage["records"])
-	audits := c.checkAccessAudits(rel, doc, queueIDs, queuePayloads, topics, protocolOps, tables, rawRecords)
-	c.checkAccessAuditStorage(rel, storage, audits, tables)
-	c.checkAccessStorageColumns(rel, storage, records, tableColumns)
-	c.checkAccessRecords(rel, records)
-	c.checkAccessRecordWiring(rel, records)
+	recordsRoot, _ := asMap(doc["records"])
+	tables := c.checkAccessStorageTables(rel, recordsRoot)
+	recordFields := c.parseAccessRecords(rel, recordsRoot)
+	rawRecordFields, _ := asMap(recordsRoot["fields"])
+	audits := c.checkAccessAudits(rel, doc, queueIDs, queuePayloads, topics, protocolOps, tables, rawRecordFields)
+	c.checkAccessAuditStorage(rel, recordsRoot, audits, tables)
+	c.checkAccessStorageColumns(rel, recordsRoot, recordFields, tableColumns)
+	c.checkAccessRecords(rel, recordFields)
+	c.checkAccessRecordWiring(rel, recordFields)
 	c.checkAccessCoverage(rel, audits, protocolOps)
 	c.checkAccessAuditPolicy(rel)
 	c.checkAccessLimits(rel, doc, protocolOps)
@@ -214,7 +214,7 @@ func accessAddedRows(db map[string]any) []map[string]any {
 	return rows
 }
 
-// checkAccessRecordWiring 校验 storage.records 字段到 schema、service step input 与 insert query 的赋值链。
+// checkAccessRecordWiring 校验 records.fields 字段到 schema、service step input 与 insert query 的赋值链。
 func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySide) {
 	svcDoc, err := loadYAML(filepath.Join(c.root, "contracts/capabilities/services/audit.yaml"))
 	if err != nil {
@@ -240,21 +240,21 @@ func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySid
 			}
 			prop, ok := schemaFields[field]
 			if !ok {
-				c.rulef("access-record-wiring", "%s: storage.records.%s field %s is not declared in cap.services.audit.schemas.%s", rel, side, field, spec.schema)
+				c.rulef("access-record-wiring", "%s: records.fields.%s field %s is not declared in cap.services.audit.schemas.%s", rel, side, field, spec.schema)
 				continue
 			}
 			required, _ := prop["required"].(bool)
 			nullable, _ := prop["nullable"].(bool)
 			if records[side].required[field] && !required {
-				c.rulef("access-record-wiring", "%s: storage.records.%s.required field %s must be required in cap.services.audit.schemas.%s", rel, side, field, spec.schema)
+				c.rulef("access-record-wiring", "%s: records.fields.%s.required field %s must be required in cap.services.audit.schemas.%s", rel, side, field, spec.schema)
 			}
 			if records[side].optional[field] && (required || !nullable) {
-				c.rulef("access-record-wiring", "%s: storage.records.%s.optional field %s must be nullable and not required in cap.services.audit.schemas.%s", rel, side, field, spec.schema)
+				c.rulef("access-record-wiring", "%s: records.fields.%s.optional field %s must be nullable and not required in cap.services.audit.schemas.%s", rel, side, field, spec.schema)
 			}
 		}
 		for _, field := range sortedKeysOf(schemaFields) {
 			if !fields[field] {
-				c.rulef("access-record-wiring", "%s: cap.services.audit.schemas.%s declares field %s not present in storage.records.%s", rel, spec.schema, field, side)
+				c.rulef("access-record-wiring", "%s: cap.services.audit.schemas.%s declares field %s not present in records.fields.%s", rel, spec.schema, field, side)
 			}
 		}
 
@@ -270,12 +270,12 @@ func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySid
 		}
 		for _, field := range sortedKeys(fields) {
 			if !params[field] {
-				c.rulef("access-record-wiring", "%s: audit insert query %s has no param %s for storage.records.%s field", rel, spec.queryID, field, side)
+				c.rulef("access-record-wiring", "%s: audit insert query %s has no param %s for records.fields.%s field", rel, spec.queryID, field, side)
 			}
 		}
 		for _, name := range sortedKeys(params) {
 			if !fields[name] && name != "ctx" && name != "id" {
-				c.rulef("access-record-wiring", "%s: audit insert query %s param %s is not a storage.records.%s field", rel, spec.queryID, name, side)
+				c.rulef("access-record-wiring", "%s: audit insert query %s param %s is not a records.fields.%s field", rel, spec.queryID, name, side)
 			}
 		}
 		columns := map[string]bool{}
@@ -289,12 +289,12 @@ func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySid
 		}
 		for _, field := range sortedKeys(fields) {
 			if !columns[field] {
-				c.rulef("access-record-wiring", "%s: audit insert query %s tables[].columns has no %s for storage.records.%s field", rel, spec.queryID, field, side)
+				c.rulef("access-record-wiring", "%s: audit insert query %s tables[].columns has no %s for records.fields.%s field", rel, spec.queryID, field, side)
 			}
 		}
 		for _, name := range sortedKeys(columns) {
 			if !fields[name] && name != "id" {
-				c.rulef("access-record-wiring", "%s: audit insert query %s tables[].columns has column %s not in storage.records.%s", rel, spec.queryID, name, side)
+				c.rulef("access-record-wiring", "%s: audit insert query %s tables[].columns has column %s not in records.fields.%s", rel, spec.queryID, name, side)
 			}
 		}
 
@@ -311,22 +311,22 @@ func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySid
 		for _, field := range sortedKeys(fields) {
 			value, ok := inputs[field]
 			if !ok {
-				c.rulef("access-record-wiring", "%s: audit write step input has no assignment for storage.records.%s field %s", rel, side, field)
+				c.rulef("access-record-wiring", "%s: audit write step input has no assignment for records.fields.%s field %s", rel, side, field)
 				continue
 			}
 			if spec.serverInjected[field] {
 				if value == "" {
-					c.rulef("access-record-wiring", "%s: audit write step input assignment for storage.records.%s field %s is empty", rel, side, field)
+					c.rulef("access-record-wiring", "%s: audit write step input assignment for records.fields.%s field %s is empty", rel, side, field)
 				}
 				continue
 			}
 			if !strings.Contains(value, spec.valuePrefix+field) {
-				c.rulef("access-record-wiring", "%s: audit write step input for storage.records.%s field %s must reference %s%s, got %s", rel, side, field, spec.valuePrefix, field, value)
+				c.rulef("access-record-wiring", "%s: audit write step input for records.fields.%s field %s must reference %s%s, got %s", rel, side, field, spec.valuePrefix, field, value)
 			}
 		}
 		for _, name := range sortedKeysOf(inputs) {
 			if !fields[name] && name != "id" {
-				c.rulef("access-record-wiring", "%s: audit write step input %s is not a storage.records.%s field", rel, name, side)
+				c.rulef("access-record-wiring", "%s: audit write step input %s is not a records.fields.%s field", rel, name, side)
 			}
 		}
 	}
@@ -445,9 +445,9 @@ func (c *Checker) checkAccessAudits(rel string, doc map[string]any, queueIDs map
 			expectedRecord = "backend"
 		}
 		if audit.record != expectedRecord {
-			c.rulef("access-audit", "%s: %s.record %q must reference storage.records.%s for a %s audit", rel, where, audit.record, expectedRecord, expectedRecord)
+			c.rulef("access-audit", "%s: %s.record %q must reference records.fields.%s for a %s audit", rel, where, audit.record, expectedRecord, expectedRecord)
 		} else if _, exists := recordDefs[audit.record]; !exists {
-			c.rulef("access-audit", "%s: %s.record %q is not declared in storage.records", rel, where, audit.record)
+			c.rulef("access-audit", "%s: %s.record %q is not declared in records.fields", rel, where, audit.record)
 		}
 		if backend {
 			audit.protocol = c.accessAuditString(rel, where, "protocol", item["protocol"])
@@ -462,7 +462,7 @@ func (c *Checker) checkAccessAudits(rel string, doc map[string]any, queueIDs map
 		}
 		if audit.table != "" {
 			if _, exists := tables[audit.table]; !exists {
-				c.rulef("access-audit-storage", "%s: %s.table %q is not declared in storage.tables", rel, where, audit.table)
+				c.rulef("access-audit-storage", "%s: %s.table %q is not declared in records.tables", rel, where, audit.table)
 			}
 		}
 		return audit, where
@@ -627,7 +627,7 @@ func (c *Checker) checkAccessAuditPolicy(rel string) {
 	c.checkAuditFailureQuality(rel)
 }
 
-// loadAccessTableColumns 收集 data.tables 物理表的列（类型/可空），供 storage.records 对账。
+// loadAccessTableColumns 收集 data.tables 物理表的列（类型/可空），供 records.fields 对账。
 func (c *Checker) loadAccessTableColumns() map[string]map[string]accessColumn {
 	out := map[string]map[string]accessColumn{}
 	for _, file := range glob(c.root, "contracts/data/tables/*.yaml") {
@@ -655,22 +655,22 @@ func (c *Checker) loadAccessTableColumns() map[string]map[string]accessColumn {
 	return out
 }
 
-func (c *Checker) checkAccessStorageTables(rel string, storage map[string]any) map[string]int {
+func (c *Checker) checkAccessStorageTables(rel string, recordsRoot map[string]any) map[string]int {
 	out := map[string]int{}
-	for key := range storage {
+	for key := range recordsRoot {
 		switch key {
-		case "records", "tables":
+		case "fields", "tables":
 		default:
-			c.rulef("schema.unknown-field", "%s: storage has unknown field %s", rel, key)
+			c.rulef("schema.unknown-field", "%s: records has unknown field %s", rel, key)
 		}
 	}
-	for i, raw := range asList(storage["tables"]) {
+	for i, raw := range asList(recordsRoot["tables"]) {
 		item, _ := asMap(raw)
 		for key := range item {
 			switch key {
 			case "table", "used_by":
 			default:
-				c.rulef("schema.unknown-field", "%s: storage.tables[%d] has unknown field %s", rel, i, key)
+				c.rulef("schema.unknown-field", "%s: records.tables[%d] has unknown field %s", rel, i, key)
 			}
 		}
 		name, _ := item["table"].(string)
@@ -678,7 +678,7 @@ func (c *Checker) checkAccessStorageTables(rel string, storage map[string]any) m
 			continue
 		}
 		if _, ok := out[name]; ok {
-			c.rulef("access-audit-storage", "%s: duplicate storage table %q", rel, name)
+			c.rulef("access-audit-storage", "%s: duplicate records table %q", rel, name)
 			continue
 		}
 		out[name] = i
@@ -686,13 +686,13 @@ func (c *Checker) checkAccessStorageTables(rel string, storage map[string]any) m
 	return out
 }
 
-// checkAccessStorageColumns 校验 storage.tables 的物理表存在，且 records 的 backend/frontend 字段分别与各自审计表的列自洽。
-func (c *Checker) checkAccessStorageColumns(rel string, storage map[string]any, records accessRecordsBySide, tableColumns map[string]map[string]accessColumn) {
+// checkAccessStorageColumns 校验 records.tables 的物理表存在，且 records 的 backend/frontend 字段分别与各自审计表的列自洽。
+func (c *Checker) checkAccessStorageColumns(rel string, recordsRoot map[string]any, records accessRecordsBySide, tableColumns map[string]map[string]accessColumn) {
 	for _, side := range accessRecordSideOrder {
 		table := accessRecordSideTable[side]
 		cols, ok := tableColumns[table]
 		if !ok {
-			c.rulef("access-audit-storage", "%s: storage.records.%s requires declared table %s", rel, side, table)
+			c.rulef("access-audit-storage", "%s: records.fields.%s requires declared table %s", rel, side, table)
 			continue
 		}
 		rec := records[side]
@@ -701,40 +701,40 @@ func (c *Checker) checkAccessStorageColumns(rel string, storage map[string]any, 
 			classified[field] = true
 			col, ok := cols[field]
 			if !ok {
-				c.rulef("access-audit-storage", "%s: storage.records.%s.required field %s is not a column of %s", rel, side, field, table)
+				c.rulef("access-audit-storage", "%s: records.fields.%s.required field %s is not a column of %s", rel, side, field, table)
 				continue
 			}
 			if col.nullable {
-				c.rulef("access-audit-storage", "%s: storage.records.%s.required field %s must map to a non-null column of %s", rel, side, field, table)
+				c.rulef("access-audit-storage", "%s: records.fields.%s.required field %s must map to a non-null column of %s", rel, side, field, table)
 			}
 		}
 		for _, field := range sortedKeys(rec.optional) {
 			classified[field] = true
 			col, ok := cols[field]
 			if !ok {
-				c.rulef("access-audit-storage", "%s: storage.records.%s.optional field %s is not a column of %s", rel, side, field, table)
+				c.rulef("access-audit-storage", "%s: records.fields.%s.optional field %s is not a column of %s", rel, side, field, table)
 				continue
 			}
 			if !col.nullable {
-				c.rulef("access-audit-storage", "%s: storage.records.%s.optional field %s must map to a nullable column of %s", rel, side, field, table)
+				c.rulef("access-audit-storage", "%s: records.fields.%s.optional field %s must map to a nullable column of %s", rel, side, field, table)
 			}
 		}
 		for _, field := range sortedKeys(rec.forbidden) {
 			if _, ok := cols[field]; ok {
-				c.rulef("access-audit-storage", "%s: storage.records.%s.forbidden field %s must not be a column of %s", rel, side, field, table)
+				c.rulef("access-audit-storage", "%s: records.fields.%s.forbidden field %s must not be a column of %s", rel, side, field, table)
 			}
 		}
 		for _, field := range sortedKeysOf(cols) {
 			if !classified[field] {
-				c.rulef("audit-policy", "%s: storage.records.%s is missing column %s", rel, side, field)
+				c.rulef("audit-policy", "%s: records.fields.%s is missing column %s", rel, side, field)
 			}
 		}
 	}
 }
 
-// checkAccessAuditStorage 校验 audits.backend/frontend[].table 与 storage.tables[].used_by 双向精确一致。
-func (c *Checker) checkAccessAuditStorage(rel string, storage map[string]any, audits []accessAudit, tables map[string]int) {
-	rawTables := asList(storage["tables"])
+// checkAccessAuditStorage 校验 audits.backend/frontend[].table 与 records.tables[].used_by 双向精确一致。
+func (c *Checker) checkAccessAuditStorage(rel string, recordsRoot map[string]any, audits []accessAudit, tables map[string]int) {
+	rawTables := asList(recordsRoot["tables"])
 	usedBy := map[string]map[string]bool{}
 	for table, idx := range tables {
 		item, _ := asMap(rawTables[idx])
@@ -742,7 +742,7 @@ func (c *Checker) checkAccessAuditStorage(rel string, storage map[string]any, au
 		usedBy[table] = map[string]bool{}
 		for _, id := range entries {
 			if usedBy[table][id] {
-				c.rulef("access-audit-storage", "%s: storage.tables[%d].used_by has duplicate audit %q", rel, idx, id)
+				c.rulef("access-audit-storage", "%s: records.tables[%d].used_by has duplicate audit %q", rel, idx, id)
 				continue
 			}
 			usedBy[table][id] = true
@@ -753,12 +753,12 @@ func (c *Checker) checkAccessAuditStorage(rel string, storage map[string]any, au
 				}
 				found = true
 				if audit.table != table {
-					c.rulef("access-audit-storage", "%s: storage.tables[%d].used_by %q belongs to table %q", rel, idx, id, audit.table)
+					c.rulef("access-audit-storage", "%s: records.tables[%d].used_by %q belongs to table %q", rel, idx, id, audit.table)
 				}
 				break
 			}
 			if !found {
-				c.rulef("access-audit-storage", "%s: storage.tables[%d].used_by %q is not an audit id", rel, idx, id)
+				c.rulef("access-audit-storage", "%s: records.tables[%d].used_by %q is not an audit id", rel, idx, id)
 			}
 		}
 	}
@@ -773,14 +773,14 @@ func (c *Checker) checkAccessAuditStorage(rel string, storage map[string]any, au
 		if usedBy[audit.table][audit.id] {
 			continue
 		}
-		c.rulef("access-audit-storage", "%s: storage.tables[%d].used_by is missing audit %q (audits index %d, table=%s)", rel, idx, audit.id, i, audit.table)
+		c.rulef("access-audit-storage", "%s: records.tables[%d].used_by is missing audit %q (audits index %d, table=%s)", rel, idx, audit.id, i, audit.table)
 	}
 }
 
-// parseAccessRecords 解析 storage.records.backend/frontend 各自的 required/optional/forbidden 集合。
-func (c *Checker) parseAccessRecords(rel string, storage map[string]any) accessRecordsBySide {
+// parseAccessRecords 解析 records.fields.backend/frontend 各自的 required/optional/forbidden 集合。
+func (c *Checker) parseAccessRecords(rel string, recordsRoot map[string]any) accessRecordsBySide {
 	out := accessRecordsBySide{}
-	records, ok := asMap(storage["records"])
+	records, ok := asMap(recordsRoot["fields"])
 	if !ok {
 		return out
 	}
@@ -788,14 +788,14 @@ func (c *Checker) parseAccessRecords(rel string, storage map[string]any) accessR
 		switch key {
 		case "backend", "frontend":
 		default:
-			c.rulef("schema.unknown-field", "%s: storage.records has unknown field %s", rel, key)
+			c.rulef("schema.unknown-field", "%s: records.fields has unknown field %s", rel, key)
 		}
 	}
 	for _, side := range accessRecordSideOrder {
 		rec := accessRecords{required: map[string]bool{}, optional: map[string]bool{}, forbidden: map[string]bool{}}
 		raw, exists := records[side]
 		if !exists {
-			c.rulef("audit-policy", "%s: storage.records is missing %s", rel, side)
+			c.rulef("audit-policy", "%s: records.fields is missing %s", rel, side)
 			out[side] = rec
 			continue
 		}
@@ -808,7 +808,7 @@ func (c *Checker) parseAccessRecords(rel string, storage map[string]any) accessR
 			switch key {
 			case "required", "optional", "forbidden":
 			default:
-				c.rulef("schema.unknown-field", "%s: storage.records.%s has unknown field %s", rel, side, key)
+				c.rulef("schema.unknown-field", "%s: records.fields.%s has unknown field %s", rel, side, key)
 			}
 		}
 		for _, rawName := range asList(group["required"]) {
@@ -831,11 +831,11 @@ func (c *Checker) parseAccessRecords(rel string, storage map[string]any) accessR
 	return out
 }
 
-// checkAccessRecords 校验 storage.records 两端的 required/optional/forbidden 约束。
+// checkAccessRecords 校验 records.fields 两端的 required/optional/forbidden 约束。
 func (c *Checker) checkAccessRecords(rel string, records accessRecordsBySide) {
 	for _, side := range accessRecordSideOrder {
 		rec := records[side]
-		prefix := "storage.records." + side
+		prefix := "records.fields." + side
 		for _, name := range sortedKeys(rec.optional) {
 			if rec.required[name] {
 				c.rulef("audit-policy", "%s: %s.optional field %s must not duplicate required", rel, prefix, name)
@@ -879,7 +879,7 @@ func (c *Checker) checkAuditFailureQuality(rel string) {
 	c.rulef("access-audit-policy", "%s: platform.quality.must_test is missing audit_failure_isolated negative acceptance", rel)
 }
 
-// checkAccessLimits 校验 limits[]：id 唯一、protocols 数组引用具体 HTTP operation、kind/count/window_seconds 与 (operation, kind) 唯一性。
+// checkAccessLimits 校验 limits[]：id 唯一、protocols 数组引用具体 HTTP operation、kind 枚举、count/window_seconds 整数（不设下界）与 (operation, kind) 唯一性。
 func (c *Checker) checkAccessLimits(rel string, doc map[string]any, protocolOps map[string]accessProtocolOp) {
 	seenIDs := map[string]int{}
 	seenProtocolKind := map[string]string{}
@@ -895,8 +895,8 @@ func (c *Checker) checkAccessLimits(rel string, doc map[string]any, protocolOps 
 		}
 		id, _ := item["id"].(string)
 		kind, _ := item["kind"].(string)
-		count, countOK := toInt(item["count"])
-		window, windowOK := toInt(item["window_seconds"])
+		_, countOK := toInt(item["count"])
+		_, windowOK := toInt(item["window_seconds"])
 		if id == "" || !match(accessAuditIDPattern, id) {
 			c.rulef("access-limit", "%s: limits[%d].id %q must match %s", rel, i, id, accessAuditIDPattern)
 		}
@@ -908,11 +908,11 @@ func (c *Checker) checkAccessLimits(rel string, doc map[string]any, protocolOps 
 		if !accessLimitKinds[kind] {
 			c.rulef("access-limit", "%s: limits[%d].kind %q must be one of global/ip/account/device", rel, i, kind)
 		}
-		if !countOK || count <= 0 {
-			c.rulef("access-limit", "%s: limits[%d].count must be a positive integer, got %v", rel, i, item["count"])
+		if !countOK {
+			c.rulef("access-limit", "%s: limits[%d].count must be an integer, got %v", rel, i, item["count"])
 		}
-		if !windowOK || window <= 0 {
-			c.rulef("access-limit", "%s: limits[%d].window_seconds must be a positive integer, got %v", rel, i, item["window_seconds"])
+		if !windowOK {
+			c.rulef("access-limit", "%s: limits[%d].window_seconds must be an integer, got %v", rel, i, item["window_seconds"])
 		}
 		protocols, _ := asList2(item["protocols"])
 		if len(protocols) == 0 {

@@ -16,7 +16,7 @@ audits:
     - { id: audit_c, table: audit_backend_log }
   frontend:
     - { id: audit_f, table: audit_frontend_log }
-storage:
+records:
   tables:
     - table: audit_backend_log
       used_by:

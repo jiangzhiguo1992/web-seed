@@ -246,7 +246,7 @@ func TestHTTPMiddlewareRulesComplete(t *testing.T) {
 		"access_log":       {"Authorization", "platform.logs.fields.protocols", "路由模板"},
 		"recoverer":        {"COMMON_INTERNAL", "堆栈", "panic"},
 		"security_headers": {"X-Content-Type-Options", "Content-Security-Policy", "Strict-Transport-Security", "text/html", "nosniff"},
-		"cors":             {"allow_credentials", "platform.configs.backend.protocols.http.cors", "platform.env.configs[].http_cors_origins", "headers[].cors", "预检"},
+		"cors":             {"allow_credentials", "platform.configs.backend.protocols.http.cors", "platform.env.backend[].http_cors_origins", "headers[].cors", "预检"},
 		"body_limit":       {"platform.configs.backend.protocols.http.limits", "COMMON_PAYLOAD_TOO_LARGE"},
 		"timeout":          {"platform.configs.backend.protocols.http.server", "external_call_timeout", "handler_timeout"},
 		"authentication":   {"Authorization", "account_id", "access_token", "securityScheme", "Bearer", "Cookie", "CSRF"},
@@ -507,7 +507,7 @@ func TestHTTPAcceptCorrespondence(t *testing.T) {
 	}
 	c.errs = nil
 	c.checkHTTPHeaderRegistry("x.yaml", acceptDoc("application/xml", ""), policy)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "Accept value application/xml is not in platform.protocol.http.request.header_values.accepts") {
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "Accept value application/xml is not in platform.protocol.http.request.headers[Accept].enum") {
 		t.Fatalf("unknown Accept not reported: %v", c.errs)
 	}
 	c.errs = nil
@@ -521,8 +521,8 @@ func TestHTTPAcceptCorrespondence(t *testing.T) {
 		ContentTypes: []string{"application/json"},
 	}, Headers: policy.Headers}
 	c.checkHTTPHeaderRegistry("x.yaml", acceptDoc("text/plain", "text/plain"), narrow)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "Content-Type text/plain is not in platform.protocol.http.request.header_values.content-types") {
-		t.Fatalf("unregistered Content-Type not reported: %v", c.errs)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "Content-Type text/plain is not in platform.protocol.http.response.headers[Content-Type].enum") {
+		t.Fatalf("unregistered response Content-Type not reported: %v", c.errs)
 	}
 }
 
@@ -632,7 +632,7 @@ func TestHTTPResponseContentTypeFromSharedTable(t *testing.T) {
 	doc := acceptDoc("application/json", "text/plain")
 	c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
 	c.checkHTTPHeaderRegistry("x.yaml", doc, policy)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "response.200[0].headers[0]: Content-Type text/plain is not in platform.protocol.http.request.header_values.content-types") {
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "response.200[0].headers[0]: Content-Type text/plain is not in platform.protocol.http.response.headers[Content-Type].enum") {
 		t.Fatalf("unregistered response Content-Type not reported: %v", c.errs)
 	}
 	mustContainRule(t, c.errs, "http-headers")
@@ -663,7 +663,72 @@ func TestHTTPHeaderValuesRequestContentType(t *testing.T) {
 	policy.HeaderValues.ContentTypes = []string{"application/json"}
 	c = &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
 	c.checkHTTPHeaderRegistry("x.yaml", doc("application/x-www-form-urlencoded"), policy)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "request.headers[0]: Content-Type application/x-www-form-urlencoded is not in platform.protocol.http.request.header_values.content-types") {
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "request.headers[0]: Content-Type application/x-www-form-urlencoded is not in platform.protocol.http.request.headers[Content-Type].enum") {
 		t.Fatalf("unregistered form content type not reported: %v", c.errs)
+	}
+}
+
+func TestHTTPHeaderEnumReconciliation(t *testing.T) {
+	c := &Checker{}
+	c.checkHeaderEnum("x.yaml", "request Content-Type", openapispec.HeaderDef{Name: "Content-Type", Enum: []string{"application/json", "text/plain"}}, []string{"application/json"}, false)
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "request Content-Type enum value text/plain is not in header_values") {
+		t.Fatalf("extra enum value not reported: %v", c.errs)
+	}
+	c = &Checker{}
+	c.checkHeaderEnum("x.yaml", "request Accept", openapispec.HeaderDef{Name: "Accept", Enum: []string{"application/json"}}, []string{"application/json", "text/plain"}, false)
+	got = strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "request Accept enum is missing header_values value text/plain") {
+		t.Fatalf("missing enum value not reported: %v", c.errs)
+	}
+	c = &Checker{}
+	c.checkHeaderEnum("x.yaml", "response Content-Type", openapispec.HeaderDef{Name: "Content-Type"}, []string{"application/json"}, true)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "response Content-Type must declare enum") {
+		t.Fatalf("missing response enum not reported: %v", c.errs)
+	}
+}
+
+func TestHTTPRegistryValuesComeFromHeaderEnums(t *testing.T) {
+	policy := openapispec.HTTPPolicy{
+		HeaderValues: openapispec.HeaderValues{
+			Accepts:      []string{"application/json", "text/plain"},
+			ContentTypes: []string{"application/json", "text/plain"},
+		},
+		Headers: openapispec.HeaderPolicy{
+			Request: []openapispec.HeaderDef{
+				{Name: "Accept", Source: "client", Enum: []string{"application/json"}},
+				{Name: "Content-Type", Source: "client", Enum: []string{"application/json"}},
+			},
+			Response: []openapispec.HeaderDef{
+				{Name: "Content-Type", Source: "server", Enum: []string{"application/json"}},
+			},
+		},
+	}
+	c := &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
+	c.checkHTTPHeaderRegistry("x.yaml", acceptDoc("application/json", "text/plain"), policy)
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "response.200[0].headers[0]: Content-Type text/plain is not in platform.protocol.http.response.headers[Content-Type].enum") {
+		t.Fatalf("response header value outside enum accepted: %v", c.errs)
+	}
+	c = &Checker{httpUsedRequestHeaders: map[string]bool{}, httpUsedResponseHeaders: map[string]bool{}}
+	c.checkHTTPHeaderRegistry("x.yaml", bodyRequestDoc("text/plain", "text"), policy)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "request.headers[0]: Content-Type text/plain is not in platform.protocol.http.request.headers[Content-Type].enum") {
+		t.Fatalf("request header value outside enum accepted: %v", c.errs)
+	}
+}
+
+func TestHTTPRuntimeHeadersBelongToTransport(t *testing.T) {
+	root := repoRoot(t)
+	policy, err := openapispec.LoadHTTPPolicy(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"Host", "User-Agent"} {
+		if !containsFold(policy.Headers.Transport, name) {
+			t.Fatalf("%s must be registered in transport: %v", name, policy.Headers.Transport)
+		}
+		if containsFold(policy.Headers.Forbidden, name) {
+			t.Fatalf("%s must not be in forbidden: %v", name, policy.Headers.Forbidden)
+		}
 	}
 }

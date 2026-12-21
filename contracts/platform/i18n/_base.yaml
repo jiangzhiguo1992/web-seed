@@ -7,8 +7,9 @@ stability: draft
 do_not:
   - "locale 只在此登记；页面不得硬编码语言分支"
   - "formats 只声明展示格式；币种默认值归 project.defaults.currency"
-  - "调用方只能选择 formats 注册的格式名；不得在代码里写日期/数字 pattern"
+  - "调用方只能选择 formats 注册的格式 ID（写作 formats.<id>）；不得在代码里写日期/数字 pattern"
   - "params[].kind 与 formats[].kind 使用同一枚举"
+  - "formats[].used_by 与 strings.params.format 双向对账；未引用格式不得登记"
   - "strings 只放所有模块共享的通用文案；模块文案归对应模块文件"
   - "string 引用遵循单 owner_module 约束：业务模块只能引用本模块或 base/system 文案；base/system 文案可被任意模块引用；platform.errors 与 cap.protocols.http.response.msg 引用同样受此约束"
   - "strings[].used_by 由 gen-i18n-usage 写入；禁止手改"
@@ -20,83 +21,13 @@ locales: [ zh-CN, en ]
 fallback: zh-CN
 
 formats:
-  - name: date
-    kind: date
-    locales:
-      zh-CN: { pattern: "YYYY-MM-DD" }
-      en: { pattern: "MM/DD/YYYY" }
-
-  - name: date_long
-    kind: date
-    locales:
-      zh-CN: { pattern: "YYYY年M月D日" }
-      en: { pattern: "MMMM D, YYYY" }
-
-  - name: time
-    kind: time
-    locales:
-      zh-CN: { pattern: "HH:mm" }
-      en: { pattern: "h:mm A" }
-
-  - name: time_seconds
-    kind: time
-    locales:
-      zh-CN: { pattern: "HH:mm:ss" }
-      en: { pattern: "h:mm:ss A" }
-
-  - name: datetime
-    kind: datetime
-    locales:
-      zh-CN: { pattern: "YYYY-MM-DD HH:mm" }
-      en: { pattern: "MM/DD/YYYY h:mm A" }
-
-  - name: datetime_seconds
-    kind: datetime
-    locales:
-      zh-CN: { pattern: "YYYY-MM-DD HH:mm:ss" }
-      en: { pattern: "MM/DD/YYYY h:mm:ss A" }
-
-  - name: integer
+  - id: integer
     kind: integer
     locales:
       zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: trunc, use_grouping: true, sign: auto }
       en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: trunc, use_grouping: true, sign: auto }
-
-  - name: integer_rounded
-    kind: integer
-    locales:
-      zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: half_up, use_grouping: true, sign: auto }
-      en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: half_up, use_grouping: true, sign: auto }
-
-  - name: decimal_2
-    kind: decimal
-    locales:
-      zh-CN: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
-      en: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
-
-  - name: decimal_2_optional
-    kind: decimal
-    locales:
-      zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
-      en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
-
-  - name: decimal_5
-    kind: decimal
-    locales:
-      zh-CN: { style: decimal, min_fraction_digits: 5, max_fraction_digits: 5, rounding: half_up, use_grouping: true, sign: auto }
-      en: { style: decimal, min_fraction_digits: 5, max_fraction_digits: 5, rounding: half_up, use_grouping: true, sign: auto }
-
-  - name: number
-    kind: number
-    locales:
-      zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
-      en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
-
-  - name: percent
-    kind: percent
-    locales:
-      zh-CN: { style: percent, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
-      en: { style: percent, min_fraction_digits: 0, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
+    used_by:
+      - platform.i18n.base.strings.payload_too_large
 
 strings:
   - id: bad_request
@@ -202,7 +133,7 @@ strings:
       - { locale: zh-CN, text: "请求体超过 {max_kb} KB 上限" }
       - { locale: en, text: "Request body exceeds {max_kb} KB" }
     params:
-      - { name: max_kb, kind: integer, format: integer }
+      - { name: max_kb, kind: integer, format: formats.integer }
     used_by:
       - { id: platform.errors.base, count: 1 }
 

@@ -23,10 +23,9 @@ toolchains:
 tools:
   - { id: docker, description: "容器引擎", version: "24.0", manifests: [ scripts/check-deploys.sh ] }
   - { id: docker_compose, description: "服务编排工具", version: 2.20.0, manifests: [ scripts/check-deploys.sh ] }
-images:
-  - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
+  - { id: nginx, description: "静态资源托管工具", version: "1.27", manifests: [ deploys/web/Dockerfile ], dockers: { nginx: 1.27-alpine } }
 services:
-  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }
 third_parties:
   - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, version: "3.0", manifests: [ contracts/data/storage.yaml ] }
 specs:
@@ -50,10 +49,9 @@ toolchains:
 tools:
   - { id: docker, description: "容器引擎", version: "24.0", manifests: [ scripts/check-deploys.sh ] }
   - { id: docker_compose, description: "服务编排工具", version: 2.20.0, manifests: [ scripts/check-deploys.sh ] }
-images:
-  - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
+  - { id: nginx, description: "静态资源托管工具", version: "1.27", manifests: [ deploys/web/Dockerfile ], dockers: { nginx: 1.27-alpine } }
 services:
-  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }
 third_parties:
   - { id: huawei_obs, description: "示例对象存储", provider: huawei_cloud, version: "3.0", manifests: [ contracts/data/storage.yaml ] }
 specs:
@@ -90,6 +88,7 @@ func versionsFixture(t *testing.T, contract string) string {
 }`)
 	writeCapFile(t, root, "scripts/check-deploys.sh", "#!/usr/bin/env bash\n# docker compose helper\n")
 	writeCapFile(t, root, "deploys/compose.yaml", versionsComposeFixture)
+	writeCapFile(t, root, "deploys/web/Dockerfile", "FROM nginx:1.27-alpine\n")
 	return root
 }
 
@@ -163,18 +162,17 @@ func TestVersionsMetaFieldOrderAndLimits(t *testing.T) {
 			t.Fatalf("%s field order = %v, want %v", where, got, want)
 		}
 	}
-	topWant := []string{"id", "summary", "schema_version", "stability", "do_not", "toolchains", "tools", "images", "services", "third_parties", "specs", "libraries"}
+	topWant := []string{"id", "summary", "schema_version", "stability", "do_not", "toolchains", "tools", "services", "third_parties", "specs", "libraries"}
 	checkOrder("platform.versions", schema.Fields, topWant...)
 
 	for _, tc := range []struct {
 		field string
 		order []string
 	}{
-		{"toolchains", []string{"id", "description", "version", "manifests"}},
-		{"tools", []string{"id", "description", "version", "manifests"}},
-		{"images", []string{"id", "description", "version", "manifests"}},
-		{"services", []string{"id", "description", "version", "manifests"}},
-		{"third_parties", []string{"id", "description", "provider", "version", "manifests"}},
+		{"toolchains", []string{"id", "description", "version", "manifests", "dockers"}},
+		{"tools", []string{"id", "description", "version", "manifests", "dockers"}},
+		{"services", []string{"id", "description", "version", "manifests", "dockers"}},
+		{"third_parties", []string{"id", "description", "provider", "version", "manifests", "dockers"}},
 		{"specs", []string{"id", "description", "version"}},
 	} {
 		f, ok := contractspec.FindField(schema.Fields, tc.field)
@@ -345,9 +343,9 @@ func TestVersionsContractRejectsInvalidShape(t *testing.T) {
 		},
 		{
 			name: "duplicate service id",
-			old:  `  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
-			new: `  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
-  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
+			old:  `  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }`,
+			new: `  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }
+  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }`,
 			want: []string{"[schema.unique]", `duplicate "postgres"`},
 		},
 		{
@@ -503,6 +501,21 @@ func TestVersionsItemQuoteStyle(t *testing.T) {
 				}
 				continue
 			}
+			if key == "dockers" {
+				if value.Kind != yaml.MappingNode || value.Style != yaml.FlowStyle {
+					t.Fatalf("%s.dockers: must be an inline flow mapping", where)
+				}
+				for j := 0; j+1 < len(value.Content); j += 2 {
+					dk, dv := value.Content[j].Value, value.Content[j+1]
+					if dv.Kind != yaml.ScalarNode || dv.Tag != "!!str" {
+						t.Fatalf("%s.dockers.%s: must be a string scalar, got tag=%s style=%v", where, dk, dv.Tag, dv.Style)
+					}
+					if yamlNumericScalarRe.MatchString(dv.Value) && dv.Style != yaml.DoubleQuotedStyle {
+						t.Fatalf("%s.dockers.%s=%q: numeric-looking value must stay double-quoted", where, dk, dv.Value)
+					}
+				}
+				continue
+			}
 			if value.Kind != yaml.ScalarNode || value.Tag != "!!str" {
 				t.Fatalf("%s.%s: must be a string scalar, got kind=%v tag=%s", where, key, value.Kind, value.Tag)
 			}
@@ -523,7 +536,7 @@ func TestVersionsItemQuoteStyle(t *testing.T) {
 			}
 		}
 	}
-	for _, field := range []string{"toolchains", "tools", "images", "services", "third_parties", "specs"} {
+	for _, field := range []string{"toolchains", "tools", "services", "third_parties", "specs"} {
 		seq := top[field]
 		if seq == nil || seq.Kind != yaml.SequenceNode {
 			t.Fatalf("%s must be sequence", field)
@@ -590,16 +603,15 @@ func TestVersionsNvmrcDiscovery(t *testing.T) {
 
 func TestVersionsImageCoverage(t *testing.T) {
 	root := versionsFixture(t, versionsTestContract)
-	writeCapFile(t, root, "deploys/web/Dockerfile", "FROM node:20-alpine AS build\n")
+	writeCapFile(t, root, "deploys/web/Dockerfile", "FROM nginx:1.27-alpine\nFROM node:20-alpine AS build\n")
 	c := &Checker{root: root}
 	c.checkVersions()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-image]") || !strings.Contains(got, "node:20-alpine") {
 		t.Fatalf("unregistered image not reported: %v", c.errs)
 	}
 	contract := strings.Replace(versionsTestContract,
-		`  - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }`,
-		`  - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
-  - { id: node, description: "前端构建镜像", version: 20-alpine, manifests: [ deploys/web/Dockerfile ] }`, 1)
+		`  - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ] }`,
+		`  - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ], dockers: { node: 20-alpine } }`, 1)
 	writeCapFile(t, root, "contracts/platform/versions.yaml", contract)
 	c.errs = nil
 	c.checkVersions()
@@ -812,7 +824,7 @@ func TestVersionsServices(t *testing.T) {
 	})
 	t.Run("image tag mismatch", func(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
-			`version: 17-alpine`, `version: 16-alpine`, 1)
+			`postgres: 17-alpine`, `postgres: 16-alpine`, 1)
 		root := versionsFixture(t, contract)
 		writeCapFile(t, root, "deploys/compose.yaml", "services:\n  postgres:\n    image: postgres:16-alpine\n")
 		c := &Checker{root: root}
@@ -824,8 +836,8 @@ func TestVersionsServices(t *testing.T) {
 	})
 	t.Run("manifest does not mention service", func(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
-			`manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
-			`manifests: [ contracts/data/storage.yaml, deploys/compose.yaml, README.md ] }`, 1)
+			`manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }`,
+			`manifests: [ contracts/data/storage.yaml, deploys/compose.yaml, README.md ], dockers: { postgres: 17-alpine } }`, 1)
 		root := versionsFixture(t, contract)
 		writeCapFile(t, root, "README.md", "no engine here\n")
 		c := &Checker{root: root}
@@ -837,8 +849,8 @@ func TestVersionsServices(t *testing.T) {
 	})
 	t.Run("service outside storage allowed with manifests", func(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
-			`  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }`,
-			`  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }
+			`  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }`,
+			`  - { id: postgres, description: "示例数据库引擎", version: "17", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }
   - { id: smtp, description: "外部邮件服务", version: "1", manifests: [ smtp.yaml ] }`, 1)
 		root := versionsFixture(t, contract)
 		writeCapFile(t, root, "smtp.yaml", "smtp endpoint\n")
@@ -850,13 +862,13 @@ func TestVersionsServices(t *testing.T) {
 	})
 	t.Run("service without image", func(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
-			`  - { id: postgres, description: "示例数据库镜像", version: 17-alpine, manifests: [ deploys/compose.yaml ] }
-`, "", 1)
+			`, dockers: { postgres: 17-alpine }`, "", 1)
 		root := versionsFixture(t, contract)
+		writeCapFile(t, root, "deploys/compose.yaml", "services: {}\n")
 		c := &Checker{root: root}
 		c.checkVersions()
 		got := strings.Join(c.errs, "\n")
-		if !strings.Contains(got, "has no container image in platform.versions.images") {
+		if !strings.Contains(got, "has no container image in its dockers") {
 			t.Fatalf("service without image not reported: %v", c.errs)
 		}
 	})
@@ -899,8 +911,8 @@ func TestVersionsThirdParties(t *testing.T) {
 	})
 	t.Run("third party must not also be a service", func(t *testing.T) {
 		contract := strings.Replace(versionsTestContract,
-			"services:\n  - { id: postgres, description: \"示例数据库引擎\", version: \"17\", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }",
-			"services:\n  - { id: postgres, description: \"示例数据库引擎\", version: \"17\", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ] }\n  - { id: sentry, description: \"示例监控服务\", version: \"7\", manifests: [ contracts/platform/versions.yaml ] }", 1)
+			"services:\n  - { id: postgres, description: \"示例数据库引擎\", version: \"17\", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }",
+			"services:\n  - { id: postgres, description: \"示例数据库引擎\", version: \"17\", manifests: [ contracts/data/storage.yaml, deploys/compose.yaml ], dockers: { postgres: 17-alpine } }\n  - { id: sentry, description: \"示例监控服务\", version: \"7\", manifests: [ contracts/platform/versions.yaml ] }", 1)
 		contract = strings.Replace(contract, "third_parties:\n", "third_parties:\n  - { id: sentry, description: \"示例监控\", provider: sentry, version: \"7\", manifests: [ contracts/platform/versions.yaml ] }\n", 1)
 		root := versionsFixture(t, contract)
 		c := &Checker{root: root}
@@ -1109,7 +1121,7 @@ func TestVersionsReportOnRepo(t *testing.T) {
 	}
 	for _, want := range []string{
 		"全仓外部版本矩阵", "工具链: go 1.27.0 · node 26 · pnpm 12.18.0",
-		"工具: docker >=24.0 · docker_compose >=2.20.0",
+		"工具: docker >=24.0 · docker_compose >=2.20.0 · nginx >=1.27",
 		"镜像:", "postgres:17-alpine", "redis:8-alpine",
 		"服务引擎: postgres 17 · redis 8",
 		"第三方服务: sentry 7 · huawei_sms 1 · huawei_obs 3.0",
@@ -1156,11 +1168,77 @@ func TestVersionsToolsOnRepo(t *testing.T) {
 	if got["docker"] == "" || got["docker_compose"] == "" {
 		t.Fatalf("tools = %v, want docker and docker_compose", got)
 	}
+	if _, ok := got["nginx"]; ok {
+		t.Fatalf("container-only tools with dockers must be excluded from host CLI checks: %v", got)
+	}
 	script, err := os.ReadFile(filepath.Join(repoRoot(t), "scripts/check-deploys.sh"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(script), "versions_report -root \"$ROOT\" -check-tools") {
 		t.Fatalf("check-deploys.sh does not enforce platform.versions.tools minimums")
+	}
+}
+
+func TestVersionsDockersMetaAndData(t *testing.T) {
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.versions")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := contractspec.FindField(schema.Fields, "images"); ok {
+		t.Fatal("platform.versions still declares top-level images")
+	}
+	for _, kind := range []string{"toolchains", "tools", "services", "third_parties"} {
+		field, ok := contractspec.FindField(schema.Fields, kind)
+		if !ok {
+			t.Fatalf("missing %s", kind)
+		}
+		dockers, ok := contractspec.FindField(field.ItemFields, "dockers")
+		if !ok || dockers.Required {
+			t.Fatalf("%s.dockers must exist and be optional: %+v", kind, dockers)
+		}
+		if dockers.Type != "_types.structures.map<_types.basics.string, _types.basics.string>" {
+			t.Fatalf("%s.dockers type = %q, want map<string,string>", kind, dockers.Type)
+		}
+	}
+	root := repoRoot(t)
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/versions.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dockers := versionsDockers(doc)
+	refs := map[string]bool{}
+	for _, d := range dockers {
+		refs[d.ID+":"+d.Version] = true
+	}
+	for _, want := range []string{"golang:1.27-alpine", "gcr.io/distroless/static-debian12:nonroot", "node:26-alpine", "nginx:1.27-alpine", "postgres:17-alpine", "redis:8-alpine"} {
+		if !refs[want] {
+			t.Fatalf("dockers missing %s: %v", want, refs)
+		}
+	}
+	seenNginx := false
+	for _, raw := range asList(doc["tools"]) {
+		item, _ := asMap(raw)
+		if stringValue(item["id"]) == "nginx" {
+			seenNginx = true
+			if d, _ := asMap(item["dockers"]); stringValue(d["nginx"]) != "1.27-alpine" {
+				t.Fatalf("nginx tool dockers = %v", item["dockers"])
+			}
+		}
+	}
+	if !seenNginx {
+		t.Fatal("nginx must be registered in platform.versions.tools")
+	}
+}
+
+func TestVersionsDockerMustBeReferenced(t *testing.T) {
+	contract := strings.Replace(versionsTestContract,
+		`  - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ] }`,
+		`  - { id: node, description: "Node 工具链", version: "26", manifests: [ apps/web/package.json ], dockers: { node: 26-alpine } }`, 1)
+	root := versionsFixture(t, contract)
+	c := &Checker{root: root}
+	c.checkVersions()
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[versions-image]") || !strings.Contains(got, "is not referenced by any Dockerfile") {
+		t.Fatalf("unused dockers entry not reported: %v", c.errs)
 	}
 }

@@ -79,25 +79,59 @@ func checkSingletonTargets(schema *Schema) error {
 	return nil
 }
 
-// checkEnvironmentShape 校验 configs[].name 唯一，以及 require_https 下 API/Web 基地址使用 https。
+// checkEnvironmentShape 校验 backend/frontend 环境 id 唯一且集合一致，以及 require_https 下的 https 约束。
 func (c *Checker) checkEnvironmentShape(rel string, doc map[string]any) {
-	envs := map[string]bool{}
-	for _, raw := range asList(doc["configs"]) {
-		item, _ := asMap(raw)
-		if item == nil {
+	sets := map[string]map[string]bool{}
+	itemsByDomain := map[string]map[string]map[string]any{}
+	for _, domain := range []string{"backend", "frontend"} {
+		ids := map[string]bool{}
+		items := map[string]map[string]any{}
+		for i, raw := range asList(doc[domain]) {
+			item, _ := asMap(raw)
+			if item == nil {
+				continue
+			}
+			id, _ := item["id"].(string)
+			if id != "" {
+				if ids[id] {
+					c.rulef("environment-shape", "%s: %s[%d] duplicate environment %s", rel, domain, i, id)
+				}
+				ids[id] = true
+				items[id] = item
+			}
+			if domain == "backend" {
+				security, _ := asMap(item["security"])
+				if require, _ := security["require_https"].(bool); require {
+					for _, key := range []string{"api_base_url", "web_base_url"} {
+						if value, _ := item[key].(string); value != "" && !strings.HasPrefix(value, "https://") {
+							c.rulef("environment-shape", "%s: %s must use https when security.require_https is true", rel, key)
+						}
+					}
+				}
+			}
+		}
+		sets[domain] = ids
+		itemsByDomain[domain] = items
+	}
+	for id := range sets["backend"] {
+		if !sets["frontend"][id] {
+			c.rulef("environment-shape", "%s: environment %s is declared in backend but missing from frontend", rel, id)
+		}
+	}
+	for id := range sets["frontend"] {
+		if !sets["backend"][id] {
+			c.rulef("environment-shape", "%s: environment %s is declared in frontend but missing from backend", rel, id)
+		}
+	}
+	for id, fe := range itemsByDomain["frontend"] {
+		be, ok := itemsByDomain["backend"][id]
+		if !ok {
 			continue
 		}
-		if name, _ := item["name"].(string); name != "" {
-			if envs[name] {
-				c.rulef("environment-shape", "%s: duplicate environment %s", rel, name)
-			}
-			envs[name] = true
-		}
-		security, _ := asMap(item["security"])
-		if require, _ := security["require_https"].(bool); require {
-			for _, key := range []string{"api_base_url", "web_base_url"} {
-				if value, _ := item[key].(string); value != "" && !strings.HasPrefix(value, "https://") {
-					c.rulef("environment-shape", "%s: %s must use https when security.require_https is true", rel, key)
+		for _, key := range []string{"api_base_url", "web_base_url"} {
+			if fv, _ := fe[key].(string); fv != "" {
+				if bv, _ := be[key].(string); bv != fv {
+					c.rulef("environment-shape", "%s: frontend %s.%s %q must equal backend %s", rel, id, key, fv, bv)
 				}
 			}
 		}

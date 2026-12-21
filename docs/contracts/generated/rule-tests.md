@@ -322,7 +322,7 @@
 | platform.i18n | i18n-catalog | i18n-catalog | 0 | 1 |
 | platform.i18n | i18n-used-by | i18n-used-by | 1 | 1 |
 | platform.i18n | i18n-ref-owner | i18n-ref-owner | 1 | 1 |
-| platform.i18n | i18n-formats | i18n-formats | 1 | 1 |
+| platform.i18n | i18n-formats | i18n-formats | 2 | 1 |
 | platform.inits | inits-structure | inits-structure | 5 | 1 |
 | platform.inits | inits-refs | inits-refs | 3 | 0 |
 | platform.inits | inits-client | inits-client | 2 | 0 |
@@ -347,7 +347,7 @@
 | platform.registry | owner-client | owner-client | 1 | 0 |
 | platform.versions | versions-toolchain | versions-toolchain | 6 | 0 |
 | platform.versions | versions-tool | versions-tool | 5 | 0 |
-| platform.versions | versions-image | versions-image | 3 | 0 |
+| platform.versions | versions-image | versions-image | 4 | 0 |
 | platform.versions | versions-service | versions-service | 4 | 0 |
 | platform.versions | versions-third-party | versions-third-party | 5 | 0 |
 | platform.versions | versions-spec | versions-spec | 2 | 0 |

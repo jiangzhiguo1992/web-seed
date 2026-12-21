@@ -59,7 +59,7 @@ func parseConfigDuration(raw any) (int64, bool) {
 
 func newConfigParam(domain, group string, m map[string]any) configParam {
 	p := configParam{Domain: domain, Group: group}
-	p.Name, _ = m["name"].(string)
+	p.Name, _ = m["id"].(string)
 	p.Kind, _ = m["kind"].(string)
 	p.Env, _ = m["env"].(string)
 	p.Persist, _ = m["persist"].(string)
@@ -124,7 +124,7 @@ func (c *Checker) platformConfigParams() map[string]configParam {
 	return c.configParams
 }
 
-// configParamByPath 按 backend.group.name 取参数。
+// configParamByPath 按 backend.group.id 取参数。
 func (c *Checker) configParamByPath(path string) (configParam, bool) {
 	p, ok := c.platformConfigParams()[path]
 	return p, ok
@@ -166,33 +166,38 @@ func (c *Checker) checkPlatformConfigs(rel string, doc map[string]any) {
 	c.checkConfigRefs(params)
 }
 
-// checkConfigSingleSource 校验 platform.env.configs[] 中声明的环境配置字段
+// checkConfigSingleSource 校验 platform.env.backend/frontend[] 中声明的环境配置字段
 // 没有在 platform.configs 中重复登记为同名参数。
 func (c *Checker) checkConfigSingleSource(rel string, params map[string]configParam) {
 	env, err := loadYAML(filepath.Join(c.root, "contracts/platform/env.yaml"))
 	if err != nil {
 		return
 	}
-	envFields := map[string]bool{}
-	for _, raw := range asList(env["configs"]) {
-		item, _ := asMap(raw)
-		for key := range item {
-			if key == "name" || key == "description" {
+	for _, domain := range []string{"backend", "frontend"} {
+		envFields := map[string]bool{}
+		for _, raw := range asList(env[domain]) {
+			item, _ := asMap(raw)
+			for key := range item {
+				if key == "id" || key == "description" {
+					continue
+				}
+				envFields[key] = true
+			}
+		}
+		if len(envFields) == 0 {
+			continue
+		}
+		byName := map[string][]string{}
+		for path, p := range params {
+			if p.Domain != domain {
 				continue
 			}
-			envFields[key] = true
+			byName[p.Name] = append(byName[p.Name], path)
 		}
-	}
-	if len(envFields) == 0 {
-		return
-	}
-	byName := map[string][]string{}
-	for path, p := range params {
-		byName[p.Name] = append(byName[p.Name], path)
-	}
-	for _, name := range sortedKeys(envFields) {
-		for _, path := range byName[name] {
-			c.rulef("config-single-source", "%s: config param %s duplicates platform.env.configs field %s", rel, path, name)
+		for _, name := range sortedKeys(envFields) {
+			for _, path := range byName[name] {
+				c.rulef("config-single-source", "%s: config param %s duplicates platform.env.%s field %s", rel, path, domain, name)
+			}
 		}
 	}
 }
@@ -428,10 +433,10 @@ func (c *Checker) checkConfigEnvEnums(rel string, params map[string]configParam)
 
 	envs := map[string]bool{}
 	if env, err := loadYAML(filepath.Join(c.root, "contracts/platform/env.yaml")); err == nil {
-		for _, raw := range asList(env["configs"]) {
+		for _, raw := range asList(env["backend"]) {
 			item, _ := asMap(raw)
-			if name, _ := item["name"].(string); name != "" {
-				envs[name] = true
+			if id, _ := item["id"].(string); id != "" {
+				envs[id] = true
 			}
 		}
 	}
@@ -443,7 +448,7 @@ func (c *Checker) checkConfigEnvEnums(rel string, params map[string]configParam)
 	if lf, err := loadYAML(filepath.Join(c.root, "contracts/platform/logs.yaml")); err == nil {
 		for _, raw := range asList(lf["required"]) {
 			item, _ := asMap(raw)
-			if name, _ := item["name"].(string); name == "level" {
+			if name, _ := item["id"].(string); name == "level" {
 				for _, rawLevel := range asList(item["enum"]) {
 					if level, _ := rawLevel.(string); level != "" {
 						levels[level] = true

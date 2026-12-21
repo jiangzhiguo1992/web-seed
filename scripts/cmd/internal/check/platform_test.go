@@ -1,15 +1,20 @@
 package check
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
 func environmentDoc() map[string]any {
 	return map[string]any{
-		"configs": []any{
-			map[string]any{"name": "dev", "debug": true},
-			map[string]any{"name": "prod", "debug": false},
+		"backend": []any{
+			map[string]any{"id": "dev", "debug": true},
+			map[string]any{"id": "prod", "debug": false},
+		},
+		"frontend": []any{
+			map[string]any{"id": "dev", "debug": true},
+			map[string]any{"id": "prod", "debug": false},
 		},
 	}
 }
@@ -24,11 +29,17 @@ func TestEnvironmentConfigsMayDiffer(t *testing.T) {
 
 func TestEnvironmentHTTPS(t *testing.T) {
 	doc := map[string]any{
-		"configs": []any{
+		"backend": []any{
 			map[string]any{
-				"name": "prod", "api_base_url": "http://api.example.com",
+				"id": "prod", "api_base_url": "http://api.example.com",
 				"web_base_url": "https://admin.example.com",
 				"security":     map[string]any{"require_https": true},
+			},
+		},
+		"frontend": []any{
+			map[string]any{
+				"id": "prod", "api_base_url": "http://api.example.com",
+				"web_base_url": "https://admin.example.com",
 			},
 		},
 	}
@@ -44,14 +55,73 @@ func TestEnvironmentHTTPS(t *testing.T) {
 
 func TestEnvironmentDuplicateName(t *testing.T) {
 	doc := map[string]any{
-		"configs": []any{
-			map[string]any{"name": "dev", "debug": true},
-			map[string]any{"name": "dev", "debug": false},
+		"backend": []any{
+			map[string]any{"id": "dev", "debug": true},
+			map[string]any{"id": "dev", "debug": false},
 		},
 	}
 	c := &Checker{}
 	c.checkEnvironmentShape("x.yaml", doc)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "duplicate environment dev") {
 		t.Fatalf("duplicate environment not reported: %v", c.errs)
+	}
+}
+
+func TestEnvironmentRequiresMatchingFrontend(t *testing.T) {
+	doc := map[string]any{
+		"backend": []any{
+			map[string]any{"id": "dev", "api_base_url": "http://localhost:8080", "web_base_url": "http://localhost:5173"},
+			map[string]any{"id": "prod", "api_base_url": "https://api.example.com", "web_base_url": "https://admin.example.com"},
+		},
+		"frontend": []any{
+			map[string]any{"id": "dev", "api_base_url": "http://localhost:8080", "web_base_url": "http://localhost:5173"},
+		},
+	}
+	c := &Checker{}
+	c.checkEnvironmentShape("x.yaml", doc)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "environment prod is declared in backend but missing from frontend") {
+		t.Fatalf("missing frontend environment not reported: %v", c.errs)
+	}
+	c = &Checker{}
+	doc["frontend"] = append([]any{}, map[string]any{"id": "dev", "api_base_url": "http://localhost:9999", "web_base_url": "http://localhost:5173"}, map[string]any{"id": "prod", "api_base_url": "https://api.example.com", "web_base_url": "https://admin.example.com"})
+	c.checkEnvironmentShape("x.yaml", doc)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "frontend dev.api_base_url") || !strings.Contains(got, "must equal backend") {
+		t.Fatalf("frontend/backend URL drift not reported: %v", c.errs)
+	}
+}
+
+func TestPlatformEnvRepoHasBackendAndFrontend(t *testing.T) {
+	root := repoRoot(t)
+	doc, err := loadYAML(filepath.Join(root, "contracts/platform/env.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := doc["configs"]; ok {
+		t.Fatal("platform.env still declares configs")
+	}
+	ids := func(domain string) map[string]bool {
+		out := map[string]bool{}
+		for _, raw := range asList(doc[domain]) {
+			item, _ := asMap(raw)
+			out[stringValue(item["id"])] = true
+		}
+		return out
+	}
+	be, fe := ids("backend"), ids("frontend")
+	if len(be) == 0 || len(be) != len(fe) {
+		t.Fatalf("backend ids=%v frontend ids=%v must be non-empty and equal", be, fe)
+	}
+	for id := range be {
+		if !fe[id] {
+			t.Fatalf("frontend missing environment %s", id)
+		}
+	}
+	for _, raw := range asList(doc["frontend"]) {
+		item, _ := asMap(raw)
+		for _, key := range []string{"id", "description", "api_base_url", "web_base_url", "debug"} {
+			if _, ok := item[key]; !ok {
+				t.Fatalf("frontend item missing %s: %v", key, item)
+			}
+		}
 	}
 }

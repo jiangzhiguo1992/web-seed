@@ -8,18 +8,18 @@ import (
 )
 
 const validLogFieldGroupsDoc = `required:
-  - { name: time, type: _types.basics.string }
+  - { id: time, type: _types.basics.string }
 fields:
   queries:
-    - { name: query, type: _types.basics.string, pii: false }
+    - { id: query, type: _types.basics.string, pii: false }
   services:
-    - { name: service, type: _types.basics.string, pii: false }
+    - { id: service, type: _types.basics.string, pii: false }
   protocols:
-    - { name: protocol, type: _types.basics.string, pii: false }
+    - { id: protocol, type: _types.basics.string, pii: false }
   flows:
-    - { name: flow, type: _types.basics.string, pii: false }
+    - { id: flow, type: _types.basics.string, pii: false }
   actions:
-    - { name: action, type: _types.basics.string, pii: false }
+    - { id: action, type: _types.basics.string, pii: false }
 `
 
 func checkLogFieldGroups(t *testing.T, doc string) []string {
@@ -38,14 +38,14 @@ func TestLogFieldGroupsValid(t *testing.T) {
 }
 
 func TestLogFieldGroupsRequireAllLayers(t *testing.T) {
-	missing := strings.Replace(validLogFieldGroupsDoc, "  flows:\n    - { name: flow, type: _types.basics.string, pii: false }\n", "", 1)
+	missing := strings.Replace(validLogFieldGroupsDoc, "  flows:\n    - { id: flow, type: _types.basics.string, pii: false }\n", "", 1)
 	got := strings.Join(checkLogFieldGroups(t, missing), "\n")
 	if !strings.Contains(got, "fields is missing aspect group flows") {
 		t.Fatalf("missing aspect group not reported: %s", got)
 	}
 	mustContainRule(t, checkLogFieldGroups(t, missing), "log-field-groups")
 
-	empty := strings.Replace(validLogFieldGroupsDoc, "  flows:\n    - { name: flow, type: _types.basics.string, pii: false }\n", "  flows: []\n", 1)
+	empty := strings.Replace(validLogFieldGroupsDoc, "  flows:\n    - { id: flow, type: _types.basics.string, pii: false }\n", "  flows: []\n", 1)
 	got = strings.Join(checkLogFieldGroups(t, empty), "\n")
 	if !strings.Contains(got, "fields.flows must declare at least one field") {
 		t.Fatalf("empty aspect group not reported: %s", got)
@@ -53,7 +53,7 @@ func TestLogFieldGroupsRequireAllLayers(t *testing.T) {
 }
 
 func TestLogFieldGroupsMustBeCustomizedPerLayer(t *testing.T) {
-	doc := strings.Replace(validLogFieldGroupsDoc, "    - { name: flow,", "    - { name: service,", 1)
+	doc := strings.Replace(validLogFieldGroupsDoc, "    - { id: flow,", "    - { id: service,", 1)
 	errs := checkLogFieldGroups(t, doc)
 	got := strings.Join(errs, "\n")
 	if !strings.Contains(got, "fields.flows must declare at least one field unique to this implementation layer") {
@@ -64,8 +64,8 @@ func TestLogFieldGroupsMustBeCustomizedPerLayer(t *testing.T) {
 
 func TestLogFieldGroupsRejectDuplicateAndRequiredOverlap(t *testing.T) {
 	doc := strings.Replace(validLogFieldGroupsDoc,
-		"  queries:\n    - { name: query, type: _types.basics.string, pii: false }\n",
-		"  queries:\n    - { name: query, type: _types.basics.string, pii: false }\n    - { name: query, type: _types.basics.string, pii: false }\n    - { name: time, type: _types.basics.string, pii: false }\n", 1)
+		"  queries:\n    - { id: query, type: _types.basics.string, pii: false }\n",
+		"  queries:\n    - { id: query, type: _types.basics.string, pii: false }\n    - { id: query, type: _types.basics.string, pii: false }\n    - { id: time, type: _types.basics.string, pii: false }\n", 1)
 	got := strings.Join(checkLogFieldGroups(t, doc), "\n")
 	for _, want := range []string{
 		"fields.queries[1] duplicate query",
@@ -77,8 +77,8 @@ func TestLogFieldGroupsRejectDuplicateAndRequiredOverlap(t *testing.T) {
 	}
 
 	doc = strings.Replace(validLogFieldGroupsDoc,
-		"required:\n  - { name: time, type: _types.basics.string }\n",
-		"required:\n  - { name: time, type: _types.basics.string }\n  - { name: time, type: _types.basics.string }\n", 1)
+		"required:\n  - { id: time, type: _types.basics.string }\n",
+		"required:\n  - { id: time, type: _types.basics.string }\n  - { id: time, type: _types.basics.string }\n", 1)
 	got = strings.Join(checkLogFieldGroups(t, doc), "\n")
 	if !strings.Contains(got, "required[1] duplicate time") {
 		t.Fatalf("duplicate required field not reported: %s", got)
@@ -87,22 +87,22 @@ func TestLogFieldGroupsRejectDuplicateAndRequiredOverlap(t *testing.T) {
 
 func TestLogFieldGroupsRejectConflictingSharedFields(t *testing.T) {
 	doc := strings.Replace(validLogFieldGroupsDoc,
-		"  queries:\n    - { name: query, type: _types.basics.string, pii: false }\n",
-		"  queries:\n    - { name: query, type: _types.basics.string, pii: false }\n    - { name: duration_ms, type: _types.basics.integer.32, pii: false }\n", 1)
+		"  queries:\n    - { id: query, type: _types.basics.string, pii: false }\n",
+		"  queries:\n    - { id: query, type: _types.basics.string, pii: false }\n    - { id: duration_ms, type: _types.basics.integer.32, pii: false }\n", 1)
 	doc = strings.Replace(doc,
-		"  services:\n    - { name: service, type: _types.basics.string, pii: false }\n",
-		"  services:\n    - { name: service, type: _types.basics.string, pii: false }\n    - { name: duration_ms, type: _types.basics.string, pii: false }\n", 1)
+		"  services:\n    - { id: service, type: _types.basics.string, pii: false }\n",
+		"  services:\n    - { id: service, type: _types.basics.string, pii: false }\n    - { id: duration_ms, type: _types.basics.string, pii: false }\n", 1)
 	got := strings.Join(checkLogFieldGroups(t, doc), "\n")
 	if !strings.Contains(got, "fields.services[1] (duration_ms) conflicts with fields.queries definition") {
 		t.Fatalf("conflicting shared field type not reported: %s", got)
 	}
 
 	doc = strings.Replace(validLogFieldGroupsDoc,
-		"  queries:\n    - { name: query, type: _types.basics.string, pii: false }\n",
-		"  queries:\n    - { name: query, type: _types.basics.string, pii: false }\n    - { name: duration_ms, type: _types.basics.integer.32, pii: false }\n", 1)
+		"  queries:\n    - { id: query, type: _types.basics.string, pii: false }\n",
+		"  queries:\n    - { id: query, type: _types.basics.string, pii: false }\n    - { id: duration_ms, type: _types.basics.integer.32, pii: false }\n", 1)
 	doc = strings.Replace(doc,
-		"  services:\n    - { name: service, type: _types.basics.string, pii: false }\n",
-		"  services:\n    - { name: service, type: _types.basics.string, pii: false }\n    - { name: duration_ms, type: _types.basics.integer.32, pii: true }\n", 1)
+		"  services:\n    - { id: service, type: _types.basics.string, pii: false }\n",
+		"  services:\n    - { id: service, type: _types.basics.string, pii: false }\n    - { id: duration_ms, type: _types.basics.integer.32, pii: true }\n", 1)
 	got = strings.Join(checkLogFieldGroups(t, doc), "\n")
 	if !strings.Contains(got, "fields.services[1] (duration_ms) conflicts with fields.queries definition") {
 		t.Fatalf("conflicting shared field pii not reported: %s", got)

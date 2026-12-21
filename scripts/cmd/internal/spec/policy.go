@@ -82,6 +82,7 @@ type HeaderDef struct {
 	Source      string
 	CORS        bool
 	Description string
+	Enum        []string
 }
 
 // HeaderPolicy 是请求头与响应头注册表的组合视图。
@@ -126,10 +127,11 @@ type HTTPPolicy struct {
 }
 
 type headerYAML struct {
-	Name        string `yaml:"name"`
-	Source      string `yaml:"source"`
-	CORS        bool   `yaml:"cors"`
-	Description string `yaml:"description"`
+	Name        string   `yaml:"name"`
+	Source      string   `yaml:"source"`
+	CORS        bool     `yaml:"cors"`
+	Description string   `yaml:"description"`
+	Enum        []string `yaml:"enum"`
 }
 
 // LoadHTTPPolicy 读取 contracts/platform/protocol/http/{request,response,middleware}.yaml；
@@ -234,10 +236,10 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		},
 	}
 	for _, raw := range requestDoc.Headers {
-		policy.Headers.Request = append(policy.Headers.Request, HeaderDef{Name: raw.Name, Source: raw.Source, CORS: raw.CORS, Description: raw.Description})
+		policy.Headers.Request = append(policy.Headers.Request, HeaderDef{Name: raw.Name, Source: raw.Source, CORS: raw.CORS, Description: raw.Description, Enum: raw.Enum})
 	}
 	for _, raw := range responseDoc.Headers {
-		policy.Headers.Response = append(policy.Headers.Response, HeaderDef{Name: raw.Name, Source: raw.Source, CORS: raw.CORS, Description: raw.Description})
+		policy.Headers.Response = append(policy.Headers.Response, HeaderDef{Name: raw.Name, Source: raw.Source, CORS: raw.CORS, Description: raw.Description, Enum: raw.Enum})
 	}
 
 	// 错误码映射

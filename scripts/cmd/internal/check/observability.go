@@ -38,7 +38,7 @@ func (c *Checker) checkLogFields() {
 	required := map[string]bool{}
 	for i, raw := range asList(doc["required"]) {
 		item, _ := asMap(raw)
-		name := stringValue(item["name"])
+		name := stringValue(item["id"])
 		if name == "" {
 			continue
 		}
@@ -85,7 +85,7 @@ func (c *Checker) checkLogFields() {
 		seen := map[string]bool{}
 		for i, raw := range items {
 			item, _ := asMap(raw)
-			name := stringValue(item["name"])
+			name := stringValue(item["id"])
 			if name == "" {
 				continue
 			}

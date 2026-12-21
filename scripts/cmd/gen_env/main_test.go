@@ -15,10 +15,10 @@ func TestGenerateEnvExample(t *testing.T) {
 	}
 	body := `backend:
   runtime:
-    - { name: app_env, description: "运行环境", env: APP_ENV, kind: string, default: dev, persist: public, applies_to: [ platform.env ] }
-    - { name: jwt_secret, description: "签名密钥", env: JWT_SECRET, kind: string, persist: encrypted, applies_to: [ platform.protocol.http.middleware ] }
+    - { id: app_env, description: "运行环境", env: APP_ENV, kind: string, default: dev, persist: public, applies_to: [ platform.env ] }
+    - { id: jwt_secret, description: "签名密钥", env: JWT_SECRET, kind: string, persist: encrypted, applies_to: [ platform.protocol.http.middleware ] }
   protocols.http.limits:
-    - { name: body_bytes, description: "请求体上限", kind: bytes, default: 1048576, persist: public, applies_to: [ platform.protocol.http.middleware ] }
+    - { id: body_bytes, description: "请求体上限", kind: bytes, default: 1048576, persist: public, applies_to: [ platform.protocol.http.middleware ] }
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -59,7 +59,7 @@ func TestRunWritesBuildContractProjection(t *testing.T) {
 	}
 	body := `backend:
   runtime:
-    - { name: app_env, description: "运行环境", env: APP_ENV, kind: string, default: dev, persist: public, applies_to: [ platform.env ] }
+    - { id: app_env, description: "运行环境", env: APP_ENV, kind: string, default: dev, persist: public, applies_to: [ platform.env ] }
 `
 	writeFixture(body)
 	if err := run(root, true); err == nil || !strings.Contains(err.Error(), "apps/build/contracts/env.example is stale") {

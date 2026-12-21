@@ -39,7 +39,7 @@ func loadConfigLineage(root string) (map[string]ConfigParamLineage, error) {
 		for group, raw := range groups {
 			for _, itemRaw := range asList(raw) {
 				item, _ := asMap(itemRaw)
-				name, _ := item["name"].(string)
+				name, _ := item["id"].(string)
 				if name == "" {
 					continue
 				}

@@ -84,7 +84,7 @@ func TestPlatformMetaRejectsUnknownNestedField(t *testing.T) {
 			item["bogus"] = true
 		}},
 		{"platform.env", "contracts/platform/env.yaml", func(doc map[string]any) {
-			envs := asList(doc["configs"])
+			envs := asList(doc["backend"])
 			item, _ := asMap(envs[0])
 			item["bogus"] = true
 		}},
@@ -121,8 +121,8 @@ func TestQualityCoverageAndMustTest(t *testing.T) {
 	writeCapFile(t, root, "contracts/index.yaml", "entries: []\n")
 	writeCapFile(t, root, "contracts/platform/configs.yaml", `backend:
   operations.quality:
-    - { name: coverage_api_line, kind: integer, default: 70, description: "x", applies_to: [ platform.quality ] , persist: public }
-    - { name: coverage_web_line, kind: integer, default: 60, description: "x", applies_to: [ platform.quality ] , persist: public }
+    - { id: coverage_api_line, kind: integer, default: 70, description: "x", applies_to: [ platform.quality ] , persist: public }
+    - { id: coverage_web_line, kind: integer, default: 60, description: "x", applies_to: [ platform.quality ] , persist: public }
 `)
 	writeCapFile(t, root, "contracts/platform/quality.yaml", `coverage:
   api: { packages: [internal/missing] }
@@ -158,7 +158,7 @@ func TestPlatformEnvHasNoTracingOrObjectStorageBucketFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	configs := mustFindField(t, schema.Fields, "configs")
+	configs := mustFindField(t, schema.Fields, "backend")
 	doc, err := loadYAML(filepath.Join(root, "contracts/platform/env.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -167,10 +167,10 @@ func TestPlatformEnvHasNoTracingOrObjectStorageBucketFields(t *testing.T) {
 		if _, ok := contractspec.FindField(configs.ItemFields, name); ok {
 			t.Fatalf("platform.env schema still declares %s", name)
 		}
-		for i, raw := range asList(doc["configs"]) {
+		for i, raw := range asList(doc["backend"]) {
 			item, _ := asMap(raw)
 			if _, ok := item[name]; ok {
-				t.Fatalf("platform.env.configs[%d] still declares %s", i, name)
+				t.Fatalf("platform.env.backend[%d] still declares %s", i, name)
 			}
 		}
 	}
@@ -182,17 +182,17 @@ func TestPlatformEnvHasNoAccountNotifyEndpoint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i, raw := range asList(doc["configs"]) {
+	for i, raw := range asList(doc["backend"]) {
 		item, _ := asMap(raw)
 		if _, ok := item["account_notify_endpoint"]; ok {
-			t.Fatalf("platform.env.configs[%d] still declares account_notify_endpoint", i)
+			t.Fatalf("platform.env.backend[%d] still declares account_notify_endpoint", i)
 		}
 	}
 	schema, _, err := contractspec.LoadSchemaByType(root, "platform.env")
 	if err != nil {
 		t.Fatal(err)
 	}
-	configs := mustFindField(t, schema.Fields, "configs")
+	configs := mustFindField(t, schema.Fields, "backend")
 	if _, ok := contractspec.FindField(configs.ItemFields, "account_notify_endpoint"); ok {
 		t.Fatal("platform.env schema still declares account_notify_endpoint")
 	}

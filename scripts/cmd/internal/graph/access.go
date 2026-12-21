@@ -9,7 +9,7 @@ import (
 
 const accessFile = "contracts/platform/access.yaml"
 
-// loadAccessStorageTableUsedBy 计算 platform.access 的 storage.tables[].used_by：
+// loadAccessStorageTableUsedBy 计算 platform.access 的 records.tables[].used_by：
 // table 名 → audits.backend/frontend[].table 指向它的审计绑定 id 集合。
 func loadAccessStorageTableUsedBy(root string) (map[string][]string, error) {
 	path := filepath.Join(root, accessFile)
@@ -46,7 +46,7 @@ func loadAccessStorageTableUsedBy(root string) (map[string][]string, error) {
 	return out, nil
 }
 
-// syncAccessStorageTableUsedBy 把 storage.tables[].used_by 写回 platform.access.yaml；返回是否发生改动。
+// syncAccessStorageTableUsedBy 把 records.tables[].used_by 写回 platform.access.yaml；返回是否发生改动。
 // 写回保留 block 列表格式与条目内其它字段的顺序；used_by 始终是该条目的最后一个字段。
 func (s *Snapshot) syncAccessStorageTableUsedBy(root string) (bool, error) {
 	path := filepath.Join(root, accessFile)
@@ -58,18 +58,18 @@ func (s *Snapshot) syncAccessStorageTableUsedBy(root string) (bool, error) {
 		return false, err
 	}
 	lines := strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n")
-	storageStart := -1
+	recordsStart := -1
 	for i, line := range lines {
-		if line == "storage:" {
-			storageStart = i
+		if line == "records:" {
+			recordsStart = i
 			break
 		}
 	}
-	if storageStart < 0 {
-		return false, fmt.Errorf("%s: storage object not found", path)
+	if recordsStart < 0 {
+		return false, fmt.Errorf("%s: records object not found", path)
 	}
 	tablesLine := -1
-	for i := storageStart + 1; i < len(lines); i++ {
+	for i := recordsStart + 1; i < len(lines); i++ {
 		if lines[i] == "  tables:" {
 			tablesLine = i
 			break
@@ -79,7 +79,7 @@ func (s *Snapshot) syncAccessStorageTableUsedBy(root string) (bool, error) {
 		}
 	}
 	if tablesLine < 0 {
-		return false, fmt.Errorf("%s: storage.tables list not found", path)
+		return false, fmt.Errorf("%s: records.tables list not found", path)
 	}
 	type tableItem struct {
 		start, end int
@@ -150,7 +150,7 @@ func (s *Snapshot) syncAccessStorageTableUsedBy(root string) (bool, error) {
 	return true, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
 }
 
-// accessStorageTableUsedByDrift 报告 storage.tables[].used_by 与 audits[].table 计算值不一致的条目。
+// accessStorageTableUsedByDrift 报告 records.tables[].used_by 与 audits[].table 计算值不一致的条目。
 func (s *Snapshot) accessStorageTableUsedByDrift(root string) ([]string, error) {
 	path := filepath.Join(root, accessFile)
 	if _, err := os.Stat(path); err != nil {
@@ -163,9 +163,9 @@ func (s *Snapshot) accessStorageTableUsedByDrift(root string) ([]string, error) 
 	if err != nil {
 		return nil, err
 	}
-	storage, _ := asMap(doc["storage"])
+	records, _ := asMap(doc["records"])
 	var drift []string
-	for i, raw := range asList(storage["tables"]) {
+	for i, raw := range asList(records["tables"]) {
 		item, _ := asMap(raw)
 		table, _ := item["table"].(string)
 		if table == "" {
@@ -174,7 +174,7 @@ func (s *Snapshot) accessStorageTableUsedByDrift(root string) ([]string, error) 
 		got := stringList(item["used_by"])
 		want := s.StorageTableUsedBy[table]
 		if !sameSet(got, want) {
-			drift = append(drift, fmt.Sprintf("%s: storage.tables[%d] %s.used_by must be %v, got %v", accessFile, i, table, want, got))
+			drift = append(drift, fmt.Sprintf("%s: records.tables[%d] %s.used_by must be %v, got %v", accessFile, i, table, want, got))
 		}
 	}
 	return drift, nil

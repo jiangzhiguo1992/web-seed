@@ -1565,7 +1565,7 @@ func RenderInits(s *Schema, summary string) ([]byte, error) {
 }
 
 type configParamScaffold struct {
-	Name        string   `yaml:"name"`
+	Name        string   `yaml:"id"`
 	Description string   `yaml:"description"`
 	Env         string   `yaml:"env,omitempty"`
 	Kind        string   `yaml:"kind"`

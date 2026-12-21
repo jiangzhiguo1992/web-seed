@@ -11,10 +11,10 @@ func TestConfigLineage(t *testing.T) {
 	root := fixtureRoot(t)
 	writeFixture(t, root, "contracts/platform/configs.yaml", `backend:
   runtime:
-    - { name: app_env, description: "x", kind: string, default: dev, persist: public, applies_to: [ platform.env, platform.protocol.http.middleware ] }
+    - { id: app_env, description: "x", kind: string, default: dev, persist: public, applies_to: [ platform.env, platform.protocol.http.middleware ] }
 frontend:
   security.token:
-    - { name: access_storage, description: "x", kind: string, default: memory, persist: public, applies_to: [ platform.protocol.http.middleware ] }
+    - { id: access_storage, description: "x", kind: string, default: memory, persist: public, applies_to: [ platform.protocol.http.middleware ] }
 `)
 	snap, err := Compute(root)
 	if err != nil {

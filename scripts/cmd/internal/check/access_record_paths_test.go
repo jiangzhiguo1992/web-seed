@@ -24,7 +24,7 @@ func auditRecordPathErrors(t *testing.T, rel, old, new string) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	storage, _ := asMap(doc["storage"])
+	storage, _ := asMap(doc["records"])
 	records := c.parseAccessRecords("contracts/platform/access.yaml", storage)
 	c.checkAccessRecordWiring("contracts/platform/access.yaml", records)
 	return c.errs
@@ -49,28 +49,28 @@ func TestAuditRecordWiringRejectsBrokenFieldPath(t *testing.T) {
 			rel:  "contracts/capabilities/services/audit.yaml",
 			old: `      - { id: trace_id, schema: { type: _types.basics.string }, required: true, description: "调用链 trace ID" }
 `,
-			want: "storage.records.backend field trace_id is not declared in cap.services.audit.schemas.AuditEvent",
+			want: "records.fields.backend field trace_id is not declared in cap.services.audit.schemas.AuditEvent",
 		},
 		{
 			name: "missing service step assignment",
 			rel:  "contracts/capabilities/services/audit.yaml",
 			old: `          - { id: trace_id, value: params.record.trace_id, description: "调用链 trace ID" }
 `,
-			want: "audit write step input has no assignment for storage.records.backend field trace_id",
+			want: "audit write step input has no assignment for records.fields.backend field trace_id",
 		},
 		{
 			name: "missing query param",
 			rel:  "contracts/data/queries/audit.yaml",
 			old: `      - { id: trace_id, type: _types.basics.string }
 `,
-			want: "audit insert query data.queries.audit.queries.insert_audit_backend_log has no param trace_id for storage.records.backend field",
+			want: "audit insert query data.queries.audit.queries.insert_audit_backend_log has no param trace_id for records.fields.backend field",
 		},
 		{
 			name: "wrong schema required flag",
 			rel:  "contracts/capabilities/services/audit.yaml",
 			old:  `      - { id: trace_id, schema: { type: _types.basics.string }, required: true, description: "调用链 trace ID" }`,
 			new:  `      - { id: trace_id, schema: { type: _types.basics.string }, nullable: true, description: "调用链 trace ID" }`,
-			want: "storage.records.backend.required field trace_id must be required in cap.services.audit.schemas.AuditEvent",
+			want: "records.fields.backend.required field trace_id must be required in cap.services.audit.schemas.AuditEvent",
 		},
 	}
 	for _, tc := range cases {
@@ -91,7 +91,7 @@ func TestAuditRecordFieldsProjectedToGeneratedModelAndSQL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	storage, _ := asMap(doc["storage"])
+	storage, _ := asMap(doc["records"])
 	records := c.parseAccessRecords("contracts/platform/access.yaml", storage)
 	model := string(mustRead(t, filepath.Join(root, "apps/api/internal/generated/model/model_gen.go")))
 	sqlFiles := []string{"apps/api/schema.sql", "apps/api/migrations/0001_baseline.sql"}

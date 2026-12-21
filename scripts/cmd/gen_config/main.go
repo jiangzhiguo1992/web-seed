@@ -23,7 +23,7 @@ type configsDoc struct {
 }
 
 type configParam struct {
-	Name    string `yaml:"name"`
+	Name    string `yaml:"id"`
 	Default any    `yaml:"default"`
 	Min     any    `yaml:"min"`
 	Max     any    `yaml:"max"`

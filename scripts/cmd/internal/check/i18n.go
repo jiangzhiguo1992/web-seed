@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
@@ -101,8 +102,9 @@ func (c *Checker) checkI18n() {
 	}
 
 	formatKinds := c.checkI18nFormats(baseRel, baseDoc, locales)
+	formatRefs := map[string]map[string]bool{}
 	seen := map[string]bool{}
-	total := c.checkI18nStrings(baseRel, "_base", baseDoc, locales, formatKinds, seen)
+	total := c.checkI18nStrings(baseRel, "_base", baseDoc, locales, formatKinds, formatRefs, seen)
 	files := glob(c.root, "contracts/platform/i18n/*.yaml")
 	for _, file := range files {
 		if filepath.Base(file) == "_base.yaml" {
@@ -126,8 +128,9 @@ func (c *Checker) checkI18n() {
 		owner, _ := doc["owner_module"].(string)
 		c.checkI18nOwnerModule(rel, stem, owner, modules)
 		fileSet[stem] = true
-		total += c.checkI18nStrings(rel, stem, doc, locales, formatKinds, seen)
+		total += c.checkI18nStrings(rel, stem, doc, locales, formatKinds, formatRefs, seen)
 	}
+	c.checkI18nFormatUsedBy(baseRel, baseDoc, formatKinds, formatRefs, seen)
 	c.checkI18nFileRegistry(modules, fileSet)
 	if total == 0 {
 		c.rulef("schema.non-empty", "contracts/platform/i18n: no strings")
@@ -193,23 +196,24 @@ func (c *Checker) checkI18nFileRegistry(modules moduleSet, fileSet map[string]bo
 	}
 }
 
-// checkI18nFormats 校验命名格式注册表：name 唯一、kind 与规则匹配、覆盖 locales。
+// checkI18nFormats 校验命名格式注册表：id 唯一、kind 与规则匹配、覆盖 locales。
+// 返回的 map 以 formats.<id> 为 key，与 strings.params.format 的引用形态一致。
 func (c *Checker) checkI18nFormats(rel string, doc map[string]any, locales map[string]bool) map[string]string {
 	kinds := map[string]string{}
 	seen := map[string]bool{}
 	for i, raw := range asList(doc["formats"]) {
 		item, _ := asMap(raw)
-		name, _ := item["name"].(string)
+		name, _ := item["id"].(string)
 		if name == "" {
-			c.rulef("i18n-formats", "%s: formats[%d] requires name", rel, i)
+			c.rulef("i18n-formats", "%s: formats[%d] requires id", rel, i)
 			continue
 		}
 		if seen[name] {
-			c.rulef("i18n-formats", "%s: duplicate format name %s", rel, name)
+			c.rulef("i18n-formats", "%s: duplicate format id %s", rel, name)
 		}
 		seen[name] = true
 		kind, _ := item["kind"].(string)
-		kinds[name] = kind
+		kinds["formats."+name] = kind
 		entries, ok := asMap(item["locales"])
 		if !ok {
 			c.rulef("i18n-formats", "%s: formats[%d] (%s) requires locales map", rel, i, name)
@@ -282,7 +286,7 @@ func (c *Checker) checkI18nFormats(rel string, doc map[string]any, locales map[s
 }
 
 // checkI18nStrings 校验文案目录：全路径 ID、locale 覆盖、占位符、类型与格式一致性；返回条目数。
-func (c *Checker) checkI18nStrings(rel, stem string, doc map[string]any, locales map[string]bool, formatKinds map[string]string, seen map[string]bool) int {
+func (c *Checker) checkI18nStrings(rel, stem string, doc map[string]any, locales map[string]bool, formatKinds map[string]string, formatRefs map[string]map[string]bool, seen map[string]bool) int {
 	count := 0
 	for i, raw := range asList(doc["strings"]) {
 		item, _ := asMap(raw)
@@ -301,12 +305,12 @@ func (c *Checker) checkI18nStrings(rel, stem string, doc map[string]any, locales
 			c.rulef("i18n-catalog", "%s: duplicate string id %s", rel, full)
 		}
 		seen[full] = true
-		c.checkI18nString(rel, i, item, locales, formatKinds)
+		c.checkI18nString(rel, i, item, full, locales, formatKinds, formatRefs)
 	}
 	return count
 }
 
-func (c *Checker) checkI18nString(rel string, i int, item map[string]any, locales map[string]bool, formatKinds map[string]string) {
+func (c *Checker) checkI18nString(rel string, i int, item map[string]any, fullID string, locales map[string]bool, formatKinds map[string]string, formatRefs map[string]map[string]bool) {
 	id, _ := item["id"].(string)
 	params := map[string]bool{}
 	for j, rawParam := range asList(item["params"]) {
@@ -337,8 +341,13 @@ func (c *Checker) checkI18nString(rel string, i int, item map[string]any, locale
 			c.rulef("i18n-catalog", "%s: string %s param %s format %s is not in formats", rel, id, name, format)
 			continue
 		}
+		if formatRefs[format] == nil {
+			formatRefs[format] = map[string]bool{}
+		}
+		formatRefs[format][fullID] = true
 		if formatKind != kind {
-			c.rulef("i18n-catalog", "%s: string %s %s param %s requires a format of kind %s, got %s (%s)", rel, id, kind, name, kind, format, formatKind)
+			short := strings.TrimPrefix(format, "formats.")
+			c.rulef("i18n-catalog", "%s: string %s %s param %s requires a format of kind %s, got %s (%s)", rel, id, kind, name, kind, short, formatKind)
 		}
 	}
 
@@ -385,6 +394,54 @@ func (c *Checker) checkI18nString(rel string, i int, item map[string]any, locale
 	for locale := range locales {
 		if !seenLocales[locale] {
 			c.rulef("i18n-catalog", "%s: string %s is missing locale %s", rel, id, locale)
+		}
+	}
+}
+
+// checkI18nFormatUsedBy 校验 formats[].used_by 与 strings.params.format=formats.<id> 的引用双向精确一致。
+func (c *Checker) checkI18nFormatUsedBy(rel string, doc map[string]any, formatKinds map[string]string, formatRefs map[string]map[string]bool, seen map[string]bool) {
+	for i, raw := range asList(doc["formats"]) {
+		item, _ := asMap(raw)
+		id, _ := item["id"].(string)
+		if id == "" {
+			continue
+		}
+		format := "formats." + id
+		if _, ok := formatKinds[format]; !ok {
+			continue
+		}
+		expected := formatRefs[format]
+		actual := map[string]bool{}
+		for _, rawID := range asList(item["used_by"]) {
+			stringID, _ := rawID.(string)
+			if stringID == "" {
+				c.rulef("i18n-formats", "%s: formats[%d] (%s) used_by item must be a string id", rel, i, id)
+				continue
+			}
+			if actual[stringID] {
+				c.rulef("i18n-formats", "%s: formats[%d] (%s) used_by has duplicate string %s", rel, i, id, stringID)
+			}
+			actual[stringID] = true
+			if !seen[stringID] {
+				c.rulef("i18n-formats", "%s: formats[%d] (%s) used_by references unknown string %s", rel, i, id, stringID)
+				continue
+			}
+			if !expected[stringID] {
+				c.rulef("i18n-formats", "%s: formats[%d] (%s) used_by string %s does not reference %s", rel, i, id, stringID, format)
+			}
+		}
+		if len(expected) == 0 {
+			c.rulef("i18n-formats", "%s: formats[%d] (%s) is not referenced by any strings.params.format; unused formats must be removed", rel, i, id)
+		}
+		missing := make([]string, 0)
+		for stringID := range expected {
+			if !actual[stringID] {
+				missing = append(missing, stringID)
+			}
+		}
+		sort.Strings(missing)
+		for _, stringID := range missing {
+			c.rulef("i18n-formats", "%s: formats[%d] (%s) used_by is missing string %s", rel, i, id, stringID)
 		}
 	}
 }

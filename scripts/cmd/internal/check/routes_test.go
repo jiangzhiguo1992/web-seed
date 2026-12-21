@@ -195,11 +195,11 @@ func TestServicePageSchema(t *testing.T) {
 func TestEnvironmentShape(t *testing.T) {
 	c := &Checker{}
 	c.checkEnvironmentShape("x.yaml", map[string]any{
-		"configs": []any{
-			map[string]any{"name": "dev"},
-			map[string]any{"name": "dev"},
+		"backend": []any{
+			map[string]any{"id": "dev"},
+			map[string]any{"id": "dev"},
 			map[string]any{
-				"name": "prod", "api_base_url": "http://api.example.com",
+				"id": "prod", "api_base_url": "http://api.example.com",
 				"web_base_url": "https://admin.example.com",
 				"security":     map[string]any{"require_https": true},
 			},

@@ -64,7 +64,7 @@ type Snapshot struct {
 	Anchors             *Anchors
 	ConfigParams        map[string]ConfigParamLineage // 参数全路径（不含 platform.configs. 前缀）→ 计划应用位置
 	PermissionUsedCount map[string]int                // permission 全限定 ID → requirements 中的引用次数
-	StorageTableUsedBy  map[string][]string           // platform.access storage.tables[].table → audits 绑定 id 集合
+	StorageTableUsedBy  map[string][]string           // platform.access records.tables[].table → audits 绑定 id 集合
 }
 
 type tableSet struct {

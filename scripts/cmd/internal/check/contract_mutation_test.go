@@ -62,7 +62,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			old:      "            201:\n              - headers:\n                  - { name: Content-Type, value: application/json, description: \"响应体媒体类型\" }",
 			new:      "            201:\n              - headers:\n                  - { name: Content-Type, value: text/html, description: \"响应体媒体类型\" }",
 			wantRule: "http-headers",
-			wantText: "response.201[0].headers[0]: Content-Type text/html is not in platform.protocol.http.request.header_values.content-types",
+			wantText: "response.201[0].headers[0]: Content-Type text/html is not in platform.protocol.http.response.headers[Content-Type].enum",
 		},
 		{
 			name:     "response content type must match data kind",
@@ -147,8 +147,8 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "config-cross requires parseable duration default",
 			file:     "contracts/platform/configs.yaml",
-			old:      "name: access_ttl, description: \"access JWT 有效期；必须小于 refresh_ttl\", kind: duration, default: \"15m\", persist: public",
-			new:      "name: access_ttl, description: \"access JWT 有效期；必须小于 refresh_ttl\", kind: duration, persist: public",
+			old:      "id: access_ttl, description: \"access JWT 有效期；必须小于 refresh_ttl\", kind: duration, default: \"15m\", persist: public",
+			new:      "id: access_ttl, description: \"access JWT 有效期；必须小于 refresh_ttl\", kind: duration, persist: public",
 			wantRule: "config-cross",
 			wantText: "backend.security.auth.access_ttl must declare a parseable duration default",
 		},
@@ -156,7 +156,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			name:     "log aspect fields must be unique inside a group",
 			file:     "contracts/platform/logs.yaml",
 			old:      "  queries:\n",
-			new:      "  queries:\n    - { name: query, type: _types.basics.string, pii: false }\n",
+			new:      "  queries:\n    - { id: query, type: _types.basics.string, pii: false }\n",
 			wantRule: "log-field-groups",
 			wantText: "fields.queries[1] duplicate query",
 		},
@@ -179,8 +179,8 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "response headers must be unique case-insensitively",
 			file:     "contracts/platform/protocol/http/response.yaml",
-			old:      "  - { name: Content-Type, source: server, cors: false, description: \"有 body 时必填；值必须取 platform.protocol.http.request.header_values.content-types 且 kind 等于响应 body.kind\" }\n",
-			new:      "  - { name: Content-Type, source: server, cors: false, description: \"有 body 时必填；值必须取 platform.protocol.http.request.header_values.content-types 且 kind 等于响应 body.kind\" }\n  - { name: content-type, source: server, cors: false, description: \"dup\" }\n",
+			old:      "  - { name: Content-Type, source: server, cors: false, description: \"有 body 时必填；值只能取本项 enum（与 platform.protocol.http.request.header_values.content-types 中非 form/multipart 项双向一致）且 kind 等于响应 body.kind\", enum: [ application/json, text/plain, application/octet-stream ] }\n",
+			new:      "  - { name: Content-Type, source: server, cors: false, description: \"有 body 时必填；值只能取本项 enum（与 platform.protocol.http.request.header_values.content-types 中非 form/multipart 项双向一致）且 kind 等于响应 body.kind\", enum: [ application/json, text/plain, application/octet-stream ] }\n  - { name: content-type, source: server, cors: false, description: \"dup\" }\n",
 			wantRule: "http-headers",
 			wantText: "headers duplicate response header content-type",
 		},
@@ -206,7 +206,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			old:      "      optional:\n        - before\n        - after",
 			new:      "      optional:\n        - event_id\n        - before\n        - after",
 			wantRule: "audit-policy",
-			wantText: "storage.records.backend.optional field event_id must not duplicate required",
+			wantText: "records.fields.backend.optional field event_id must not duplicate required",
 		},
 		{
 			name:     "access audit storage used_by must not omit audited table user",

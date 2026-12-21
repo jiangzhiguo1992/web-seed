@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 func clientsFixture(t *testing.T, root, clients, project string) {
@@ -113,5 +115,36 @@ func TestClientModuleBindingUnknownClient(t *testing.T) {
 	c.checkClientModules()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[client-module-binding]") || !strings.Contains(got, "module account references unknown client ghost") {
 		t.Fatalf("unknown client not reported: %v", c.errs)
+	}
+}
+
+func TestRegistryMetaProtocolPatternsAndMinItems(t *testing.T) {
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.registry")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, domain := range []string{"clients", "modules"} {
+		field, ok := contractspec.FindField(schema.Fields, domain)
+		if !ok {
+			t.Fatalf("missing %s", domain)
+		}
+		link := "modules"
+		if domain == "modules" {
+			link = "clients"
+		}
+		links, ok := contractspec.FindField(field.ItemFields, link)
+		if !ok || links.MinItems == nil {
+			t.Fatalf("%s.%s must declare min_items: %+v", domain, link, links)
+		}
+		if n, ok := toInt(links.MinItems); !ok || n != 1 {
+			t.Fatalf("%s.%s min_items = %v, want 1", domain, link, links.MinItems)
+		}
+		protocols, ok := contractspec.FindField(field.ItemFields, "protocols")
+		if !ok || protocols.Pattern == "" {
+			t.Fatalf("%s.protocols must declare item pattern: %+v", domain, protocols)
+		}
+		if !strings.HasPrefix(protocols.Pattern, "^cap\\.protocols\\.") {
+			t.Fatalf("%s.protocols pattern = %q, want cap.protocols prefix", domain, protocols.Pattern)
+		}
 	}
 }

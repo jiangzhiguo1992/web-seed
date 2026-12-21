@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 const i18nProject = "defaults:\n  locale: zh-CN\n  locales: [ zh-CN, en ]\n  currency: CNY\n"
@@ -12,26 +14,28 @@ const i18nBase = `default_locale: zh-CN
 locales: [ zh-CN, en ]
 fallback: zh-CN
 formats:
-  - name: date
-    kind: date
-    locales:
-      zh-CN: { pattern: "YYYY-MM-DD" }
-      en: { pattern: "MM/DD/YYYY" }
-  - name: datetime
+  - id: datetime
     kind: datetime
     locales:
       zh-CN: { pattern: "YYYY-MM-DD HH:mm:ss" }
       en: { pattern: "MM/DD/YYYY h:mm A" }
-  - name: integer
+    used_by:
+      - platform.i18n.common.strings.created_at
+  - id: integer
     kind: integer
     locales:
       zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: trunc, use_grouping: true, sign: auto }
       en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: trunc, use_grouping: true, sign: auto }
-  - name: decimal_2
+    used_by:
+      - platform.i18n.common.strings.selected_count
+  - id: decimal_2
     kind: decimal
     locales:
       zh-CN: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
       en: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
+    used_by:
+      - platform.i18n.common.strings.amount
+
 strings:
   - id: yes
     texts:
@@ -44,7 +48,7 @@ strings:
       - { locale: zh-CN, text: "已选择 {count} 项" }
       - { locale: en, text: "{count} selected" }
     params:
-      - { name: count, kind: integer, format: integer }
+      - { name: count, kind: integer, format: formats.integer }
     used_by:
       - { id: platform.errors.common, count: 1 }
   - id: amount
@@ -52,7 +56,7 @@ strings:
       - { locale: zh-CN, text: "金额：{amount}" }
       - { locale: en, text: "Amount: {amount}" }
     params:
-      - { name: amount, kind: decimal, format: decimal_2 }
+      - { name: amount, kind: decimal, format: formats.decimal_2 }
     used_by:
       - { id: platform.errors.common, count: 1 }
   - id: created_at
@@ -60,7 +64,7 @@ strings:
       - { locale: zh-CN, text: "创建时间：{created_at}" }
       - { locale: en, text: "Created: {created_at}" }
     params:
-      - { name: created_at, kind: datetime, format: datetime }
+      - { name: created_at, kind: datetime, format: formats.datetime }
     used_by:
       - { id: platform.errors.common, count: 1 }
 `
@@ -169,8 +173,8 @@ func TestI18nCatalog(t *testing.T) {
 		},
 		{
 			name: "format not registered",
-			doc:  strings.Replace(i18nBase, "format: integer", "format: short", 1),
-			want: "format short is not in formats",
+			doc:  strings.Replace(i18nBase, "format: formats.integer", "format: formats.short", 1),
+			want: "format formats.short is not in formats",
 		},
 		{
 			name: "duplicate id",
@@ -179,23 +183,41 @@ func TestI18nCatalog(t *testing.T) {
 		},
 		{
 			name: "string param with format",
-			doc:  strings.Replace(i18nBase, "kind: integer, format: integer", "kind: string, format: integer", 1),
-			want: "string param count must not declare format integer",
+			doc:  strings.Replace(i18nBase, "kind: integer, format: formats.integer", "kind: string, format: formats.integer", 1),
+			want: "string param count must not declare format formats.integer",
 		},
 		{
 			name: "integer param without format",
-			doc:  strings.Replace(i18nBase, "kind: integer, format: integer", "kind: integer", 1),
+			doc:  strings.Replace(i18nBase, "kind: integer, format: formats.integer", "kind: integer", 1),
 			want: "integer param count requires a format of kind integer",
 		},
 		{
-			name: "integer param with date format",
-			doc:  strings.Replace(i18nBase, "format: integer", "format: date", 1),
-			want: "integer param count requires a format of kind integer, got date (date)",
+			name: "integer param with datetime format",
+			doc:  strings.Replace(i18nBase, "format: formats.integer", "format: formats.datetime", 1),
+			want: "integer param count requires a format of kind integer, got datetime (datetime)",
 		},
 		{
 			name: "datetime param with integer format",
-			doc:  strings.Replace(i18nBase, "format: datetime", "format: integer", 1),
+			doc:  strings.Replace(i18nBase, "format: formats.datetime", "format: formats.integer", 1),
 			want: "datetime param created_at requires a format of kind datetime, got integer (integer)",
+		},
+		{
+			name: "format value without formats prefix",
+			doc:  strings.Replace(i18nBase, "format: formats.integer", "format: integer", 1),
+			want: "does not match ^formats\\.[a-z][a-z0-9_]*$",
+			rule: "schema.pattern",
+		},
+		{
+			name: "format used_by missing string",
+			doc:  strings.Replace(i18nBase, "    used_by:\n      - platform.i18n.common.strings.selected_count\n", "    used_by:\n      - platform.i18n.common.strings.amount\n", 1),
+			want: "used_by string platform.i18n.common.strings.amount does not reference formats.integer",
+			rule: "i18n-formats",
+		},
+		{
+			name: "format used_by dangling string",
+			doc:  strings.Replace(i18nBase, "      - platform.i18n.common.strings.selected_count\n", "      - platform.i18n.common.strings.selected_count\n      - platform.i18n.common.strings.ghost\n", 1),
+			want: "used_by references unknown string platform.i18n.common.strings.ghost",
+			rule: "i18n-formats",
 		},
 	}
 	for _, tc := range cases {
@@ -332,7 +354,7 @@ func TestI18nBaseStrings(t *testing.T) {
 		"id":    "yes",
 		"texts": []any{map[string]any{"locale": "zh-CN", "text": "是"}},
 	}}}
-	if got := c.checkI18nStrings("_base.yaml", "_base", doc, map[string]bool{"zh-CN": true}, map[string]string{}, seen); got != 1 {
+	if got := c.checkI18nStrings("_base.yaml", "_base", doc, map[string]bool{"zh-CN": true}, map[string]string{}, map[string]map[string]bool{}, seen); got != 1 {
 		t.Fatalf("base string count = %d", got)
 	}
 	if !seen["platform.i18n.base.strings.yes"] {
@@ -344,6 +366,52 @@ func TestI18nBaseStrings(t *testing.T) {
 }
 
 func TestI18nFormats(t *testing.T) {
-	errs := runI18n(t, strings.Replace(i18nBase, `zh-CN: { pattern: "YYYY-MM-DD" }`, `zh-CN: { pattern: "BAD" }`, 1), i18nProject)
+	errs := runI18n(t, strings.Replace(i18nBase, `zh-CN: { pattern: "YYYY-MM-DD HH:mm:ss" }`, `zh-CN: { pattern: "BAD" }`, 1), i18nProject)
+	mustContainRule(t, errs, "i18n-formats")
+}
+
+func TestI18nFormatMetaRequiresUsedBy(t *testing.T) {
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.i18n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	formats, ok := contractspec.FindField(schema.Fields, "formats")
+	if !ok {
+		t.Fatal("platform.i18n formats missing")
+	}
+	if _, ok := contractspec.FindField(formats.ItemFields, "name"); ok {
+		t.Fatal("formats item still declares name")
+	}
+	id, ok := contractspec.FindField(formats.ItemFields, "id")
+	if !ok || !id.Required {
+		t.Fatalf("formats.id must be required: %+v", id)
+	}
+	usedBy, ok := contractspec.FindField(formats.ItemFields, "used_by")
+	if !ok || !usedBy.Required {
+		t.Fatalf("formats.used_by must be required: %+v", usedBy)
+	}
+	if n, ok := toInt(usedBy.MinItems); !ok || n != 1 {
+		t.Fatalf("formats.used_by min_items = %v, want 1", usedBy.MinItems)
+	}
+	if !strings.HasPrefix(usedBy.Pattern, "^platform\\.i18n\\.") {
+		t.Fatalf("formats.used_by pattern = %q, want strings full id path", usedBy.Pattern)
+	}
+}
+
+func TestI18nUnusedFormatRejected(t *testing.T) {
+	doc := strings.Replace(i18nBase, "strings:\n", `  - id: unused
+    kind: date
+    locales:
+      zh-CN: { pattern: "YYYY" }
+      en: { pattern: "YYYY" }
+    used_by:
+      - platform.i18n.common.strings.yes
+strings:
+`, 1)
+	errs := runI18n(t, doc, i18nProject)
+	got := strings.Join(errs, "\n")
+	if !strings.Contains(got, "is not referenced by any strings.params.format") || !strings.Contains(got, "does not reference formats.unused") {
+		t.Fatalf("unused format drift not reported: %v", errs)
+	}
 	mustContainRule(t, errs, "i18n-formats")
 }

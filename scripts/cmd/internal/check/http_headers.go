@@ -3,6 +3,7 @@ package check
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
@@ -40,6 +41,14 @@ func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 	if !acceptRegistered {
 		c.rulef("http-headers", "%s: Accept must be registered in request headers with source client", rel)
 	}
+	for _, header := range policy.Headers.Request {
+		switch {
+		case strings.EqualFold(header.Name, "Content-Type"):
+			c.checkHeaderEnum(rel, "request Content-Type", header, policy.HeaderValues.ContentTypes, false)
+		case strings.EqualFold(header.Name, "Accept"):
+			c.checkHeaderEnum(rel, "request Accept", header, policy.HeaderValues.Accepts, false)
+		}
+	}
 	seenResp := map[string]bool{}
 	responseContentType := false
 	for _, header := range policy.Headers.Response {
@@ -59,6 +68,11 @@ func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 		c.rulef("http-headers", "%s: response headers must register Content-Type with source server", rel)
 	}
 	responseHeaders := headerNameSet(policy.Headers.Response)
+	for _, header := range policy.Headers.Response {
+		if strings.EqualFold(header.Name, "Content-Type") {
+			c.checkHeaderEnum(rel, "response Content-Type", header, responseEligibleContentTypes(policy.HeaderValues), true)
+		}
+	}
 	for _, name := range policy.Headers.Transport {
 		key := strings.ToLower(name)
 		if seenReq[key] || responseHeaders[key] {
@@ -69,6 +83,18 @@ func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 		key := strings.ToLower(name)
 		if seenReq[key] || responseHeaders[key] {
 			c.rulef("http-headers", "%s: forbidden header %s must not be registered", rel, name)
+		}
+	}
+	for _, name := range []string{"Host", "User-Agent"} {
+		key := strings.ToLower(name)
+		if !containsFold(policy.Headers.Transport, name) {
+			c.rulef("http-headers", "%s: runtime header %s must be registered in transport", rel, name)
+		}
+		if containsFold(policy.Headers.Forbidden, name) {
+			c.rulef("http-headers", "%s: runtime header %s belongs to transport, not forbidden", rel, name)
+		}
+		if seenReq[key] || responseHeaders[key] {
+			c.rulef("http-headers", "%s: runtime header %s must not be registered in headers", rel, name)
 		}
 	}
 	rid := "X-Request-Id"
@@ -91,6 +117,79 @@ func (c *Checker) checkHTTPRequestPolicy(rel string, doc map[string]any) {
 	if responseHeaders[strings.ToLower(rid)] {
 		c.rulef("http-headers", "%s: %s must not be registered in response headers", rel, rid)
 	}
+}
+
+// checkHeaderEnum 校验 headers[].enum 与 header_values 的对应集合双向精确一致。
+func (c *Checker) checkHeaderEnum(rel, label string, header openapispec.HeaderDef, expected []string, excludeRequestOnly bool) {
+	expectedSet := map[string]bool{}
+	for _, value := range expected {
+		expectedSet[normalizeMediaType(value)] = true
+	}
+	if len(header.Enum) == 0 {
+		c.rulef("http-headers", "%s: %s must declare enum", rel, label)
+		return
+	}
+	actual := map[string]bool{}
+	for _, raw := range header.Enum {
+		value := normalizeMediaType(raw)
+		if value == "" {
+			continue
+		}
+		if actual[value] {
+			c.rulef("http-headers", "%s: %s enum has duplicate value %s", rel, label, value)
+		}
+		actual[value] = true
+		if !expectedSet[value] {
+			if excludeRequestOnly {
+				c.rulef("http-headers", "%s: %s enum value %s is not an eligible content-types value (form/multipart are request-only)", rel, label, value)
+			} else {
+				c.rulef("http-headers", "%s: %s enum value %s is not in header_values", rel, label, value)
+			}
+		}
+	}
+	missing := make([]string, 0)
+	for value := range expectedSet {
+		if value != "" && !actual[value] {
+			missing = append(missing, value)
+		}
+	}
+	sort.Strings(missing)
+	for _, value := range missing {
+		c.rulef("http-headers", "%s: %s enum is missing header_values value %s", rel, label, value)
+	}
+}
+
+// responseEligibleContentTypes 返回 header_values.content-types 中响应可用的值：
+// 排除 kind 为 form / multipart 的请求专属类型。
+func responseEligibleContentTypes(values openapispec.HeaderValues) []string {
+	out := make([]string, 0, len(values.ContentTypes))
+	for _, value := range values.ContentTypes {
+		kind := values.ContentTypeKinds[normalizeMediaType(value)]
+		if kind == "form" || kind == "multipart" {
+			continue
+		}
+		out = append(out, value)
+	}
+	return out
+}
+
+func enumValueSet(header openapispec.HeaderDef) map[string]bool {
+	out := map[string]bool{}
+	for _, value := range header.Enum {
+		if key := normalizeMediaType(value); key != "" {
+			out[key] = true
+		}
+	}
+	return out
+}
+
+func findHeader(headers []openapispec.HeaderDef, name string) (openapispec.HeaderDef, bool) {
+	for _, header := range headers {
+		if strings.EqualFold(header.Name, name) {
+			return header, true
+		}
+	}
+	return openapispec.HeaderDef{}, false
 }
 
 func containsFold(values []string, want string) bool {
@@ -127,6 +226,19 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 	for _, contentType := range policy.HeaderValues.ContentTypes {
 		contentTypeSet[strings.ToLower(strings.TrimSpace(contentType))] = true
 	}
+	responseContentTypeSet := map[string]bool{}
+	for _, contentType := range responseEligibleContentTypes(policy.HeaderValues) {
+		responseContentTypeSet[strings.ToLower(strings.TrimSpace(contentType))] = true
+	}
+	if header, ok := findHeader(policy.Headers.Request, "Accept"); ok && len(header.Enum) > 0 {
+		acceptSet = enumValueSet(header)
+	}
+	if header, ok := findHeader(policy.Headers.Request, "Content-Type"); ok && len(header.Enum) > 0 {
+		contentTypeSet = enumValueSet(header)
+	}
+	if header, ok := findHeader(policy.Headers.Response, "Content-Type"); ok && len(header.Enum) > 0 {
+		responseContentTypeSet = enumValueSet(header)
+	}
 	contentTypeKind := func(mediaType string) string {
 		if kind := policy.HeaderValues.ContentTypeKinds[strings.ToLower(mediaType)]; kind != "" {
 			return kind
@@ -160,7 +272,7 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 				value, _ := header["value"].(string)
 				if mediaType := normalizeMediaType(value); mediaType != "" {
 					if !contentTypeSet[mediaType] {
-						c.rulef("http-headers", "%s request.headers[%d]: Content-Type %s is not in platform.protocol.http.request.header_values.content-types", where, i, mediaType)
+						c.rulef("http-headers", "%s request.headers[%d]: Content-Type %s is not in platform.protocol.http.request.headers[Content-Type].enum", where, i, mediaType)
 					} else if kind := contentTypeKind(mediaType); kind != "" && requestBodyKind != "" && kind != requestBodyKind {
 						c.rulef("http-headers", "%s request.headers[%d]: Content-Type %s maps to kind %s, must equal request.body.kind %s", where, i, mediaType, kind, requestBodyKind)
 					}
@@ -181,7 +293,7 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 					continue
 				}
 				if !acceptSet[token] {
-					c.rulef("http-headers", "%s request.headers[%d]: Accept value %s is not in platform.protocol.http.request.header_values.accepts", where, i, token)
+					c.rulef("http-headers", "%s request.headers[%d]: Accept value %s is not in platform.protocol.http.request.headers[Accept].enum", where, i, token)
 					continue
 				}
 				for responseType := range acceptResponses[token] {
@@ -198,8 +310,8 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 				if body, _ := asMap(variant["data"]); body != nil {
 					bodyKind, _ = body["kind"].(string)
 					expected = policy.BodyTypes[bodyKind]
-					if expected != "" && !contentTypeSet[strings.ToLower(expected)] {
-						c.rulef("http-headers", "%s response.%s[%d]: body kind %s media type %s is not in platform.protocol.http.request.header_values.content-types", where, status, variantIndex, bodyKind, expected)
+					if expected != "" && !responseContentTypeSet[strings.ToLower(expected)] {
+						c.rulef("http-headers", "%s response.%s[%d]: body kind %s media type %s is not in platform.protocol.http.response.headers[Content-Type].enum", where, status, variantIndex, bodyKind, expected)
 					}
 				}
 				declared := ""
@@ -218,8 +330,8 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 						value, _ := header["value"].(string)
 						if mediaType := normalizeMediaType(value); mediaType != "" {
 							declared = mediaType
-							if !contentTypeSet[mediaType] {
-								c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s is not in platform.protocol.http.request.header_values.content-types", where, status, variantIndex, i, mediaType)
+							if !responseContentTypeSet[mediaType] {
+								c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s is not in platform.protocol.http.response.headers[Content-Type].enum", where, status, variantIndex, i, mediaType)
 							} else if bodyKind != "" {
 								if kind := contentTypeKind(mediaType); kind != "" && kind != bodyKind {
 									c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s maps to kind %s, must equal response.data.kind %s", where, status, variantIndex, i, mediaType, kind, bodyKind)

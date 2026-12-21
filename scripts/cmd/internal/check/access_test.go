@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 const validAccessDoc = `id: platform.access
@@ -31,8 +33,8 @@ limits:
 auths:
   http:
     - 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'
-storage:
-  records:
+records:
+  fields:
     backend:
       required:
         - event_id
@@ -779,7 +781,7 @@ func TestAccessAuditStorage(t *testing.T) {
 			name: "undeclared audit table",
 			old:  "      table: audit_backend_log",
 			new:  "      table: missing_log",
-			want: "table \"missing_log\" is not declared in storage.tables",
+			want: "table \"missing_log\" is not declared in records.tables",
 		},
 	}
 	for _, tc := range cases {
@@ -808,7 +810,7 @@ func TestAccessStorageColumnConsistency(t *testing.T) {
 		t.Run(tc.side, func(t *testing.T) {
 			table := "table:\n  name: " + tc.table + "\n" + strings.Replace(tc.columns, "id: occurred_at, type: _types.basics.timestamp.long, nullable: false", "id: occurred_at, type: _types.basics.timestamp.long, nullable: true", 1)
 			errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/data/tables/"+tc.table+".yaml", table)
-			want := "storage.records." + tc.side + ".required field occurred_at must map to a non-null column of " + tc.table
+			want := "records.fields." + tc.side + ".required field occurred_at must map to a non-null column of " + tc.table
 			if !strings.Contains(strings.Join(errs, "\n"), want) {
 				t.Fatalf("non-null required column not enforced: %v", errs)
 			}
@@ -821,12 +823,12 @@ func TestAccessStorageColumnsAreSideSpecific(t *testing.T) {
 	// backend 的 required 字段只对照后端审计表，不得被当成前端审计表的列。
 	table := "table:\n  name: audit_backend_log\n" + strings.Replace(accessAuditBackendColumns, "  - { id: operation, type: _types.basics.string, nullable: false }\n", "", 1)
 	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/data/tables/audit_backend_log.yaml", table)
-	if !strings.Contains(strings.Join(errs, "\n"), "storage.records.backend.required field operation is not a column of audit_backend_log") {
+	if !strings.Contains(strings.Join(errs, "\n"), "records.fields.backend.required field operation is not a column of audit_backend_log") {
 		t.Fatalf("backend column check missing: %v", errs)
 	}
 	// frontend 的 required 字段缺失应报在 frontend 组，而不是 backend 组。
 	errs = accessErrors(t, strings.Replace(validAccessDoc, "        - page\n        - page_action\n", "        - page_action\n", 1))
-	if !strings.Contains(strings.Join(errs, "\n"), "storage.records.frontend.required is missing page") {
+	if !strings.Contains(strings.Join(errs, "\n"), "records.fields.frontend.required is missing page") {
 		t.Fatalf("frontend required field not checked: %v", errs)
 	}
 }
@@ -842,31 +844,31 @@ func TestAccessRecordsPolicy(t *testing.T) {
 			name: "optional is forbidden",
 			old:  "        - actor_type\n",
 			new:  "        - password\n        - actor_type\n",
-			want: "storage.records.backend.optional field password must not be forbidden",
+			want: "records.fields.backend.optional field password must not be forbidden",
 		},
 		{
 			name: "required is forbidden",
 			old:  "        - auth_mode\n      optional:",
 			new:  "        - auth_mode\n        - token\n      optional:",
-			want: "storage.records.backend.required field token must not be forbidden",
+			want: "records.fields.backend.required field token must not be forbidden",
 		},
 		{
 			name: "missing module backend required field",
 			old:  "        - action\n        - module\n        - sub_module\n        - target_type\n        - target_id\n        - result\n        - request_id\n        - occurred_at\n        - trace_id\n",
 			new:  "        - action\n        - sub_module\n        - target_type\n        - target_id\n        - result\n        - request_id\n        - occurred_at\n        - trace_id\n",
-			want: "storage.records.backend.required is missing module",
+			want: "records.fields.backend.required is missing module",
 		},
 		{
 			name: "missing forbidden frontend field",
 			old:  "      forbidden:\n        - \"password\"\n        - \"password_hash\"\n        - \"token\"\n        - \"access_token\"\n        - \"refresh_token\"\n        - \"authorization\"\n        - \"cookie\"\n        - \"secret\"\n        - \"verification_code\"\n        - \"email\"\n        - \"phone\"\n        - \"local_storage\"\n",
 			new:  "      forbidden:\n        - \"password_hash\"\n        - \"token\"\n        - \"access_token\"\n        - \"refresh_token\"\n        - \"authorization\"\n        - \"cookie\"\n        - \"secret\"\n        - \"verification_code\"\n        - \"email\"\n        - \"phone\"\n        - \"local_storage\"\n",
-			want: "storage.records.frontend.forbidden must include password",
+			want: "records.fields.frontend.forbidden must include password",
 		},
 		{
 			name: "missing table column coverage",
 			old:  "        - page_route\n",
 			new:  "",
-			want: "storage.records.frontend is missing column page_route",
+			want: "records.fields.frontend is missing column page_route",
 		},
 	}
 	for _, tc := range cases {
@@ -943,22 +945,10 @@ func TestAccessLimits(t *testing.T) {
 			want: "must be one of global/ip/account/device",
 		},
 		{
-			name: "non-positive count",
-			old:  "count: 100",
-			new:  "count: 0",
-			want: "count must be a positive integer",
-		},
-		{
-			name: "non-positive window_seconds",
-			old:  "window_seconds: 60",
-			new:  "window_seconds: 0",
-			want: "window_seconds must be a positive integer",
-		},
-		{
 			name: "missing window_seconds",
 			old:  ", window_seconds: 60",
 			new:  "",
-			want: "window_seconds must be a positive integer",
+			want: "window_seconds must be an integer",
 		},
 	}
 	for _, tc := range cases {
@@ -978,6 +968,13 @@ func TestAccessLimits(t *testing.T) {
 			}
 			mustContainRule(t, errs, "access-limit")
 		})
+	}
+}
+
+func TestAccessLimitsAllowUnboundedCountAndWindow(t *testing.T) {
+	doc := strings.Replace(validAccessDoc, "count: 100, window_seconds: 60", "count: 0, window_seconds: -5", 1)
+	if errs := accessErrors(t, doc); len(errs) != 0 {
+		t.Fatalf("zero count and negative window must be allowed: %v", errs)
 	}
 }
 
@@ -1111,25 +1108,25 @@ func TestAccessAuditRecordReference(t *testing.T) {
 			name: "backend record must be backend",
 			old:  "      record: backend\n      event: cap.queues.queues.audit_event",
 			new:  "      record: frontend\n      event: cap.queues.queues.audit_event",
-			want: `audits.backend[0].record "frontend" must reference storage.records.backend`,
+			want: `audits.backend[0].record "frontend" must reference records.fields.backend`,
 		},
 		{
 			name: "frontend record must be frontend",
 			old:  "      record: frontend\n      event: feature.topics.broadcasts.event_t",
 			new:  "      record: backend\n      event: feature.topics.broadcasts.event_t",
-			want: `audits.frontend[0].record "backend" must reference storage.records.frontend`,
+			want: `audits.frontend[0].record "backend" must reference records.fields.frontend`,
 		},
 		{
 			name: "record is required",
 			old:  "      record: backend\n",
 			new:  "",
-			want: `audits.backend[0].record "" must reference storage.records.backend`,
+			want: `audits.backend[0].record "" must reference records.fields.backend`,
 		},
 		{
-			name: "unknown backend record cannot masquerade as storage.records item",
+			name: "unknown backend record cannot masquerade as records.fields item",
 			old:  "      record: backend\n",
 			new:  "      record: backend_extra\n",
-			want: `audits.backend[0].record "backend_extra" must reference storage.records.backend`,
+			want: `audits.backend[0].record "backend_extra" must reference records.fields.backend`,
 		},
 	}
 	for _, tc := range cases {
@@ -1235,4 +1232,28 @@ http:
 		}
 		mustContainRule(t, errs, "access-auth")
 	})
+}
+
+func TestAccessAuthsMetaDeclaresExplicitHTTP(t *testing.T) {
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.access")
+	if err != nil {
+		t.Fatal(err)
+	}
+	auths, ok := contractspec.FindField(schema.Fields, "auths")
+	if !ok {
+		t.Fatal("platform.access auths missing")
+	}
+	if normalizeTypeExpr(auths.Type) != "object" {
+		t.Fatalf("auths type = %q, want object with explicit fields", auths.Type)
+	}
+	if len(auths.KeyPatterns) != 0 {
+		t.Fatalf("auths must not be a free-form map: key_patterns=%v", auths.KeyPatterns)
+	}
+	http, ok := contractspec.FindField(auths.Fields, "http")
+	if !ok || !http.Required {
+		t.Fatalf("auths.http must be an explicit required field: %+v", http)
+	}
+	if !strings.HasPrefix(http.Pattern, "^cap\\.protocols\\.http\\.") {
+		t.Fatalf("auths.http item pattern = %q, want cap.protocols.http prefix", http.Pattern)
+	}
 }

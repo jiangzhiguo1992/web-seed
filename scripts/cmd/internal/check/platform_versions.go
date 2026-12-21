@@ -1,5 +1,5 @@
 // platform_versions.go 校验 platform.versions：全仓外部版本矩阵
-// （工具链 / 宿主工具 / 镜像 / 服务引擎 / 契约规范 / 依赖库）
+// （工具链 / 宿主工具 / 镜像 dockers / 服务引擎 / 契约规范 / 依赖库）
 // 与实际 manifest、部署资产、工作流、数据存储契约一致且无遗漏。
 package check
 
@@ -136,21 +136,30 @@ func versionsLibraryHint(group, source, version, manifest string) string {
 	return fmt.Sprintf("在 libraries.%s 增加条目（source=%s version=%s manifests 含 %s，并补齐 id、description 与 forbidden）", group, source, version, manifest)
 }
 
-type versionsImage struct {
+type versionsDocker struct {
+	OwnerKind string
+	OwnerID   string
 	ID        string
 	Version   string
-	Manifests []string
 }
 
-func versionsImages(doc map[string]any) []versionsImage {
-	out := make([]versionsImage, 0)
-	for _, raw := range asList(doc["images"]) {
-		item, _ := asMap(raw)
-		out = append(out, versionsImage{
-			ID:        stringValue(item["id"]),
-			Version:   stringValue(item["version"]),
-			Manifests: archStringList(item["manifests"]),
-		})
+// versionsDockers 汇总 toolchains/tools/services/third_parties 条目上的 dockers 映射。
+func versionsDockers(doc map[string]any) []versionsDocker {
+	out := make([]versionsDocker, 0)
+	for _, kind := range []string{"toolchains", "tools", "services", "third_parties"} {
+		for _, raw := range asList(doc[kind]) {
+			item, _ := asMap(raw)
+			ownerID := stringValue(item["id"])
+			dockers, _ := asMap(item["dockers"])
+			for _, id := range sortedMapKeys(dockers) {
+				out = append(out, versionsDocker{
+					OwnerKind: kind,
+					OwnerID:   ownerID,
+					ID:        id,
+					Version:   stringValue(dockers[id]),
+				})
+			}
+		}
 	}
 	return out
 }
@@ -321,7 +330,7 @@ func (c *Checker) checkVersionsTools(rel string, doc map[string]any) {
 			}
 		}
 	}
-	for _, required := range []string{"docker", "docker_compose"} {
+	for _, required := range []string{"docker", "docker_compose", "nginx"} {
 		if !seen[required] {
 			c.rulef("versions-tool", "%s: tools missing required tool %s", rel, required)
 		}
@@ -329,27 +338,26 @@ func (c *Checker) checkVersionsTools(rel string, doc map[string]any) {
 }
 
 func (c *Checker) checkVersionsImages(rel string, doc map[string]any, allPaths []string) {
-	imageEntries := map[string]bool{} // "id:version" -> registered
-	for _, image := range versionsImages(doc) {
-		if image.ID == "" || image.Version == "" {
+	dockers := versionsDockers(doc)
+	registered := map[string]bool{} // "id:version" -> registered
+	byID := map[string]string{}
+	for _, docker := range dockers {
+		if docker.ID == "" || docker.Version == "" {
 			continue
 		}
-		ref := image.ID + ":" + image.Version
-		imageEntries[ref] = true
-		if len(image.Manifests) == 0 {
-			c.rulef("versions-image", "%s: image %s has no manifests", rel, ref)
+		ref := docker.ID + ":" + docker.Version
+		if prev, ok := byID[docker.ID]; ok {
+			c.rulef("versions-image", "%s: docker image id %s is declared more than once (%s and %s)", rel, docker.ID, prev, ref)
+			continue
 		}
-		for _, manifest := range image.Manifests {
-			text := readTextFile(filepath.Join(c.root, manifest))
-			if text == "" {
-				c.rulef("versions-image", "%s: image manifest %s is not readable", rel, manifest)
-				continue
-			}
-			if !strings.Contains(text, ref) {
-				c.rulef("versions-image", "%s: %s does not reference %s", rel, manifest, ref)
-			}
+		if registered[ref] {
+			c.rulef("versions-image", "%s: duplicate docker image entry %s", rel, ref)
+			continue
 		}
+		byID[docker.ID] = ref
+		registered[ref] = true
 	}
+	used := map[string]bool{}
 	reportedRefs := map[string]bool{}
 	for _, p := range allPaths {
 		base := path.Base(p)
@@ -366,15 +374,28 @@ func (c *Checker) checkVersionsImages(rel string, doc map[string]any, allPaths [
 			if !strings.Contains(ref, ":") {
 				if !reportedRefs[ref] {
 					reportedRefs[ref] = true
-					c.rulef("versions-image", "%s: image %s in %s has no explicit tag; pin it in platform.versions.images", rel, ref, p)
+					c.rulef("versions-image", "%s: image %s in %s has no explicit tag; pin it in the owning item's dockers", rel, ref, p)
 				}
 				continue
 			}
-			if !imageEntries[ref] && !reportedRefs[ref] {
-				reportedRefs[ref] = true
-				name, version := archSplitImageRef(ref)
-				c.rulef("versions-image", "%s: image %s in %s is not registered in platform.versions.images; 在 images 增加 { id: %s, description: <用途≤20字>, version: %s, manifests: 含 %q }", rel, ref, p, name, version, p)
+			if !registered[ref] {
+				if !reportedRefs[ref] {
+					reportedRefs[ref] = true
+					name, version := archSplitImageRef(ref)
+					c.rulef("versions-image", "%s: image %s in %s is not registered in platform.versions.*.dockers; 在所属 toolchains/tools/services/third_parties 条目增加 dockers: { %s: %s }", rel, ref, p, name, version)
+				}
+				continue
 			}
+			used[ref] = true
+		}
+	}
+	for _, docker := range dockers {
+		if docker.ID == "" || docker.Version == "" {
+			continue
+		}
+		ref := docker.ID + ":" + docker.Version
+		if !used[ref] {
+			c.rulef("versions-image", "%s: docker image %s on %s.%s is not referenced by any Dockerfile FROM / deploys / workflow image reference", rel, ref, docker.OwnerKind, docker.OwnerID)
 		}
 	}
 }
@@ -401,7 +422,7 @@ func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 			cacheSet[engine] = true
 		}
 	}
-	images := versionsImages(doc)
+	allDockers := versionsDockers(doc)
 	byID := map[string]serviceEntry{}
 	for _, raw := range asList(doc["services"]) {
 		item, _ := asMap(raw)
@@ -434,20 +455,29 @@ func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 			}
 		}
 		matchedImages := 0
-		for _, image := range images {
-			if path.Base(image.ID) != svc.ID {
+		dockers, _ := asMap(item["dockers"])
+		for _, imageID := range sortedMapKeys(dockers) {
+			if path.Base(imageID) != svc.ID {
 				continue
 			}
 			matchedImages++
 			if svc.Version == "" {
 				continue
 			}
+			if tag := stringValue(dockers[imageID]); !serviceImageTagMatches(svc.Version, tag) {
+				c.rulef("versions-service", "%s: docker %s:%s tag does not match service %s version %s", rel, imageID, tag, svc.ID, svc.Version)
+			}
+		}
+		for _, image := range allDockers {
+			if path.Base(image.ID) != svc.ID || svc.Version == "" {
+				continue
+			}
 			if !serviceImageTagMatches(svc.Version, image.Version) {
-				c.rulef("versions-service", "%s: image %s:%s tag does not match service %s version %s", rel, image.ID, image.Version, svc.ID, svc.Version)
+				c.rulef("versions-service", "%s: docker %s:%s tag does not match service %s version %s", rel, image.ID, image.Version, svc.ID, svc.Version)
 			}
 		}
 		if (engineSet[svc.ID] || cacheSet[svc.ID]) && matchedImages == 0 {
-			c.rulef("versions-service", "%s: service %s has no container image in platform.versions.images (id basename %s)", rel, svc.ID, svc.ID)
+			c.rulef("versions-service", "%s: service %s has no container image in its dockers (id basename %s)", rel, svc.ID, svc.ID)
 		}
 		byID[svc.ID] = svc
 	}
@@ -801,6 +831,10 @@ func LoadVersionTools(root string) ([]VersionTool, error) {
 		if id == "" || version == "" {
 			continue
 		}
+		// 声明 dockers 的条目是容器化工具（如 nginx），不是宿主 CLI，不参与 -check-tools。
+		if dockers, _ := asMap(item["dockers"]); len(dockers) > 0 {
+			continue
+		}
 		out = append(out, VersionTool{ID: id, Version: version})
 	}
 	return out, nil
@@ -826,9 +860,8 @@ func VersionReport(root string) (string, []string) {
 		tools = append(tools, fmt.Sprintf("%s >=%s", stringValue(item["id"]), stringValue(item["version"])))
 	}
 	images := make([]string, 0)
-	for _, raw := range asList(doc["images"]) {
-		item, _ := asMap(raw)
-		images = append(images, fmt.Sprintf("%s:%s", stringValue(item["id"]), stringValue(item["version"])))
+	for _, docker := range versionsDockers(doc) {
+		images = append(images, fmt.Sprintf("%s:%s", docker.ID, docker.Version))
 	}
 	services := make([]string, 0)
 	for _, raw := range asList(doc["services"]) {
