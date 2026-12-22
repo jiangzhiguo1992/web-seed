@@ -12,22 +12,22 @@ do_not:
 
 mount:
   handlers:
-    - { service: cap.services.account.services.activate, protocol: "cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post" }
-    - { service: cap.services.account.services.create, protocol: cap.protocols.http.account.paths.admin.v1.account.post }
-    - { service: cap.services.account.services.delete, protocol: "cap.protocols.http.account.paths.admin.v1.account/{id}.delete" }
-    - { service: cap.services.account.services.get, protocol: "cap.protocols.http.account.paths.admin.v1.account/{id}.get" }
-    - { service: cap.services.account.services.list, protocol: cap.protocols.http.account.paths.admin.v1.account.get }
-    - { service: cap.services.account.services.suspend, protocol: "cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post" }
-    - { service: cap.services.account.services.update, protocol: "cap.protocols.http.account.paths.admin.v1.account/{id}.put" }
+    - { service: cap.services.account.services.Activate, protocol: "cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post" }
+    - { service: cap.services.account.services.Create, protocol: cap.protocols.http.account.paths.admin.v1.account.post }
+    - { service: cap.services.account.services.Delete, protocol: "cap.protocols.http.account.paths.admin.v1.account/{id}.delete" }
+    - { service: cap.services.account.services.Get, protocol: "cap.protocols.http.account.paths.admin.v1.account/{id}.get" }
+    - { service: cap.services.account.services.List, protocol: cap.protocols.http.account.paths.admin.v1.account.get }
+    - { service: cap.services.account.services.Suspend, protocol: "cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post" }
+    - { service: cap.services.account.services.Update, protocol: "cap.protocols.http.account.paths.admin.v1.account/{id}.put" }
   publics:
-    - cap.services.account.services.notify_deleted
+    - cap.services.account.services.Notify_deleted
   internals: [ ]
   transactions:
-    - [ cap.services.account.services.activate.steps.get_account, cap.services.account.services.activate.steps.set_account_status ]
-    - [ cap.services.account.services.create.steps.exists_account_number, cap.services.account.services.create.steps.create_account ]
-    - [ cap.services.account.services.delete.steps.get_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account, cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account, cap.services.account.services.delete.steps.soft_delete_account ]
-    - [ cap.services.account.services.suspend.steps.get_account, cap.services.account.services.suspend.steps.set_account_status ]
-    - [ cap.services.account.services.update.steps.get_account, cap.services.account.services.update.steps.update_account ]
+    - [ cap.services.account.services.Activate.steps.get_account, cap.services.account.services.Activate.steps.set_account_status ]
+    - [ cap.services.account.services.Create.steps.exists_account_number, cap.services.account.services.Create.steps.create_account ]
+    - [ cap.services.account.services.Delete.steps.get_account, cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_pwd_by_account, cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.token.services.Revoke_by_account.steps.revoke_tokens_by_account, cap.services.verification.services.Revoke_by_account.steps.revoke_active_verifications_by_account, cap.services.account.services.Delete.steps.soft_delete_account ]
+    - [ cap.services.account.services.Suspend.steps.get_account, cap.services.account.services.Suspend.steps.set_account_status ]
+    - [ cap.services.account.services.Update.steps.get_account, cap.services.account.services.Update.steps.update_account ]
   crons: [ ]
   queues:
     - cap.queues.queues.notify_deleted
@@ -56,14 +56,14 @@ schemas:
       - { id: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
 
 services:
-  - id: get
+  - id: Get
     summary: "按 ID 获取账号"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "资源 ID" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
     returns:
-      - { id: account, type: data.entities.account, value: cap.services.account.services.get.steps.get_account.output.account, description: "账号实体" }
+      - { id: account, type: data.entities.account, value: cap.services.account.services.Get.steps.get_account.output.account, description: "账号实体" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: get_account
@@ -81,7 +81,7 @@ services:
         summary: "校验账号可见性"
         kind: logic
         input:
-          - { id: account, value: cap.services.account.services.get.steps.get_account.output.account, description: "查询到的账号" }
+          - { id: account, value: cap.services.account.services.Get.steps.get_account.output.account, description: "查询到的账号" }
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_NOT_FOUND, sources: [ self ] }
@@ -92,16 +92,16 @@ services:
     used_by:
       - cap.protocols.http.account.paths.admin.v1.account/{id}.get
 
-  - id: list
+  - id: List
     summary: "列出账号（游标分页）"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: status, type: data.enums.account.enums.account_status, nullable: true, description: "状态" }
-      - { id: offset, type: _types.customs.page_offset, description: "分页偏移" }
-      - { id: limit, type: _types.customs.page_limit, description: "分页大小" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: status, type: data.enums.account.enums.account_status, nullable: true, description: "状态", validation: "可为 null；非 null 时必须满足：必须为 data.enums.account.enums.account_status 已声明的合法枚举值之一。" }
+      - { id: offset, type: _types.customs.page_offset, description: "分页偏移", validation: "不得为 null；必须为非负整数偏移量。" }
+      - { id: limit, type: _types.customs.page_limit, description: "分页大小", validation: "不得为 null；必须为不超过分页上限的正整数。" }
     returns:
-      - { id: page, type: cap.services.account.schemas.AccountPage, value: cap.services.account.services.list.steps.paginate.output.page, description: "分页结果" }
+      - { id: page, type: cap.services.account.schemas.AccountPage, value: cap.services.account.services.List.steps.paginate.output.page, description: "分页结果" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: list_accounts
@@ -121,7 +121,7 @@ services:
         summary: "把账号列表包装成分页结果"
         kind: logic
         input:
-          - { id: accounts, value: cap.services.account.services.list.steps.list_accounts.output.accounts, description: "查询到的账号列表" }
+          - { id: accounts, value: cap.services.account.services.List.steps.list_accounts.output.accounts, description: "查询到的账号列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页上限" }
         output:
@@ -133,14 +133,14 @@ services:
     used_by:
       - cap.protocols.http.account.paths.admin.v1.account.get
 
-  - id: create
+  - id: Create
     summary: "创建账号"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: input, type: cap.services.account.schemas.CreateAccountInput, description: "服务入参" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: input, type: cap.services.account.schemas.CreateAccountInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.account.schemas.CreateAccountInput（CreateAccountInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
-      - { id: account, type: data.entities.account, value: cap.services.account.services.create.steps.create_account.output.account, description: "账号实体" }
+      - { id: account, type: data.entities.account, value: cap.services.account.services.Create.steps.create_account.output.account, description: "账号实体" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: new_id
@@ -191,7 +191,7 @@ services:
         summary: "编号已占用时拒绝创建"
         kind: logic
         input:
-          - { id: exists, value: cap.services.account.services.create.steps.exists_account_number.output.exists, description: "编号是否已被占用" }
+          - { id: exists, value: cap.services.account.services.Create.steps.exists_account_number.output.exists, description: "编号是否已被占用" }
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN, sources: [ self ] }
@@ -202,11 +202,11 @@ services:
         summary: "调用 data.queries.account.queries.create_account"
         kind: query
         input:
-          - { id: id, value: cap.services.account.services.create.steps.new_id.output.id, description: "新账号 ID" }
+          - { id: id, value: cap.services.account.services.Create.steps.new_id.output.id, description: "新账号 ID" }
           - { id: number, value: params.input.number, description: "账号编号" }
           - { id: nickname, value: params.input.nickname, description: "账号昵称" }
           - { id: user_id, value: params.input.user_id, description: "关联用户 ID" }
-          - { id: status, value: cap.services.account.services.create.steps.status_pending.output.status, description: "初始状态 pending" }
+          - { id: status, value: cap.services.account.services.Create.steps.status_pending.output.status, description: "初始状态 pending" }
         output:
           - { id: account, type: data.entities.account }
         errors:
@@ -220,15 +220,15 @@ services:
     used_by:
       - cap.protocols.http.account.paths.admin.v1.account.post
 
-  - id: update
+  - id: Update
     summary: "更新账号资料"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "资源 ID" }
-      - { id: input, type: cap.services.account.schemas.UpdateAccountInput, description: "服务入参" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: input, type: cap.services.account.schemas.UpdateAccountInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.account.schemas.UpdateAccountInput（UpdateAccountInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
-      - { id: account, type: data.entities.account, value: cap.services.account.services.update.steps.update_account.output.account, description: "账号实体" }
+      - { id: account, type: data.entities.account, value: cap.services.account.services.Update.steps.update_account.output.account, description: "账号实体" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: get_account
@@ -247,7 +247,7 @@ services:
         summary: "校验可见性与软删状态后更新资料"
         kind: logic
         input:
-          - { id: account, value: cap.services.account.services.update.steps.get_account.output.account, description: "当前账号" }
+          - { id: account, value: cap.services.account.services.Update.steps.get_account.output.account, description: "当前账号" }
           - { id: nickname, value: params.input.nickname, description: "新昵称" }
         output: [ ]
         errors:
@@ -275,12 +275,12 @@ services:
     used_by:
       - cap.protocols.http.account.paths.admin.v1.account/{id}.put
 
-  - id: delete
+  - id: Delete
     summary: "软删账号，并清理认证绑定、验证体与令牌"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "资源 ID" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
@@ -299,7 +299,7 @@ services:
         summary: "校验软删前置条件"
         kind: logic
         input:
-          - { id: account, value: cap.services.account.services.delete.steps.get_account.output.account, description: "待删除账号" }
+          - { id: account, value: cap.services.account.services.Delete.steps.get_account.output.account, description: "待删除账号" }
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ self ] }
@@ -318,12 +318,12 @@ services:
           - { id: account_id, value: params.id, description: "被注销账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens, cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications ] }
-          - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account ] }
-          - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.auth.services.revoke_all_for_account.steps.revoke_tokens, cap.services.auth.services.revoke_all_for_account.steps.revoke_verifications, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
-        service: cap.services.auth.services.revoke_all_for_account
+          - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
+          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.auth.services.Revoke_all_for_account.steps.revoke_tokens, cap.services.auth.services.Revoke_all_for_account.steps.revoke_verifications ] }
+          - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_email_by_account ] }
+          - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_phone_by_account ] }
+          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.auth.services.Revoke_all_for_account.steps.revoke_tokens, cap.services.auth.services.Revoke_all_for_account.steps.revoke_verifications, cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
+        service: cap.services.auth.services.Revoke_all_for_account
         rules:
           - cap.services.account.rules.auth_binding_rejects_deleted_account
         goto: now
@@ -350,7 +350,7 @@ services:
         kind: query
         input:
           - { id: id, value: params.id, description: "待软删账号 ID" }
-          - { id: status, value: cap.services.account.services.delete.steps.status_deleted.output.status, description: "目标状态 deleted" }
+          - { id: status, value: cap.services.account.services.Delete.steps.status_deleted.output.status, description: "目标状态 deleted" }
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ data.queries.account.queries.soft_delete_account ] }
@@ -366,7 +366,7 @@ services:
         input:
           - { id: id, value: params.id, description: "消息 ID，复用被注销账号 ID" }
           - { id: account_id, value: params.id, description: "账号 ID" }
-          - { id: deleted_at, value: cap.services.account.services.delete.steps.now.output.deleted_at, description: "软删时间" }
+          - { id: deleted_at, value: cap.services.account.services.Delete.steps.now.output.deleted_at, description: "软删时间" }
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_NOTIFIER_UNAVAILABLE, sources: [ cap.queues.queues.notify_deleted ] }
@@ -376,14 +376,14 @@ services:
     used_by:
       - cap.protocols.http.account.paths.admin.v1.account/{id}.delete
 
-  - id: activate
+  - id: Activate
     summary: "激活或解封账号"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "资源 ID" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
     returns:
-      - { id: account, type: data.entities.account, value: cap.services.account.services.activate.steps.set_account_status.output.account, description: "账号实体" }
+      - { id: account, type: data.entities.account, value: cap.services.account.services.Activate.steps.set_account_status.output.account, description: "账号实体" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: get_account
@@ -401,7 +401,7 @@ services:
         summary: "校验账号可激活状态"
         kind: logic
         input:
-          - { id: account, value: cap.services.account.services.activate.steps.get_account.output.account, description: "当前账号" }
+          - { id: account, value: cap.services.account.services.Activate.steps.get_account.output.account, description: "当前账号" }
         output: [ ]
         errors:
           - { error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED, sources: [ self ] }
@@ -424,7 +424,7 @@ services:
         kind: query
         input:
           - { id: id, value: params.id, description: "待激活账号 ID" }
-          - { id: status, value: cap.services.account.services.activate.steps.target_status.output.status, description: "目标状态：激活" }
+          - { id: status, value: cap.services.account.services.Activate.steps.target_status.output.status, description: "目标状态：激活" }
         output:
           - { id: account, type: data.entities.account }
         errors:
@@ -439,15 +439,15 @@ services:
     used_by:
       - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post
 
-  - id: suspend
+  - id: Suspend
     summary: "封禁账号"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "资源 ID" }
-      - { id: input, type: cap.services.account.schemas.SuspendAccountInput, description: "服务入参" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: input, type: cap.services.account.schemas.SuspendAccountInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.account.schemas.SuspendAccountInput（SuspendAccountInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
-      - { id: account, type: data.entities.account, value: cap.services.account.services.suspend.steps.set_account_status.output.account, description: "账号实体" }
+      - { id: account, type: data.entities.account, value: cap.services.account.services.Suspend.steps.set_account_status.output.account, description: "账号实体" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: get_account
@@ -465,7 +465,7 @@ services:
         summary: "校验账号可封禁状态"
         kind: logic
         input:
-          - { id: account, value: cap.services.account.services.suspend.steps.get_account.output.account, description: "当前账号" }
+          - { id: account, value: cap.services.account.services.Suspend.steps.get_account.output.account, description: "当前账号" }
           - { id: reason, value: params.input.reason, description: "封禁原因，用于审计" }
         output: [ ]
         errors:
@@ -489,7 +489,7 @@ services:
         kind: query
         input:
           - { id: id, value: params.id, description: "待封禁账号 ID" }
-          - { id: status, value: cap.services.account.services.suspend.steps.target_status.output.status, description: "目标状态：封禁" }
+          - { id: status, value: cap.services.account.services.Suspend.steps.target_status.output.status, description: "目标状态：封禁" }
         output:
           - { id: account, type: data.entities.account }
         errors:
@@ -503,14 +503,14 @@ services:
     used_by:
       - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post
 
-  - id: notify_deleted
+  - id: Notify_deleted
     summary: "异步通知账号注销"
     kind: public
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "资源 ID" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: deleted_at, type: _types.basics.timestamp.long, description: "deleted_at 参数" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: account_id, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: deleted_at, type: _types.basics.timestamp.long, description: "deleted_at 参数", validation: "不得为 null；必须为合法的整数时间戳，且符合业务允许的时间范围。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
@@ -534,48 +534,48 @@ rules:
   - id: activate_requires_pending_or_suspended
     summary: "只有 pending 或 suspended 账号可以激活"
     used_by:
-      - cap.services.account.services.activate.steps.check
+      - cap.services.account.services.Activate.steps.check
   - id: auth_binding_rejects_deleted_account
     summary: "已删除账号不可变更认证绑定"
     used_by:
-      - cap.services.account.services.delete.steps.revoke_auth
+      - cap.services.account.services.Delete.steps.revoke_auth
   - id: delete_revokes_auth
     summary: "软删账号必须同时软删认证绑定并作废未消费验证体；已签发 JWT 由账号状态校验失效"
     used_by:
-      - cap.services.account.services.delete.steps.check
-      - cap.services.account.services.notify_deleted.steps.notify
+      - cap.services.account.services.Delete.steps.check
+      - cap.services.account.services.Notify_deleted.steps.notify
   - id: deleted_cannot_modify
     summary: "已软删账号不可修改、不可再次删除"
     used_by:
-      - cap.services.account.services.delete.steps.check
-      - cap.services.account.services.update.steps.validate
+      - cap.services.account.services.Delete.steps.check
+      - cap.services.account.services.Update.steps.validate
   - id: deleted_status_consistent
     summary: "status=deleted 当且仅当 deleted_at 非空"
     used_by:
-      - cap.services.account.services.delete.steps.check
+      - cap.services.account.services.Delete.steps.check
   - id: nickname_length
     summary: "昵称长度 1–100"
     used_by:
-      - cap.services.account.services.create.steps.validate
-      - cap.services.account.services.update.steps.validate
+      - cap.services.account.services.Create.steps.validate
+      - cap.services.account.services.Update.steps.validate
   - id: number_format
     summary: "账号编号只允许字母、数字、下划线和短横线，长度 4–64"
     used_by:
-      - cap.services.account.services.create.steps.validate
+      - cap.services.account.services.Create.steps.validate
   - id: number_unique
     summary: "未删除账号内编号唯一"
     used_by:
-      - cap.services.account.services.create.steps.check_unique
+      - cap.services.account.services.Create.steps.check_unique
   - id: self_only
     summary: "非管理员只能查看和修改自己的账号"
     used_by:
-      - cap.services.account.services.get.steps.load
-      - cap.services.account.services.update.steps.validate
+      - cap.services.account.services.Get.steps.load
+      - cap.services.account.services.Update.steps.validate
   - id: suspend_requires_active
     summary: "只有 active 账号可以封禁"
     used_by:
-      - cap.services.account.services.suspend.steps.check
+      - cap.services.account.services.Suspend.steps.check
   - id: visible_only
     summary: "账号列表只返回未删除账号"
     used_by:
-      - cap.services.account.services.list.steps.paginate
+      - cap.services.account.services.List.steps.paginate

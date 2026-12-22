@@ -10,9 +10,9 @@ do_not:
 
 mount:
   handlers:
-    - { service: cap.services.unit.services.get, protocol: "cap.protocols.http.unit.paths.admin.v1.unit/{code}.get" }
-    - { service: cap.services.unit.services.list, protocol: cap.protocols.http.unit.paths.admin.v1.unit.get }
-    - { service: cap.services.unit.services.list_children, protocol: "cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get" }
+    - { service: cap.services.unit.services.Get, protocol: "cap.protocols.http.unit.paths.admin.v1.unit/{code}.get" }
+    - { service: cap.services.unit.services.List, protocol: cap.protocols.http.unit.paths.admin.v1.unit.get }
+    - { service: cap.services.unit.services.List_children, protocol: "cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get" }
   publics: [ ]
   internals: [ ]
   transactions: [ ]
@@ -29,14 +29,14 @@ schemas:
       - { id: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
 
 services:
-  - id: get
+  - id: Get
     summary: "按编码读取计量单位"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: code, type: _types.basics.string, description: "编码" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: code, type: _types.basics.string, description: "编码", validation: "不得为 null；必须为非空字符串并满足对应业务格式、长度与字符集约束；校验逻辑：编码。" }
     returns:
-      - { id: unit, type: data.entities.unit, value: cap.services.unit.services.get.steps.load.output.unit, nullable: true, description: "unit 返回值" }
+      - { id: unit, type: data.entities.unit, value: cap.services.unit.services.Get.steps.load.output.unit, nullable: true, description: "unit 返回值" }
       - { id: code, type: _types.basics.string, value: params.code, description: "编码" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
@@ -56,7 +56,7 @@ services:
         summary: "不存在时返回 UNIT_NOT_FOUND"
         kind: logic
         input:
-          - { id: unit, value: cap.services.unit.services.get.steps.load.output.unit, description: "查询到的单位" }
+          - { id: unit, value: cap.services.unit.services.Get.steps.load.output.unit, description: "查询到的单位" }
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.UNIT_NOT_FOUND, sources: [ self ] }
@@ -66,16 +66,16 @@ services:
     used_by:
       - cap.protocols.http.unit.paths.admin.v1.unit/{code}.get
 
-  - id: list
+  - id: List
     summary: "按量纲分页列出计量单位"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: dimension, type: _types.basics.string, nullable: true, description: "dimension 参数" }
-      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移" }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: dimension, type: _types.basics.string, nullable: true, description: "dimension 参数", validation: "可为 null；非 null 时必须满足：必须为非空字符串并满足对应业务格式、长度与字符集约束；校验逻辑：dimension 参数。" }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移", validation: "可为 null；非 null 时必须满足：必须为合法的整数，并满足该字段的类型位宽与取值范围约束。" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小", validation: "可为 null；非 null 时必须满足：必须为合法的整数，并满足该字段的类型位宽与取值范围约束。" }
     returns:
-      - { id: page, type: cap.services.unit.schemas.UnitPage, value: cap.services.unit.services.list.steps.paginate.output.page, description: "分页结果" }
+      - { id: page, type: cap.services.unit.schemas.UnitPage, value: cap.services.unit.services.List.steps.paginate.output.page, description: "分页结果" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: list_units
@@ -95,7 +95,7 @@ services:
         summary: "把单位列表包装成分页结果"
         kind: logic
         input:
-          - { id: units, value: cap.services.unit.services.list.steps.list_units.output.units, description: "查询到的单位列表" }
+          - { id: units, value: cap.services.unit.services.List.steps.list_units.output.units, description: "查询到的单位列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
@@ -106,16 +106,16 @@ services:
     used_by:
       - cap.protocols.http.unit.paths.admin.v1.unit.get
 
-  - id: list_children
+  - id: List_children
     summary: "按父单位列出直接子单位"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: parent_id, type: _types.customs.id, description: "parent_id 参数" }
-      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移" }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: parent_id, type: _types.customs.id, description: "parent_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：parent_id 参数。" }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移", validation: "可为 null；非 null 时必须满足：必须为合法的整数，并满足该字段的类型位宽与取值范围约束。" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小", validation: "可为 null；非 null 时必须满足：必须为合法的整数，并满足该字段的类型位宽与取值范围约束。" }
     returns:
-      - { id: page, type: cap.services.unit.schemas.UnitPage, value: cap.services.unit.services.list_children.steps.paginate.output.page, description: "分页结果" }
+      - { id: page, type: cap.services.unit.schemas.UnitPage, value: cap.services.unit.services.List_children.steps.paginate.output.page, description: "分页结果" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: children
@@ -135,7 +135,7 @@ services:
         summary: "把子单位列表包装成分页结果"
         kind: logic
         input:
-          - { id: units, value: cap.services.unit.services.list_children.steps.children.output.units, description: "查询到的子单位列表" }
+          - { id: units, value: cap.services.unit.services.List_children.steps.children.output.units, description: "查询到的子单位列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
@@ -150,4 +150,4 @@ rules:
   - id: visible_only
     summary: "字典读取只返回未删除记录"
     used_by:
-      - cap.services.unit.services.get.steps.check
+      - cap.services.unit.services.Get.steps.check

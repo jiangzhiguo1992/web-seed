@@ -12,9 +12,9 @@ do_not:
 
 mount:
   handlers:
-    - { service: cap.services.audit.services.report, protocol: cap.protocols.http.audit.paths.admin.v1.audit/report.post }
+    - { service: cap.services.audit.services.Report, protocol: cap.protocols.http.audit.paths.admin.v1.audit/report.post }
   publics:
-    - cap.services.audit.services.record
+    - cap.services.audit.services.Record
   internals: [ ]
   transactions: [ ]
   crons: [ ]
@@ -92,13 +92,13 @@ schemas:
       - { id: error_code, schema: { type: _types.basics.string }, nullable: true, description: "失败时的错误码" }
 
 services:
-  - id: record
+  - id: Record
     summary: "消费 audit_event，写入后端审计日志"
     kind: public
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.basics.string, description: "资源 ID" }
-      - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "record 参数" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.basics.string, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "record 参数", validation: "不得为 null；必须按 cap.services.audit.schemas.AuditEvent（AuditEvent）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
@@ -116,7 +116,7 @@ services:
         summary: "调用 data.queries.audit.queries.insert_audit_backend_log 追加后端审计日志"
         kind: query
         input:
-          - { id: id, value: cap.services.audit.services.record.steps.new_id.output.id, description: "审计日志主键 ID" }
+          - { id: id, value: cap.services.audit.services.Record.steps.new_id.output.id, description: "审计日志主键 ID" }
           - { id: event_id, value: params.record.event_id, description: "审计事件 ID" }
           - { id: actor_id, value: params.record.actor_id, description: "操作者标识" }
           - { id: action, value: params.record.action, description: "动作标识" }
@@ -158,13 +158,13 @@ services:
     used_by:
       - cap.queues.queues.audit_event.consumers.record
 
-  - id: report
+  - id: Report
     summary: "接收前端审计上报并写入前端审计日志"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: input, type: cap.services.audit.schemas.AuditReportInput, description: "服务入参" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: account_id, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: input, type: cap.services.audit.schemas.AuditReportInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.audit.schemas.AuditReportInput（AuditReportInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
@@ -192,9 +192,9 @@ services:
         summary: "调用 data.queries.audit.queries.insert_audit_frontend_log 追加前端审计日志"
         kind: query
         input:
-          - { id: id, value: cap.services.audit.services.report.steps.new_id.output.id, description: "审计日志主键 ID" }
+          - { id: id, value: cap.services.audit.services.Report.steps.new_id.output.id, description: "审计日志主键 ID" }
           - { id: event_id, value: params.input.event_id, description: "审计事件 ID" }
-          - { id: actor_id, value: cap.services.audit.services.report.steps.prepare_record.output.record.actor_id, description: "操作者标识；由 Bearer 注入的 account_id 生成" }
+          - { id: actor_id, value: cap.services.audit.services.Report.steps.prepare_record.output.record.actor_id, description: "操作者标识；由 Bearer 注入的 account_id 生成" }
           - { id: action, value: params.input.action, description: "动作标识" }
           - { id: module, value: params.input.module, description: "业务模块" }
           - { id: sub_module, value: params.input.sub_module, description: "业务子模块" }
