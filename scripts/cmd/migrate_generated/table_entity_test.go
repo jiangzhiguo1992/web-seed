@@ -13,7 +13,7 @@ func TestMigrateTableGenerated(t *testing.T) {
 table:
   name: x
   extends: [ data.tables.base ]
-  queries: [ data.queries.x.queries.get ]
+  queries: [ data.queries.x.queries.Get ]
 `)
 	changed, err := migrateTableGenerated(path)
 	if err != nil || !changed {
@@ -33,7 +33,7 @@ func TestMigrateEntityGenerated(t *testing.T) {
 model:
   name: X
   tables: [ data.tables.x ]
-  queries: [ data.queries.x.queries.get ]
+  queries: [ data.queries.x.queries.Get ]
 `)
 	changed, err := migrateEntityGenerated(path)
 	if err != nil || !changed {

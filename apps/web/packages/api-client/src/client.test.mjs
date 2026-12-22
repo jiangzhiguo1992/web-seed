@@ -19,10 +19,10 @@ test('builds path, query and wrapped body from contract operation', async () => 
     },
   })
 
-  await client.call('cap.protocols.http.account.paths.admin.v1.account.get', { status: 'active', offset: 0, limit: 20 })
+  await client.call('cap.protocols.http.account.paths.admin.v1.account.get', { status: 'Active', offset: 0, limit: 20 })
   await client.call('cap.protocols.http.account.paths.admin.v1.account/{id}.put', { id: 7, nickname: 'Alice' })
 
-  assert.equal(calls[0].url, '/v1/account?status=active&offset=0&limit=20')
+  assert.equal(calls[0].url, '/v1/account?status=Active&offset=0&limit=20')
   assert.equal(calls[1].url, '/v1/account/7')
   assert.equal(calls[1].init.method, 'PUT')
   assert.deepEqual(JSON.parse(calls[1].init.body), { input: { nickname: 'Alice' } })
@@ -37,7 +37,7 @@ test('maps numeric code to the contract error symbol', async () => {
     () => client.call('cap.protocols.http.account.paths.admin.v1.account/{id}.delete', { id: 7 }),
     (error) => {
       assert.ok(error instanceof ApiError)
-      assert.equal(error.code, 'platform.errors.account.errors.ACCOUNT_ALREADY_DELETED')
+      assert.equal(error.code, 'platform.errors.account.errors.AccountAlreadyDeleted')
       assert.equal(error.status, 409)
       return true
     },

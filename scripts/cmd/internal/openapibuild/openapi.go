@@ -51,6 +51,18 @@ func Build(root string) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	enumIdx, err := loadEnums(root)
+	if err != nil {
+		return nil, err
+	}
+	entityIdx, err := loadEntities(root, enumIdx, customTypeIdx)
+	if err != nil {
+		return nil, err
+	}
+	entityNames := map[string]string{}
+	for short, name := range entityIdx.nameByFile {
+		entityNames["data.entities."+short] = name
+	}
 	policy, err := loadHTTPPolicy(root)
 	if err != nil {
 		return nil, err
@@ -76,7 +88,7 @@ func Build(root string) (map[string][]byte, error) {
 			fileOwnerByID[id], _ = doc["owner_client"].(string)
 			fileStabilityByID[id], _ = doc["stability"].(string)
 			authRequired := httpAuthRequired(doc, routeVersion, routeAuth)
-			if err := openapispec.NormalizeHTTPDocument(doc, httpTypeResolver(customTypeIdx), false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: routeVersion, AuthRequired: authRequired}); err != nil {
+			if err := openapispec.NormalizeHTTPDocument(doc, httpTypeResolver(customTypeIdx), false, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: routeVersion, AuthRequired: authRequired, EntityNames: entityNames}); err != nil {
 				return nil, fmt.Errorf("%s: %w", file, err)
 			}
 			byID[id] = doc
@@ -94,15 +106,7 @@ func Build(root string) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	enumIdx, err := loadEnums(root)
-	if err != nil {
-		return nil, err
-	}
-	typeIdx, err := loadServiceTypes(root, customTypeIdx, enumIdx)
-	if err != nil {
-		return nil, err
-	}
-	entityIdx, err := loadEntities(root, enumIdx, customTypeIdx)
+	typeIdx, err := loadServiceTypes(root, customTypeIdx, enumIdx, entityIdx)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +115,7 @@ func Build(root string) (map[string][]byte, error) {
 	for name := range typeIdx {
 		knownTypes[name] = true
 	}
-	eventIdx, err := loadQueueEventPayloads(root, customTypeIdx, enumIdx, knownTypes)
+	eventIdx, err := loadQueueEventPayloads(root, customTypeIdx, enumIdx, knownTypes, entityIdx)
 	if err != nil {
 		return nil, err
 	}
@@ -211,17 +215,11 @@ func Build(root string) (map[string][]byte, error) {
 				schemas[ref] = def
 				continue
 			}
-			found := false
-			for name, def := range entityIdx {
-				if pascal(name) == ref {
-					schemas[ref] = def
-					found = true
-					break
-				}
+			if def := entityIdx.byName[ref]; def != nil {
+				schemas[ref] = def
+				continue
 			}
-			if !found {
-				return nil, fmt.Errorf("app %s: event schema references unknown component %s", appName, ref)
-			}
+			return nil, fmt.Errorf("app %s: event schema references unknown component %s", appName, ref)
 		}
 		responses := asMap(asMap(components["responses"]))
 		for _, path := range sortedKeys(paths) {
@@ -382,7 +380,7 @@ func loadHTTPPolicy(root string) (httpPolicy, error) {
 	return openapispec.LoadHTTPPolicy(root)
 }
 
-// loadCommonErrors 按状态聚合 COMMON_* 错误，供基线响应注入。
+// loadCommonErrors 按状态聚合 Common* 错误，供基线响应注入。
 // 只输出错误 ID；maps_from 是源契约内部信息，不进入 OpenAPI 投影。
 func loadCommonErrors(root string, policy openapispec.HTTPPolicy, catalog i18nusage.Catalog) (map[int][]any, error) {
 	out := map[int][]any{}
@@ -405,7 +403,7 @@ func loadCommonErrors(root string, policy openapispec.HTTPPolicy, catalog i18nus
 		for _, raw := range asList(doc["errors"]) {
 			item := asMap(raw)
 			code, _ := item["id"].(string)
-			if !strings.HasPrefix(code, "COMMON_") {
+			if !strings.HasPrefix(code, "Common") {
 				continue
 			}
 			full := contractid.ErrorID(module, code)
@@ -423,7 +421,7 @@ func loadCommonErrors(root string, policy openapispec.HTTPPolicy, catalog i18nus
 }
 
 // mergeBaselineCodes 把基线 COMMON 错误并入已有 response 的 x-error-codes。
-// 以 error ID 去重：源契约显式声明同一个 COMMON_* 作为 internal 转换目标时不重复。
+// 以 error ID 去重：源契约显式声明同一个 Common* 作为 internal 转换目标时不重复。
 func mergeBaselineCodes(raw any, codes []any) {
 	if len(codes) == 0 {
 		return
@@ -756,7 +754,7 @@ func loadCustomTypes(root string) (map[string]contractspec.CustomValueType, erro
 	return doc.CustomTypes, nil
 }
 
-func loadServiceTypes(root string, customTypes map[string]contractspec.CustomValueType, enums map[string][]any) (map[string]map[string]any, error) {
+func loadServiceTypes(root string, customTypes map[string]contractspec.CustomValueType, enums map[string][]any, entities *entityIndex) (map[string]map[string]any, error) {
 	shared, err := contractspec.LoadSharedTypes(filepath.Join(root, "contracts/_meta"))
 	if err != nil {
 		return nil, err
@@ -787,7 +785,7 @@ func loadServiceTypes(root string, customTypes map[string]contractspec.CustomVal
 	}
 	out := map[string]map[string]any{}
 	for name, node := range raw {
-		schema, err := renderSchemaNode(node, customTypes, enums, known, kinds)
+		schema, err := renderSchemaNode(node, customTypes, enums, known, kinds, entities)
 		if err != nil {
 			return nil, fmt.Errorf("schema %s: %w", name, err)
 		}
@@ -798,7 +796,7 @@ func loadServiceTypes(root string, customTypes map[string]contractspec.CustomVal
 
 // loadQueueEventPayloads 把 cap.queues 中 kind=event 队列的 payload 投影成 OpenAPI components。
 // 组件名：Event<QueueName>；command 队列不属于 HTTP 接口面，不投影。
-func loadQueueEventPayloads(root string, customTypes map[string]contractspec.CustomValueType, enums map[string][]any, known map[string]bool) (map[string]map[string]any, error) {
+func loadQueueEventPayloads(root string, customTypes map[string]contractspec.CustomValueType, enums map[string][]any, known map[string]bool, entities *entityIndex) (map[string]map[string]any, error) {
 	shared, err := contractspec.LoadSharedTypes(filepath.Join(root, "contracts/_meta"))
 	if err != nil {
 		return nil, err
@@ -835,11 +833,11 @@ func loadQueueEventPayloads(root string, customTypes map[string]contractspec.Cus
 		if name == "" || payload == nil {
 			continue
 		}
-		component := "Event" + pascal(name)
+		component := "Event" + name
 		if _, exists := out[component]; exists {
 			return nil, fmt.Errorf("duplicate event component %s", component)
 		}
-		schema, err := renderSchemaNode(payload, customTypes, enums, known, kinds)
+		schema, err := renderSchemaNode(payload, customTypes, enums, known, kinds, entities)
 		if err != nil {
 			return nil, fmt.Errorf("queue %s: %w", name, err)
 		}
@@ -875,7 +873,7 @@ func eventPayloadSchema(raw any) map[string]any {
 	return map[string]any{"kind": "_types.schemas.object", "properties": properties}
 }
 
-func renderSchemaNode(node map[string]any, customTypes map[string]contractspec.CustomValueType, enums map[string][]any, known map[string]bool, kinds map[string]contractspec.SchemaKind) (map[string]any, error) {
+func renderSchemaNode(node map[string]any, customTypes map[string]contractspec.CustomValueType, enums map[string][]any, known map[string]bool, kinds map[string]contractspec.SchemaKind, entities *entityIndex) (map[string]any, error) {
 	kind, ok := contractspec.SchemaNodeKind(node, kinds)
 	if !ok {
 		return nil, fmt.Errorf("schema node must have exactly one of kind or type")
@@ -896,7 +894,7 @@ func renderSchemaNode(node map[string]any, customTypes map[string]contractspec.C
 			if _, dup := propsOut[name]; dup {
 				return nil, fmt.Errorf("properties.%s: duplicate property", name)
 			}
-			child, err := renderSchemaNode(asMap(prop["schema"]), customTypes, enums, known, kinds)
+			child, err := renderSchemaNode(asMap(prop["schema"]), customTypes, enums, known, kinds, entities)
 			if err != nil {
 				return nil, fmt.Errorf("properties.%s: %w", name, err)
 			}
@@ -912,7 +910,7 @@ func renderSchemaNode(node map[string]any, customTypes map[string]contractspec.C
 		}
 		return out, nil
 	case "array":
-		item, err := renderSchemaNode(asMap(node["items"]), customTypes, enums, known, kinds)
+		item, err := renderSchemaNode(asMap(node["items"]), customTypes, enums, known, kinds, entities)
 		if err != nil {
 			return nil, fmt.Errorf("items: %w", err)
 		}
@@ -925,7 +923,7 @@ func renderSchemaNode(node map[string]any, customTypes map[string]contractspec.C
 		}
 		return out, nil
 	case "map":
-		values, err := renderSchemaNode(asMap(node["values"]), customTypes, enums, known, kinds)
+		values, err := renderSchemaNode(asMap(node["values"]), customTypes, enums, known, kinds, entities)
 		if err != nil {
 			return nil, fmt.Errorf("values: %w", err)
 		}
@@ -955,7 +953,7 @@ func renderSchemaNode(node map[string]any, customTypes map[string]contractspec.C
 		case strings.HasPrefix(ref, "data.enums."):
 			return map[string]any{"type": "string", "enum": enums[lastSegment(ref)]}, nil
 		case strings.HasPrefix(ref, "data.entities."):
-			return map[string]any{"$ref": "#/components/schemas/" + pascal(lastSegment(ref))}, nil
+			return map[string]any{"$ref": "#/components/schemas/" + entities.nameFor(ref)}, nil
 		default:
 			name := ref
 			if strings.HasPrefix(ref, "cap.services.") && strings.Contains(ref, ".schemas.") {
@@ -1127,8 +1125,27 @@ func loadEnums(root string) (map[string][]any, error) {
 	return out, nil
 }
 
-func loadEntities(root string, enums map[string][]any, customTypes map[string]contractspec.CustomValueType) (map[string]map[string]any, error) {
-	out := map[string]map[string]any{}
+type entityIndex struct {
+	byName     map[string]map[string]any
+	nameByFile map[string]string
+}
+
+func (idx *entityIndex) nameFor(ref string) string {
+	if idx == nil {
+		return ""
+	}
+	return idx.nameByFile[lastSegment(ref)]
+}
+
+func (idx *entityIndex) defFor(ref string) map[string]any {
+	if idx == nil {
+		return nil
+	}
+	return idx.byName[idx.nameFor(ref)]
+}
+
+func loadEntities(root string, enums map[string][]any, customTypes map[string]contractspec.CustomValueType) (*entityIndex, error) {
+	out := &entityIndex{byName: map[string]map[string]any{}, nameByFile: map[string]string{}}
 	baseFields, err := loadEntityBaseFields(root)
 	if err != nil {
 		return nil, err
@@ -1141,6 +1158,11 @@ func loadEntities(root string, enums map[string][]any, customTypes map[string]co
 	if err != nil {
 		return nil, err
 	}
+	type rawEntity struct {
+		short  string
+		fields []any
+	}
+	var rawDocs []rawEntity
 	for _, file := range files {
 		doc, err := loadYAML(file)
 		if err != nil {
@@ -1150,8 +1172,19 @@ func loadEntities(root string, enums map[string][]any, customTypes map[string]co
 		if id == "" || id == "data.entities.base" {
 			continue
 		}
-		fields := mergeEntityFields(baseFields, asList(doc["fields"]))
-		out[lastSegment(id)] = entitySchema(fields, enums, columns, customTypes)
+		short := lastSegment(id)
+		name := ""
+		if model := asMap(doc["model"]); model != nil {
+			name, _ = model["name"].(string)
+		}
+		if name == "" {
+			return nil, fmt.Errorf("entity %s: model.name is required for OpenAPI component naming", id)
+		}
+		out.nameByFile[short] = name
+		rawDocs = append(rawDocs, rawEntity{short: short, fields: mergeEntityFields(baseFields, asList(doc["fields"]))})
+	}
+	for _, raw := range rawDocs {
+		out.byName[out.nameByFile[raw.short]] = entitySchema(raw.fields, enums, columns, customTypes, out)
 	}
 	return out, nil
 }
@@ -1376,7 +1409,7 @@ func wrapResponseEnvelopes(components, paths map[string]any) error {
 }
 
 // ensureHTTPRefs 递归补齐 operation/schema 引用到的 service schema、entity、enum 组件。
-func ensureHTTPRefs(components, paths map[string]any, typeIdx, entityIdx map[string]map[string]any, enumIdx map[string][]any) error {
+func ensureHTTPRefs(components, paths map[string]any, typeIdx map[string]map[string]any, entityIdx *entityIndex, enumIdx map[string][]any) error {
 	schemas := asMap(components["schemas"])
 	if schemas == nil {
 		schemas = map[string]any{}
@@ -1405,20 +1438,13 @@ func ensureHTTPRefs(components, paths map[string]any, typeIdx, entityIdx map[str
 				added = true
 				continue
 			}
-			found := false
-			for name, def := range entityIdx {
-				if pascal(name) == ref {
-					schemas[ref] = def
-					added = true
-					found = true
-					break
-				}
-			}
-			if found {
+			if def := entityIdx.byName[ref]; def != nil {
+				schemas[ref] = def
+				added = true
 				continue
 			}
 			for name, values := range enumIdx {
-				if pascal(name) == ref {
+				if name == ref {
 					schemas[ref] = map[string]any{"type": "string", "enum": values}
 					added = true
 					break
@@ -1447,7 +1473,7 @@ func collectDocSchemaRefs(v any, refs map[string]bool) {
 	}
 }
 
-func expandSchemas(components map[string]any, types map[string]map[string]any, enums map[string][]any, entities map[string]map[string]any) {
+func expandSchemas(components map[string]any, types map[string]map[string]any, enums map[string][]any, entities *entityIndex) {
 	schemas := asMap(components["schemas"])
 	known := map[string]bool{}
 	for name := range schemas {
@@ -1460,7 +1486,7 @@ func expandSchemas(components map[string]any, types map[string]map[string]any, e
 	}
 }
 
-func expandSchema(schema map[string]any, types map[string]map[string]any, enums map[string][]any, entities map[string]map[string]any, known map[string]bool, seen map[string]bool) {
+func expandSchema(schema map[string]any, types map[string]map[string]any, enums map[string][]any, entities *entityIndex, known map[string]bool, seen map[string]bool) {
 	if ref, _ := schema["x-service-type"].(string); ref != "" {
 		name := lastSegment(ref)
 		if def := types[name]; def != nil && !seen[name] {
@@ -1476,7 +1502,7 @@ func expandSchema(schema map[string]any, types map[string]map[string]any, enums 
 		schema["enum"] = enums[lastSegment(ref)]
 	}
 	if ref, _ := schema["x-entity"].(string); ref != "" {
-		if def := entities[lastSegment(ref)]; def != nil {
+		if def := entities.defFor(ref); def != nil {
 			for k, v := range def {
 				schema[k] = v
 			}
@@ -1488,7 +1514,7 @@ func expandSchema(schema map[string]any, types map[string]map[string]any, enums 
 	}
 	if typ, _ := schema["type"].(string); strings.HasPrefix(typ, "data.entities.") {
 		delete(schema, "type")
-		schema["$ref"] = "#/components/schemas/" + pascal(lastSegment(typ))
+		schema["$ref"] = "#/components/schemas/" + entities.nameFor(typ)
 	}
 	if typ, _ := schema["type"].(string); known[typ] {
 		delete(schema, "type")
@@ -1506,7 +1532,7 @@ func expandSchema(schema map[string]any, types map[string]map[string]any, enums 
 	}
 }
 
-func entitySchema(fields []any, enums map[string][]any, columns map[string]columnMeta, customTypes map[string]contractspec.CustomValueType) map[string]any {
+func entitySchema(fields []any, enums map[string][]any, columns map[string]columnMeta, customTypes map[string]contractspec.CustomValueType, entities *entityIndex) map[string]any {
 	props := map[string]any{}
 	var required []any
 	for _, raw := range fields {
@@ -1554,7 +1580,7 @@ func entitySchema(fields []any, enums map[string][]any, columns map[string]colum
 		if typ == "" {
 			continue
 		}
-		sch := typeSchema(typ, enums, customTypes)
+		sch := typeSchema(typ, enums, customTypes, entities)
 		if derived && len(column.params) > 0 {
 			applyScalarParams(sch, column.params)
 		}
@@ -1607,11 +1633,11 @@ func splitGenericArgs(inner string) []string {
 	return append(out, strings.TrimSpace(inner[start:]))
 }
 
-func typeSchema(typ string, enums map[string][]any, customTypes map[string]contractspec.CustomValueType) map[string]any {
+func typeSchema(typ string, enums map[string][]any, customTypes map[string]contractspec.CustomValueType, entities *entityIndex) map[string]any {
 	typ = strings.TrimPrefix(strings.TrimSpace(typ), "*")
 	for _, container := range []string{"list", "set", "array"} {
 		if inner, ok := genericArg(typ, "_types.structures."+container); ok {
-			schema := map[string]any{"type": "array", "items": typeSchema(inner, enums, customTypes)}
+			schema := map[string]any{"type": "array", "items": typeSchema(inner, enums, customTypes, entities)}
 			if container == "set" {
 				schema["uniqueItems"] = true
 			}
@@ -1621,10 +1647,10 @@ func typeSchema(typ string, enums map[string][]any, customTypes map[string]contr
 	if inner, ok := genericArg(typ, "_types.structures.map"); ok {
 		args := splitGenericArgs(inner)
 		value := args[len(args)-1]
-		return map[string]any{"type": "object", "additionalProperties": typeSchema(value, enums, customTypes)}
+		return map[string]any{"type": "object", "additionalProperties": typeSchema(value, enums, customTypes, entities)}
 	}
 	if strings.HasPrefix(typ, "List<") && strings.HasSuffix(typ, ">") {
-		return map[string]any{"type": "array", "items": typeSchema(strings.TrimSuffix(strings.TrimPrefix(typ, "List<"), ">"), enums, customTypes)}
+		return map[string]any{"type": "array", "items": typeSchema(strings.TrimSuffix(strings.TrimPrefix(typ, "List<"), ">"), enums, customTypes, entities)}
 	}
 	family, variant, isBasics := contractspec.SplitBasicsRef(typ)
 	if isBasics {
@@ -1640,7 +1666,7 @@ func typeSchema(typ string, enums map[string][]any, customTypes map[string]contr
 		return map[string]any{"type": "string", "enum": enums[lastSegment(typ)]}
 	}
 	if strings.HasPrefix(typ, "data.entities.") {
-		return map[string]any{"$ref": "#/components/schemas/" + pascal(lastSegment(typ))}
+		return map[string]any{"$ref": "#/components/schemas/" + entities.nameFor(typ)}
 	}
 	return scalarSchema(typ, customTypes)
 }
@@ -1650,22 +1676,4 @@ func lastSegment(ref string) string {
 		return ref[i+1:]
 	}
 	return ref
-}
-
-func pascal(name string) string {
-	var b strings.Builder
-	up := true
-	for _, r := range name {
-		if r == '_' || r == '-' || r == '.' {
-			up = true
-			continue
-		}
-		if up {
-			b.WriteString(strings.ToUpper(string(r)))
-			up = false
-		} else {
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
 }

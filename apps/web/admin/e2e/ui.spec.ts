@@ -136,5 +136,8 @@ test('current account page: date picker', async ({ page }) => {
   const calendar = page.getByRole('dialog')
   await expect(calendar).toBeVisible()
   await calendar.getByText('15', { exact: true }).click()
-  await expect(dateTrigger).toContainText('2026-11-15')
+  // 日历默认打开当前月；不要在断言里写死月份，否则跨月后测试会过期。
+  const now = new Date()
+  const expectedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-15`
+  await expect(dateTrigger).toContainText(expectedDate)
 })

@@ -7,19 +7,19 @@ import (
 
 func TestLifecycleStateOrderFollowsEnumCode(t *testing.T) {
 	c := &Checker{enumValueOrder: map[string][]string{
-		"data.enums.x.enums.state": {"first", "second", "third"},
+		"data.enums.x.enums.State": {"first", "second", "third"},
 	}}
-	c.checkLifecycleStateOrder("f", "data.enums.x.enums.state", []string{"first", "second", "third"})
+	c.checkLifecycleStateOrder("f", "data.enums.x.enums.State", []string{"first", "second", "third"})
 	if len(c.errs) != 0 {
 		t.Fatalf("code-ordered full set reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.checkLifecycleStateOrder("f", "data.enums.x.enums.state", []string{"first", "third"})
+	c.checkLifecycleStateOrder("f", "data.enums.x.enums.State", []string{"first", "third"})
 	mustContainRule(t, c.errs, "lifecycle-generated")
 
 	c.errs = nil
-	c.checkLifecycleStateOrder("f", "data.enums.x.enums.state", []string{"second", "first", "third"})
+	c.checkLifecycleStateOrder("f", "data.enums.x.enums.State", []string{"second", "first", "third"})
 	mustContainRule(t, c.errs, "lifecycle-generated")
 }
 
@@ -29,7 +29,7 @@ func TestQueryConstraintCoverage(t *testing.T) {
 		constraintID: {"status": true},
 	}}
 	q := &queryInfo{
-		ID: "data.queries.x.queries.write", File: "x.yaml",
+		ID: "data.queries.x.queries.Write", File: "x.yaml",
 		TableRefs: []queryTableRef{{
 			Table: "data.tables.x", Kind: "update", Columns: []string{"status"},
 		}},
@@ -45,7 +45,7 @@ func TestQueryConstraintCoverage(t *testing.T) {
 	}
 
 	readOnly := &queryInfo{
-		ID: "data.queries.x.queries.read", File: "x.yaml",
+		ID: "data.queries.x.queries.Read", File: "x.yaml",
 		TableRefs: []queryTableRef{{
 			Table: "data.tables.x", Kind: "read", Columns: []string{"status"},
 		}},
@@ -63,7 +63,7 @@ func TestQueryCacheCoverageForReadQueries(t *testing.T) {
 		cacheRef: {ref: cacheRef, table: "data.tables.x", key: []string{"data.tables.x.columns.code"}},
 	}
 	q := &queryInfo{
-		ID: "data.queries.x.queries.read", File: "x.yaml",
+		ID: "data.queries.x.queries.Read", File: "x.yaml",
 		Targets:   []string{"data.tables.x"},
 		TableRefs: []queryTableRef{{Table: "data.tables.x", Kind: "read"}},
 	}
@@ -89,7 +89,7 @@ func TestQueryArchiveReadCoverage(t *testing.T) {
 		archiveRef: {ref: archiveRef, source: "data.tables.x", promotable: false, ageBy: "created_at"},
 	}
 	q := &queryInfo{
-		ID: "data.queries.x.queries.read", File: "x.yaml",
+		ID: "data.queries.x.queries.Read", File: "x.yaml",
 		Targets:   []string{"data.tables.x"},
 		TableRefs: []queryTableRef{{Table: "data.tables.x", Kind: "read"}},
 	}

@@ -263,11 +263,11 @@ func (a *App) setAccountStatus(w http.ResponseWriter, r *http.Request, status in
 func statusQuery(raw string) *int32 {
 	var value int32
 	switch raw {
-	case "pending":
+	case "Pending":
 		value = 0
-	case "active":
+	case "Active":
 		value = 1
-	case "suspended":
+	case "Suspended":
 		value = 2
 	default:
 		return nil

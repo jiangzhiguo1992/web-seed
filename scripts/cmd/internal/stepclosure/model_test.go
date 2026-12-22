@@ -49,11 +49,11 @@ services:
   - id: parent
     steps:
       - { id: c, kind: service, service: cap.services.x.services.child }
-      - { id: d, kind: query, query: { ref: data.queries.x.queries.get, tx: none } }
+      - { id: d, kind: query, query: { ref: data.queries.x.queries.Get, tx: none } }
 `)
 	queries := writeFile(t, root, "contracts/data/queries/x.yaml", `id: data.queries.x
 queries:
-  - { id: get, errors: [platform.errors.QUERY] }
+  - { id: Get, errors: [platform.errors.QUERY] }
 `)
 	model, err := Load(Sources{Services: []string{services}, Queries: []string{queries}})
 	if err != nil {
@@ -87,11 +87,11 @@ func TestQueryConstraintErrorsInClosure(t *testing.T) {
 services:
   - id: s
     steps:
-      - { id: write, kind: query, query: { ref: data.queries.x.queries.create, tx: none }, errors: [], rules: [] }
+      - { id: write, kind: query, query: { ref: data.queries.x.queries.Create, tx: none }, errors: [], rules: [] }
 `)
 	queries := writeFile(t, root, "contracts/data/queries/x.yaml", `id: data.queries.x
 queries:
-  - { id: create, errors: [ ], constraints: [ data.tables.x.constraints.ck_x_state ] }
+  - { id: Create, errors: [ ], constraints: [ data.tables.x.constraints.ck_x_state ] }
 `)
 	tables := writeFile(t, root, "contracts/data/tables/x.yaml", `id: data.tables.x
 constraints:
@@ -106,7 +106,7 @@ constraints:
 		t.Fatalf("constraint error missing from service closure: %v", errs)
 	}
 	expected := model.ExpectedErrors("cap.services.x.services.s", "write")
-	if !expected["platform.errors.account.errors.STATE_INVALID"]["data.queries.x.queries.create"] {
+	if !expected["platform.errors.account.errors.STATE_INVALID"]["data.queries.x.queries.Create"] {
 		t.Fatalf("constraint error source missing: %v", expected)
 	}
 }

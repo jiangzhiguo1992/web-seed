@@ -15,8 +15,8 @@ admin:
   - { id: r2, page: feature.pages.p2 }
   - { id: r3, page: feature.pages.p2 }
 `)
-	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\ninfo:\n  name: p1\n  summary: \"x\"\n")
-	writeCapFile(t, root, "contracts/features/pages/p2.yaml", "id: feature.pages.p2\ninfo:\n  name: p2\n  summary: \"x\"\n")
+	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\ninfo:\n  name: p1\n  component: P1Page\n  summary: \"x\"\n")
+	writeCapFile(t, root, "contracts/features/pages/p2.yaml", "id: feature.pages.p2\ninfo:\n  name: p2\n  component: P2Page\n  summary: \"x\"\n")
 	c := &Checker{root: root}
 	c.checkPageRouteMounts()
 	errs := strings.Join(c.errs, "\n")
@@ -38,7 +38,7 @@ not_found: feature.pages.p1
 admin:
   - { id: r1, page: feature.pages.p1 }
 `)
-	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\ninfo:\n  name: p1\n  summary: \"x\"\n")
+	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\ninfo:\n  name: p1\n  component: P1Page\n  summary: \"x\"\n")
 	c := &Checker{root: root}
 	c.checkPageRouteMounts()
 	errs := strings.Join(c.errs, "\n")
@@ -55,7 +55,7 @@ func TestResolvePageContextMarksNotFoundRoute(t *testing.T) {
 	writeCapFile(t, root, "contracts/features/routes.yaml", `id: feature.routes
 not_found: feature.pages.p1
 `)
-	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\ninfo:\n  name: p1\n  summary: \"x\"\n")
+	writeCapFile(t, root, "contracts/features/pages/p1.yaml", "id: feature.pages.p1\ninfo:\n  name: p1\n  component: P1Page\n  summary: \"x\"\n")
 	c := &Checker{root: root}
 	c.loadPageIndex()
 	c.checkPageRouteMounts()

@@ -290,7 +290,7 @@ func TestScaffoldQueueItem(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(body), &item); err != nil {
 		t.Fatal(err)
 	}
-	if item["id"] != "scaffold_note" || item["kind"] != "event" {
+	if item["id"] != "ScaffoldNote" || item["kind"] != "event" {
 		t.Fatalf("unexpected queue item: %#v", item)
 	}
 	if _, exists := item["ordering"]; exists {
@@ -309,7 +309,7 @@ func TestScaffoldQueueItem(t *testing.T) {
 		t.Fatalf("queue scaffold must have one example consumer: %#v", item["consumers"])
 	}
 	consumer, _ := consumers[0].(map[string]any)
-	if consumer["service"] != "cap.services.account.services.scaffold_note" {
+	if consumer["service"] != "cap.services.account.services.ScaffoldNote" {
 		t.Fatalf("unexpected consumer service: %#v", consumer)
 	}
 
@@ -449,6 +449,7 @@ stability: draft
 do_not: ["page"]
 info:
   name: scaffold
+  component: ScaffoldPage
   params: {}
   returns: {}
   routes:
@@ -464,13 +465,13 @@ info:
 ui:
   header: []
   footer:
-    - id: open_btn
+    - id: openBtn
       summary: "打开自身"
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
         - { event: click, action: feature.pages.scaffold.actions.open, summary: "打开自身" }
-    - id: close_btn
+    - id: closeBtn
       summary: "关闭自身"
       widget: _widgets.action.button.variants.secondary
       bind: []
@@ -479,7 +480,7 @@ ui:
   nav: []
   aside: []
   body:
-    - id: title_copy
+    - id: titleCopy
       summary: "标题"
       widget: _widgets.display.text.variants.body
       bind:
@@ -769,6 +770,7 @@ stability: draft
 do_not: ["page"]
 info:
   name: scaffold
+  component: ScaffoldPage
   params: {}
   returns: {}
   routes:
@@ -784,13 +786,13 @@ info:
 ui:
   header: []
   footer:
-    - id: open_btn
+    - id: openBtn
       summary: "打开自身"
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
         - { event: click, action: feature.pages.scaffold.actions.open, summary: "打开自身" }
-    - id: close_btn
+    - id: closeBtn
       summary: "关闭自身"
       widget: _widgets.action.button.variants.secondary
       bind: []
@@ -799,7 +801,7 @@ ui:
   nav: []
   aside: []
   body:
-    - id: title_copy
+    - id: titleCopy
       summary: "标题"
       widget: _widgets.display.text.variants.body
       bind:
@@ -885,7 +887,7 @@ services:
         output:
           - { id: exists, type: _types.basics.boolean, description: "是否存在" }
         errors: []
-        query: { ref: data.queries.scaffold.queries.exists_scaffold, tx: none }
+        query: { ref: data.queries.scaffold.queries.ExistsScaffold, tx: none }
         rules: []
         goto: wrap
       - id: wrap
@@ -970,7 +972,7 @@ paths:
 		}
 	}
 	replaceFile("contracts/project.yaml", "      - cap.protocols.http.account", "      - cap.protocols.http.account\n      - cap.protocols.http.scaffold")
-	replaceFile("contracts/platform/access.yaml", "limits:\n", "limits:\n  - { id: scaffold_limit, kind: global, count: 100, window_seconds: 60, protocols: [ cap.protocols.http.scaffold.paths.admin.v1.scaffold.get ] }\n")
+	replaceFile("contracts/platform/access.yaml", "limits:\n", "limits:\n  - { id: scaffoldLimit, kind: global, count: 100, window_seconds: 60, protocols: [ cap.protocols.http.scaffold.paths.admin.v1.scaffold.get ] }\n")
 	replaceFile("contracts/capabilities/routes.yaml", "  admin:\n    v1:\n", "  admin:\n    v1:\n      scaffold:\n        get: { auth: Bearer }\n")
 	replaceFile("contracts/platform/access.yaml", "auths:\n  http:\n", "auths:\n  http:\n    - cap.protocols.http.scaffold.paths.admin.v1.scaffold.get\n")
 	replaceFile("contracts/features/routes.yaml", "  pages:\n    - { title: \"字典列表\"", "  pages:\n    - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold, deprecated: false}\n    - { title: \"字典列表\"")

@@ -104,31 +104,31 @@ codes:
     ranges: { min: 10000, max: 19999 }
     codes: [ { code: 10010, description: "x" } ]
 errors:
-  platform.errors.base.errors.COMMON_UNAVAILABLE: { code: 10010, status: 503 }
-wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
+  platform.errors.base.errors.CommonUnavailable: { code: 10010, status: 503 }
+wire_mapping_fallback: platform.errors.base.errors.CommonInternal
 wire_mappings:
 ` + extra
 	}
 	writePolicyFixture(t, root, map[string]string{
-		"response": response(`  platform.errors.base.errors.COMMON_UNAVAILABLE:
-    - platform.errors.system.errors.INFRA_DB_UNAVAILABLE
+		"response": response(`  platform.errors.base.errors.CommonUnavailable:
+    - platform.errors.system.errors.InfraDbUnavailable
 `),
 	})
 	policy, err := LoadHTTPPolicy(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := policy.ErrorCodes.WireMappings["platform.errors.base.errors.COMMON_UNAVAILABLE"]; len(got) != 1 || got[0] != "platform.errors.system.errors.INFRA_DB_UNAVAILABLE" {
+	if got := policy.ErrorCodes.WireMappings["platform.errors.base.errors.CommonUnavailable"]; len(got) != 1 || got[0] != "platform.errors.system.errors.InfraDbUnavailable" {
 		t.Fatalf("wire mappings = %v", policy.ErrorCodes.WireMappings)
 	}
 	if name, ok := policy.ResponseName(503); !ok || name != "ServiceUnavailable" {
 		t.Fatalf("response name = %q, %v", name, ok)
 	}
 	writePolicyFixture(t, root, map[string]string{
-		"response": response(`  platform.errors.base.errors.COMMON_UNAVAILABLE:
-    - platform.errors.system.errors.INFRA_DB_UNAVAILABLE
-  platform.errors.base.errors.COMMON_INTERNAL:
-    - platform.errors.system.errors.INFRA_DB_UNAVAILABLE
+		"response": response(`  platform.errors.base.errors.CommonUnavailable:
+    - platform.errors.system.errors.InfraDbUnavailable
+  platform.errors.base.errors.CommonInternal:
+    - platform.errors.system.errors.InfraDbUnavailable
 `),
 	})
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "mapped to both") {
@@ -148,7 +148,7 @@ codes:
   account:
     ranges: { min: 20000, max: 29999 }
     codes: [ ]
-wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
+wire_mapping_fallback: platform.errors.base.errors.CommonInternal
 `,
 	})
 	if _, err := LoadHTTPPolicy(root); err != nil {
@@ -165,7 +165,7 @@ codes:
   common:
     ranges: { min: 20000, max: 19999 }
     codes: [ ]
-wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
+wire_mapping_fallback: platform.errors.base.errors.CommonInternal
 `,
 	})
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "max must be >= min") {
@@ -185,7 +185,7 @@ codes:
   account:
     ranges: { min: 15000, max: 24999 }
     codes: [ ]
-wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
+wire_mapping_fallback: platform.errors.base.errors.CommonInternal
 `,
 	})
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "overlaps") {
@@ -198,7 +198,7 @@ func TestLoadHTTPPolicyRejectsStatusRuleWithoutOpenAPIComponents(t *testing.T) {
 	writePolicyFixture(t, root, map[string]string{
 		"response": `status:
   500: { when: "internal" }
-wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
+wire_mapping_fallback: platform.errors.base.errors.CommonInternal
 `,
 	})
 	if _, err := LoadHTTPPolicy(root); err == nil || !strings.Contains(err.Error(), "requires openapi_components") {
@@ -281,8 +281,8 @@ codes:
     ranges: { min: 1010000, max: 1019999 }
     codes: [ ]
 errors:
-  platform.errors.base.errors.COMMON_CONFLICT: { code: 1000001, status: 409 }
-wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
+  platform.errors.base.errors.CommonConflict: { code: 1000001, status: 409 }
+wire_mapping_fallback: platform.errors.base.errors.CommonInternal
 `,
 	})
 	policy, err := LoadHTTPPolicy(root)

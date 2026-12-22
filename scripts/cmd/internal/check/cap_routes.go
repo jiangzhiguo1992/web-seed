@@ -9,7 +9,7 @@ import (
 )
 
 // platformAuthInjectedParams 是 authentication 中间件注入的 service 参数；由平台基线固定。
-var platformAuthInjectedParams = []string{"account_id", "access_token"}
+var platformAuthInjectedParams = []string{"accountID", "accessToken"}
 
 // httpRoutePolicy 是一个 client/version/business path/method 的认证与权限策略。
 // permissions 是 HTTP 入口的权限要求，与 platform.rbac.requirements.protocols 双向对账。

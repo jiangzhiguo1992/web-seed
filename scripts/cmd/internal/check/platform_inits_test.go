@@ -10,8 +10,8 @@ import (
 func validInitsDoc() map[string]any {
 	return map[string]any{
 		"backend": []any{
-			map[string]any{"id": "init_logging", "summary": "x", "rule": "初始化日志"},
-			map[string]any{"id": "start_x", "summary": "x", "cron": "cap.crons.crons.x"},
+			map[string]any{"id": "initLogging", "summary": "x", "rule": "初始化日志"},
+			map[string]any{"id": "startX", "summary": "x", "cron": "cap.crons.crons.x"},
 			map[string]any{"id": "init_token", "summary": "x", "service": "cap.services.token.services.init"},
 		},
 		"frontend": map[string]any{
@@ -135,7 +135,7 @@ func TestPlatformInitsRejectsClientMismatch(t *testing.T) {
 func TestPlatformInitsRejectsDuplicateBackendMethod(t *testing.T) {
 	doc := validInitsDoc()
 	backend := doc["backend"].([]any)
-	backend = append(backend, map[string]any{"id": "start_x", "summary": "x", "cron": "cap.crons.crons.x"})
+	backend = append(backend, map[string]any{"id": "startX", "summary": "x", "cron": "cap.crons.crons.x"})
 	doc["backend"] = backend
 	c := initsChecker(doc)
 	c.checkPlatformInits()
@@ -167,7 +167,7 @@ schema_version: 1
 stability: draft
 do_not: [ "x" ]
 backend:
-  - { id: start_x, summary: "x", cron: cap.crons.crons.x }
+  - { id: startX, summary: "x", cron: cap.crons.crons.x }
 frontend:
   admin:
     - { id: profile, summary: "x", flow: feature.flows.auth.operations.profile }

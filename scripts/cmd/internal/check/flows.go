@@ -16,7 +16,7 @@ import (
 
 var (
 	flowFrontendStepID = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
-	flowBackendStepID  = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+	flowBackendStepID  = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
 )
 
 // flowStep 是 operation 内的一个业务步骤。
@@ -102,11 +102,11 @@ func (c *Checker) parseFlowSteps(where string, operation map[string]any) []flowS
 			}
 		case "backend":
 			if !flowBackendStepID.MatchString(id) {
-				c.rulef("flow-operation-steps", "%s.steps.%s: backend step id must be snake_case", where, id)
+				c.rulef("flow-operation-steps", "%s.steps.%s: backend step id must be camelCase local function name", where, id)
 			}
 		case "when":
 			if !flowBackendStepID.MatchString(id) {
-				c.rulef("flow-operation-steps", "%s.steps.%s: when step id must be snake_case", where, id)
+				c.rulef("flow-operation-steps", "%s.steps.%s: when step id must be camelCase local function name", where, id)
 			}
 		default:
 			c.rulef("flow-operation-steps", "%s.steps.%s: kind must be frontend/backend/when", where, id)
@@ -652,7 +652,7 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s has invalid response status", where, step.ID, err.Code, source)
 						continue
 					}
-					baseline := strings.HasPrefix(err.Code, "platform.errors.base.errors.COMMON_")
+					baseline := strings.HasPrefix(err.Code, "platform.errors.base.errors.Common")
 					if !info.Statuses[n] && (!baseline || c.errorStatus[errorCodeName(err.Code)] != n) {
 						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s has unknown response status", where, step.ID, err.Code, source)
 						continue

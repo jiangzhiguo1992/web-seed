@@ -371,10 +371,10 @@ func RenderEnumItem(s *Schema, name, module string) ([]byte, error) {
 		return nil, err
 	}
 	doc := enumItemScaffold{
-		ID:          name,
+		ID:          upperCamel(name),
 		Description: "TODO: 枚举用途",
 		Lifecycles:  []string{},
-		Values:      []enumValueScaffold{{Value: name, Code: -1, Description: "TODO: 枚举值说明"}},
+		Values:      []enumValueScaffold{{Value: upperCamel(name), Code: -1, Description: "TODO: 枚举值说明"}},
 		UsedBy:      []string{},
 	}
 	b, err := marshal2(doc)
@@ -445,14 +445,14 @@ func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
 		return nil, err
 	}
 	doc := queueItemScaffold{
-		ID:      name,
+		ID:      upperCamel(name),
 		Summary: summary,
 		Kind:    "event",
 		Payload: []queuePayloadScaffold{
 			{ID: "id", Type: "_types.customs.id", Required: true, Description: "TODO: 载荷字段说明"},
 		},
 		Consumers: []queueConsumerScaffold{
-			{ID: "consume", Summary: "TODO: 消费说明", Service: contractid.ServiceID("cap.services."+module, name), MaxConcurrency: 1, ExecutionTimeout: "30s"},
+			{ID: "consume", Summary: "TODO: 消费说明", Service: contractid.ServiceID("cap.services."+module, upperCamel(name)), MaxConcurrency: 1, ExecutionTimeout: "30s"},
 		},
 	}
 	b, err := marshal2(doc)
@@ -598,7 +598,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string, columns []str
 	if fileID == "" {
 		return nil, fmt.Errorf("RenderQuery: cannot derive id from targets.id")
 	}
-	queryName := "exists_" + name
+	queryName := "Exists" + upperCamel(name)
 	tableName := scaffoldTableName(tableID)
 	empty := func() []queryCRUDEntry {
 		entries := make([]queryCRUDEntry, 0, len(columns))
@@ -830,18 +830,16 @@ func intConst(fields []Field, name string, fallback int) int {
 }
 
 func lowerCamel(s string) string {
-	parts := strings.Split(s, "_")
-	for i, p := range parts {
-		if p == "" {
-			continue
-		}
-		if i == 0 {
-			parts[i] = strings.ToLower(p[:1]) + p[1:]
-			continue
-		}
-		parts[i] = strings.ToUpper(p[:1]) + p[1:]
+	return LowerCamel(s)
+}
+
+// upperCamel 把 snake_case 名称转换为 Go 导出的 PascalCase 标识符。
+func upperCamel(s string) string {
+	p := lowerCamel(s)
+	if p == "" {
+		return ""
 	}
-	return strings.Join(parts, "")
+	return strings.ToUpper(p[:1]) + p[1:]
 }
 
 func requireSupported(fields []Field, supported map[string]bool, where string) error {
@@ -1355,7 +1353,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 					Summary: "TODO: 实现步骤",
 					Input:   []inputScaffold{{Name: "input", Value: "params.input", Description: "TODO: 入参用途"}},
 					Output:  []outputScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
-					Errors:  []stepErrorScaffold{{Error: "platform.errors.base.errors.COMMON_INTERNAL", Sources: []string{"self"}}},
+					Errors:  []stepErrorScaffold{{Error: "platform.errors.base.errors.CommonInternal", Sources: []string{"self"}}},
 					Rules:   []string{},
 					Goto:    "$end",
 				},
@@ -1467,12 +1465,12 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		Stability:     scaffoldStability,
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		OwnerModule:   OwnerModuleRef(module),
-		Enum:          contractid.PathID("data.enums", module) + ".enums.example",
-		Subjects:      []lifecycleSubjectScaffold{{ID: name + "_status", Entity: contractid.PathID("data.entities", name), Field: "Status"}},
+		Enum:          contractid.PathID("data.enums", module) + ".enums.Example",
+		Subjects:      []lifecycleSubjectScaffold{{ID: lowerCamel(name) + "Status", Entity: contractid.PathID("data.entities", name), Field: "Status"}},
 		States: lifecycleStatesScaffold{
-			Values:  []string{"active"},
-			Initial: "active",
-			Final:   []string{"active"},
+			Values:  []string{"Active"},
+			Initial: "Active",
+			Final:   []string{"Active"},
 		},
 		Create: lifecycleActionScaffold{
 			Requires:      []lifecycleRequireScaffold{},

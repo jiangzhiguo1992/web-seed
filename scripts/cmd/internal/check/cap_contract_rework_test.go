@@ -109,14 +109,20 @@ func TestServiceIDCaseAndParamValidation(t *testing.T) {
 			t.Fatalf("%s service %s rejected: %s", kind, id, got)
 		}
 	}
-	if got := run(makeDoc("protocol", "get", "必须为非空字符串")); !strings.Contains(got, "[service-kind]") || !strings.Contains(got, "uppercase") {
+	if got := run(makeDoc("protocol", "get", "必须为非空字符串")); !strings.Contains(got, "[service-kind]") || !strings.Contains(got, "PascalCase") {
 		t.Fatalf("protocol service lowercase id not reported: %s", got)
 	}
 	if got := run(makeDoc("public", "list", "必须为非空字符串")); !strings.Contains(got, "[service-kind]") {
 		t.Fatalf("public service lowercase id not reported: %s", got)
 	}
-	if got := run(makeDoc("internal", "Helper", "必须为非空字符串")); !strings.Contains(got, "[service-kind]") || !strings.Contains(got, "lowercase") {
+	if got := run(makeDoc("internal", "Helper", "必须为非空字符串")); !strings.Contains(got, "[service-kind]") || !strings.Contains(got, "lowerCamelCase") {
 		t.Fatalf("internal service uppercase id not reported: %s", got)
+	}
+	if got := run(makeDoc("protocol", "Bind_password", "必须为非空字符串")); !strings.Contains(got, "[service-kind]") || !strings.Contains(got, "without underscores") {
+		t.Fatalf("underscored protocol service id not reported: %s", got)
+	}
+	if got := run(makeDoc("internal", "record_login_success", "必须为非空字符串")); !strings.Contains(got, "[service-kind]") {
+		t.Fatalf("underscored internal service id not reported: %s", got)
 	}
 	if got := run(makeDoc("protocol", "Get", "")); !strings.Contains(got, "[service-param-validation]") {
 		t.Fatalf("missing validation not reported: %s", got)
@@ -151,7 +157,7 @@ func TestHTTPBindingEnumUsedBy(t *testing.T) {
 	for _, want := range []string{
 		"cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post",
 	} {
-		if !strings.Contains(block("auth_pwd_status"), want) {
+		if !strings.Contains(block("AuthPwdStatus"), want) {
 			t.Fatalf("auth_pwd_status.used_by missing %s", want)
 		}
 	}
@@ -159,7 +165,7 @@ func TestHTTPBindingEnumUsedBy(t *testing.T) {
 		"cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post",
 		"cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post",
 	} {
-		if !strings.Contains(block("auth_contact_status"), want) {
+		if !strings.Contains(block("AuthContactStatus"), want) {
 			t.Fatalf("auth_contact_status.used_by missing %s", want)
 		}
 	}

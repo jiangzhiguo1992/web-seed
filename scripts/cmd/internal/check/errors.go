@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
 	openapispec "github.com/yourorg/web-seed/scripts/cmd/internal/spec"
 )
@@ -40,11 +41,11 @@ func (c *Checker) checkErrorFilePlacement(rel, stem string, doc map[string]any) 
 		if code == "" {
 			continue
 		}
-		if stem == "_base" && !strings.HasPrefix(code, "COMMON_") {
-			c.rulef("error-file-placement", "%s: errors[%d] (%s): _base.yaml only allows COMMON_* generic errors; move it to its module file", rel, i, code)
+		if stem == "_base" && !strings.HasPrefix(code, "Common") {
+			c.rulef("error-file-placement", "%s: errors[%d] (%s): _base.yaml only allows Common* generic errors; move it to its module file", rel, i, code)
 		}
-		if stem != "_base" && strings.HasPrefix(code, "COMMON_") {
-			c.rulef("error-file-placement", "%s: errors[%d] (%s): COMMON_* generic errors must live in _base.yaml", rel, i, code)
+		if stem != "_base" && strings.HasPrefix(code, "Common") {
+			c.rulef("error-file-placement", "%s: errors[%d] (%s): Common* generic errors must live in _base.yaml", rel, i, code)
 		}
 		if stem == "common" {
 			if kind, _ := m["kind"].(string); kind != "wire" {
@@ -161,10 +162,10 @@ func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, module str
 	}
 	var want string
 	if module == "base" {
-		// base 承载跨模块通用错误；COMMON_* 文案直接落在 platform.i18n.base.<code 去掉 COMMON_>。
-		want = "platform.i18n.base.strings." + strings.ToLower(strings.TrimPrefix(code, "COMMON_"))
+		// base 承载跨模块通用错误；Common* 文案直接落在 platform.i18n.base.<code 去掉 Common 后的 snake_case>。
+		want = "platform.i18n.base.strings." + contractspec.SnakeCase(strings.TrimPrefix(code, "Common"))
 	} else {
-		rest := strings.Replace(strings.ToLower(code), "_", ".", 1)
+		rest := strings.Replace(contractspec.SnakeCase(code), "_", ".", 1)
 		if module != "" && strings.HasPrefix(rest, module+".") {
 			rest = strings.TrimPrefix(rest, module+".")
 		}

@@ -235,7 +235,7 @@ func TestEntityBaseMerge(t *testing.T) {
 		},
 		"fields": []any{
 			map[string]any{
-				"id": "Status", "type": "data.enums.x.enums.x_status", "description": "status",
+				"id": "Status", "type": "data.enums.x.enums.XStatus", "description": "status",
 				"source":     map[string]any{"column": "data.tables.x.columns.status"},
 				"validation": map[string]any{"column": "data.tables.x.columns.status"},
 			},
@@ -254,7 +254,7 @@ func TestEntityBaseMerge(t *testing.T) {
 	if status == nil || !status.OverridesBase || status.Column != "status" {
 		t.Fatalf("status override not merged: %#v", status)
 	}
-	if status.Type != "data.enums.x.enums.x_status" {
+	if status.Type != "data.enums.x.enums.XStatus" {
 		t.Fatalf("status enum type lost: %#v", status)
 	}
 	if e.Fields[0].Name != "ID" || !e.Fields[0].FromBase || e.Fields[0].ColumnTable != "data.tables.x" {
@@ -550,8 +550,8 @@ func TestEntityModelTableDuplicateRejectedBySchema(t *testing.T) {
 func TestEntityValidationUsedBy(t *testing.T) {
 	c := &Checker{
 		methodReturns:  map[string]map[string]returnType{"cap.services.x.services.get": {}},
-		serviceQueries: map[string]map[string]bool{"cap.services.x.services.get": {"data.queries.x.queries.get": true}},
-		queryTables:    map[string]map[string]bool{"data.queries.x.queries.get": {"data.tables.x": true}},
+		serviceQueries: map[string]map[string]bool{"cap.services.x.services.get": {"data.queries.x.queries.Get": true}},
+		queryTables:    map[string]map[string]bool{"data.queries.x.queries.Get": {"data.tables.x": true}},
 		serviceStepIDs: map[string]bool{"cap.services.x.services.get.steps.load": true, "cap.services.x.services.missing.steps.load": true},
 		stepService: map[string]string{
 			"cap.services.x.services.get.steps.load":     "cap.services.x.services.get",
@@ -561,7 +561,7 @@ func TestEntityValidationUsedBy(t *testing.T) {
 	}
 	e := &entityInfo{ID: "data.entities.x", Rel: "x.yaml", Primary: "data.tables.x", Doc: map[string]any{
 		"validation": []any{map[string]any{
-			"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.errors.COMMON_INTERNAL",
+			"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.errors.CommonInternal",
 			"used_by": []any{"cap.services.x.services.get.steps.load"},
 		}},
 	}}
@@ -572,7 +572,7 @@ func TestEntityValidationUsedBy(t *testing.T) {
 
 	c.errs = nil
 	e.Doc["validation"] = []any{map[string]any{
-		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.errors.COMMON_INTERNAL",
+		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.errors.CommonInternal",
 		"used_by": []any{"cap.services.x.services.missing.steps.load"},
 	}}
 	c.checkEntityValidation(e)
@@ -583,7 +583,7 @@ func TestEntityValidationUsedBy(t *testing.T) {
 	c.errs = nil
 	c.serviceQueries["cap.services.x.services.get"] = map[string]bool{}
 	e.Doc["validation"] = []any{map[string]any{
-		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.errors.COMMON_INTERNAL",
+		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.errors.CommonInternal",
 		"used_by": []any{"cap.services.x.services.get.steps.load"},
 	}}
 	c.checkEntityValidation(e)
@@ -592,9 +592,9 @@ func TestEntityValidationUsedBy(t *testing.T) {
 	}
 
 	c.errs = nil
-	c.errCodeSet = map[string]bool{"COMMON_INTERNAL": true}
+	c.errCodeSet = map[string]bool{"CommonInternal": true}
 	e.Doc["validation"] = []any{map[string]any{
-		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.x.errors.MISSING",
+		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.x.errors.Missing",
 		"used_by": []any{"cap.services.x.services.get.steps.load"},
 	}}
 	c.checkEntityValidation(e)
@@ -700,11 +700,11 @@ func TestEntityUsedByQueries(t *testing.T) {
 				ID:     "data.entities.account",
 				Rel:    "account.yaml",
 				Tables: []string{"data.tables.account"},
-				Doc:    map[string]any{"model": map[string]any{"queries": []any{"data.queries.account.queries.get"}}},
+				Doc:    map[string]any{"model": map[string]any{"queries": []any{"data.queries.account.queries.Get"}}},
 			},
 		},
 		queries: map[string]*queryInfo{
-			"data.queries.account.queries.get": {ID: "data.queries.account.queries.get", Targets: []string{"data.tables.account"}, Returns: []queryReturn{{Kind: "entity", Entity: "data.entities.account"}, {Name: "err", Kind: "error"}}},
+			"data.queries.account.queries.Get": {ID: "data.queries.account.queries.Get", Targets: []string{"data.tables.account"}, Returns: []queryReturn{{Kind: "entity", Entity: "data.entities.account"}, {Name: "err", Kind: "error"}}},
 		},
 	}
 	c.checkEntityUsedBy()
@@ -712,7 +712,7 @@ func TestEntityUsedByQueries(t *testing.T) {
 		t.Fatalf("valid model.queries reported: %v", c.errs)
 	}
 
-	c.entities["data.entities.account"].Doc = map[string]any{"model": map[string]any{"queries": []any{"data.queries.other.queries.get"}}}
+	c.entities["data.entities.account"].Doc = map[string]any{"model": map[string]any{"queries": []any{"data.queries.other.queries.Get"}}}
 	c.checkEntityUsedBy()
 	if !strings.Contains(entityErrs(c), "[entity-used-by]") {
 		t.Fatalf("wrong model.queries not reported: %v", c.errs)
@@ -727,23 +727,23 @@ func TestEntityUsedByQueriesFollowTables(t *testing.T) {
 				ID:     "data.entities.account",
 				Rel:    "account.yaml",
 				Tables: []string{"data.tables.account"},
-				Doc:    map[string]any{"model": map[string]any{"queries": []any{"data.queries.account.queries.write_account", "data.queries.token.queries.read_token"}}},
+				Doc:    map[string]any{"model": map[string]any{"queries": []any{"data.queries.account.queries.WriteAccount", "data.queries.token.queries.ReadToken"}}},
 			},
 			"data.entities.token": {
 				ID:     "data.entities.token",
 				Rel:    "token.yaml",
 				Tables: []string{"data.tables.token"},
-				Doc:    map[string]any{"model": map[string]any{"queries": []any{"data.queries.token.queries.read_token"}}},
+				Doc:    map[string]any{"model": map[string]any{"queries": []any{"data.queries.token.queries.ReadToken"}}},
 			},
 		},
 		queries: map[string]*queryInfo{
-			"data.queries.account.queries.write_account": {
-				ID:      "data.queries.account.queries.write_account",
+			"data.queries.account.queries.WriteAccount": {
+				ID:      "data.queries.account.queries.WriteAccount",
 				Targets: []string{"data.tables.account"},
 				Returns: []queryReturn{{Name: "err", Kind: "error"}},
 			},
-			"data.queries.token.queries.read_token": {
-				ID:      "data.queries.token.queries.read_token",
+			"data.queries.token.queries.ReadToken": {
+				ID:      "data.queries.token.queries.ReadToken",
 				Targets: []string{"data.tables.token"},
 				Returns: []queryReturn{{Kind: "entity", Entity: "data.entities.account"}, {Name: "err", Kind: "error"}},
 			},
@@ -779,7 +779,7 @@ func TestQueryEntityAndColumnsSensitivity(t *testing.T) {
 		entities:    map[string]*entityInfo{"data.entities.account": e},
 	}
 	q := &queryInfo{
-		ID: "data.queries.account.queries.get", File: "account.yaml", OwnerModule: "platform.registry.modules.other",
+		ID: "data.queries.account.queries.Get", File: "account.yaml", OwnerModule: "platform.registry.modules.other",
 		Targets: []string{"data.tables.account"},
 		Returns: []queryReturn{{Name: "account", Kind: "entity", Entity: "data.entities.account"}, {Name: "err", Kind: "error"}},
 	}
@@ -796,7 +796,7 @@ func TestQueryEntityAndColumnsSensitivity(t *testing.T) {
 
 	c.errs = nil
 	q = &queryInfo{
-		ID: "data.queries.account.queries.cols", File: "account.yaml", OwnerModule: "platform.registry.modules.other",
+		ID: "data.queries.account.queries.Cols", File: "account.yaml", OwnerModule: "platform.registry.modules.other",
 		Targets: []string{"data.tables.account"},
 		Returns: []queryReturn{{Name: "row", Kind: "columns", Columns: []string{"data.tables.account.columns.secret"}}, {Name: "err", Kind: "error"}},
 	}
@@ -924,14 +924,14 @@ func TestSecretEntityProjectionBoundary(t *testing.T) {
 
 func TestQueryIndexRefAllowsMultiTable(t *testing.T) {
 	c := &Checker{
-		queryOrder: []string{"data.queries.x.queries.q"},
+		queryOrder: []string{"data.queries.x.queries.Q"},
 		queries: map[string]*queryInfo{
-			"data.queries.x.queries.q": {ID: "data.queries.x.queries.q", Targets: []string{"data.tables.x", "data.tables.y"},
+			"data.queries.x.queries.Q": {ID: "data.queries.x.queries.Q", Targets: []string{"data.tables.x", "data.tables.y"},
 				IndexRef: []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code", Columns: []string{"code"}}}},
 		},
-		queryTables: map[string]map[string]bool{"data.queries.x.queries.q": {"data.tables.x": true, "data.tables.y": true}},
+		queryTables: map[string]map[string]bool{"data.queries.x.queries.Q": {"data.tables.x": true, "data.tables.y": true}},
 		tableIndexes: map[string][]tableIndex{"data.tables.x": {
-			{name: "idx_x_code", columns: []string{"code"}, usedBy: map[string]bool{"data.queries.x.queries.q": true}},
+			{name: "idx_x_code", columns: []string{"code"}, usedBy: map[string]bool{"data.queries.x.queries.Q": true}},
 		}},
 	}
 	c.checkQueryIndexRefs()
@@ -939,7 +939,7 @@ func TestQueryIndexRefAllowsMultiTable(t *testing.T) {
 		t.Fatalf("multi-table index ref reported: %v", c.errs)
 	}
 
-	c.queries["data.queries.x.queries.q"].IndexRef = nil
+	c.queries["data.queries.x.queries.Q"].IndexRef = nil
 	c.tableIndexes["data.tables.x"][0].usedBy = map[string]bool{}
 	c.checkQueryIndexRefs()
 	if len(c.errs) != 0 {
@@ -950,7 +950,7 @@ func TestQueryIndexRefAllowsMultiTable(t *testing.T) {
 func TestQueryReturnsShape(t *testing.T) {
 	c := &Checker{}
 	q := &queryInfo{
-		ID: "data.queries.account.queries.count", File: "account.yaml",
+		ID: "data.queries.account.queries.Count", File: "account.yaml",
 		Returns: []queryReturn{
 			{Name: "status", Kind: "scalar", Type: "integer"},
 			{Name: "total", Kind: "scalar", Type: "integer"},
@@ -1082,7 +1082,7 @@ func TestQueryParamTypeAndDefaultValidation(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.Params[1] = queryParam{Name: "status", Type: "data.enums.account.enums.account_status"}
+	q.Params[1] = queryParam{Name: "status", Type: "data.enums.account.enums.AccountStatus"}
 	c.checkQueryParams(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("enum param reported: %v", c.errs)
@@ -1110,14 +1110,14 @@ func TestQueryParamTypeAndDefaultValidation(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.Params[1] = queryParam{Name: "statuses", Type: "List<data.enums.account.enums.account_status>", Nullable: true}
+	q.Params[1] = queryParam{Name: "statuses", Type: "List<data.enums.account.enums.AccountStatus>", Nullable: true}
 	c.checkQueryParams(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("List<enum> param reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	q.Params[1] = queryParam{Name: "statuses", Type: "List<data.enums.account.enums.account_status>", Nullable: true, HasDefault: true, DefaultValue: "bad"}
+	q.Params[1] = queryParam{Name: "statuses", Type: "List<data.enums.account.enums.AccountStatus>", Nullable: true, HasDefault: true, DefaultValue: "bad"}
 	c.checkQueryParams(q)
 	if !strings.Contains(entityErrs(c), "default must be a list") {
 		t.Fatalf("enum array default outer type not reported: %v", c.errs)
@@ -1159,9 +1159,9 @@ func TestEntityFieldDefaults(t *testing.T) {
 func TestUndeclaredWriteQueryRejected(t *testing.T) {
 	c := &Checker{
 		root:       t.TempDir(),
-		queryOrder: []string{"data.queries.x.queries.create"},
+		queryOrder: []string{"data.queries.x.queries.Create"},
 		queries: map[string]*queryInfo{
-			"data.queries.x.queries.create": {ID: "data.queries.x.queries.create", Writes: []string{"data.tables.x"}},
+			"data.queries.x.queries.Create": {ID: "data.queries.x.queries.Create", Writes: []string{"data.tables.x"}},
 		},
 	}
 	c.checkCapabilityWrites(map[string]string{})
@@ -1236,12 +1236,12 @@ func TestQueryTablesKinds(t *testing.T) {
 
 func TestQueryDerivedIDAndReturns(t *testing.T) {
 	q := parseQuery(map[string]any{
-		"id": "get_account",
+		"id": "GetAccount",
 		"returns": []any{
 			map[string]any{"name": "account", "kind": "entity", "type": "data.entities.account"},
 		},
 	}, "q.yaml", "data.queries.account", "account")
-	if q.ID != "data.queries.account.queries.get_account" {
+	if q.ID != "data.queries.account.queries.GetAccount" {
 		t.Fatalf("derived query id = %q", q.ID)
 	}
 	if len(q.Returns) != 1 || q.Returns[0].Kind != "entity" || q.Returns[0].Entity != "data.entities.account" {
@@ -1351,7 +1351,7 @@ func TestEntityFieldMetadata(t *testing.T) {
 			{Name: "Email", Type: "string", JSONName: "emailAddress"},
 			{Name: "DupJSON", Type: "string", JSONName: "emailAddress"},
 			{Name: "type", Type: "string", JSONName: "type"},
-			{Name: "Status", Type: "data.enums.x.enums.x_status", JSONName: "status"},
+			{Name: "Status", Type: "data.enums.x.enums.XStatus", JSONName: "status"},
 		},
 	}
 	c.checkEntityFieldMetadata(e)
@@ -1398,7 +1398,7 @@ func TestStatusOverrideDoesNotInheritDescription(t *testing.T) {
 			"tables":  []any{"data.tables.x"},
 		},
 		"fields": []any{
-			map[string]any{"id": "Status", "json_name": "status", "type": "data.enums.x.enums.x_status"},
+			map[string]any{"id": "Status", "json_name": "status", "type": "data.enums.x.enums.XStatus"},
 		},
 	}
 	e := c.parseEntity(doc, "contracts/data/entities/x.yaml")
@@ -1665,7 +1665,7 @@ func TestEntityFieldExportContractRules(t *testing.T) {
 }
 
 func TestEntityQueriesUnionTablesAndEntityRefs(t *testing.T) {
-	qid := "data.queries.x.queries.q"
+	qid := "data.queries.x.queries.Q"
 	c := &Checker{
 		entityOrder: []string{"data.entities.e1", "data.entities.e2"},
 		entities: map[string]*entityInfo{
@@ -1688,7 +1688,7 @@ func TestEntityQueriesUnionTablesAndEntityRefs(t *testing.T) {
 		t.Fatalf("params/returns entity usage not included in model.queries: %v", c.errs)
 	}
 
-	c.entities["data.entities.e2"].Doc["model"] = map[string]any{"queries": []any{"data.queries.other.queries.stale"}}
+	c.entities["data.entities.e2"].Doc["model"] = map[string]any{"queries": []any{"data.queries.other.queries.Stale"}}
 	c.errs = nil
 	c.checkEntityUsedBy()
 	if got := entityErrs(c); !strings.Contains(got, "[entity-used-by]") {
@@ -1699,7 +1699,7 @@ func TestEntityQueriesUnionTablesAndEntityRefs(t *testing.T) {
 func TestQueryEntityRefRejectsUnknownEntity(t *testing.T) {
 	c := &Checker{
 		queries: map[string]*queryInfo{
-			"data.queries.x.queries.q": {ID: "data.queries.x.queries.q", File: "x.yaml",
+			"data.queries.x.queries.Q": {ID: "data.queries.x.queries.Q", File: "x.yaml",
 				Params: []queryParam{{Name: "input", Type: "data.entities.missing"}}},
 		},
 		entities: map[string]*entityInfo{},

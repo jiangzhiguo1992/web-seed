@@ -245,6 +245,26 @@ func (c *Checker) checkPageSchemas(types map[string]any, rel string) {
 	}
 }
 
+// isCamelIdentifier 判断 name 是否为仅含 ASCII 字母数字且首字符为字母的驼峰标识符。
+func isCamelIdentifier(name string) bool {
+	if name == "" {
+		return false
+	}
+	for i := 0; i < len(name); i++ {
+		ch := name[i]
+		if i == 0 {
+			if !((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) {
+				return false
+			}
+			continue
+		}
+		if !((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) {
+			return false
+		}
+	}
+	return true
+}
+
 // placeholderParamValidation 判断 params.validation 是否只是待补充占位文本。
 func placeholderParamValidation(v string) bool {
 	v = strings.ToLower(strings.TrimSpace(v))
@@ -259,11 +279,12 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 	kind, _ := doc["kind"].(string)
 	name, _ := doc["id"].(string)
 	if name != "" {
-		if kind == "internal" && (name[0] < 'a' || name[0] > 'z') {
-			c.rulef("service-kind", "%s: kind=internal service id %q must start with a lowercase letter", rel, name)
-		}
-		if kind != "internal" && (name[0] < 'A' || name[0] > 'Z') {
-			c.rulef("service-kind", "%s: kind=%s service id %q must start with an uppercase letter", rel, kind, name)
+		if !isCamelIdentifier(name) {
+			c.rulef("service-kind", "%s: service id %q must be a camelCase Go identifier without underscores", rel, name)
+		} else if kind == "internal" && (name[0] < 'a' || name[0] > 'z') {
+			c.rulef("service-kind", "%s: kind=internal service id %q must be lowerCamelCase", rel, name)
+		} else if kind != "internal" && (name[0] < 'A' || name[0] > 'Z') {
+			c.rulef("service-kind", "%s: kind=%s service id %q must be PascalCase", rel, kind, name)
 		}
 		for i, rawParam := range asList(doc["params"]) {
 			param, _ := asMap(rawParam)

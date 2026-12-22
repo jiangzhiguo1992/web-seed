@@ -54,16 +54,16 @@ func TestAuditRecordWiringRejectsBrokenFieldPath(t *testing.T) {
 		{
 			name: "missing service step assignment",
 			rel:  "contracts/capabilities/services/audit.yaml",
-			old: `          - { id: trace_id, value: params.record.trace_id, description: "调用链 trace ID" }
+			old: `          - { id: traceID, value: params.record.trace_id, description: "调用链 trace ID" }
 `,
 			want: "audit write step input has no assignment for records.fields.backend field trace_id",
 		},
 		{
 			name: "missing query param",
 			rel:  "contracts/data/queries/audit.yaml",
-			old: `      - { id: trace_id, type: _types.basics.string, description: "调用链追踪 ID" }
+			old: `      - { id: traceID, type: _types.basics.string, description: "调用链追踪 ID" }
 `,
-			want: "audit insert query data.queries.audit.queries.insert_audit_backend_log has no param trace_id for records.fields.backend field",
+			want: "audit insert query data.queries.audit.queries.InsertAuditBackendLog has no param trace_id for records.fields.backend field",
 		},
 		{
 			name: "wrong schema required flag",

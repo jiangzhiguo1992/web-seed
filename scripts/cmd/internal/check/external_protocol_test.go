@@ -20,12 +20,12 @@ func TestExternalProtocolContractOnRepo(t *testing.T) {
 	if len(c.errs) != 0 {
 		t.Fatalf("external protocol contracts rejected: %v", c.errs)
 	}
-	const opID = "cap.protocols.external.huawei_sms.operations.send_sms"
+	const opID = "cap.protocols.external.huawei_sms.operations.sendSms"
 	op, ok := c.externalProtocolOps[opID]
 	if !ok {
 		t.Fatalf("external protocol operation %s not registered: %v", opID, c.externalProtocolOps)
 	}
-	if !op.RequestFields["template_id"].Required || op.RequestFields["template_id"].WireName != "templateId" {
+	if !op.RequestFields["templateID"].Required || op.RequestFields["templateID"].WireName != "templateId" {
 		t.Fatalf("request wire field metadata = %#v", op.RequestFields)
 	}
 	if op.ResponseFields["result"].Type != "_types.basics.json" {
@@ -43,7 +43,7 @@ func TestExternalProtocolContractOnRepo(t *testing.T) {
 		t.Fatalf("huawei_sms endpoint = %v", transport["endpoint"])
 	}
 	auth, _ := asMap(doc["auth"])
-	if auth["id"] != "huawei_wsse" || !strings.Contains(strings.Join(stringList(auth["rules"]), "\n"), "PasswordDigest") {
+	if auth["id"] != "huaweiWsse" || !strings.Contains(strings.Join(stringList(auth["rules"]), "\n"), "PasswordDigest") {
 		t.Fatalf("huawei_sms auth = %#v", auth)
 	}
 	if got := len(asList(doc["constraints"])); got < 5 {
@@ -84,7 +84,7 @@ func TestExternalProtocolRejectsDuplicateOperation(t *testing.T) {
 	if idx < 0 {
 		t.Fatal("constraints section missing")
 	}
-	dup := strings.Replace(src[:idx], "  - id: send_sms\n", "  - id: send_sms\n    summary: duplicate\n    request: { fields: [] }\n    response: { fields: [] }\n  - id: send_sms\n", 1) + src[idx:]
+	dup := strings.Replace(src[:idx], "  - id: sendSms\n", "  - id: sendSms\n    summary: duplicate\n    request: { fields: [] }\n    response: { fields: [] }\n  - id: sendSms\n", 1) + src[idx:]
 	writeCapFile(t, root, "contracts/capabilities/protocols/external/huawei_sms.yaml", dup)
 	schema, _, err := contractspec.LoadSchemaByType(repo, "cap.protocols.external")
 	if err != nil {
@@ -123,7 +123,7 @@ func TestExternalProtocolWireAndAuthChecks(t *testing.T) {
 	}
 	t.Run("wire names normalize to same step field", func(t *testing.T) {
 		line := `          - { name: templateId, type: _types.basics.string, required: true, description: "短信模板 ID（1-32 位）；必须与 templateParas 变量数量/长度匹配且模板已审核通过" }`
-		text := strings.Replace(string(body), line, line+"\n          - { name: template_id, type: _types.basics.string, required: true, description: \"重复归一字段\" }", 1)
+		text := strings.Replace(string(body), line, line+"\n          - { name: templateID, type: _types.basics.string, required: true, description: \"重复归一字段\" }", 1)
 		if text == string(body) {
 			t.Fatal("templateId fixture anchor not found")
 		}
@@ -153,7 +153,7 @@ func TestExternalProtocolStepWireMapping(t *testing.T) {
 		RequestFields: map[string]externalProtocolField{
 			"from":           {WireName: "from", Type: "_types.basics.string", Required: true},
 			"to":             {WireName: "to", Type: "_types.basics.string", Required: true},
-			"template_id":    {WireName: "templateId", Type: "_types.basics.string", Required: true},
+			"templateID":     {WireName: "templateId", Type: "_types.basics.string", Required: true},
 			"template_paras": {WireName: "templateParas", Type: "_types.basics.string", Required: false},
 		},
 		ResponseFields: map[string]externalProtocolField{
@@ -164,7 +164,7 @@ func TestExternalProtocolStepWireMapping(t *testing.T) {
 	step := func(outputs ...any) map[string]any {
 		return map[string]any{"output": outputs}
 	}
-	validInput := map[string]any{"from": "params.from", "to": "params.to", "template_id": "params.templateId"}
+	validInput := map[string]any{"from": "params.from", "to": "params.to", "templateID": "params.templateId"}
 	c := &Checker{}
 	c.checkExternalProtocolStep(op, validInput, step(map[string]any{"id": "code", "type": "_types.basics.string"}), "rel", "send_sms", "cap.services.x.services.send", serviceMeta{})
 	if len(c.errs) != 0 {
@@ -173,12 +173,12 @@ func TestExternalProtocolStepWireMapping(t *testing.T) {
 
 	c = &Checker{}
 	c.checkExternalProtocolStep(op, map[string]any{"from": "params.from", "to": "params.to"}, step(map[string]any{"id": "code", "type": "_types.basics.string"}), "rel", "send_sms", "cap.services.x.services.send", serviceMeta{})
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[external-protocol-ref]") || !strings.Contains(got, "missing required request field template_id") {
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[external-protocol-ref]") || !strings.Contains(got, "missing required request field templateID") {
 		t.Fatalf("missing required protocol input not reported: %s", got)
 	}
 
 	c = &Checker{}
-	c.checkExternalProtocolStep(op, map[string]any{"from": "params.from", "to": "params.to", "template_id": "params.templateId", "unknown": "x"}, step(map[string]any{"id": "code", "type": "_types.basics.string"}), "rel", "send_sms", "cap.services.x.services.send", serviceMeta{})
+	c.checkExternalProtocolStep(op, map[string]any{"from": "params.from", "to": "params.to", "templateID": "params.templateId", "unknown": "x"}, step(map[string]any{"id": "code", "type": "_types.basics.string"}), "rel", "send_sms", "cap.services.x.services.send", serviceMeta{})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[external-protocol-ref]") || !strings.Contains(got, "protocol input \"unknown\" is not declared") {
 		t.Fatalf("unknown protocol input not reported: %s", got)
 	}
@@ -203,12 +203,12 @@ func TestExternalProtocolRequestParamMappings(t *testing.T) {
 		ResponseFields: map[string]externalProtocolField{},
 		ParamMappings: []externalProtocolParamMapping{
 			{Section: "query", Name: "tenant", To: serviceID + ".params.tenant", Type: "_types.basics.string", Required: true},
-			{Section: "header", Name: "X-Trace", To: serviceID + ".params.trace_id", Type: "_types.basics.string", Required: true},
+			{Section: "header", Name: "X-Trace", To: serviceID + ".params.traceID", Type: "_types.basics.string", Required: true},
 		},
 	}
 	target := serviceMeta{id: serviceID, paramDecls: map[string]string{
-		"tenant":   "_types.basics.string",
-		"trace_id": "_types.basics.string",
+		"tenant":  "_types.basics.string",
+		"traceID": "_types.basics.string",
 	}}
 	c := &Checker{}
 	c.checkExternalProtocolStep(op, map[string]any{}, map[string]any{"output": []any{}}, "rel", "send", serviceID, target)
@@ -243,18 +243,18 @@ func TestExternalProtocolRequestParamMappings(t *testing.T) {
 
 func TestExternalProtocolBodyFieldParamMapping(t *testing.T) {
 	serviceID := "cap.services.x.services.Send"
-	target := serviceMeta{id: serviceID, paramDecls: map[string]string{"template_id": "_types.basics.string"}}
+	target := serviceMeta{id: serviceID, paramDecls: map[string]string{"templateID": "_types.basics.string"}}
 	makeOp := func(to, typ string) externalProtocolOperation {
 		return externalProtocolOperation{
 			RequestFields: map[string]externalProtocolField{
-				"template_id": {WireName: "templateId", Type: typ, To: to},
+				"templateID": {WireName: "templateId", Type: typ, To: to},
 			},
 			ResponseFields: map[string]externalProtocolField{},
 		}
 	}
 	step := map[string]any{"output": []any{}}
 	c := &Checker{}
-	c.checkExternalProtocolStep(makeOp(serviceID+".params.template_id", "_types.basics.string"), map[string]any{}, step, "rel", "send", serviceID, target)
+	c.checkExternalProtocolStep(makeOp(serviceID+".params.templateID", "_types.basics.string"), map[string]any{}, step, "rel", "send", serviceID, target)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid body field to mapping reported: %v", c.errs)
 	}
@@ -262,8 +262,8 @@ func TestExternalProtocolBodyFieldParamMapping(t *testing.T) {
 		name, to, typ, want string
 	}{
 		{"dangling", serviceID + ".params.missing", "_types.basics.string", "references unknown service param"},
-		{"wrong service", "cap.services.other.services.Send.params.template_id", "_types.basics.string", "must map to service param"},
-		{"type mismatch", serviceID + ".params.template_id", "_types.basics.integer.32", "differs from service param"},
+		{"wrong service", "cap.services.other.services.Send.params.templateID", "_types.basics.string", "must map to service param"},
+		{"type mismatch", serviceID + ".params.templateID", "_types.basics.integer.32", "differs from service param"},
 	} {
 		c := &Checker{}
 		c.checkExternalProtocolStep(makeOp(tc.to, tc.typ), map[string]any{}, step, "rel", "send", serviceID, target)

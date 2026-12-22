@@ -22,7 +22,7 @@
 3. 将华为云短信协议接入 `cap.services.verification.services.Send`：
    - `build_verification`（logic）统一构造验证返回对象，承接原 `send` 的返回职责；
    - `route_send` 按 `auth_type == 'phone'` 分支；
-   - 手机号：`prepare_sms` 生成 `from/to/template_id/template_paras`，`send_sms`（`kind: protocol`，引用 `cap.protocols.external.huawei_sms.operations.send_sms`）输出 `code/description/result`，`interpret_sms_result` 计算 `delivered`，`sms_send_result` 失败跳 `status_failed`；
+   - 手机号：`prepare_sms` 生成 `from/to/template_id/template_paras`，`send_sms`（`kind: protocol`，引用 `cap.protocols.external.huawei_sms.operations.sendSms`）输出 `code/description/result`，`interpret_sms_result` 计算 `delivered`，`sms_send_result` 失败跳 `status_failed`；
    - 非手机号（邮件等）：`send_email` + `send_email_result`，保持原逻辑语义；
    - 服务返回 `verification` 改由 `build_verification.output.verification` 提供，两条通道共享。
 4. `_meta/cap.protocols.external.yaml` 的 `rules` 增补 `external-protocol` 文案与 `external-protocol-ref`；测试新增 `external_protocol_test.go` 的 wire/auth/step 负例与 `services_chain_test.go` 的未知 operation 覆盖。

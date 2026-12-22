@@ -165,10 +165,10 @@ contracts/
 
 | 组 | 示例 |
 |---|---|
-| data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.account_status`、`data.queries.account.queries.get_account`、`data.storage`、`data.tables.base` |
-| capabilities | `cap.services.account.services.Get`、`cap.lifecycles.account`、`cap.crons.crons.purge_expired`、`feature.flows.account.rules.number_format`、`cap.queues.queues.token_issued`、`cap.routes`、`cap.protocols.http.account.paths.admin.v1.account.post` |
+| data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.AccountStatus`、`data.queries.account.queries.GetAccount`、`data.storage`、`data.tables.base` |
+| capabilities | `cap.services.account.services.Get`、`cap.lifecycles.account`、`cap.crons.crons.purgeExpired`、`feature.flows.account.rules.numberFormat`、`cap.queues.queues.TokenIssued`、`cap.routes`、`cap.protocols.http.account.paths.admin.v1.account.post` |
 | features | `feature.routes.admin.account_list`、`feature.pages.account_list` |
-| platform | `platform.errors.account.errors.ACCOUNT_NOT_FOUND`、`platform.rbac.permissions.account_read`、`platform.rbac.permissions.account_create` |
+| platform | `platform.errors.account.errors.AccountNotFound`、`platform.rbac.permissions.accountRead`、`platform.rbac.permissions.accountCreate` |
 
 规则：
 
@@ -270,9 +270,9 @@ capabilities 内部允许 `services → lifecycles/rules/queues/crons`：`kind: 
 ```
 feature.pages.account_list
   ├─ cap.protocols.http.account.list ─service→ cap.services.account.list
-  │    └─ kind=logic → data.queries.account.queries.list_accounts
+  │    └─ kind=logic → data.queries.account.queries.ListAccounts
   └─ cap.protocols.http.account.paths.admin.v1.account.post ─service→ cap.services.account.create
-       ├─ kind=logic → data.queries.account.queries.create_account
+       ├─ kind=logic → data.queries.account.queries.CreateAccount
        └─ rules → feature.flows.account.rules.*
             └─ implemented_by → cap.services.account.create
 

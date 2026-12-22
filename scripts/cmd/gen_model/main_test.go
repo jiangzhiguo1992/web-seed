@@ -78,19 +78,6 @@ func TestResolveColumnSpecRefs(t *testing.T) {
 	}
 }
 
-func TestPascal(t *testing.T) {
-	for in, want := range map[string]string{
-		"pending":           "Pending",
-		"bad_password":      "BadPassword",
-		"change_email":      "ChangeEmail",
-		"attempts_exceeded": "AttemptsExceeded",
-	} {
-		if got := pascal(in); got != want {
-			t.Fatalf("pascal(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
 func TestSecretFieldsNotSerialized(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	goSrc, err := os.ReadFile(filepath.Join(root, goModelPath))
@@ -171,7 +158,7 @@ func TestLoadEnumsDerivesTypeNames(t *testing.T) {
 	}
 	body := `id: data.enums.account
 enums:
-  - id: account_status
+  - id: AccountStatus
     description: "账号状态"
     values:
       - { value: active, code: 0, description: "有效" }
@@ -184,7 +171,7 @@ enums:
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := enums["data.enums.account.enums.account_status"]
+	got := enums["data.enums.account.enums.AccountStatus"]
 	if got.GoType != "AccountStatus" || got.TSType != "AccountStatus" {
 		t.Fatalf("enum type names must derive from id: %#v", got)
 	}
@@ -212,7 +199,7 @@ func TestRenderEnumUsesSpecTypes(t *testing.T) {
 			GoType: "AccountState",
 			TSType: "AccountState",
 			Desc:   "账号状态",
-			Values: []enumValue{{Name: "active", Code: 1, Desc: "正常"}},
+			Values: []enumValue{{Name: "Active", Code: 1, Desc: "正常"}},
 		},
 	}
 	goSrc, err := renderGo(enums, nil)

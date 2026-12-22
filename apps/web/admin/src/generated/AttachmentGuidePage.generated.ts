@@ -177,12 +177,12 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_close_btn = () => isVisible("close_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_guide.action.feature.iframes.attachment_guide.actions.close", disabled: !isEnabled("close_btn", 'click'), onClick: () => emit('action', "feature.iframes.attachment_guide.actions.close") }, () => "关闭") : null
-    const render_guide_text = () => isVisible("guide_text") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
+    const render_closeBtn = () => isVisible("closeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_guide.action.feature.iframes.attachment_guide.actions.close", disabled: !isEnabled("closeBtn", 'click'), onClick: () => emit('action', "feature.iframes.attachment_guide.actions.close") }, () => "关闭") : null
+    const render_guideText = () => isVisible("guideText") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
     return () => renderWidget('page', { as: "div", class: "ui-dialog", 'data-page': "attachment_guide", 'data-presentation': "iframe", 'data-testid': "page.attachment_guide" }, [
       h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.attachment_guide.element.guide_text" }, [render_guide_text()]),
-        h('div', { 'data-testid': "page.attachment_guide.element.close_btn" }, [render_close_btn()]),
+        h('div', { 'data-testid': "page.attachment_guide.element.guideText" }, [render_guideText()]),
+        h('div', { 'data-testid': "page.attachment_guide.element.closeBtn" }, [render_closeBtn()]),
       ]),
       renderWidget('toast'),
     ])

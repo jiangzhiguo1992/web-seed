@@ -243,11 +243,11 @@ func (c *Checker) checkFlowOperation(f *featureFlowDoc, op *featureFlowOp, allOp
 			}
 		case "backend":
 			if !flowBackendStepID.MatchString(s.ID) {
-				c.rulef("flow-operation-steps", "%s: backend step id must be snake_case", swhere)
+				c.rulef("flow-operation-steps", "%s: backend step id must be camelCase local function name", swhere)
 			}
 		case "when":
 			if !flowBackendStepID.MatchString(s.ID) {
-				c.rulef("flow-operation-steps", "%s: when step id must be snake_case", swhere)
+				c.rulef("flow-operation-steps", "%s: when step id must be camelCase local function name", swhere)
 			}
 			if len(s.Outputs) > 0 {
 				c.rulef("flow-step-when", "%s: when step must not declare output", swhere)

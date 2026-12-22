@@ -8,14 +8,15 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 const (
 	accessRel                  = "contracts/platform/access.yaml"
-	accessAuditIDPattern       = `^[a-z][a-z0-9_]*$`
+	accessAuditIDPattern       = `^[a-z][a-zA-Z0-9]*$`
 	accessProtocolOpPattern    = `^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}:-]+$`
-	accessQueueIDPattern       = `^cap\.queues\.queues\.[a-z][a-z0-9_]*$`
-	accessTopicIDPattern       = `^feature\.topics\.broadcasts\.[a-z][a-z0-9_]*$`
+	accessQueueIDPattern       = `^cap\.queues\.queues\.[A-Z][A-Za-z0-9]*$`
+	accessTopicIDPattern       = `^feature\.topics\.broadcasts\.[a-z][a-zA-Z0-9]*$`
 	accessMiddlewareRel        = "contracts/platform/protocol/http/middleware.yaml"
 	accessLimitsReferenceToken = "platform.access.limits"
 	accessAuditReportService   = "cap.services.audit.services.Report"
@@ -132,15 +133,15 @@ var accessRecordWirings = map[string]accessRecordWiringSpec{
 	"backend": {
 		schema:       "AuditEvent",
 		service:      "Record",
-		queryID:      "data.queries.audit.queries.insert_audit_backend_log",
-		localQueryID: "insert_audit_backend_log",
+		queryID:      "data.queries.audit.queries.InsertAuditBackendLog",
+		localQueryID: "InsertAuditBackendLog",
 		valuePrefix:  "params.record.",
 	},
 	"frontend": {
 		schema:         "AuditReportInput",
 		service:        "Report",
-		queryID:        "data.queries.audit.queries.insert_audit_frontend_log",
-		localQueryID:   "insert_audit_frontend_log",
+		queryID:        "data.queries.audit.queries.InsertAuditFrontendLog",
+		localQueryID:   "InsertAuditFrontendLog",
 		valuePrefix:    "params.input.",
 		serverInjected: map[string]bool{"actor_id": true},
 	},
@@ -252,12 +253,13 @@ func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySid
 			params[stringValue(param["id"])] = true
 		}
 		for _, field := range sortedKeys(fields) {
-			if !params[field] {
+			if !params[contractspec.LowerCamel(field)] {
 				c.rulef("access-record-wiring", "%s: audit insert query %s has no param %s for records.fields.%s field", rel, spec.queryID, field, side)
 			}
 		}
 		for _, name := range sortedKeys(params) {
-			if !fields[name] && name != "ctx" && name != "id" {
+			snakeName := contractspec.SnakeCase(name)
+			if !fields[snakeName] && name != "ctx" && name != "id" {
 				c.rulef("access-record-wiring", "%s: audit insert query %s param %s is not a records.fields.%s field", rel, spec.queryID, name, side)
 			}
 		}
@@ -292,7 +294,8 @@ func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySid
 			inputs[stringValue(item["id"])] = stringValue(item["value"])
 		}
 		for _, field := range sortedKeys(fields) {
-			value, ok := inputs[field]
+			inputName := contractspec.LowerCamel(field)
+			value, ok := inputs[inputName]
 			if !ok {
 				c.rulef("access-record-wiring", "%s: audit write step input has no assignment for records.fields.%s field %s", rel, side, field)
 				continue
@@ -308,7 +311,7 @@ func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySid
 			}
 		}
 		for _, name := range sortedKeysOf(inputs) {
-			if !fields[name] && name != "id" {
+			if !fields[contractspec.SnakeCase(name)] && name != "id" {
 				c.rulef("access-record-wiring", "%s: audit write step input %s is not a records.fields.%s field", rel, name, side)
 			}
 		}
@@ -586,7 +589,7 @@ func (c *Checker) checkAccessAuditPolicy(rel string) {
 		if idxPermission, ok := order["permission"]; ok && order["audits"] >= idxPermission {
 			c.rulef("access-audit-policy", "%s: audits middleware must run before permission", rel)
 		}
-		for _, token := range []string{"platform.access.audits", "cap.queues.queues.audit_event", "成功", "失败", "anonymous", "access_log", "不影响"} {
+		for _, token := range []string{"platform.access.audits", "cap.queues.queues.AuditEvent", "成功", "失败", "anonymous", "access_log", "不影响"} {
 			if !strings.Contains(rulesText, token) {
 				c.rulef("access-audit-policy", "%s: audits middleware rules must contain %q", rel, token)
 			}

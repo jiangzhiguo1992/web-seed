@@ -28,7 +28,7 @@
    - `cap.crons.crons.<id>`；
    - `platform.errors.<module>.errors.<CODE>`；
    - `platform.i18n.<module>.strings.<id>`；
-   - 修正描述中的 `data.queries.account.queries.get_account`。
+   - 修正描述中的 `data.queries.account.queries.GetAccount`。
    - `contractid.QueueID` / `QueueConsumerID` / `CronID` / `ErrorID` / `SplitError` 与全部 `_meta` pattern、checker 正则/解析、生成器、i18n usage 扫描、文档与测试同步改为完整路径；不保留旧短路径兼容。
 5. 同步生成物（`rule_ids_gen.go`、rule-tests、docs/生成 model 等）和 README/摘要；新增本 ADR 并在被取代的旧 ADR 顶部加修订指引。
 

@@ -207,7 +207,7 @@ actions:
         summary: "本地校验"
         input: [ { id: number, value: form.number } ]
         output: [ ]
-        rules: [ feature.flows.account.rules.number_format ]
+        rules: [ feature.flows.account.rules.numberFormat ]
         errors: [ ]
         goto: call
       - id: call
@@ -220,7 +220,7 @@ actions:
           - { id: nickname, value: form.nickname }
         output: [ { id: account, type: data.entities.account } ]
         errors:
-          - { error: platform.errors.ACCOUNT_NUMBER_TAKEN, source: [ cap.services.account.services.Create.steps.check_unique ] }
+          - { error: platform.errors.ACCOUNT_NUMBER_TAKEN, source: [ cap.services.account.services.Create.steps.checkUnique ] }
         goto: emit
       - id: emit
         kind: emit

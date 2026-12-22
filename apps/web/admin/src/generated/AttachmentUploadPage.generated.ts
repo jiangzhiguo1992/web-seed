@@ -14,20 +14,20 @@ const renderWidget = (widget: string, attrs?: Record<string, unknown> | null, ch
 }
 
 const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; control: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "content_type": { label: "MIME 类型", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
-  "original_name": { label: "原始文件名", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
-  "owner_id": { label: "所有者 ID", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
-  "owner_table_name": { label: "所有者表名", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
+  "contentType": { label: "MIME 类型", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
+  "originalName": { label: "原始文件名", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
+  "ownerID": { label: "所有者 ID", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
+  "ownerTableName": { label: "所有者表名", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
   "purpose": { label: "用途", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
-  "replaces_id": { label: "替换附件 ID", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
+  "replacesID": { label: "替换附件 ID", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
   "sha256": { label: "SHA-256", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
-  "size_bytes": { label: "大小（字节）", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
+  "sizeBytes": { label: "大小（字节）", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
   "sort": { label: "排序", render: "text", enum: "", widget: "string", control: "number", required: true, autocomplete: "", edit: true, default: null },
-  "visibility": { label: "访问级别", render: "badge", enum: "data.enums.common.enums.attachment_visibility", widget: "string", control: "select", required: true, autocomplete: "", edit: true, default: null },
+  "visibility": { label: "访问级别", render: "badge", enum: "data.enums.common.enums.AttachmentVisibility", widget: "string", control: "select", required: true, autocomplete: "", edit: true, default: null },
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
-  "data.enums.common.enums.attachment_visibility": { "private": "私有；只能通过签名 URL 访问", "public": "公开；可直接访问", },
+  "data.enums.common.enums.AttachmentVisibility": { "Private": "私有；只能通过签名 URL 访问", "Public": "公开；可直接访问", },
 }
 
 const fieldControlWidgets: Record<string, string> = {
@@ -100,21 +100,21 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "ui.body.upload_form"
+        "ui.body.uploadForm"
       ],
       "schema": {
         "type": "_types.structures.object",
         "fields": [
           {
             "description": "所有者表名",
-            "name": "owner_table_name",
+            "name": "ownerTableName",
             "type": "_types.basics.string",
             "nullable": false,
             "edit": true
           },
           {
             "description": "所有者 ID",
-            "name": "owner_id",
+            "name": "ownerID",
             "type": "_types.customs.id",
             "nullable": false,
             "edit": true
@@ -135,21 +135,21 @@ export const pageMeta = {
           },
           {
             "description": "原始文件名",
-            "name": "original_name",
+            "name": "originalName",
             "type": "_types.basics.string",
             "nullable": false,
             "edit": true
           },
           {
             "description": "MIME 类型",
-            "name": "content_type",
+            "name": "contentType",
             "type": "_types.basics.string",
             "nullable": false,
             "edit": true
           },
           {
             "description": "大小（字节）",
-            "name": "size_bytes",
+            "name": "sizeBytes",
             "type": "_types.customs.byte_size",
             "nullable": false,
             "edit": true
@@ -164,13 +164,13 @@ export const pageMeta = {
           {
             "description": "访问级别",
             "name": "visibility",
-            "type": "data.enums.common.enums.attachment_visibility",
+            "type": "data.enums.common.enums.AttachmentVisibility",
             "nullable": false,
             "edit": true
           },
           {
             "description": "替换附件 ID",
-            "name": "replaces_id",
+            "name": "replacesID",
             "type": "_types.customs.id",
             "nullable": true,
             "edit": true
@@ -180,13 +180,13 @@ export const pageMeta = {
     }
   },
   "operations": {
-    "feature.flows.attachment.operations.create_upload": {
+    "feature.flows.attachment.operations.createUpload": {
       "http": "cap.protocols.http.attachment.paths.admin.v1.attachment.post",
       "returns": [
         "ticket"
       ],
       "permissions": [
-        "platform.rbac.permissions.attachment_create"
+        "platform.rbac.permissions.attachmentCreate"
       ]
     }
   },
@@ -196,13 +196,13 @@ export const pageMeta = {
       "summary": "创建附件上传",
       "params": [
         {
-          "id": "owner_table_name",
+          "id": "ownerTableName",
           "type": "_types.basics.string",
           "nullable": false,
           "required": false
         },
         {
-          "id": "owner_id",
+          "id": "ownerID",
           "type": "_types.customs.id",
           "nullable": false,
           "required": false
@@ -220,19 +220,19 @@ export const pageMeta = {
           "required": false
         },
         {
-          "id": "original_name",
+          "id": "originalName",
           "type": "_types.basics.string",
           "nullable": false,
           "required": false
         },
         {
-          "id": "content_type",
+          "id": "contentType",
           "type": "_types.basics.string",
           "nullable": false,
           "required": false
         },
         {
-          "id": "size_bytes",
+          "id": "sizeBytes",
           "type": "_types.customs.byte_size",
           "nullable": false,
           "required": false
@@ -245,12 +245,12 @@ export const pageMeta = {
         },
         {
           "id": "visibility",
-          "type": "data.enums.common.enums.attachment_visibility",
+          "type": "data.enums.common.enums.AttachmentVisibility",
           "nullable": false,
           "required": false
         },
         {
-          "id": "replaces_id",
+          "id": "replacesID",
           "type": "_types.customs.id",
           "nullable": true,
           "required": false
@@ -271,13 +271,13 @@ export const pageMeta = {
           "summary": "调用创建上传接口",
           "input": [
             {
-              "id": "owner_table_name",
-              "value": "params.owner_table_name",
+              "id": "ownerTableName",
+              "value": "params.ownerTableName",
               "description": "输入 owner_table_name"
             },
             {
-              "id": "owner_id",
-              "value": "params.owner_id",
+              "id": "ownerID",
+              "value": "params.ownerID",
               "description": "输入 owner_id"
             },
             {
@@ -291,18 +291,18 @@ export const pageMeta = {
               "description": "输入 sort"
             },
             {
-              "id": "original_name",
-              "value": "params.original_name",
+              "id": "originalName",
+              "value": "params.originalName",
               "description": "输入 original_name"
             },
             {
-              "id": "content_type",
-              "value": "params.content_type",
+              "id": "contentType",
+              "value": "params.contentType",
               "description": "输入 content_type"
             },
             {
-              "id": "size_bytes",
-              "value": "params.size_bytes",
+              "id": "sizeBytes",
+              "value": "params.sizeBytes",
               "description": "输入 size_bytes"
             },
             {
@@ -316,8 +316,8 @@ export const pageMeta = {
               "description": "输入 visibility"
             },
             {
-              "id": "replaces_id",
-              "value": "params.replaces_id",
+              "id": "replacesID",
+              "value": "params.replacesID",
               "description": "输入 replaces_id"
             }
           ],
@@ -330,34 +330,34 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.common.errors.ATTACHMENT_INVALID",
+              "error": "platform.errors.common.errors.AttachmentInvalid",
               "show": "field",
               "description": "附件字段不合法",
               "sources": [
-                "feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata",
-                "feature.flows.attachment.operations.create_upload.steps.validate",
-                "feature.flows.attachment.operations.create_upload.steps.create"
+                "feature.flows.attachment.operations.createUpload.steps.validateUploadMetadata",
+                "feature.flows.attachment.operations.createUpload.steps.validate",
+                "feature.flows.attachment.operations.createUpload.steps.create"
               ]
             },
             {
-              "error": "platform.errors.common.errors.ATTACHMENT_OBJECT_KEY_TAKEN",
+              "error": "platform.errors.common.errors.AttachmentObjectKeyTaken",
               "show": "inline",
               "description": "对象 key 已被占用",
               "sources": [
-                "feature.flows.attachment.operations.create_upload.steps.validate",
-                "feature.flows.attachment.operations.create_upload.steps.create"
+                "feature.flows.attachment.operations.createUpload.steps.validate",
+                "feature.flows.attachment.operations.createUpload.steps.create"
               ]
             },
             {
-              "error": "platform.errors.common.errors.ATTACHMENT_OWNER_INVALID",
+              "error": "platform.errors.common.errors.AttachmentOwnerInvalid",
               "show": "field",
               "description": "附件所有者不存在或不可用",
               "sources": [
-                "feature.flows.attachment.operations.create_upload.steps.create"
+                "feature.flows.attachment.operations.createUpload.steps.create"
               ]
             }
           ],
-          "operation": "feature.flows.attachment.operations.create_upload",
+          "operation": "feature.flows.attachment.operations.createUpload",
           "goto": "close"
         },
         {
@@ -457,10 +457,10 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_upload_form = () => isVisible("upload_form") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.attachment_upload.actions.submit") } }, [fieldBlock("owner_table_name"), fieldBlock("owner_id"), fieldBlock("purpose"), fieldBlock("sort"), fieldBlock("original_name"), fieldBlock("content_type"), fieldBlock("size_bytes"), fieldBlock("sha256"), fieldBlock("visibility"), fieldBlock("replaces_id"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("upload_form", 'submit'), 'data-testid': "page.attachment_upload.action.feature.pages.attachment_upload.actions.submit" }, () => '提交')]) : null
+    const render_uploadForm = () => isVisible("uploadForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.attachment_upload.actions.submit") } }, [fieldBlock("ownerTableName"), fieldBlock("ownerID"), fieldBlock("purpose"), fieldBlock("sort"), fieldBlock("originalName"), fieldBlock("contentType"), fieldBlock("sizeBytes"), fieldBlock("sha256"), fieldBlock("visibility"), fieldBlock("replacesID"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("uploadForm", 'submit'), 'data-testid': "page.attachment_upload.action.feature.pages.attachment_upload.actions.submit" }, () => '提交')]) : null
     return () => renderWidget('page', { as: "div", class: "ui-dialog", 'data-page': "attachment_upload", 'data-presentation': "dialog", 'data-testid': "page.attachment_upload" }, [
       h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.attachment_upload.element.upload_form" }, [render_upload_form()]),
+        h('div', { 'data-testid': "page.attachment_upload.element.uploadForm" }, [render_uploadForm()]),
       ]),
       renderWidget('toast'),
     ])

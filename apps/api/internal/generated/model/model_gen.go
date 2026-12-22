@@ -20,13 +20,13 @@ const (
 func (s AccountStatus) String() string {
 	switch s {
 	case AccountStatusPending:
-		return "pending"
+		return "Pending"
 	case AccountStatusActive:
-		return "active"
+		return "Active"
 	case AccountStatusSuspended:
-		return "suspended"
+		return "Suspended"
 	case AccountStatusDeleted:
-		return "deleted"
+		return "Deleted"
 	default:
 		return ""
 	}
@@ -34,13 +34,13 @@ func (s AccountStatus) String() string {
 
 func ParseAccountStatus(v string) (AccountStatus, error) {
 	switch v {
-	case "pending":
+	case "Pending":
 		return AccountStatusPending, nil
-	case "active":
+	case "Active":
 		return AccountStatusActive, nil
-	case "suspended":
+	case "Suspended":
 		return AccountStatusSuspended, nil
-	case "deleted":
+	case "Deleted":
 		return AccountStatusDeleted, nil
 	default:
 		return 0, fmt.Errorf("unknown AccountStatus %q", v)
@@ -81,13 +81,13 @@ const (
 func (s AuthBindAction) String() string {
 	switch s {
 	case AuthBindActionCreate:
-		return "create"
+		return "Create"
 	case AuthBindActionEnable:
-		return "enable"
+		return "Enable"
 	case AuthBindActionDisable:
-		return "disable"
+		return "Disable"
 	case AuthBindActionReplace:
-		return "replace"
+		return "Replace"
 	default:
 		return ""
 	}
@@ -95,13 +95,13 @@ func (s AuthBindAction) String() string {
 
 func ParseAuthBindAction(v string) (AuthBindAction, error) {
 	switch v {
-	case "create":
+	case "Create":
 		return AuthBindActionCreate, nil
-	case "enable":
+	case "Enable":
 		return AuthBindActionEnable, nil
-	case "disable":
+	case "Disable":
 		return AuthBindActionDisable, nil
-	case "replace":
+	case "Replace":
 		return AuthBindActionReplace, nil
 	default:
 		return 0, fmt.Errorf("unknown AuthBindAction %q", v)
@@ -141,11 +141,11 @@ const (
 func (s AuthContactStatus) String() string {
 	switch s {
 	case AuthContactStatusUnverified:
-		return "unverified"
+		return "Unverified"
 	case AuthContactStatusVerified:
-		return "verified"
+		return "Verified"
 	case AuthContactStatusDisabled:
-		return "disabled"
+		return "Disabled"
 	default:
 		return ""
 	}
@@ -153,11 +153,11 @@ func (s AuthContactStatus) String() string {
 
 func ParseAuthContactStatus(v string) (AuthContactStatus, error) {
 	switch v {
-	case "unverified":
+	case "Unverified":
 		return AuthContactStatusUnverified, nil
-	case "verified":
+	case "Verified":
 		return AuthContactStatusVerified, nil
-	case "disabled":
+	case "Disabled":
 		return AuthContactStatusDisabled, nil
 	default:
 		return 0, fmt.Errorf("unknown AuthContactStatus %q", v)
@@ -198,13 +198,13 @@ const (
 func (s AuthPasswordAction) String() string {
 	switch s {
 	case AuthPasswordActionCreate:
-		return "create"
+		return "Create"
 	case AuthPasswordActionUpdate:
-		return "update"
+		return "Update"
 	case AuthPasswordActionEnable:
-		return "enable"
+		return "Enable"
 	case AuthPasswordActionDisable:
-		return "disable"
+		return "Disable"
 	default:
 		return ""
 	}
@@ -212,13 +212,13 @@ func (s AuthPasswordAction) String() string {
 
 func ParseAuthPasswordAction(v string) (AuthPasswordAction, error) {
 	switch v {
-	case "create":
+	case "Create":
 		return AuthPasswordActionCreate, nil
-	case "update":
+	case "Update":
 		return AuthPasswordActionUpdate, nil
-	case "enable":
+	case "Enable":
 		return AuthPasswordActionEnable, nil
-	case "disable":
+	case "Disable":
 		return AuthPasswordActionDisable, nil
 	default:
 		return 0, fmt.Errorf("unknown AuthPasswordAction %q", v)
@@ -257,9 +257,9 @@ const (
 func (s AuthPwdStatus) String() string {
 	switch s {
 	case AuthPwdStatusVerified:
-		return "verified"
+		return "Verified"
 	case AuthPwdStatusDisabled:
-		return "disabled"
+		return "Disabled"
 	default:
 		return ""
 	}
@@ -267,9 +267,9 @@ func (s AuthPwdStatus) String() string {
 
 func ParseAuthPwdStatus(v string) (AuthPwdStatus, error) {
 	switch v {
-	case "verified":
+	case "Verified":
 		return AuthPwdStatusVerified, nil
-	case "disabled":
+	case "Disabled":
 		return AuthPwdStatusDisabled, nil
 	default:
 		return 0, fmt.Errorf("unknown AuthPwdStatus %q", v)
@@ -309,11 +309,11 @@ const (
 func (s AuthType) String() string {
 	switch s {
 	case AuthTypePwd:
-		return "pwd"
+		return "Pwd"
 	case AuthTypePhone:
-		return "phone"
+		return "Phone"
 	case AuthTypeEmail:
-		return "email"
+		return "Email"
 	default:
 		return ""
 	}
@@ -321,11 +321,11 @@ func (s AuthType) String() string {
 
 func ParseAuthType(v string) (AuthType, error) {
 	switch v {
-	case "pwd":
+	case "Pwd":
 		return AuthTypePwd, nil
-	case "phone":
+	case "Phone":
 		return AuthTypePhone, nil
-	case "email":
+	case "Email":
 		return AuthTypeEmail, nil
 	default:
 		return 0, fmt.Errorf("unknown AuthType %q", v)
@@ -366,13 +366,13 @@ const (
 func (s LoginFailedReason) String() string {
 	switch s {
 	case LoginFailedReasonBadPassword:
-		return "bad_password"
+		return "BadPassword"
 	case LoginFailedReasonLocked:
-		return "locked"
+		return "Locked"
 	case LoginFailedReasonSuspended:
-		return "suspended"
+		return "Suspended"
 	case LoginFailedReasonNotFound:
-		return "not_found"
+		return "NotFound"
 	default:
 		return ""
 	}
@@ -380,13 +380,13 @@ func (s LoginFailedReason) String() string {
 
 func ParseLoginFailedReason(v string) (LoginFailedReason, error) {
 	switch v {
-	case "bad_password":
+	case "BadPassword":
 		return LoginFailedReasonBadPassword, nil
-	case "locked":
+	case "Locked":
 		return LoginFailedReasonLocked, nil
-	case "suspended":
+	case "Suspended":
 		return LoginFailedReasonSuspended, nil
-	case "not_found":
+	case "NotFound":
 		return LoginFailedReasonNotFound, nil
 	default:
 		return 0, fmt.Errorf("unknown LoginFailedReason %q", v)
@@ -431,21 +431,21 @@ const (
 func (s TokenRevokeReason) String() string {
 	switch s {
 	case TokenRevokeReasonRotated:
-		return "rotated"
+		return "Rotated"
 	case TokenRevokeReasonReused:
-		return "reused"
+		return "Reused"
 	case TokenRevokeReasonLogout:
-		return "logout"
+		return "Logout"
 	case TokenRevokeReasonAdmin:
-		return "admin"
+		return "Admin"
 	case TokenRevokeReasonPasswordChange:
-		return "password_change"
+		return "PasswordChange"
 	case TokenRevokeReasonPhoneChange:
-		return "phone_change"
+		return "PhoneChange"
 	case TokenRevokeReasonEmailChange:
-		return "email_change"
+		return "EmailChange"
 	case TokenRevokeReasonAccountRevoked:
-		return "account_revoked"
+		return "AccountRevoked"
 	default:
 		return ""
 	}
@@ -453,21 +453,21 @@ func (s TokenRevokeReason) String() string {
 
 func ParseTokenRevokeReason(v string) (TokenRevokeReason, error) {
 	switch v {
-	case "rotated":
+	case "Rotated":
 		return TokenRevokeReasonRotated, nil
-	case "reused":
+	case "Reused":
 		return TokenRevokeReasonReused, nil
-	case "logout":
+	case "Logout":
 		return TokenRevokeReasonLogout, nil
-	case "admin":
+	case "Admin":
 		return TokenRevokeReasonAdmin, nil
-	case "password_change":
+	case "PasswordChange":
 		return TokenRevokeReasonPasswordChange, nil
-	case "phone_change":
+	case "PhoneChange":
 		return TokenRevokeReasonPhoneChange, nil
-	case "email_change":
+	case "EmailChange":
 		return TokenRevokeReasonEmailChange, nil
-	case "account_revoked":
+	case "AccountRevoked":
 		return TokenRevokeReasonAccountRevoked, nil
 	default:
 		return 0, fmt.Errorf("unknown TokenRevokeReason %q", v)
@@ -507,11 +507,11 @@ const (
 func (s TokenStatus) String() string {
 	switch s {
 	case TokenStatusActive:
-		return "active"
+		return "Active"
 	case TokenStatusRevoked:
-		return "revoked"
+		return "Revoked"
 	case TokenStatusExpired:
-		return "expired"
+		return "Expired"
 	default:
 		return ""
 	}
@@ -519,11 +519,11 @@ func (s TokenStatus) String() string {
 
 func ParseTokenStatus(v string) (TokenStatus, error) {
 	switch v {
-	case "active":
+	case "Active":
 		return TokenStatusActive, nil
-	case "revoked":
+	case "Revoked":
 		return TokenStatusRevoked, nil
-	case "expired":
+	case "Expired":
 		return TokenStatusExpired, nil
 	default:
 		return 0, fmt.Errorf("unknown TokenStatus %q", v)
@@ -570,25 +570,25 @@ const (
 func (s VerificationPurpose) String() string {
 	switch s {
 	case VerificationPurposeRegister:
-		return "register"
+		return "Register"
 	case VerificationPurposeLogin:
-		return "login"
+		return "Login"
 	case VerificationPurposeResetPassword:
-		return "reset_password"
+		return "ResetPassword"
 	case VerificationPurposeBindPhone:
-		return "bind_phone"
+		return "BindPhone"
 	case VerificationPurposeBindEmail:
-		return "bind_email"
+		return "BindEmail"
 	case VerificationPurposeUnbindPhone:
-		return "unbind_phone"
+		return "UnbindPhone"
 	case VerificationPurposeUnbindEmail:
-		return "unbind_email"
+		return "UnbindEmail"
 	case VerificationPurposeChangePhone:
-		return "change_phone"
+		return "ChangePhone"
 	case VerificationPurposeChangeEmail:
-		return "change_email"
+		return "ChangeEmail"
 	case VerificationPurposeDeleteAccount:
-		return "delete_account"
+		return "DeleteAccount"
 	default:
 		return ""
 	}
@@ -596,25 +596,25 @@ func (s VerificationPurpose) String() string {
 
 func ParseVerificationPurpose(v string) (VerificationPurpose, error) {
 	switch v {
-	case "register":
+	case "Register":
 		return VerificationPurposeRegister, nil
-	case "login":
+	case "Login":
 		return VerificationPurposeLogin, nil
-	case "reset_password":
+	case "ResetPassword":
 		return VerificationPurposeResetPassword, nil
-	case "bind_phone":
+	case "BindPhone":
 		return VerificationPurposeBindPhone, nil
-	case "bind_email":
+	case "BindEmail":
 		return VerificationPurposeBindEmail, nil
-	case "unbind_phone":
+	case "UnbindPhone":
 		return VerificationPurposeUnbindPhone, nil
-	case "unbind_email":
+	case "UnbindEmail":
 		return VerificationPurposeUnbindEmail, nil
-	case "change_phone":
+	case "ChangePhone":
 		return VerificationPurposeChangePhone, nil
-	case "change_email":
+	case "ChangeEmail":
 		return VerificationPurposeChangeEmail, nil
-	case "delete_account":
+	case "DeleteAccount":
 		return VerificationPurposeDeleteAccount, nil
 	default:
 		return 0, fmt.Errorf("unknown VerificationPurpose %q", v)
@@ -656,15 +656,15 @@ const (
 func (s VerificationResult) String() string {
 	switch s {
 	case VerificationResultSuccess:
-		return "success"
+		return "Success"
 	case VerificationResultMismatch:
-		return "mismatch"
+		return "Mismatch"
 	case VerificationResultExpired:
-		return "expired"
+		return "Expired"
 	case VerificationResultAttemptsExceeded:
-		return "attempts_exceeded"
+		return "AttemptsExceeded"
 	case VerificationResultInvalid:
-		return "invalid"
+		return "Invalid"
 	default:
 		return ""
 	}
@@ -672,15 +672,15 @@ func (s VerificationResult) String() string {
 
 func ParseVerificationResult(v string) (VerificationResult, error) {
 	switch v {
-	case "success":
+	case "Success":
 		return VerificationResultSuccess, nil
-	case "mismatch":
+	case "Mismatch":
 		return VerificationResultMismatch, nil
-	case "expired":
+	case "Expired":
 		return VerificationResultExpired, nil
-	case "attempts_exceeded":
+	case "AttemptsExceeded":
 		return VerificationResultAttemptsExceeded, nil
-	case "invalid":
+	case "Invalid":
 		return VerificationResultInvalid, nil
 	default:
 		return 0, fmt.Errorf("unknown VerificationResult %q", v)
@@ -723,17 +723,17 @@ const (
 func (s VerificationStatus) String() string {
 	switch s {
 	case VerificationStatusPending:
-		return "pending"
+		return "Pending"
 	case VerificationStatusSent:
-		return "sent"
+		return "Sent"
 	case VerificationStatusConsumed:
-		return "consumed"
+		return "Consumed"
 	case VerificationStatusExpired:
-		return "expired"
+		return "Expired"
 	case VerificationStatusRevoked:
-		return "revoked"
+		return "Revoked"
 	case VerificationStatusFailed:
-		return "failed"
+		return "Failed"
 	default:
 		return ""
 	}
@@ -741,17 +741,17 @@ func (s VerificationStatus) String() string {
 
 func ParseVerificationStatus(v string) (VerificationStatus, error) {
 	switch v {
-	case "pending":
+	case "Pending":
 		return VerificationStatusPending, nil
-	case "sent":
+	case "Sent":
 		return VerificationStatusSent, nil
-	case "consumed":
+	case "Consumed":
 		return VerificationStatusConsumed, nil
-	case "expired":
+	case "Expired":
 		return VerificationStatusExpired, nil
-	case "revoked":
+	case "Revoked":
 		return VerificationStatusRevoked, nil
-	case "failed":
+	case "Failed":
 		return VerificationStatusFailed, nil
 	default:
 		return 0, fmt.Errorf("unknown VerificationStatus %q", v)
@@ -792,13 +792,13 @@ const (
 func (s AttachmentStatus) String() string {
 	switch s {
 	case AttachmentStatusUploading:
-		return "uploading"
+		return "Uploading"
 	case AttachmentStatusAvailable:
-		return "available"
+		return "Available"
 	case AttachmentStatusDeleted:
-		return "deleted"
+		return "Deleted"
 	case AttachmentStatusFailure:
-		return "failure"
+		return "Failure"
 	default:
 		return ""
 	}
@@ -806,13 +806,13 @@ func (s AttachmentStatus) String() string {
 
 func ParseAttachmentStatus(v string) (AttachmentStatus, error) {
 	switch v {
-	case "uploading":
+	case "Uploading":
 		return AttachmentStatusUploading, nil
-	case "available":
+	case "Available":
 		return AttachmentStatusAvailable, nil
-	case "deleted":
+	case "Deleted":
 		return AttachmentStatusDeleted, nil
-	case "failure":
+	case "Failure":
 		return AttachmentStatusFailure, nil
 	default:
 		return 0, fmt.Errorf("unknown AttachmentStatus %q", v)
@@ -851,9 +851,9 @@ const (
 func (s AttachmentVisibility) String() string {
 	switch s {
 	case AttachmentVisibilityPrivate:
-		return "private"
+		return "Private"
 	case AttachmentVisibilityPublic:
-		return "public"
+		return "Public"
 	default:
 		return ""
 	}
@@ -861,9 +861,9 @@ func (s AttachmentVisibility) String() string {
 
 func ParseAttachmentVisibility(v string) (AttachmentVisibility, error) {
 	switch v {
-	case "private":
+	case "Private":
 		return AttachmentVisibilityPrivate, nil
-	case "public":
+	case "Public":
 		return AttachmentVisibilityPublic, nil
 	default:
 		return 0, fmt.Errorf("unknown AttachmentVisibility %q", v)
@@ -903,11 +903,11 @@ const (
 func (s DictionaryStatus) String() string {
 	switch s {
 	case DictionaryStatusEnabled:
-		return "enabled"
+		return "Enabled"
 	case DictionaryStatusDisabled:
-		return "disabled"
+		return "Disabled"
 	case DictionaryStatusDeleted:
-		return "deleted"
+		return "Deleted"
 	default:
 		return ""
 	}
@@ -915,11 +915,11 @@ func (s DictionaryStatus) String() string {
 
 func ParseDictionaryStatus(v string) (DictionaryStatus, error) {
 	switch v {
-	case "enabled":
+	case "Enabled":
 		return DictionaryStatusEnabled, nil
-	case "disabled":
+	case "Disabled":
 		return DictionaryStatusDisabled, nil
-	case "deleted":
+	case "Deleted":
 		return DictionaryStatusDeleted, nil
 	default:
 		return 0, fmt.Errorf("unknown DictionaryStatus %q", v)
@@ -959,11 +959,11 @@ const (
 func (s UnitStatus) String() string {
 	switch s {
 	case UnitStatusEnabled:
-		return "enabled"
+		return "Enabled"
 	case UnitStatusDisabled:
-		return "disabled"
+		return "Disabled"
 	case UnitStatusDeleted:
-		return "deleted"
+		return "Deleted"
 	default:
 		return ""
 	}
@@ -971,11 +971,11 @@ func (s UnitStatus) String() string {
 
 func ParseUnitStatus(v string) (UnitStatus, error) {
 	switch v {
-	case "enabled":
+	case "Enabled":
 		return UnitStatusEnabled, nil
-	case "disabled":
+	case "Disabled":
 		return UnitStatusDisabled, nil
-	case "deleted":
+	case "Deleted":
 		return UnitStatusDeleted, nil
 	default:
 		return 0, fmt.Errorf("unknown UnitStatus %q", v)

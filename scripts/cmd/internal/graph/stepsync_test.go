@@ -28,7 +28,7 @@ services:
     steps:
       - id: load
         kind: query
-        query: { ref: data.queries.x.queries.get, tx: none }
+        query: { ref: data.queries.x.queries.Get, tx: none }
         lifecycles: [ cap.lifecycles.x.create ]
         rules: [ ]
         errors: [ ]
@@ -46,7 +46,7 @@ services:
 `)
 	writeFixture(t, root, "contracts/data/queries/x.yaml", `id: data.queries.x
 queries:
-  - { id: get, errors: [ platform.errors.QUERY ] }
+  - { id: Get, errors: [ platform.errors.QUERY ] }
 `)
 	writeFixture(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
 states:
@@ -87,7 +87,7 @@ create:
 	text := string(b)
 	for _, want := range []string{
 		`- { error: platform.errors.COMMON_INTERNAL, sources: [ cap.lifecycles.x.create ] }`,
-		`- { error: platform.errors.QUERY, sources: [ data.queries.x.queries.get ] }`,
+		`- { error: platform.errors.QUERY, sources: [ data.queries.x.queries.Get ] }`,
 		`- { error: platform.errors.COMMON_INTERNAL, sources: [ cap.services.x.services.child.steps.load ] }`,
 		`- { error: platform.errors.QUERY, sources: [ cap.services.x.services.child.steps.load ] }`,
 	} {

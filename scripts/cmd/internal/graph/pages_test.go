@@ -30,6 +30,7 @@ admin:
 	writeFixture(t, root, "contracts/features/pages/host.yaml", `id: feature.pages.host
 info:
   name: host
+  component: HostPage
   params: {}
   returns:
     default:
@@ -53,6 +54,7 @@ actions:
 	writeFixture(t, root, "contracts/features/pages/dialog.yaml", `id: feature.pages.dialog
 info:
   name: dialog
+  component: DialogPage
   params:
     default:
       - { id: id, type: _types.customs.id, required: true, description: "x" }
@@ -115,6 +117,7 @@ func TestRenderPageRefsUsesActionTargetOrder(t *testing.T) {
 func TestApplyPageRefsFollowsInitsWithTypedLists(t *testing.T) {
 	src := []byte(`info:
   name: host
+  component: HostPage
   params: {}
   returns: {}
   inits: []
@@ -131,6 +134,7 @@ ui:
 	}
 	want := `info:
   name: host
+  component: HostPage
   params: { }
   returns: { }
   inits: [ ]
@@ -154,6 +158,7 @@ ui:
 func TestApplyPageRefsOrderedInsertsBeforeFollowingField(t *testing.T) {
 	src := []byte(`info:
   name: host
+  component: HostPage
   params: {}
   returns: {}
   inits: []
@@ -189,6 +194,7 @@ ui:
 func TestApplyPageRefsReplacesMultilineFlowRoutes(t *testing.T) {
 	src := []byte(`info:
   name: host
+  component: HostPage
   params: {}
   returns: {}
   routes: {
@@ -257,6 +263,7 @@ func TestApplyPageRefsOrderedPreservesCommentsAndUsesFollowingField(t *testing.T
 	infoOrder := []string{"name", "deprecated", "params", "returns", "routes", "exports", "topics", "inits"}
 	src := []byte(`info:
   name: host
+  component: HostPage
   params: {}
   returns: {}
   exports: [ ]
@@ -284,6 +291,7 @@ ui:
 	// 字段顺序中 routes 位于最后且后面没有已存在字段时，回退到前一个字段之后插入。
 	src = []byte(`info:
   name: host
+  component: HostPage
   params: {}
   returns: {}
   inits: []
@@ -305,6 +313,7 @@ ui:
 func TestApplyPageRefsReplacementPreservesTrailingComment(t *testing.T) {
 	src := []byte(`info:
   name: host
+  component: HostPage
   params: {}
   returns: {}
   routes:

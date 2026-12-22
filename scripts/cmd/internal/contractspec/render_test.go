@@ -167,7 +167,7 @@ func TestRenderQuery(t *testing.T) {
 		t.Fatalf("want 1 query, got %d", len(queries))
 	}
 	q, _ := queries[0].(map[string]any)
-	if q["id"] != "exists_account" {
+	if q["id"] != "ExistsAccount" {
 		t.Fatalf("query id not scaffolded: %#v", q)
 	}
 	if _, ok := q["id"]; !ok {
@@ -240,7 +240,7 @@ func TestRenderQuery(t *testing.T) {
 		}
 	}
 	read, _ := crudDoc["read"].(map[string]any)
-	if got, _ := read["account.id"].([]any); len(got) != 1 || got[0] != "exists_account" {
+	if got, _ := read["account.id"].([]any); len(got) != 1 || got[0] != "ExistsAccount" {
 		t.Fatalf("crud.read does not cover id: %#v", read)
 	}
 	if got, ok := read["account.number"].([]any); !ok || len(got) != 0 {
@@ -455,8 +455,15 @@ func TestRenderEnumItem(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatalf("generated YAML invalid: %v\n%s", err, b)
 	}
-	if doc["id"] != "note_status" {
+	if doc["id"] != "NoteStatus" {
 		t.Fatalf("enum item must carry id: %#v", doc)
+	}
+	values, _ := doc["values"].([]any)
+	if len(values) != 1 {
+		t.Fatalf("enum item must carry one scaffold value: %#v", doc["values"])
+	}
+	if value, _ := values[0].(map[string]any)["value"].(string); value != "NoteStatus" {
+		t.Fatalf("enum scaffold value must follow enum id naming, got %#v", doc["values"])
 	}
 	if _, ok := doc["go_type"]; ok {
 		t.Fatalf("enum item must not carry go_type: %#v", doc)
@@ -476,7 +483,7 @@ func TestRenderEnumItemUsesNameAsIDSource(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatalf("generated YAML invalid: %v\n%s", err, b)
 	}
-	if doc["id"] != "note_status" {
+	if doc["id"] != "NoteStatus" {
 		t.Fatalf("enum item id must be rendered: %#v", doc)
 	}
 	usedBy, ok := doc["used_by"].([]any)

@@ -17,10 +17,10 @@ func crudChecker(crud *queryCRUD, refs []queryTableRef) *Checker {
 				"name": {typ: "string"},
 			},
 		},
-		queryOrder: []string{"data.queries.x.queries.q1"},
+		queryOrder: []string{"data.queries.x.queries.Q1"},
 		queries: map[string]*queryInfo{
-			"data.queries.x.queries.q1": {
-				ID: "data.queries.x.queries.q1", Name: "q1", File: "contracts/data/queries/x.yaml",
+			"data.queries.x.queries.Q1": {
+				ID: "data.queries.x.queries.Q1", Name: "q1", File: "contracts/data/queries/x.yaml",
 				Targets: []string{"data.tables.x"}, TableRefs: refs,
 			},
 		},
@@ -403,9 +403,9 @@ func TestQueryCRUDServicesReconcile(t *testing.T) {
 services:
   - id: get
     steps:
-      - { id: load, kind: query, query: { ref: data.queries.x.queries.q1, tx: none } }
+      - { id: load, kind: query, query: { ref: data.queries.x.queries.Q1, tx: none } }
 `)
-	qid := "data.queries.x.queries.q1"
+	qid := "data.queries.x.queries.Q1"
 	stepID := "cap.services.x.services.get.steps.load"
 	c := &Checker{
 		root:       root,

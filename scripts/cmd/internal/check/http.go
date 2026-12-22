@@ -219,7 +219,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		for _, op := range rawOps {
 			rawByID[op.ID] = op
 		}
-		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: c.httpRouteVersion, AuthRequired: c.httpAuthRequired(doc)}); err != nil {
+		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: c.httpRouteVersion, AuthRequired: c.httpAuthRequired(doc), EntityNames: c.httpEntityNames()}); err != nil {
 			switch {
 			case strings.Contains(err.Error(), "transport-managed"):
 				c.rulef("http-source-headers", "%s: %v", rel, err)
@@ -283,7 +283,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			sources := 0
 			if ref, _ := s["x-service-type"].(string); ref != "" {
 				sources++
-				if !match(`^cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*$`, ref) {
+				if !match(`^cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Z][A-Za-z0-9]*$`, ref) {
 					c.rulef("http-components", "%s: components.schemas.%s.source.service_type must match cap.services.<file>.schemas.<Type>", rel, name)
 				} else if typ, ok := contractid.ServiceSchemaID(ref); !ok || !typeNames[typ] {
 					c.rulef("http-components", "%s: components.schemas.%s.source.service_type references unknown %s", rel, name, ref)
@@ -291,7 +291,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			}
 			if ref, _ := s["x-enum"].(string); ref != "" {
 				sources++
-				if !match(`^data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*$`, ref) {
+				if !match(`^data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*$`, ref) {
 					c.rulef("http-components", "%s: components.schemas.%s.source.enum must match data.enums.<name>", rel, name)
 				} else if !c.enumDeclared(ref) {
 					c.rulef("http-components", "%s: components.schemas.%s.source.enum references unknown enum %s", rel, name, ref)
@@ -382,7 +382,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				expectedFlows[used] = true
 			}
 		}
-		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: c.httpRouteVersion, AuthRequired: c.httpAuthRequired(doc)}); err != nil {
+		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: c.httpRouteVersion, AuthRequired: c.httpAuthRequired(doc), EntityNames: c.httpEntityNames()}); err != nil {
 			for _, op := range rawOps {
 				if op.Service == "" {
 					continue
@@ -642,7 +642,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 }
 
 // checkHTTPCodeUsage 校验非 base 模块的每个 code 至少被一个 operation 使用；
-// base 的 COMMON_* 由平台统一承载，不要求出现在具体 operation。
+// base 的 Common* 由平台统一承载，不要求出现在具体 operation。
 func (c *Checker) checkHTTPCodeUsage(policy httpPolicy) {
 	for full, mapping := range policy.ErrorCodes.Errors {
 		module := errorModuleOf(full)
@@ -1976,6 +1976,17 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 	}
 }
 
+// httpEntityNames 返回 data.entities.<file> -> OpenAPI component 名（entity model.name）。
+func (c *Checker) httpEntityNames() map[string]string {
+	out := map[string]string{}
+	for id, ent := range c.entities {
+		if ent != nil && ent.Name != "" {
+			out[id] = ent.Name
+		}
+	}
+	return out
+}
+
 // isAuthInjectedParam 判断 service 参数是否由 Bearer 中间件注入，而不是来自 HTTP 参数。
 func (c *Checker) isAuthInjectedParam(name string) bool {
 	return c.authInjectedParams[name]
@@ -2003,7 +2014,7 @@ func serviceParamPath(raw any, serviceID string) (string, bool) {
 	if !ok || path == "" {
 		return "", false
 	}
-	if !match(`^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$`, path) {
+	if !match(`^[a-z][a-zA-Z0-9]*(\.[a-z][a-z0-9_]*)*$`, path) {
 		return "", false
 	}
 	return path, true

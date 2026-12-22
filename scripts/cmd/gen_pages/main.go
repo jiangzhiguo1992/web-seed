@@ -39,12 +39,13 @@ type pageDisplay struct {
 }
 
 type pageInfo struct {
-	Name    string                     `yaml:"name"`
-	Summary string                     `yaml:"summary"`
-	Params  map[string][]pageInfoParam `yaml:"params"`
-	Returns map[string][]pageReturn    `yaml:"returns"`
-	Topics  []pageTopic                `yaml:"topics"`
-	Inits   []string                   `yaml:"inits"`
+	Name      string                     `yaml:"name"`
+	Component string                     `yaml:"component"`
+	Summary   string                     `yaml:"summary"`
+	Params    map[string][]pageInfoParam `yaml:"params"`
+	Returns   map[string][]pageReturn    `yaml:"returns"`
+	Topics    []pageTopic                `yaml:"topics"`
+	Inits     []string                   `yaml:"inits"`
 }
 
 // pageInfoParam 是页面 info.params 的一项；不使用动作参数的 nullable/default。

@@ -199,14 +199,14 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_apply_btn = () => isVisible("apply_btn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.popups.account_filter_drawer.actions.apply", disabled: !isEnabled("apply_btn", 'click'), onClick: () => emit('action', "feature.popups.account_filter_drawer.actions.apply") }, () => "应用筛选") : null
-    const render_cancel_btn = () => isVisible("cancel_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.popups.account_filter_drawer.actions.cancel", disabled: !isEnabled("cancel_btn", 'click'), onClick: () => emit('action', "feature.popups.account_filter_drawer.actions.cancel") }, () => "取消") : null
-    const render_title_copy = () => isVisible("title_copy") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
+    const render_applyBtn = () => isVisible("applyBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.popups.account_filter_drawer.actions.apply", disabled: !isEnabled("applyBtn", 'click'), onClick: () => emit('action', "feature.popups.account_filter_drawer.actions.apply") }, () => "应用筛选") : null
+    const render_cancelBtn = () => isVisible("cancelBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.popups.account_filter_drawer.actions.cancel", disabled: !isEnabled("cancelBtn", 'click'), onClick: () => emit('action', "feature.popups.account_filter_drawer.actions.cancel") }, () => "取消") : null
+    const render_titleCopy = () => isVisible("titleCopy") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
     return () => renderWidget('page', { as: "div", class: "ui-dialog", 'data-page': "account_filter_drawer", 'data-presentation': "dialog", 'data-testid': "page.account_filter_drawer" }, [
       h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.account_filter_drawer.element.cancel_btn" }, [render_cancel_btn()]),
-        h('div', { 'data-testid': "page.account_filter_drawer.element.apply_btn" }, [render_apply_btn()]),
-        h('div', { 'data-testid': "page.account_filter_drawer.element.title_copy" }, [render_title_copy()]),
+        h('div', { 'data-testid': "page.account_filter_drawer.element.cancelBtn" }, [render_cancelBtn()]),
+        h('div', { 'data-testid': "page.account_filter_drawer.element.applyBtn" }, [render_applyBtn()]),
+        h('div', { 'data-testid': "page.account_filter_drawer.element.titleCopy" }, [render_titleCopy()]),
       ]),
       renderWidget('toast'),
     ])

@@ -175,13 +175,13 @@ func TestLogContractIsGroupedAspectOnly(t *testing.T) {
 func TestContractIDsIncludeFieldPath(t *testing.T) {
 	root := repoRoot(t)
 	valid := []*regexp.Regexp{
-		regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*`),
+		regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*`),
 		regexp.MustCompile(`platform\.i18n\.[a-z][a-z0-9_]*\.strings\.[a-z][a-z0-9_.]*`),
-		regexp.MustCompile(`cap\.queues\.queues\.[a-z][a-z0-9_]*`),
+		regexp.MustCompile(`cap\.queues\.queues\.[A-Z][A-Za-z0-9]*`),
 		regexp.MustCompile(`cap\.crons\.crons\.[a-z][a-z0-9_]*`),
 	}
 	banned := []*regexp.Regexp{
-		regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Z0-9_]*`),
+		regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Za-z0-9]*`),
 		regexp.MustCompile(`platform\.i18n\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*`),
 		regexp.MustCompile(`cap\.queues\.[a-z][a-z0-9_]*`),
 		regexp.MustCompile(`cap\.crons\.[a-z][a-z0-9_]*`),

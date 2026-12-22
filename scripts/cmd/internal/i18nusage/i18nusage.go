@@ -31,7 +31,7 @@ type Catalog struct {
 var I18nRefRe = regexp.MustCompile(`platform\.i18n\.([a-z][a-z0-9_]*)\.strings\.([a-z][a-z0-9_.]*)`)
 
 // ErrorRefRe 匹配 platform.errors 全路径错误 ID。
-var ErrorRefRe = regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*`)
+var ErrorRefRe = regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*`)
 
 // proseKeys 是不参与 used_by 引用统计的说明性字段；YAML 注释本身不会进入节点树，天然被跳过。
 var proseKeys = map[string]bool{

@@ -133,7 +133,7 @@ crud:
       archives: [ ]
       caches: [ ]
 queries:
-  - id: get_a
+  - id: GetA
     returns:
       - { id: e1, kind: entity, type: data.entities.e1 }
     tables:
@@ -142,7 +142,7 @@ queries:
     index_ref:
       - { index: data.tables.a.indexes.uq_a_code, columns: [ code ] }
     used_by: []
-  - id: get_b
+  - id: GetB
     returns:
       - { id: exists, kind: scalar, type: boolean }
     tables:
@@ -155,7 +155,7 @@ services:
     steps:
       - id: load
         kind: query
-        query: { ref: data.queries.q.queries.get_a, tx: none }
+        query: { ref: data.queries.q.queries.GetA, tx: none }
         validations: [ data.entities.e1.validation.v ]
 `)
 	return root
@@ -167,7 +167,7 @@ func TestCompute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := snap.Tables["data.tables.a"].Queries; len(got) != 1 || got[0] != "data.queries.q.queries.get_a" {
+	if got := snap.Tables["data.tables.a"].Queries; len(got) != 1 || got[0] != "data.queries.q.queries.GetA" {
 		t.Fatalf("table a queries = %v", got)
 	}
 	if got := snap.Tables["data.tables.a"].ReferencedBy; len(got) != 1 || got[0] != "data.tables.b.columns.account_id" {
@@ -179,10 +179,10 @@ func TestCompute(t *testing.T) {
 	if got := snap.Tables["data.tables.b"].Entities; len(got) != 1 || got[0] != "data.entities.e2" {
 		t.Fatalf("table b entities = %v", got)
 	}
-	if got := snap.Constraints["data.tables.a.constraints.ck_a_code"]; len(got) != 1 || got[0] != "data.queries.q.queries.get_a" {
+	if got := snap.Constraints["data.tables.a.constraints.ck_a_code"]; len(got) != 1 || got[0] != "data.queries.q.queries.GetA" {
 		t.Fatalf("constraint used_by = %v", got)
 	}
-	if got := snap.Tables["data.tables.a"].Indexes["uq_a_code"]; len(got) != 1 || got[0] != "data.queries.q.queries.get_a" {
+	if got := snap.Tables["data.tables.a"].Indexes["uq_a_code"]; len(got) != 1 || got[0] != "data.queries.q.queries.GetA" {
 		t.Fatalf("index used_by = %v", got)
 	}
 	if got := snap.Validations["data.entities.e1.validation.v"]; len(got) != 1 || got[0] != "cap.services.x.services.get.steps.load" {
@@ -191,7 +191,7 @@ func TestCompute(t *testing.T) {
 	if got := snap.Tables["data.tables.b"].References; len(got) != 1 || got[0] != "data.tables.a.columns.id" {
 		t.Fatalf("table b references = %v", got)
 	}
-	if got := snap.Entities["data.entities.e1"].Queries; len(got) != 1 || got[0] != "data.queries.q.queries.get_a" {
+	if got := snap.Entities["data.entities.e1"].Queries; len(got) != 1 || got[0] != "data.queries.q.queries.GetA" {
 		t.Fatalf("entity e1 queries = %v", got)
 	}
 	if got := snap.Entities["data.entities.e1"].Includes; len(got) != 1 || got[0].Entity != "data.entities.e2" || got[0].Cardinality != "one_to_one" {
@@ -200,8 +200,8 @@ func TestCompute(t *testing.T) {
 	if got := snap.Entities["data.entities.e2"].IncludedBy; len(got) != 1 || got[0].Entity != "data.entities.e1" || got[0].Cardinality != "one_to_one" {
 		t.Fatalf("entity e2 included_by = %v", got)
 	}
-	if got := snap.Queries["data.queries.q.queries.get_a"]; len(got) != 1 || got[0] != "cap.services.x.services.get.steps.load" {
-		t.Fatalf("query get_a used_by = %v", got)
+	if got := snap.Queries["data.queries.q.queries.GetA"]; len(got) != 1 || got[0] != "cap.services.x.services.get.steps.load" {
+		t.Fatalf("query GetA used_by = %v", got)
 	}
 }
 
@@ -212,14 +212,14 @@ func TestComputeEntityQueriesFollowTables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src = []byte(strings.Replace(string(src), "  - id: get_b", `  - id: write_a
+	src = []byte(strings.Replace(string(src), "  - id: GetB", `  - id: WriteA
     tables:
       - { table: data.tables.a, kind: create, columns: [ code ] }
     returns:
       - { id: affected_rows, kind: scalar, type: _types.basics.integer.32 }
       - { id: err, kind: error }
     used_by: []
-  - id: get_b`, 1))
+  - id: GetB`, 1))
 	if err := os.WriteFile(path, src, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -230,7 +230,7 @@ func TestComputeEntityQueriesFollowTables(t *testing.T) {
 	got := snap.Entities["data.entities.e1"].Queries
 	found := false
 	for _, qid := range got {
-		if qid == "data.queries.q.queries.write_a" {
+		if qid == "data.queries.q.queries.WriteA" {
 			found = true
 		}
 	}
@@ -293,7 +293,7 @@ crud:
       archives: [ ]
       caches: [ ]
 queries:
-  - id: get_a
+  - id: GetA
     returns:
       - { id: e1, kind: entity, type: data.entities.e1 }
     tables:
@@ -304,10 +304,10 @@ queries:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := snap.Tables["data.tables.a"].Queries; len(got) != 1 || got[0] != "data.queries.q.queries.get_a" {
+	if got := snap.Tables["data.tables.a"].Queries; len(got) != 1 || got[0] != "data.queries.q.queries.GetA" {
 		t.Fatalf("custom table queries = %v", got)
 	}
-	if got := snap.Entities["data.entities.e1"].Queries; len(got) != 1 || got[0] != "data.queries.q.queries.get_a" {
+	if got := snap.Entities["data.entities.e1"].Queries; len(got) != 1 || got[0] != "data.queries.q.queries.GetA" {
 		t.Fatalf("custom entity queries = %v", got)
 	}
 }
@@ -355,7 +355,7 @@ func TestWriteAndCheck(t *testing.T) {
 	if !strings.Contains(string(a), "# table a") {
 		t.Fatalf("comment lost:\n%s", a)
 	}
-	if !strings.Contains(string(a), "queries:\n    - data.queries.q.queries.get_a") {
+	if !strings.Contains(string(a), "queries:\n    - data.queries.q.queries.GetA") {
 		t.Fatalf("table a queries not written:\n%s", a)
 	}
 	if !strings.Contains(string(a), "references: [ ]") {
@@ -364,14 +364,14 @@ func TestWriteAndCheck(t *testing.T) {
 	if !strings.Contains(string(a), "referenced_by:\n    - data.tables.b.columns.account_id") {
 		t.Fatalf("table a referenced_by not written:\n%s", a)
 	}
-	if !strings.Contains(string(a), "used_by:\n      - data.queries.q.queries.get_a") {
+	if !strings.Contains(string(a), "used_by:\n      - data.queries.q.queries.GetA") {
 		t.Fatalf("constraint used_by not written:\n%s", a)
 	}
 	b, _ := os.ReadFile(filepath.Join(root, "contracts/data/tables/b.yaml"))
 	if !strings.Contains(string(b), "references:\n    - data.tables.a.columns.id") {
 		t.Fatalf("table b references not written:\n%s", b)
 	}
-	if !strings.Contains(string(b), "data.queries.q.queries.get_b") {
+	if !strings.Contains(string(b), "data.queries.q.queries.GetB") {
 		t.Fatalf("table b queries not written:\n%s", b)
 	}
 	if !strings.Contains(string(b), "entities:\n    - data.entities.e2") {
@@ -381,7 +381,7 @@ func TestWriteAndCheck(t *testing.T) {
 	if !strings.Contains(string(e1), "{ field: E2, entity: data.entities.e2, cardinality: one_to_one }") {
 		t.Fatalf("entity e1 includes not written:\n%s", e1)
 	}
-	if !strings.Contains(string(e1), "queries:\n    - data.queries.q.queries.get_a") {
+	if !strings.Contains(string(e1), "queries:\n    - data.queries.q.queries.GetA") {
 		t.Fatalf("entity e1 queries not written:\n%s", e1)
 	}
 	if !strings.Contains(string(e1), "used_by:\n      - cap.services.x.services.get.steps.load") {
@@ -450,7 +450,7 @@ columns:
 	}
 	for _, want := range []string{
 		"crud:\n  tables:\n    - { table: data.tables.a, archives: [ ], caches: [ ] }\n    - { table: data.tables.b, archives: [ ], caches: [ ] }\n    - { table: data.tables.c, archives: [ ], caches: [ ] }\n",
-		"  read:\n    a.id: [ ]\n    a.code: [ get_a ]\n    b.id: [ ]\n    b.account_id: [ get_b ]\n    c.id: [ ]\n",
+		"  read:\n    a.id: [ ]\n    a.code: [ GetA ]\n    b.id: [ ]\n    b.account_id: [ GetB ]\n    c.id: [ ]\n",
 		"  create:\n    a.id: [ ]\n    a.code: [ ]\n    b.id: [ ]\n    b.account_id: [ ]\n    c.id: [ ]\n",
 		"  update:\n    a.id: [ ]\n    a.code: [ ]\n    b.id: [ ]\n    b.account_id: [ ]\n    c.id: [ ]\n",
 	} {
@@ -467,7 +467,7 @@ columns:
 		t.Fatalf("unexpected drift after write: %v", drift)
 	}
 
-	tampered := strings.Replace(string(q), "a.code: [ get_a ]", "a.code: [ ]", 1)
+	tampered := strings.Replace(string(q), "a.code: [ GetA ]", "a.code: [ ]", 1)
 	if err := os.WriteFile(path, []byte(tampered), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -501,7 +501,7 @@ services:
     steps:
       - id: load
         kind: query
-        query: { ref: data.queries.q.queries.get_a, tx: none }
+        query: { ref: data.queries.q.queries.GetA, tx: none }
         validations: [ data.entities.e1.validation.v ]
 `)
 	snap, err := Compute(root)
@@ -581,7 +581,7 @@ func TestWriteIndexUsedBy(t *testing.T) {
 		t.Fatal(err)
 	}
 	table, _ := os.ReadFile(filepath.Join(root, "contracts/data/tables/a.yaml"))
-	if !strings.Contains(string(table), "used_by:\n      - data.queries.q.queries.get_a") {
+	if !strings.Contains(string(table), "used_by:\n      - data.queries.q.queries.GetA") {
 		t.Fatalf("index used_by not written:\n%s", table)
 	}
 	drift, err := snap.Check(root)
@@ -612,7 +612,7 @@ func TestDuplicateQueryIDs(t *testing.T) {
 	root := t.TempDir()
 	writeTargets(t, root, "contracts/data/tables", "contracts/data/entities", "contracts/data/queries")
 	ensureDirs(t, root, "contracts/data/tables", "contracts/data/entities", "contracts/data/queries")
-	writeFixture(t, root, "contracts/data/queries/a.yaml", "queries:\n  - id: get_account\n    tables: [ { table: data.tables.a, kind: read, columns: [ id ] } ]\n  - id: get_account\n    tables: [ { table: data.tables.a, kind: read, columns: [ id ] } ]\n")
+	writeFixture(t, root, "contracts/data/queries/a.yaml", "queries:\n  - id: GetAccount\n    tables: [ { table: data.tables.a, kind: read, columns: [ id ] } ]\n  - id: GetAccount\n    tables: [ { table: data.tables.a, kind: read, columns: [ id ] } ]\n")
 	if _, err := Compute(root); err == nil || !strings.Contains(err.Error(), "duplicate query id") {
 		t.Fatalf("duplicate derived query id not reported: %v", err)
 	}
@@ -630,12 +630,12 @@ func TestMalformedYAML(t *testing.T) {
 
 func TestApplyNestedListReplacesAndInserts(t *testing.T) {
 	src := []byte("id: data.tables.a\ntable:\n  name: a\n  entities: []\n\ncolumns: []\n")
-	out, err := applyNestedList(src, "table", "entities", "queries", []string{"data.queries.q.queries.get_a"})
+	out, err := applyNestedList(src, "table", "entities", "queries", []string{"data.queries.q.queries.GetA"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	text := string(out)
-	if !strings.Contains(text, "entities: [ ]\n  queries:\n    - data.queries.q.queries.get_a\n\ncolumns: [ ]") {
+	if !strings.Contains(text, "entities: [ ]\n  queries:\n    - data.queries.q.queries.GetA\n\ncolumns: [ ]") {
 		t.Fatalf("nested queries not inserted after entities:\n%s", text)
 	}
 	out, err = applyNestedList(out, "table", "entities", "queries", nil)
@@ -840,7 +840,7 @@ crud: {
   services: [ cap.services.x.services.q.steps.load ]
 }
 queries:
-  - id: q
+  - id: Q
 `
 	if err := os.WriteFile(path, []byte(flow), 0o644); err != nil {
 		t.Fatal(err)
@@ -860,7 +860,7 @@ queries:
 	if !strings.Contains(text, canonical) {
 		t.Fatalf("crud block not canonicalized:\n%s", text)
 	}
-	if !strings.Contains(text, "# top\n") || !strings.HasSuffix(text, "queries:\n  - id: q\n") {
+	if !strings.Contains(text, "# top\n") || !strings.HasSuffix(text, "queries:\n  - id: Q\n") {
 		t.Fatalf("surrounding content not preserved:\n%s", text)
 	}
 	if strings.Contains(text, "\n}\n") {
@@ -878,7 +878,7 @@ queries:
 	}
 
 	// crud 缺失时必须插到 queries 之前。
-	missing := "id: data.queries.q\nqueries:\n  - id: q\n"
+	missing := "id: data.queries.q\nqueries:\n  - id: Q\n"
 	if err := os.WriteFile(path, []byte(missing), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -905,7 +905,7 @@ func TestSyncQueryCRUDCommentAfterBlockPreserved(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "q.yaml")
 	crud := sampleQueryCRUD()
-	commentSrc := strings.Join(renderQueryCRUDBlock(crud), "\n") + "\n\n# keep me\nqueries:\n  - id: q\n"
+	commentSrc := strings.Join(renderQueryCRUDBlock(crud), "\n") + "\n\n# keep me\nqueries:\n  - id: Q\n"
 	if err := os.WriteFile(path, []byte(commentSrc), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1019,7 +1019,7 @@ func TestApplyNestedListReplacesMultilineFlowList(t *testing.T) {
 
 func TestApplyListItemListReplacesMultilineFlowList(t *testing.T) {
 	src := []byte(`queries:
-  - id: q
+  - id: Q
     used_by: [
       cap.services.x.steps.a,
       cap.services.x.steps.b
@@ -1041,7 +1041,7 @@ func TestApplyListItemListReplacesMultilineFlowList(t *testing.T) {
 
 func TestApplyQueryStorageListReplacesMultilineFlowList(t *testing.T) {
 	src := []byte(`queries:
-  - id: q
+  - id: Q
     tables: []
     archive: [
       data.storage.tables.postgres.webseed.old

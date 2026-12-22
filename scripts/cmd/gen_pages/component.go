@@ -158,7 +158,7 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 			return nil, fmt.Errorf("%s: %w", file.Info.Name, err)
 		}
 		out = append(out, pageComponentFile{
-			Path:      filepath.Join("apps/web/admin/src/generated", pascal(file.Info.Name)+"Page.generated.ts"),
+			Path:      filepath.Join("apps/web/admin/src/generated", file.Info.Component+".generated.ts"),
 			PageID:    file.ID,
 			RouteID:   route.ID,
 			RoutePath: route.Path,
@@ -283,17 +283,6 @@ func fieldControlWidget(field pagePropField, controls map[string]string) string 
 		return kind
 	}
 	return "text"
-}
-
-func pascal(value string) string {
-	parts := strings.Split(value, "_")
-	for i, part := range parts {
-		if part == "" {
-			continue
-		}
-		parts[i] = strings.ToUpper(part[:1]) + part[1:]
-	}
-	return strings.Join(parts, "")
 }
 
 func (w pageWidget) triggerAction(event string) string {
@@ -715,7 +704,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.Write(meta)
 	b.WriteString(fmt.Sprintf("\nconst PAGE_NAME = %s\n", jsString(file.Info.Name)))
 	b.WriteString("\nexport default defineComponent({\n")
-	fmt.Fprintf(&b, "  name: %s,\n", jsString(pascal(file.Info.Name)+"Page"))
+	fmt.Fprintf(&b, "  name: %s,\n", jsString(file.Info.Component))
 	b.WriteString("  props: {\n")
 	b.WriteString("    data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },\n")
 	b.WriteString("    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },\n")

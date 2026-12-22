@@ -55,7 +55,7 @@ func TestQueryTableGeneratedFieldsSyncAndCheck(t *testing.T) {
       - { id: err, kind: error }
     used_by: []
 `
-	src = []byte(strings.Replace(string(src), "  - id: get_b", extra+"  - id: get_b", 1))
+	src = []byte(strings.Replace(string(src), "  - id: GetB", extra+"  - id: GetB", 1))
 	if err := os.WriteFile(path, src, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +241,7 @@ func TestIndexRefTransformErrorsAreActionable(t *testing.T) {
 			name: "missing field",
 			old:  "    index_ref:\n      - { index: data.tables.a.indexes.uq_a_code, columns: [ code ] }\n",
 			new:  "",
-			want: "query get_a: index_ref is missing; derived 1 entries",
+			want: "query GetA: index_ref is missing; derived 1 entries",
 		},
 	}
 	for _, tc := range cases {
@@ -278,7 +278,7 @@ func TestQueryTableEntryNonSingleLineFormatting(t *testing.T) {
 	}
 	base := string(src)
 	withQueries := func(deleteBlock, updateFlow string) string {
-		return strings.Replace(base, "  - id: get_b", deleteBlock+updateFlow+"  - id: get_b", 1)
+		return strings.Replace(base, "  - id: GetB", deleteBlock+updateFlow+"  - id: GetB", 1)
 	}
 	const deleteGood = `  - id: delete_a
     tables:

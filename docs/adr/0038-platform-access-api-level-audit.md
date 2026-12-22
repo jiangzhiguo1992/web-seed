@@ -11,7 +11,7 @@
 
 ## 1. 审计绑定：`service` → `protocol`
 
-- `audits.backend[]` 的 `service` 删除，改为 `protocol`（具体 HTTP operation ID）；`audits.backend[].event` 保留为审计 sink 队列 `cap.queues.queues.audit_event`。
+- `audits.backend[]` 的 `service` 删除，改为 `protocol`（具体 HTTP operation ID）；`audits.backend[].event` 保留为审计 sink 队列 `cap.queues.queues.AuditEvent`。
 - backend 审计数量由 24 降为 23：删除没有 HTTP operation 的 `token_issue`（`auth.login` 已覆盖登录动作；内部 token issue 不再是独立用户审计事件）。
 - 每个非 GET HTTP operation（frontend report 除外）必须被一个 backend protocol 精确覆盖；backend protocol 必须为非 GET、唯一、不得同时是 frontend protocol。
 - `audits.frontend[]` 的 `protocol` 必须仍是 POST report operation（`cap.services.audit.services.Report`），`event` 为 `feature.topics.broadcasts.*`。
@@ -52,13 +52,13 @@
 - `cap.services` meta/rules 删除 `on_error`、`service-on-error`、`literal` input 支持；`services.go` / `service_chain.go` / `services_chain_test.go` 恢复；删除 `service_on_error_test.go`。
 - access 删除 `audit-terminal-paths`、`audit-error-exit`、`audit-prepare-inputs`、`audit-failure-isolation` 规则与所有 service 审计检查；`access-audit-policy` 取代审计失败隔离：
   - 校验 `platform.protocol.http.middleware.chain` 含 `audits`，位于 `authentication` 之后、`authorization` 之前；
-  - audits description 必须含 `platform.access.audits`、`cap.queues.queues.audit_event`、成功/失败、`anonymous`、`access_log`、`不影响`；
+  - audits description 必须含 `platform.access.audits`、`cap.queues.queues.AuditEvent`、成功/失败、`anonymous`、`access_log`、`不影响`；
   - 保留 `platform.logs` 审计失败三字段与 `platform.quality.must_test.audit_failure_isolated` 校验。
 
 ## 4. audits 中间件与队列 emitter
 
 - `platform.protocol.http.middleware.chain` 在 authentication 与 authorization 之间新增 `audits`：
-  - 2xx 成功与非 2xx 失败均构造 `AuditEvent` 投递 `cap.queues.queues.audit_event`（成功 result=success，失败 result=failure）；
+  - 2xx 成功与非 2xx 失败均构造 `AuditEvent` 投递 `cap.queues.queues.AuditEvent`（成功 result=success，失败 result=failure）；
   - 认证失败的 401 不写审计（由 access_log 负责）；无认证入口 `actor_id` 写 `anonymous`；
   - 审计入队失败只记 error 日志，不影响响应，不返回审计错误码；`before/after` 可由 handler 通过 context 提供。
 - `audit_event` 的 emitter 不再是 service step：`emitted_by` 生成值改为 `platform.protocol.http.middleware.audits`。

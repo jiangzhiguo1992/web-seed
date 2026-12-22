@@ -28,13 +28,13 @@ caches:
 	text = strings.Replace(text,
 		"      - { index: data.tables.a.indexes.uq_a_code, columns: [ code ] }",
 		"      - { index: data.tables.a.indexes.uq_a_code, columns: [ stale ] }", 1)
-	text = strings.Replace(text, "  - id: get_b", `  - id: touch_a
+	text = strings.Replace(text, "  - id: GetB", `  - id: TouchA
     tables:
       - { table: data.tables.a, kind: update, columns: [ code ] }
     returns:
       - { id: err, kind: error }
     used_by: []
-  - id: get_b`, 1)
+  - id: GetB`, 1)
 	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -71,18 +71,18 @@ caches:
 		}
 		return generated[start : start+1+next]
 	}
-	getA := block("get_a")
+	getA := block("GetA")
 	if !strings.Contains(getA, "archive:\n      - data.storage.tables.postgres.webseed.a_archive") ||
 		!strings.Contains(getA, "caches:\n      - data.storage.caches.redis.web-seed-a") {
-		t.Fatalf("get_a archive/caches not generated:\n%s", getA)
+		t.Fatalf("GetA archive/caches not generated:\n%s", getA)
 	}
-	getB := block("get_b")
+	getB := block("GetB")
 	if strings.Contains(getB, "archive:") || strings.Contains(getB, "caches:") {
-		t.Fatalf("get_b must omit empty archive/caches:\n%s", getB)
+		t.Fatalf("GetB must omit empty archive/caches:\n%s", getB)
 	}
-	touchA := block("touch_a")
+	touchA := block("TouchA")
 	if strings.Contains(touchA, "archive:") || !strings.Contains(touchA, "caches:\n      - data.storage.caches.redis.web-seed-a") {
-		t.Fatalf("touch_a must generate only caches:\n%s", touchA)
+		t.Fatalf("TouchA must generate only caches:\n%s", touchA)
 	}
 	if drift, err := snap.Check(root); err != nil || len(drift) != 0 {
 		t.Fatalf("unexpected drift after write: %v, %v", drift, err)
@@ -93,7 +93,7 @@ caches:
 	if err := os.WriteFile(path, []byte(broken), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if drift, err := snap.Check(root); err != nil || !strings.Contains(strings.Join(drift, "\n"), "get_a archive is stale") {
+	if drift, err := snap.Check(root); err != nil || !strings.Contains(strings.Join(drift, "\n"), "GetA archive is stale") {
 		t.Fatalf("missing archive drift not detected: %v, %v", drift, err)
 	}
 }
@@ -105,9 +105,9 @@ func TestComputeEntityQueriesIncludeReturnedEntity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := strings.Replace(string(src), `  - id: get_b
+	text := strings.Replace(string(src), `  - id: GetB
     returns:
-      - { id: exists, kind: scalar, type: boolean }`, `  - id: get_b
+      - { id: exists, kind: scalar, type: boolean }`, `  - id: GetB
     returns:
       - { id: e1, kind: entity, type: data.entities.e1 }`, 1)
 	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
@@ -120,7 +120,7 @@ func TestComputeEntityQueriesIncludeReturnedEntity(t *testing.T) {
 	for _, entityID := range []string{"data.entities.e1", "data.entities.e2"} {
 		found := false
 		for _, qid := range snap.Entities[entityID].Queries {
-			if qid == "data.queries.q.queries.get_b" {
+			if qid == "data.queries.q.queries.GetB" {
 				found = true
 			}
 		}
@@ -189,7 +189,7 @@ func TestSyncQueryUsedByInsertsAfterIndexRef(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "q.yaml")
 	src := `queries:
-  - id: get_a
+  - id: GetA
     tables:
       - { table: data.tables.a, kind: read, columns: [ code ] }
     archive:

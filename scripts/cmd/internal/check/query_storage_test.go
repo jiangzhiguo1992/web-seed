@@ -21,7 +21,7 @@ func TestQueryCacheRefs(t *testing.T) {
 		cacheRef: {table: "data.tables.x", key: []string{"data.tables.x.columns.code"}},
 	}
 	readQ := &queryInfo{
-		ID: "data.queries.x.queries.q", File: "x.yaml",
+		ID: "data.queries.x.queries.Q", File: "x.yaml",
 		Targets:  []string{"data.tables.x"},
 		IndexRef: []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code", Columns: []string{"code"}}},
 		Caches:   []string{cacheRef},
@@ -59,7 +59,7 @@ func TestQueryCacheRefs(t *testing.T) {
 	}
 
 	writeQ := &queryInfo{
-		ID: "data.queries.x.queries.w", File: "x.yaml",
+		ID: "data.queries.x.queries.W", File: "x.yaml",
 		Targets: []string{"data.tables.x"}, Writes: []string{"data.tables.x"},
 	}
 	c = newQueryStorageChecker(writeQ, caches, nil)
@@ -110,7 +110,7 @@ func TestQueryArchiveRefs(t *testing.T) {
 	archive := storageArchiveEntry{source: "data.tables.x", promotable: true, ageBy: "created_at"}
 	archives := map[string]storageArchiveEntry{archiveRef: archive}
 	readQ := &queryInfo{
-		ID: "data.queries.x.queries.q", File: "x.yaml",
+		ID: "data.queries.x.queries.Q", File: "x.yaml",
 		Targets:   []string{"data.tables.x"},
 		TableRefs: []queryTableRef{{Table: "data.tables.x", Kind: "read"}},
 		Archive:   []string{archiveRef},

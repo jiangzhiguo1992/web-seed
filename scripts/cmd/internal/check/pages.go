@@ -3476,7 +3476,11 @@ func actionConsumesFormField(pi *pageInfo, field string) bool {
 	for _, action := range pi.Actions {
 		for _, step := range action.Steps {
 			for _, input := range step.Input {
-				if input.Value == "params."+field || strings.HasPrefix(input.Value, "params."+field+".") {
+				if !strings.HasPrefix(input.Value, "params.") {
+					continue
+				}
+				param := strings.SplitN(strings.TrimPrefix(input.Value, "params."), ".", 2)[0]
+				if field == param || contractspec.SnakeCase(param) == contractspec.SnakeCase(field) {
 					return true
 				}
 			}

@@ -90,7 +90,7 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "ui.body.import_form"
+        "ui.body.importForm"
       ],
       "schema": {
         "type": "_types.structures.object",
@@ -113,7 +113,7 @@ export const pageMeta = {
         "result"
       ],
       "permissions": [
-        "platform.rbac.permissions.dictionary_update"
+        "platform.rbac.permissions.dictionaryUpdate"
       ]
     }
   },
@@ -158,7 +158,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.common.errors.DICTIONARY_CODE_TAKEN",
+              "error": "platform.errors.common.errors.DictionaryCodeTaken",
               "show": "inline",
               "description": "字典编码已被使用",
               "sources": [
@@ -166,7 +166,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.common.errors.DICTIONARY_INVALID",
+              "error": "platform.errors.common.errors.DictionaryInvalid",
               "show": "inline",
               "description": "字典字段不合法",
               "sources": [
@@ -175,7 +175,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.common.errors.DICTIONARY_PARENT_INVALID",
+              "error": "platform.errors.common.errors.DictionaryParentInvalid",
               "show": "inline",
               "description": "父节点不存在或不可用",
               "sources": [
@@ -283,10 +283,10 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_import_form = () => isVisible("import_form") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_import.actions.submit") } }, [fieldBlock("input"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("import_form", 'submit'), 'data-testid': "page.dictionary_import.action.feature.pages.dictionary_import.actions.submit" }, () => '提交')]) : null
+    const render_importForm = () => isVisible("importForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_import.actions.submit") } }, [fieldBlock("input"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("importForm", 'submit'), 'data-testid': "page.dictionary_import.action.feature.pages.dictionary_import.actions.submit" }, () => '提交')]) : null
     return () => renderWidget('page', { as: "div", class: "ui-dialog", 'data-page': "dictionary_import", 'data-presentation': "dialog", 'data-testid': "page.dictionary_import" }, [
       h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.dictionary_import.element.import_form" }, [render_import_form()]),
+        h('div', { 'data-testid': "page.dictionary_import.element.importForm" }, [render_importForm()]),
       ]),
       renderWidget('toast'),
     ])

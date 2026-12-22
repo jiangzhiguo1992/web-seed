@@ -50,17 +50,17 @@ func TestFeatureContractHardGates(t *testing.T) {
 	mutations := []featureMutation{
 		{"contracts/features/flows/account.yaml", "export: true", "export: false"},
 		{"contracts/features/flows/account.yaml", "- feature.pages.account_create", "- feature.pages.not_found"},
-		{"contracts/features/flows/account.yaml", "platform.rbac.permissions.account_update", "platform.rbac.permissions.account_delete"},
+		{"contracts/features/flows/account.yaml", "platform.rbac.permissions.accountUpdate", "platform.rbac.permissions.accountDelete"},
 		{"contracts/features/flows/account.yaml", "code: 60007", "code: 99999"},
 		{"contracts/features/pages/account_create.yaml", "- feature.pages.account_create.sources.form", "- feature.pages.nope.sources.x"},
 		{"contracts/features/pages/login.yaml", "schema: { type: _types.structures.object", "schema: {type: _types.basics.string"},
 		{"contracts/features/pages/login.yaml", "        goto: call\n      - id: call", "        async: {open: true, goto: read_device}\n        goto: call\n      - id: call"},
 		{"contracts/features/pages/login.yaml", "        kind: providers", "        kind: perm"},
-		{"contracts/features/pages/not_found.yaml", "- { id: title_copy, layout: \"按父级布局排列\" }", "- { id: nope, layout: \"按父级布局排列\" }"},
-		{"contracts/features/pages/attachment_detail.yaml", "views: { kind: iframe_in, target: feature.iframes.attachment_guide }", "views: { kind: iframe_in, target: feature.pages.account_list }"},
+		{"contracts/features/pages/not_found.yaml", "- { id: titleCopy, layout: \"按父级布局排列\" }", "- { id: nope, layout: \"按父级布局排列\" }"},
+		{"contracts/features/pages/attachment_detail.yaml", "views: {kind: iframe_in, target: feature.iframes.attachment_guide}", "views: {kind: iframe_in, target: feature.pages.account_list}"},
 		{"contracts/features/popups/account_filter_drawer.yaml", "name: account_filter_drawer", "name: broken"},
-		{"contracts/features/topics.yaml", "- feature.popups.account_delete_confirm.actions.confirm.steps.notify", "- feature.pages.not_found.actions.back_home.steps.nope"},
-		{"contracts/features/widgets.yaml", "- feature.pages.account_detail.ui.body.detail_error", "- feature.pages.nope.ui.body.x"},
+		{"contracts/features/topics.yaml", "- feature.popups.account_delete_confirm.actions.confirm.steps.notify", "- feature.pages.not_found.actions.backHome.steps.nope"},
+		{"contracts/features/widgets.yaml", "- feature.pages.account_detail.ui.body.detailError", "- feature.pages.nope.ui.body.x"},
 		{"contracts/features/routes.yaml", "page: feature.pages.account_list", "page: feature.pages.nope"},
 	}
 	wants := []string{
@@ -86,7 +86,7 @@ func TestFeatureReverseDestructiveGuards(t *testing.T) {
 			{"contracts/features/flows/account.yaml", "  - id: browse\n    summary: \"查看账号列表\"\n    export: true", "  - id: browse\n    summary: \"查看账号列表\"\n    export: false"},
 		})
 		joined := strings.Join(errs, "\n")
-		want := "pipeline import_data calls external operation feature.flows.account.operations.browse which is not exported"
+		want := "pipeline importData calls external operation feature.flows.account.operations.browse which is not exported"
 		if !strings.Contains(joined, want) {
 			t.Fatalf("expected %q, got:\n%s", want, joined)
 		}
@@ -106,8 +106,8 @@ func TestFeatureReverseDestructiveGuards(t *testing.T) {
 
 func TestFlowStepAnchorGuards(t *testing.T) {
 	t.Parallel()
-	const anchor = "\n          - error: platform.errors.account.errors.AUTH_LOCKED\n            code: 60009\n            sources:\n              - self\n        rules:"
-	const withRefs = "\n          - error: platform.errors.account.errors.AUTH_LOCKED\n            code: 60009\n            sources:\n              - self\n        validations: [ data.entities.auth_pwd.validation.lock_consistency ]\n        lifecycles: [ cap.lifecycles.account.transitions.activate ]\n        rules:"
+	const anchor = "\n          - error: platform.errors.account.errors.AuthLocked\n            code: 60009\n            sources:\n              - self\n        rules:"
+	const withRefs = "\n          - error: platform.errors.account.errors.AuthLocked\n            code: 60009\n            sources:\n              - self\n        validations: [ data.entities.auth_pwd.validation.lockConsistency ]\n        lifecycles: [ cap.lifecycles.account.transitions.activate ]\n        rules:"
 
 	t.Run("missing reverse anchors are reported", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
@@ -125,7 +125,7 @@ func TestFlowStepAnchorGuards(t *testing.T) {
 	})
 
 	t.Run("unknown validation and lifecycle references are reported", func(t *testing.T) {
-		bad := "\n          - error: platform.errors.account.errors.AUTH_LOCKED\n            code: 60009\n            sources:\n              - self\n        validations: [ data.entities.auth_pwd.validation.missing ]\n        lifecycles: [ cap.lifecycles.account.transitions.missing ]\n        rules:"
+		bad := "\n          - error: platform.errors.account.errors.AuthLocked\n            code: 60009\n            sources:\n              - self\n        validations: [ data.entities.auth_pwd.validation.missing ]\n        lifecycles: [ cap.lifecycles.account.transitions.missing ]\n        rules:"
 		errs := mutateFeatureRepo(t, []featureMutation{
 			{"contracts/features/flows/auth.yaml", anchor, bad},
 		})

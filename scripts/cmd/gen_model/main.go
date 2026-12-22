@@ -371,12 +371,11 @@ func loadEnums(root string, schema *contractspec.Schema) (map[string]enumSpec, e
 			if name == "" {
 				continue
 			}
-			// Go / TS 类型名由枚举 id 硬编码派生，契约不再维护冗余字段。
-			typeName := pascal(name)
+			// 枚举 id 本身就是 Go / TS 类型名（契约 pattern 强制 PascalCase），这里不再做大小写转换。
 			spec := enumSpec{
 				ID:     contractid.EnumID(fileID, name),
-				GoType: typeName,
-				TSType: typeName,
+				GoType: name,
+				TSType: name,
 				Desc:   stringValue(m["description"]),
 			}
 			for _, rv := range asList(m["values"]) {
@@ -744,17 +743,17 @@ func renderGo(enums map[string]enumSpec, entities []entitySpec) ([]byte, error) 
 		fmt.Fprintf(&b, "// %s %s\n", e.GoType, e.Desc)
 		fmt.Fprintf(&b, "type %s int32\n\nconst (\n", e.GoType)
 		for _, v := range e.Values {
-			fmt.Fprintf(&b, "\t%s%s %s = %d // %s\n", e.GoType, pascal(v.Name), e.GoType, v.Code, v.Desc)
+			fmt.Fprintf(&b, "\t%s%s %s = %d // %s\n", e.GoType, v.Name, e.GoType, v.Code, v.Desc)
 		}
 		b.WriteString(")\n\n")
 		fmt.Fprintf(&b, "func (s %s) String() string {\n\tswitch s {\n", e.GoType)
 		for _, v := range e.Values {
-			fmt.Fprintf(&b, "\tcase %s%s:\n\t\treturn %q\n", e.GoType, pascal(v.Name), v.Name)
+			fmt.Fprintf(&b, "\tcase %s%s:\n\t\treturn %q\n", e.GoType, v.Name, v.Name)
 		}
 		b.WriteString("\tdefault:\n\t\treturn \"\"\n\t}\n}\n\n")
 		fmt.Fprintf(&b, "func Parse%s(v string) (%s, error) {\n\tswitch v {\n", e.GoType, e.GoType)
 		for _, v := range e.Values {
-			fmt.Fprintf(&b, "\tcase %q:\n\t\treturn %s%s, nil\n", v.Name, e.GoType, pascal(v.Name))
+			fmt.Fprintf(&b, "\tcase %q:\n\t\treturn %s%s, nil\n", v.Name, e.GoType, v.Name)
 		}
 		fmt.Fprintf(&b, "\tdefault:\n\t\treturn 0, fmt.Errorf(\"unknown %s %%q\", v)\n\t}\n}\n\n", e.GoType)
 		fmt.Fprintf(&b, "func (s %s) MarshalJSON() ([]byte, error) {\n\tname := s.String()\n\tif name == \"\" {\n\t\treturn nil, fmt.Errorf(\"unknown %s %%d\", int32(s))\n\t}\n\treturn json.Marshal(name)\n}\n\n", e.GoType, e.GoType)
@@ -797,7 +796,7 @@ func renderTS(enums map[string]enumSpec, entities []entitySpec) []byte {
 		e := enums[id]
 		fmt.Fprintf(&b, "export const %s = {\n", e.TSType)
 		for _, v := range e.Values {
-			fmt.Fprintf(&b, "  %s: %q,\n", pascal(v.Name), v.Name)
+			fmt.Fprintf(&b, "  %s: %q,\n", v.Name, v.Name)
 		}
 		fmt.Fprintf(&b, "} as const\n\n")
 		fmt.Fprintf(&b, "export type %s = (typeof %s)[keyof typeof %s]\n\n", e.TSType, e.TSType, e.TSType)
@@ -831,20 +830,6 @@ func firstUpper(s string) bool {
 		return unicode.IsUpper(r)
 	}
 	return false
-}
-
-func pascal(s string) string {
-	parts := strings.FieldsFunc(s, func(r rune) bool { return r == '_' || r == '-' })
-	var b strings.Builder
-	for _, p := range parts {
-		if p == "" {
-			continue
-		}
-		r := []rune(p)
-		b.WriteString(strings.ToUpper(string(r[0])))
-		b.WriteString(string(r[1:]))
-	}
-	return b.String()
 }
 
 func loadYAML(path string) (map[string]any, error) {

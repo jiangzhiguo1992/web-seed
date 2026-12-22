@@ -20,11 +20,11 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "name": { label: "字典项展示名称", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "remark": { label: "字典项业务备注", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "sort": { label: "同级字典项排序值", render: "text", enum: "", widget: "string", control: "number", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "字典项启停状态", render: "badge", enum: "data.enums.common.enums.dictionary_status", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "字典项启停状态", render: "badge", enum: "data.enums.common.enums.DictionaryStatus", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
-  "data.enums.common.enums.dictionary_status": { "enabled": "启用；可选择", "disabled": "停用；不可选择", "deleted": "已软删；终态，不再读取", },
+  "data.enums.common.enums.DictionaryStatus": { "Enabled": "启用；可选择", "Disabled": "停用；不可选择", "Deleted": "已软删；终态，不再读取", },
 }
 
 const fieldControlWidgets: Record<string, string> = {
@@ -82,7 +82,7 @@ const widgetLifecycle: Record<string, { created?: string; destroyed?: string; re
 export const pageMeta = {
   "id": "feature.pages.dictionary_code_detail",
   "inits": [
-    "load_detail"
+    "loadDetail"
   ],
   "params": {
     "default": [
@@ -97,13 +97,13 @@ export const pageMeta = {
     "detail": {
       "actions": [
         {
-          "action": "feature.pages.dictionary_code_detail.actions.load_detail",
+          "action": "feature.pages.dictionary_code_detail.actions.loadDetail",
           "from": "returns",
           "field": "dictionary"
         }
       ],
       "widgets": [
-        "ui.body.detail_widget"
+        "ui.body.detailWidget"
       ],
       "schema": {
         "type": "data.entities.dictionary",
@@ -125,7 +125,7 @@ export const pageMeta = {
           {
             "description": "字典项启停状态",
             "name": "status",
-            "type": "data.enums.common.enums.dictionary_status",
+            "type": "data.enums.common.enums.DictionaryStatus",
             "nullable": true,
             "edit": false
           },
@@ -162,13 +162,13 @@ export const pageMeta = {
     }
   },
   "operations": {
-    "feature.flows.dictionary.operations.get_by_code": {
+    "feature.flows.dictionary.operations.getByCode": {
       "http": "cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get",
       "returns": [
         "dictionary"
       ],
       "permissions": [
-        "platform.rbac.permissions.dictionary_read"
+        "platform.rbac.permissions.dictionaryRead"
       ]
     }
   },
@@ -190,7 +190,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "load_detail",
+      "name": "loadDetail",
       "summary": "加载字典详情",
       "params": [
         {
@@ -204,7 +204,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
-          "value": "feature.pages.dictionary_code_detail.actions.load_detail.steps.load.output.dictionary",
+          "value": "feature.pages.dictionary_code_detail.actions.loadDetail.steps.load.output.dictionary",
           "nullable": false
         }
       ],
@@ -229,23 +229,23 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.common.errors.DICTIONARY_NOT_FOUND",
+              "error": "platform.errors.common.errors.DictionaryNotFound",
               "show": "alert",
               "description": "字典不存在",
               "sources": [
-                "feature.flows.dictionary.operations.get_by_code.steps.get"
+                "feature.flows.dictionary.operations.getByCode.steps.get"
               ]
             },
             {
-              "error": "platform.errors.common.errors.DICTIONARY_CODE_TAKEN",
+              "error": "platform.errors.common.errors.DictionaryCodeTaken",
               "show": "alert",
               "description": "字典编码已被使用",
               "sources": [
-                "feature.flows.dictionary.operations.get_by_code.steps.get"
+                "feature.flows.dictionary.operations.getByCode.steps.get"
               ]
             }
           ],
-          "operation": "feature.flows.dictionary.operations.get_by_code",
+          "operation": "feature.flows.dictionary.operations.getByCode",
           "goto": "$end"
         }
       ]
@@ -335,14 +335,14 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_back_btn = () => isVisible("back_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_code_detail.action.feature.pages.dictionary_code_detail.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_code_detail.actions.back") }, () => "返回字典列表") : null
-    const render_detail_widget = () => isVisible("detail_widget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldDisplay("code", fieldValue("code", "detail"))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldDisplay("name", fieldValue("name", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldDisplay("color", fieldValue("color", "detail"))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldDisplay("sort", fieldValue("sort", "detail"))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldDisplay("remark", fieldValue("remark", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),]) : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_code_detail.action.feature.pages.dictionary_code_detail.actions.back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_code_detail.actions.back") }, () => "返回字典列表") : null
+    const render_detailWidget = () => isVisible("detailWidget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldDisplay("code", fieldValue("code", "detail"))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldDisplay("name", fieldValue("name", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldDisplay("color", fieldValue("color", "detail"))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldDisplay("sort", fieldValue("sort", "detail"))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldDisplay("remark", fieldValue("remark", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),]) : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "dictionary_code_detail", 'data-presentation': "route", 'data-testid': "page.dictionary_code_detail" }, [
       h('section', { 'data-region': "footer" }, [
-        h('div', { 'data-testid': "page.dictionary_code_detail.element.back_btn" }, [render_back_btn()]),
+        h('div', { 'data-testid': "page.dictionary_code_detail.element.backBtn" }, [render_backBtn()]),
       ]),
       h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.dictionary_code_detail.element.detail_widget" }, [render_detail_widget()]),
+        h('div', { 'data-testid': "page.dictionary_code_detail.element.detailWidget" }, [render_detailWidget()]),
       ]),
       renderWidget('toast'),
     ])

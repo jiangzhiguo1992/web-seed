@@ -125,17 +125,17 @@ func TestCapabilityContractTemplateHardening(t *testing.T) {
 	}
 	payload, ok := contractspec.FindField(queues.ItemFields, "payload")
 	if !ok {
-		t.Fatal("cap.queues.queues.payload missing")
+		t.Fatal("cap.queues.queues.Payload missing")
 	}
 	if n, ok := toInt(payload.MinItems); !ok || n != 1 {
-		t.Fatalf("cap.queues.queues.payload.min_items must be 1, got %v", payload.MinItems)
+		t.Fatalf("cap.queues.queues.Payload.min_items must be 1, got %v", payload.MinItems)
 	}
 	ordering, ok := contractspec.FindField(queues.ItemFields, "ordering")
 	if !ok {
-		t.Fatal("cap.queues.queues.ordering missing")
+		t.Fatal("cap.queues.queues.Ordering missing")
 	}
 	if ordering.Required || len(ordering.Enum) != 0 {
-		t.Fatalf("cap.queues.queues.ordering must be optional plain string: %#v", ordering)
+		t.Fatalf("cap.queues.queues.Ordering must be optional plain string: %#v", ordering)
 	}
 
 	lifecycleSchema, _, err := contractspec.LoadSchemaByType(root, "cap.lifecycles")

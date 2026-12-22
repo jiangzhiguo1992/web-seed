@@ -56,8 +56,8 @@ crons:
 
 func TestHTTPErrorCoverage(t *testing.T) {
 	const (
-		wire    = "platform.errors.x.errors.WIRE"
-		backend = "platform.errors.x.errors.BACKEND"
+		wire    = "platform.errors.x.errors.Wire"
+		backend = "platform.errors.x.errors.Backend"
 	)
 	policy := httpPolicy{ErrorCodes: openapispec.ErrorCodePolicy{
 		Errors:       map[string]openapispec.WireErrorCode{wire: {Code: 40000, Status: 409}},

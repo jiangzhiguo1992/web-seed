@@ -18,7 +18,7 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "color": { label: "展示颜色", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
   "extra": { label: "扩展元数据", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
   "name": { label: "展示名", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
-  "parent_id": { label: "父节点 ID", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
+  "parentID": { label: "父节点 ID", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
   "remark": { label: "备注", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
   "sort": { label: "排序", render: "text", enum: "", widget: "string", control: "number", required: true, autocomplete: "", edit: true, default: null },
 }
@@ -107,14 +107,14 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "ui.body.create_form"
+        "ui.body.createForm"
       ],
       "schema": {
         "type": "_types.structures.object",
         "fields": [
           {
             "description": "父节点 ID",
-            "name": "parent_id",
+            "name": "parentID",
             "type": "_types.customs.id",
             "nullable": true,
             "edit": true
@@ -172,7 +172,7 @@ export const pageMeta = {
         "dictionary"
       ],
       "permissions": [
-        "platform.rbac.permissions.dictionary_create"
+        "platform.rbac.permissions.dictionaryCreate"
       ]
     }
   },
@@ -182,7 +182,7 @@ export const pageMeta = {
       "summary": "创建字典",
       "params": [
         {
-          "id": "parent_id",
+          "id": "parentID",
           "type": "_types.customs.id",
           "nullable": true,
           "required": false
@@ -251,8 +251,8 @@ export const pageMeta = {
           "summary": "调用创建接口",
           "input": [
             {
-              "id": "parent_id",
-              "value": "params.parent_id",
+              "id": "parentID",
+              "value": "params.parentID",
               "description": "输入 parent_id"
             },
             {
@@ -295,7 +295,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.common.errors.DICTIONARY_CODE_TAKEN",
+              "error": "platform.errors.common.errors.DictionaryCodeTaken",
               "show": "field",
               "description": "字典编码已被使用",
               "sources": [
@@ -303,7 +303,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.common.errors.DICTIONARY_INVALID",
+              "error": "platform.errors.common.errors.DictionaryInvalid",
               "show": "field",
               "description": "字典字段不合法",
               "sources": [
@@ -313,7 +313,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.common.errors.DICTIONARY_PARENT_INVALID",
+              "error": "platform.errors.common.errors.DictionaryParentInvalid",
               "show": "field",
               "description": "父节点不存在或不可用",
               "sources": [
@@ -445,10 +445,10 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_create_form = () => isVisible("create_form") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_create.actions.submit") } }, [fieldBlock("parent_id"), fieldBlock("code"), fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("create_form", 'submit'), 'data-testid': "page.dictionary_create.action.feature.pages.dictionary_create.actions.submit" }, () => '提交')]) : null
+    const render_createForm = () => isVisible("createForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_create.actions.submit") } }, [fieldBlock("parentID"), fieldBlock("code"), fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("createForm", 'submit'), 'data-testid': "page.dictionary_create.action.feature.pages.dictionary_create.actions.submit" }, () => '提交')]) : null
     return () => renderWidget('page', { as: "div", class: "ui-dialog", 'data-page': "dictionary_create", 'data-presentation': "dialog", 'data-testid': "page.dictionary_create" }, [
       h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.dictionary_create.element.create_form" }, [render_create_form()]),
+        h('div', { 'data-testid': "page.dictionary_create.element.createForm" }, [render_createForm()]),
       ]),
       renderWidget('toast'),
     ])

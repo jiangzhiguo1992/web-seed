@@ -16,7 +16,7 @@ schema_version: 1
 stability: draft
 do_not: []
 queues:
-  - id: bounded
+  - id: Bounded
     summary: "x"
     kind: event
 ` + capacityLine + `    payload:
@@ -121,12 +121,12 @@ crons:
 }
 
 func TestProtocolErrorsFlowIntoServiceSteps(t *testing.T) {
-	queueID := "cap.queues.queues.q"
+	queueID := "cap.queues.queues.Q"
 	cronID := "cap.crons.crons.c"
 	protocolID := "cap.protocols.external.ext.operations.op"
-	queueErr := "platform.errors.x.errors.QUEUE_SYNC"
-	cronErr := "platform.errors.x.errors.CRON_SYNC"
-	protocolErr := "platform.errors.x.errors.PROTOCOL_SYNC"
+	queueErr := "platform.errors.x.errors.QueueSync"
+	cronErr := "platform.errors.x.errors.CronSync"
+	protocolErr := "platform.errors.x.errors.ProtocolSync"
 
 	step := func(id, kind, field, ref string) map[string]any {
 		s := map[string]any{
@@ -191,7 +191,7 @@ func TestServiceQueryLifecycleBindings(t *testing.T) {
 		"data.tables.verification_body.columns.status": {"cap.lifecycles.verification": true},
 	}}
 	updateQuery := &queryInfo{
-		ID: "data.queries.verification.queries.update_verification",
+		ID: "data.queries.verification.queries.UpdateVerification",
 		TableRefs: []queryTableRef{{
 			Table: "data.tables.verification_body", Kind: "update", Columns: []string{"status"},
 		}},
@@ -212,19 +212,19 @@ func TestServiceQueryLifecycleBindings(t *testing.T) {
 	mustContainRule(t, c.errs, "service-query-lifecycle")
 
 	c.errs = nil
-	c.checkStepQueryLifecycleBindings("f", "increment", updateQuery, refs("cap.lifecycles.verification.gates.from_sent"))
+	c.checkStepQueryLifecycleBindings("f", "increment", updateQuery, refs("cap.lifecycles.verification.gates.fromSent"))
 	if len(c.errs) != 0 {
 		t.Fatalf("valid update lifecycle gate reported: %v", c.errs)
 	}
 
 	createQuery := &queryInfo{
-		ID: "data.queries.x.queries.create",
+		ID: "data.queries.x.queries.Create",
 		TableRefs: []queryTableRef{{
 			Table: "data.tables.verification_body", Kind: "create", Columns: []string{"status"},
 		}},
 	}
 	c.errs = nil
-	c.checkStepQueryLifecycleBindings("f", "create", createQuery, refs("cap.lifecycles.verification.gates.from_sent"))
+	c.checkStepQueryLifecycleBindings("f", "create", createQuery, refs("cap.lifecycles.verification.gates.fromSent"))
 	mustContainRule(t, c.errs, "service-query-lifecycle")
 	c.errs = nil
 	c.checkStepQueryLifecycleBindings("f", "create", createQuery, refs("cap.lifecycles.verification.create"))
@@ -233,7 +233,7 @@ func TestServiceQueryLifecycleBindings(t *testing.T) {
 	}
 
 	deleteQuery := &queryInfo{
-		ID: "data.queries.x.queries.delete",
+		ID: "data.queries.x.queries.Delete",
 		TableRefs: []queryTableRef{{
 			Table: "data.tables.verification_body", Kind: "delete", Columns: []string{"status"},
 		}},

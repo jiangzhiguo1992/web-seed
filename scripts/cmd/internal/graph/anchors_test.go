@@ -713,8 +713,8 @@ crons:
 `)
 	writeFixture(t, root, "contracts/platform/inits.yaml", `id: platform.inits
 backend:
-  - { id: init_cache, summary: "x", service: cap.services.x.services.init_cache }
-  - { id: start_cleanup, summary: "x", cron: cap.crons.crons.cleanup }
+  - { id: initCache, summary: "x", service: cap.services.x.services.init_cache }
+  - { id: startCleanup, summary: "x", cron: cap.crons.crons.cleanup }
 frontend:
   admin: [ ]
 `)
@@ -726,10 +726,10 @@ frontend:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !sameSet(a.CronStarts["cap.crons.crons.cleanup"], []string{"platform.inits.backend.start_cleanup"}) {
+	if !sameSet(a.CronStarts["cap.crons.crons.cleanup"], []string{"platform.inits.backend.startCleanup"}) {
 		t.Fatalf("cron starts = %v", a.CronStarts["cap.crons.crons.cleanup"])
 	}
-	if !sameSet(a.ServiceUsedBy["cap.services.x.services.init_cache"], []string{"cap.crons.crons.cleanup", "platform.inits.backend.init_cache"}) {
+	if !sameSet(a.ServiceUsedBy["cap.services.x.services.init_cache"], []string{"cap.crons.crons.cleanup", "platform.inits.backend.initCache"}) {
 		t.Fatalf("service used_by = %v", a.ServiceUsedBy["cap.services.x.services.init_cache"])
 	}
 }

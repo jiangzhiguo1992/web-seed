@@ -26,7 +26,7 @@ v7 的页面契约仍有三类问题：
 sources:
   list:
     actions:
-      - { action: feature.pages.account_list.actions.load_list, from: returns, field: page }
+      - { action: feature.pages.account_list.actions.loadList, from: returns, field: page }
     widgets: [account_table, pager]
 ```
 

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 )
 
@@ -595,7 +596,7 @@ func (c *Checker) checkFeatureFieldBindings(fd *featureContainerDoc) {
 			if name == "" || !boolValue(field["edit"]) {
 				continue
 			}
-			if !consumedFields[name] {
+			if !consumedFields[name] && !consumedFields[contractspec.LowerCamel(name)] {
 				c.rulef("page-field-refs", "%s: form field %s is not consumed by any operations step", fd.Rel, name)
 			}
 		}

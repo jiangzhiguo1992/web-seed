@@ -248,7 +248,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 - access 新增 `_meta/platform.access.yaml` 与 `access-coverage`：每个被 HTTP 暴露的 service 必须有 permissions/audit/rate_limit binding；补齐 token.refresh、token.verify、auth.bind_* 五个绑定。
 - `feature.routes`、`platform.env`、`platform.access` 纳入 `checkPlatformContracts`；roles 增加继承环/深度/未知权限/默认角色校验。
 - `platform.protocol.http.wire.status_codes` 由 `http-status` 脚本化；`*Page` schema 由 `service-page-schema` 强制 items/offset/limit/has_more。
-- 密码强度规则 `feature.flows.auth.rules.password_strength` 接入 bind_password create/update step，`AUTH_WEAK_PASSWORD` 进入 HTTP 422。
+- 密码强度规则 `feature.flows.auth.rules.passwordStrength` 接入 bind_password create/update step，`AUTH_WEAK_PASSWORD` 进入 HTTP 422。
 - `index.yaml` 的 enforcement 与 README 真相表对齐：无 checker/generator 的 platform 契约降为 `review-only`，不再宣称 tested/generated。
 
 ### 本轮边界
@@ -298,7 +298,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 
 1. **令牌形态**：access 与 refresh 都是 JWT；`platform.security.auth_policy.token.access/refresh.format` 固定 `jwt`，`issuer` 必须声明，`claims_required` 固定包含 `iss/sub/aud/exp/iat/jti`，`pii_in_token` 固定 false。token 表只存 JWT 哈希与吊销/轮换元数据，不存原文。
 2. **传输方式**：登录与刷新只通过响应体返回 JWT；客户端用 `Authorization: Bearer` 携带 access JWT。删除旧认证方案及相关认证与平台组件。
-3. **token 表保留**：`data.tables.token`、`data.entities.token`、`data.queries.token`、`cap.lifecycles.token`、`cap.queues.queues.token_issued`、`cap.crons.crons.expire_tokens` / `cap.crons.crons.purge_expired` 全部保留；JWT 哈希用于吊销、refresh rotation/reuse detection 与审计。
+3. **token 表保留**：`data.tables.token`、`data.entities.token`、`data.queries.token`、`cap.lifecycles.token`、`cap.queues.queues.TokenIssued`、`cap.crons.crons.expireTokens` / `cap.crons.crons.purgeExpired` 全部保留；JWT 哈希用于吊销、refresh rotation/reuse detection 与审计。
 4. **端点变化**：`POST /auth/login` 返回 `AuthResult`（含必填 `refresh`）；`POST /auth/refresh` 是公开 operation，请求体 `RefreshInput`，响应 `RefreshResult`；`POST /auth/logout` 保留，请求体 `RefreshInput`，吊销 refresh JWT 记录；access JWT 通过 token 表 revoked_at 立即失效。
 5. **失效边界**：`token.revocation.strategy` 固定 `server`。`token.verify` 验签后读取 token 表校验 revoked_at/expiry，因此登出、refresh 轮换、账号删除、改密/换绑手机或邮箱都会吊销 token 表记录，access JWT 即时失效。
 6. **账号删除**：`account.delete` 软删认证绑定、作废验证体并调用 `token.revoke_by_account` 吊销 token 表记录；access JWT 随之立即失效。

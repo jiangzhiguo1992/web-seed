@@ -117,6 +117,8 @@ type HTTPNormalizeOptions struct {
 	// AuthRequired 按「完整 path + \x00 + method」给出 cap.routes.http 的认证策略；
 	// 非 nil 时 security 只由该映射派生，不再读取源契约 header。
 	AuthRequired map[string]bool
+	// EntityNames 是 data.entities.<file> -> OpenAPI component 名（取 entity model.name）。
+	EntityNames map[string]string
 }
 
 // NormalizeHTTPDocument 原地把 components.schemas.*.source 与 paths.*.* 的
@@ -153,7 +155,7 @@ func NormalizeHTTPDocument(doc map[string]any, resolve TypeResolver, strict bool
 	if err := normalizeSharedResponses(doc); err != nil {
 		return err
 	}
-	if err := ensureDirectComponents(doc); err != nil {
+	if err := ensureDirectComponents(doc, optionsEntityNames(options)); err != nil {
 		return err
 	}
 	componentByID, err := normalizeHTTPComponents(doc, strict)
@@ -220,9 +222,16 @@ func NormalizeHTTPDocument(doc map[string]any, resolve TypeResolver, strict bool
 
 // normalizeOperationMetadata 把 name/id/service/errors
 // 转成生成物需要的 operationId 与 x-* 扩展，并删掉源字段。
+func optionsEntityNames(options []HTTPNormalizeOptions) map[string]string {
+	if len(options) == 0 {
+		return nil
+	}
+	return options[0].EntityNames
+}
+
 // ensureDirectComponents 为 operation 里的直接类型引用补出 components.schemas
 // 溯源声明，使账号/鉴权文件不需要再写 components 别名。
-func ensureDirectComponents(doc map[string]any) error {
+func ensureDirectComponents(doc map[string]any, entityNames map[string]string) error {
 	components := asMap(doc["components"])
 	if components == nil {
 		components = map[string]any{}
@@ -241,9 +250,12 @@ func ensureDirectComponents(doc map[string]any) error {
 		name, kind := "", ""
 		switch {
 		case strings.HasPrefix(id, "data.entities."):
-			name, kind = pascal(lastSegment(id)), "entity"
+			name, kind = entityNames[id], "entity"
+			if name == "" {
+				return fmt.Errorf("entity %s: EntityNames mapping must include entity model.name", id)
+			}
 		case strings.HasPrefix(id, "data.enums."):
-			name, kind = pascal(lastSegment(id)), "enum"
+			name, kind = lastSegment(id), "enum"
 		case strings.HasPrefix(id, "cap.services.") && strings.Contains(id, ".schemas."):
 			name, kind = lastSegment(id), "service_type"
 		default:
@@ -298,17 +310,6 @@ func lastSegment(id string) string {
 		return id[i+1:]
 	}
 	return id
-}
-
-func pascal(s string) string {
-	parts := strings.FieldsFunc(s, func(r rune) bool { return r == '_' || r == '-' })
-	for i, part := range parts {
-		if part == "" {
-			continue
-		}
-		parts[i] = strings.ToUpper(part[:1]) + part[1:]
-	}
-	return strings.Join(parts, "")
 }
 
 func normalizeOperationMetadata(op map[string]any, where string, strict bool) error {

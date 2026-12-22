@@ -8,20 +8,20 @@ func TestStrictIDs(t *testing.T) {
 		TableConstraintID("data.tables.account", "ck_account_deleted"):                      "data.tables.account.constraints.ck_account_deleted",
 		TableIndexID("data.tables.account", "uq_account_number"):                            "data.tables.account.indexes.uq_account_number",
 		TablePKID("data.tables.account"):                                                    "data.tables.account.indexes.pk",
-		QueryItemID("data.queries.account", "get_account"):                                  "data.queries.account.queries.get_account",
+		QueryItemID("data.queries.account", "GetAccount"):                                   "data.queries.account.queries.GetAccount",
 		ServiceID("cap.services.account", "get"):                                            "cap.services.account.services.get",
-		ServiceStepID("cap.services.account", "get", "get_account"):                         "cap.services.account.services.get.steps.get_account",
-		QueueID("token_issued"):                                                             "cap.queues.queues.token_issued",
-		QueueConsumerID("token_issued", "record_issued"):                                    "cap.queues.queues.token_issued.consumers.record_issued",
-		CronID("expire_tokens"):                                                             "cap.crons.crons.expire_tokens",
+		ServiceStepID("cap.services.account", "get", "getAccount"):                          "cap.services.account.services.get.steps.getAccount",
+		QueueID("TokenIssued"):                                                              "cap.queues.queues.TokenIssued",
+		QueueConsumerID("TokenIssued", "recordIssued"):                                      "cap.queues.queues.TokenIssued.consumers.recordIssued",
+		CronID("expireTokens"):                                                              "cap.crons.crons.expireTokens",
 		HTTPOperationID("cap.protocols.http.account", "admin", "v1", "account/{id}", "get"): "cap.protocols.http.account.paths.admin.v1.account/{id}.get",
-		FlowRuleID("account", "number_format"):                                              "feature.flows.account.rules.number_format",
+		FlowRuleID("account", "numberFormat"):                                               "feature.flows.account.rules.numberFormat",
 		FlowOperationID("account", "create"):                                                "feature.flows.account.operations.create",
 		EntityFieldID("data.entities.account", "number"):                                    "data.entities.account.fields.number",
 		EntityValidationID("data.entities.account", "x"):                                    "data.entities.account.validation.x",
-		EnumID("data.enums.account", "account_status"):                                      "data.enums.account.enums.account_status",
-		ErrorID("account", "ACCOUNT_NOT_FOUND"):                                             "platform.errors.account.errors.ACCOUNT_NOT_FOUND",
-		PermissionID("account_read"):                                                        "platform.rbac.permissions.account_read",
+		EnumID("data.enums.account", "AccountStatus"):                                       "data.enums.account.enums.AccountStatus",
+		ErrorID("account", "AccountNotFound"):                                               "platform.errors.account.errors.AccountNotFound",
+		PermissionID("accountRead"):                                                         "platform.rbac.permissions.accountRead",
 		RouteID("admin", "account_list"):                                                    "feature.routes.admin.account_list",
 		StorageTableID("postgres", "webseed", "token_archive"):                              "data.storage.tables.postgres.webseed.token_archive",
 		StorageCacheID("redis", "token"):                                                    "data.storage.caches.redis.token",
@@ -36,7 +36,7 @@ func TestStrictIDs(t *testing.T) {
 func TestPathID(t *testing.T) {
 	cases := map[string]string{
 		PathID("data.tables.account", "columns", "number"):                                  "data.tables.account.columns.number",
-		PathID("cap.services.account", "services", "get", "steps", "get_account"):           "cap.services.account.services.get.steps.get_account",
+		PathID("cap.services.account", "services", "get", "steps", "getAccount"):            "cap.services.account.services.get.steps.getAccount",
 		PathID("cap.protocols.http.account", "paths", "admin", "v1", "account/{id}", "get"): "cap.protocols.http.account.paths.admin.v1.account/{id}.get",
 		PathID("cap.services.account", "schemas", "CreateAccountInput"):                     "cap.services.account.schemas.CreateAccountInput",
 	}
@@ -83,14 +83,14 @@ func TestSplitIDs(t *testing.T) {
 		{"data.entities.account.validation.v", "validation", "data.entities.account|v"},
 		{"cap.services.account.schemas.CreateAccountInput", "schema", "cap.services.account|CreateAccountInput"},
 		{"cap.services.account.services.Get.steps.load", "step", "cap.services.account|Get|load"},
-		{"feature.flows.account.rules.number_format", "rule", "feature.flows.account|number_format"},
+		{"feature.flows.account.rules.numberFormat", "rule", "feature.flows.account|numberFormat"},
 		{"feature.flows.account.operations.create", "operation", "feature.flows.account|create"},
 		{"cap.protocols.http.account.paths.admin.v1.account/{id}.get", "http", "cap.protocols.http.account|admin|v1|account/{id}|get"},
 		{"data.storage.tables.postgres.webseed.token", "storage-table", "postgres|webseed|token"},
 		{"data.storage.caches.redis.token", "storage-cache", "redis|token"},
-		{"data.enums.account.enums.account_status", "enum", "data.enums.account|account_status"},
-		{"platform.errors.account.errors.ACCOUNT_NOT_FOUND", "error", "account|ACCOUNT_NOT_FOUND"},
-		{"data.queries.account.queries.get_account", "query", "data.queries.account|get_account"},
+		{"data.enums.account.enums.AccountStatus", "enum", "data.enums.account|AccountStatus"},
+		{"platform.errors.account.errors.AccountNotFound", "error", "account|AccountNotFound"},
+		{"data.queries.account.queries.GetAccount", "query", "data.queries.account|GetAccount"},
 		{"cap.lifecycles.account.transitions.activate", "lifecycle", "cap.lifecycles.account|transitions.activate"},
 	}
 	for _, tc := range cases {
@@ -190,8 +190,8 @@ func TestSplitRejectsMalformed(t *testing.T) {
 }
 
 func TestSplitServiceStepValue(t *testing.T) {
-	service, step, path, ok := SplitServiceStepValue("cap.services.token.services.Issue.steps.issue_tokens.output.tokens.access_token")
-	if !ok || service != "cap.services.token.services.Issue" || step != "issue_tokens" || path != "tokens.access_token" {
+	service, step, path, ok := SplitServiceStepValue("cap.services.token.services.Issue.steps.issueTokens.output.tokens.access_token")
+	if !ok || service != "cap.services.token.services.Issue" || step != "issueTokens" || path != "tokens.access_token" {
 		t.Fatalf("full step value = %q %q %q %v", service, step, path, ok)
 	}
 	service, step, path, ok = SplitServiceStepValue("step.load.account")

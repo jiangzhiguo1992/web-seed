@@ -12,7 +12,7 @@ export interface OpenApiAccount {
   id: number
   nickname: string
   number: string
-  status: "pending" | "active" | "suspended" | "deleted"
+  status: "Pending" | "Active" | "Suspended" | "Deleted"
   updated_at: number
   user_id?: number | null
 }
@@ -24,7 +24,7 @@ export interface OpenApiAccountPage {
   offset: number
 }
 
-export type OpenApiAccountStatus = "pending" | "active" | "suspended" | "deleted"
+export type OpenApiAccountStatus = "Pending" | "Active" | "Suspended" | "Deleted"
 
 export interface OpenApiApiAccountPageResponse {
   code: number
@@ -148,9 +148,9 @@ export interface OpenApiAttachment {
   sha256?: string | null
   size_bytes: number
   sort: number
-  status: "uploading" | "available" | "deleted" | "failure"
+  status: "Uploading" | "Available" | "Deleted" | "Failure"
   updated_at: number
-  visibility: "private" | "public"
+  visibility: "Private" | "Public"
 }
 
 export interface OpenApiAttachmentPage {
@@ -194,24 +194,24 @@ export interface OpenApiAuditReportInput {
 }
 
 export interface OpenApiAuthAttributes {
-  auth_type: "pwd" | "phone" | "email"
+  auth_type: "Pwd" | "Phone" | "Email"
   device_id?: string | null
 }
 
 export interface OpenApiAuthContactBinding {
   account_id: number
   auth_id: number
-  auth_type: "pwd" | "phone" | "email"
+  auth_type: "Pwd" | "Phone" | "Email"
   masked_target?: string
-  status: "unverified" | "verified" | "disabled"
+  status: "Unverified" | "Verified" | "Disabled"
 }
 
 export interface OpenApiAuthPwdBinding {
   account_id: number
   auth_id: number
-  auth_type: "pwd" | "phone" | "email"
+  auth_type: "Pwd" | "Phone" | "Email"
   masked_target?: string
-  status: "verified" | "disabled"
+  status: "Verified" | "Disabled"
 }
 
 export interface OpenApiAuthResult {
@@ -222,19 +222,19 @@ export interface OpenApiAuthResult {
 }
 
 export interface OpenApiBindEmailInput {
-  action: "create" | "enable" | "disable" | "replace"
+  action: "Create" | "Enable" | "Disable" | "Replace"
   domain?: string | null
   username?: string | null
 }
 
 export interface OpenApiBindPasswordInput {
-  action: "create" | "update" | "enable" | "disable"
+  action: "Create" | "Update" | "Enable" | "Disable"
   password?: string | null
   username?: string | null
 }
 
 export interface OpenApiBindPhoneInput {
-  action: "create" | "enable" | "disable" | "replace"
+  action: "Create" | "Enable" | "Disable" | "Replace"
   code?: string | null
   number?: string | null
 }
@@ -265,7 +265,7 @@ export interface OpenApiCreateUploadInput {
   sha256?: string | null
   size_bytes: number
   sort: number
-  visibility: "private" | "public"
+  visibility: "Private" | "Public"
 }
 
 export interface OpenApiDictionary {
@@ -279,7 +279,7 @@ export interface OpenApiDictionary {
   parent_id?: number | null
   remark?: string | null
   sort: number
-  status: "enabled" | "disabled" | "deleted"
+  status: "Enabled" | "Disabled" | "Deleted"
   updated_at: number
 }
 
@@ -306,10 +306,10 @@ export interface OpenApiDictionaryPage {
 
 export interface OpenApiEventTokenIssued {
   account: OpenApiAccount
-  account_id: number
+  accountID: number
   id: number
-  issued_at: number
-  token_id: number
+  issuedAt: number
+  tokenID: number
 }
 
 export interface OpenApiImportResult {
@@ -317,7 +317,7 @@ export interface OpenApiImportResult {
 }
 
 export interface OpenApiLoginInput {
-  auth_type: "pwd" | "phone" | "email"
+  auth_type: "Pwd" | "Phone" | "Email"
   code?: string | null
   device_id?: string | null
   identifier: string
@@ -344,13 +344,13 @@ export interface OpenApiRefreshToken {
 
 export interface OpenApiSendVerificationInput {
   account_id?: number | null
-  auth_type: "pwd" | "phone" | "email"
-  purpose: "register" | "login" | "reset_password" | "bind_phone" | "bind_email" | "unbind_phone" | "unbind_email" | "change_phone" | "change_email" | "delete_account"
+  auth_type: "Pwd" | "Phone" | "Email"
+  purpose: "Register" | "Login" | "ResetPassword" | "BindPhone" | "BindEmail" | "UnbindPhone" | "UnbindEmail" | "ChangePhone" | "ChangeEmail" | "DeleteAccount"
   target: string
 }
 
 export interface OpenApiSetDictionaryStatusInput {
-  status: "enabled" | "disabled" | "deleted"
+  status: "Enabled" | "Disabled" | "Deleted"
 }
 
 export interface OpenApiSignedURL {
@@ -373,7 +373,7 @@ export interface OpenApiUnit {
   rate: number
   remark?: string | null
   sort: number
-  status: "enabled" | "disabled" | "deleted"
+  status: "Enabled" | "Disabled" | "Deleted"
   step: number
   symbol?: string | null
   updated_at: number
@@ -419,9 +419,9 @@ export interface OpenApiVerificationSent {
 
 export interface OpenApiVerifyCodeInput {
   account_id?: number | null
-  auth_type: "pwd" | "phone" | "email"
+  auth_type: "Pwd" | "Phone" | "Email"
   code: string
-  purpose: "register" | "login" | "reset_password" | "bind_phone" | "bind_email" | "unbind_phone" | "unbind_email" | "change_phone" | "change_email" | "delete_account"
+  purpose: "Register" | "Login" | "ResetPassword" | "BindPhone" | "BindEmail" | "UnbindPhone" | "UnbindEmail" | "ChangePhone" | "ChangeEmail" | "DeleteAccount"
   target: string
 }
 
@@ -504,7 +504,7 @@ export type OperationTypes = {
       sha256?: string | null
       size_bytes: number
       sort: number
-      visibility: "private" | "public"
+      visibility: "Private" | "Public"
     }
     response: OpenApiApiUploadTicketResponse
   }
@@ -582,7 +582,7 @@ export type OperationTypes = {
   "cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post": {
     request: {
       Accept?: "application/json"
-      action: "create" | "enable" | "disable" | "replace"
+      action: "Create" | "Enable" | "Disable" | "Replace"
       domain?: string | null
       username?: string | null
     }
@@ -591,7 +591,7 @@ export type OperationTypes = {
   "cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post": {
     request: {
       Accept?: "application/json"
-      action: "create" | "update" | "enable" | "disable"
+      action: "Create" | "Update" | "Enable" | "Disable"
       password?: string | null
       username?: string | null
     }
@@ -600,7 +600,7 @@ export type OperationTypes = {
   "cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post": {
     request: {
       Accept?: "application/json"
-      action: "create" | "enable" | "disable" | "replace"
+      action: "Create" | "Enable" | "Disable" | "Replace"
       code?: string | null
       number?: string | null
     }
@@ -609,7 +609,7 @@ export type OperationTypes = {
   "cap.protocols.http.auth.paths.admin.v1.auth/login.post": {
     request: {
       Accept?: "application/json"
-      auth_type: "pwd" | "phone" | "email"
+      auth_type: "Pwd" | "Phone" | "Email"
       code?: string | null
       device_id?: string | null
       identifier: string
@@ -641,8 +641,8 @@ export type OperationTypes = {
     request: {
       Accept?: "application/json"
       account_id?: number | null
-      auth_type: "pwd" | "phone" | "email"
-      purpose: "register" | "login" | "reset_password" | "bind_phone" | "bind_email" | "unbind_phone" | "unbind_email" | "change_phone" | "change_email" | "delete_account"
+      auth_type: "Pwd" | "Phone" | "Email"
+      purpose: "Register" | "Login" | "ResetPassword" | "BindPhone" | "BindEmail" | "UnbindPhone" | "UnbindEmail" | "ChangePhone" | "ChangeEmail" | "DeleteAccount"
       target: string
     }
     response: OpenApiApiVerificationSentResponse
@@ -651,9 +651,9 @@ export type OperationTypes = {
     request: {
       Accept?: "application/json"
       account_id?: number | null
-      auth_type: "pwd" | "phone" | "email"
+      auth_type: "Pwd" | "Phone" | "Email"
       code: string
-      purpose: "register" | "login" | "reset_password" | "bind_phone" | "bind_email" | "unbind_phone" | "unbind_email" | "change_phone" | "change_email" | "delete_account"
+      purpose: "Register" | "Login" | "ResetPassword" | "BindPhone" | "BindEmail" | "UnbindPhone" | "UnbindEmail" | "ChangePhone" | "ChangeEmail" | "DeleteAccount"
       target: string
     }
     response: OpenApiApiVerificationResultResponse
@@ -740,7 +740,7 @@ export type OperationTypes = {
     request: {
       Accept?: "application/json"
       id: number
-      status: "enabled" | "disabled" | "deleted"
+      status: "Enabled" | "Disabled" | "Deleted"
     }
     response: OpenApiApiDictionaryResponse
   }

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 // rbacPermissionActions 是权限类型词表：增删改查。
@@ -79,8 +80,8 @@ func (c *Checker) checkPermissionCodeShape(doc map[string]any, rel string) {
 		if code == "" || resource == "" || action == "" {
 			continue // schema.required 负责
 		}
-		if code != resource+"_"+action {
-			c.rulef("permission-code-shape", "%s: permissions[%d] code %s must be %s_%s", rel, i, code, resource, action)
+		if code != contractspec.LowerCamel(resource+"_"+action) {
+			c.rulef("permission-code-shape", "%s: permissions[%d] code %s must be %s", rel, i, code, contractspec.LowerCamel(resource+"_"+action))
 		}
 		if !rbacPermissionActions[action] {
 			c.rulef("permission-code-shape", "%s: permissions[%d] (%s) action %s is not in create/read/update/delete", rel, i, code, action)

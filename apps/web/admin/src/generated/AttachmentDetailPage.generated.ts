@@ -21,14 +21,14 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "owner_id": { label: "附件归属的业务对象标识", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "sha256": { label: "文件内容摘要，用于完整性校验", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "size_bytes": { label: "文件字节大小", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
-  "status": { label: "附件生命周期状态：上传中、可用、失败或已删除", render: "badge", enum: "data.enums.common.enums.attachment_status", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
+  "status": { label: "附件生命周期状态：上传中、可用、失败或已删除", render: "badge", enum: "data.enums.common.enums.AttachmentStatus", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
   "url": { label: "带签名的临时下载地址", render: "text", enum: "", widget: "string", control: "url", required: false, autocomplete: "", edit: false, default: null },
-  "visibility": { label: "附件访问级别：私有或公开", render: "badge", enum: "data.enums.common.enums.attachment_visibility", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
+  "visibility": { label: "附件访问级别：私有或公开", render: "badge", enum: "data.enums.common.enums.AttachmentVisibility", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
-  "data.enums.common.enums.attachment_status": { "uploading": "上传中；对象尚未可用", "available": "可用；已完成上传", "deleted": "已软删；终态", "failure": "上传失败；需新建附件重新上传", },
-  "data.enums.common.enums.attachment_visibility": { "private": "私有；只能通过签名 URL 访问", "public": "公开；可直接访问", },
+  "data.enums.common.enums.AttachmentStatus": { "Uploading": "上传中；对象尚未可用", "Available": "可用；已完成上传", "Deleted": "已软删；终态", "Failure": "上传失败；需新建附件重新上传", },
+  "data.enums.common.enums.AttachmentVisibility": { "Private": "私有；只能通过签名 URL 访问", "Public": "公开；可直接访问", },
 }
 
 const fieldControlWidgets: Record<string, string> = {
@@ -81,13 +81,13 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {"detail_widget":{"refreshed":"feature.pages.attachment_detail.actions.load_detail"},"download_widget":{"refreshed":"feature.pages.attachment_detail.actions.load_download"}}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {"detailWidget":{"refreshed":"feature.pages.attachment_detail.actions.loadDetail"},"downloadWidget":{"refreshed":"feature.pages.attachment_detail.actions.loadDownload"}}
 
 export const pageMeta = {
   "id": "feature.pages.attachment_detail",
   "inits": [
-    "load_detail",
-    "load_download"
+    "loadDetail",
+    "loadDownload"
   ],
   "params": {
     "default": [
@@ -102,13 +102,13 @@ export const pageMeta = {
     "detail": {
       "actions": [
         {
-          "action": "feature.pages.attachment_detail.actions.load_detail",
+          "action": "feature.pages.attachment_detail.actions.loadDetail",
           "from": "returns",
           "field": "attachment"
         }
       ],
       "widgets": [
-        "ui.body.detail_widget"
+        "ui.body.detailWidget"
       ],
       "schema": {
         "type": "data.entities.attachment",
@@ -137,14 +137,14 @@ export const pageMeta = {
           {
             "description": "附件生命周期状态：上传中、可用、失败或已删除",
             "name": "status",
-            "type": "data.enums.common.enums.attachment_status",
+            "type": "data.enums.common.enums.AttachmentStatus",
             "nullable": true,
             "edit": false
           },
           {
             "description": "附件访问级别：私有或公开",
             "name": "visibility",
-            "type": "data.enums.common.enums.attachment_visibility",
+            "type": "data.enums.common.enums.AttachmentVisibility",
             "nullable": true,
             "edit": false
           },
@@ -175,13 +175,13 @@ export const pageMeta = {
     "download": {
       "actions": [
         {
-          "action": "feature.pages.attachment_detail.actions.load_download",
+          "action": "feature.pages.attachment_detail.actions.loadDownload",
           "from": "returns",
           "field": "signed"
         }
       ],
       "widgets": [
-        "ui.body.download_widget"
+        "ui.body.downloadWidget"
       ],
       "schema": {
         "type": "cap.services.attachment.schemas.SignedURL",
@@ -211,13 +211,13 @@ export const pageMeta = {
         "attachment"
       ],
       "permissions": [
-        "platform.rbac.permissions.attachment_update"
+        "platform.rbac.permissions.attachmentUpdate"
       ]
     },
     "feature.flows.attachment.operations.delete": {
       "http": "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete",
       "permissions": [
-        "platform.rbac.permissions.attachment_delete"
+        "platform.rbac.permissions.attachmentDelete"
       ]
     },
     "feature.flows.attachment.operations.download": {
@@ -226,7 +226,7 @@ export const pageMeta = {
         "signed"
       ],
       "permissions": [
-        "platform.rbac.permissions.attachment_read"
+        "platform.rbac.permissions.attachmentRead"
       ]
     },
     "feature.flows.attachment.operations.fail": {
@@ -235,7 +235,7 @@ export const pageMeta = {
         "attachment"
       ],
       "permissions": [
-        "platform.rbac.permissions.attachment_update"
+        "platform.rbac.permissions.attachmentUpdate"
       ]
     },
     "feature.flows.attachment.operations.get": {
@@ -244,16 +244,16 @@ export const pageMeta = {
         "attachment"
       ],
       "permissions": [
-        "platform.rbac.permissions.attachment_read"
+        "platform.rbac.permissions.attachmentRead"
       ]
     }
   },
   "widgetLifecycle": {
-    "detail_widget": {
-      "refreshed": "feature.pages.attachment_detail.actions.load_detail"
+    "detailWidget": {
+      "refreshed": "feature.pages.attachment_detail.actions.loadDetail"
     },
-    "download_widget": {
-      "refreshed": "feature.pages.attachment_detail.actions.load_download"
+    "downloadWidget": {
+      "refreshed": "feature.pages.attachment_detail.actions.loadDownload"
     }
   },
   "actions": [
@@ -305,7 +305,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.common.errors.AttachmentIllegalTransition",
               "show": "inline",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -313,7 +313,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.common.errors.ATTACHMENT_INVALID",
+              "error": "platform.errors.common.errors.AttachmentInvalid",
               "show": "inline",
               "description": "附件字段不合法",
               "sources": [
@@ -321,7 +321,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.common.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.common.errors.AttachmentNotFound",
               "show": "alert",
               "description": "附件不存在",
               "sources": [
@@ -331,25 +331,25 @@ export const pageMeta = {
             }
           ],
           "operation": "feature.flows.attachment.operations.complete",
-          "goto": "refresh_detail"
+          "goto": "refreshDetail"
         },
         {
-          "id": "refresh_detail",
+          "id": "refreshDetail",
           "kind": "views",
           "summary": "刷新附件与下载地址",
           "views": {
             "kind": "refresh",
-            "target": "feature.pages.attachment_detail.ui.body.detail_widget"
+            "target": "feature.pages.attachment_detail.ui.body.detailWidget"
           },
-          "goto": "refresh_download"
+          "goto": "refreshDownload"
         },
         {
-          "id": "refresh_download",
+          "id": "refreshDownload",
           "kind": "views",
           "summary": "刷新附件与下载地址",
           "views": {
             "kind": "refresh",
-            "target": "feature.pages.attachment_detail.ui.body.download_widget"
+            "target": "feature.pages.attachment_detail.ui.body.downloadWidget"
           },
           "goto": "$end"
         }
@@ -372,7 +372,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.common.errors.AttachmentIllegalTransition",
               "show": "inline",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -380,7 +380,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.common.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.common.errors.AttachmentNotFound",
               "show": "alert",
               "description": "附件不存在",
               "sources": [
@@ -398,7 +398,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "feature.pages.attachment_detail.actions.load_detail.steps.load.output.attachment.owner_id",
+              "value": "feature.pages.attachment_detail.actions.loadDetail.steps.load.output.attachment.owner_id",
               "description": "输入 id"
             }
           ],
@@ -442,7 +442,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.common.errors.AttachmentIllegalTransition",
               "show": "inline",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -450,7 +450,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.common.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.common.errors.AttachmentNotFound",
               "show": "alert",
               "description": "附件不存在",
               "sources": [
@@ -459,32 +459,32 @@ export const pageMeta = {
             }
           ],
           "operation": "feature.flows.attachment.operations.fail",
-          "goto": "refresh_detail"
+          "goto": "refreshDetail"
         },
         {
-          "id": "refresh_detail",
+          "id": "refreshDetail",
           "kind": "views",
           "summary": "刷新附件与下载地址",
           "views": {
             "kind": "refresh",
-            "target": "feature.pages.attachment_detail.ui.body.detail_widget"
+            "target": "feature.pages.attachment_detail.ui.body.detailWidget"
           },
-          "goto": "refresh_download"
+          "goto": "refreshDownload"
         },
         {
-          "id": "refresh_download",
+          "id": "refreshDownload",
           "kind": "views",
           "summary": "刷新附件与下载地址",
           "views": {
             "kind": "refresh",
-            "target": "feature.pages.attachment_detail.ui.body.download_widget"
+            "target": "feature.pages.attachment_detail.ui.body.downloadWidget"
           },
           "goto": "$end"
         }
       ]
     },
     {
-      "name": "load_detail",
+      "name": "loadDetail",
       "summary": "加载附件详情",
       "params": [
         {
@@ -498,7 +498,7 @@ export const pageMeta = {
         {
           "id": "attachment",
           "type": "data.entities.attachment",
-          "value": "feature.pages.attachment_detail.actions.load_detail.steps.load.output.attachment",
+          "value": "feature.pages.attachment_detail.actions.loadDetail.steps.load.output.attachment",
           "nullable": false
         }
       ],
@@ -523,7 +523,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.common.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.common.errors.AttachmentNotFound",
               "show": "alert",
               "description": "附件不存在",
               "sources": [
@@ -537,7 +537,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "load_download",
+      "name": "loadDownload",
       "summary": "加载下载地址",
       "params": [
         {
@@ -551,7 +551,7 @@ export const pageMeta = {
         {
           "id": "signed",
           "type": "cap.services.attachment.schemas.SignedURL",
-          "value": "feature.pages.attachment_detail.actions.load_download.steps.load.output.signed",
+          "value": "feature.pages.attachment_detail.actions.loadDownload.steps.load.output.signed",
           "nullable": false
         }
       ],
@@ -576,7 +576,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.common.errors.AttachmentIllegalTransition",
               "show": "toast",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -584,7 +584,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.common.errors.ATTACHMENT_NOT_FOUND",
+              "error": "platform.errors.common.errors.AttachmentNotFound",
               "show": "alert",
               "description": "附件不存在",
               "sources": [
@@ -598,7 +598,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "open_guide",
+      "name": "openGuide",
       "summary": "查看上传规范",
       "steps": [
         {
@@ -698,24 +698,24 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_back_btn = () => isVisible("back_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.back") }, () => "返回附件列表") : null
-    const render_complete_btn = () => isVisible("complete_btn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.complete", disabled: !isEnabled("complete_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.complete") }, () => "完成上传") : null
-    const render_delete_btn = () => isVisible("delete_btn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.delete", disabled: !isEnabled("delete_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.delete") }, () => "删除") : null
-    const render_detail_widget = () => isVisible("detail_widget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "original_name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("original_name")), fieldDisplay("original_name", fieldValue("original_name", "detail"))]),h('div', { key: "content_type" }, [h('span', { class: 'ui-text-label' }, fieldLabel("content_type")), fieldDisplay("content_type", fieldValue("content_type", "detail"))]),h('div', { key: "size_bytes" }, [h('span', { class: 'ui-text-label' }, fieldLabel("size_bytes")), fieldDisplay("size_bytes", fieldValue("size_bytes", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "visibility" }, [h('span', { class: 'ui-text-label' }, fieldLabel("visibility")), fieldDisplay("visibility", fieldValue("visibility", "detail"))]),h('div', { key: "sha256" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sha256")), fieldDisplay("sha256", fieldValue("sha256", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),h('div', { key: "owner_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("owner_id")), fieldDisplay("owner_id", fieldValue("owner_id", "detail"))]),]) : null
-    const render_download_widget = () => isVisible("download_widget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "url" }, [h('span', { class: 'ui-text-label' }, fieldLabel("url")), fieldDisplay("url", fieldValue("url", "download"))]),h('div', { key: "expires_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("expires_at")), fieldDisplay("expires_at", fieldValue("expires_at", "download"))]),]) : null
-    const render_fail_btn = () => isVisible("fail_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.fail", disabled: !isEnabled("fail_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.fail") }, () => "标记失败") : null
-    const render_guide_btn = () => isVisible("guide_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.open_guide", disabled: !isEnabled("guide_btn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.open_guide") }, () => "查看上传规范") : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.back") }, () => "返回附件列表") : null
+    const render_completeBtn = () => isVisible("completeBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.complete", disabled: !isEnabled("completeBtn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.complete") }, () => "完成上传") : null
+    const render_deleteBtn = () => isVisible("deleteBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.delete", disabled: !isEnabled("deleteBtn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.delete") }, () => "删除") : null
+    const render_detailWidget = () => isVisible("detailWidget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "original_name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("original_name")), fieldDisplay("original_name", fieldValue("original_name", "detail"))]),h('div', { key: "content_type" }, [h('span', { class: 'ui-text-label' }, fieldLabel("content_type")), fieldDisplay("content_type", fieldValue("content_type", "detail"))]),h('div', { key: "size_bytes" }, [h('span', { class: 'ui-text-label' }, fieldLabel("size_bytes")), fieldDisplay("size_bytes", fieldValue("size_bytes", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "visibility" }, [h('span', { class: 'ui-text-label' }, fieldLabel("visibility")), fieldDisplay("visibility", fieldValue("visibility", "detail"))]),h('div', { key: "sha256" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sha256")), fieldDisplay("sha256", fieldValue("sha256", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),h('div', { key: "owner_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("owner_id")), fieldDisplay("owner_id", fieldValue("owner_id", "detail"))]),]) : null
+    const render_downloadWidget = () => isVisible("downloadWidget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "url" }, [h('span', { class: 'ui-text-label' }, fieldLabel("url")), fieldDisplay("url", fieldValue("url", "download"))]),h('div', { key: "expires_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("expires_at")), fieldDisplay("expires_at", fieldValue("expires_at", "download"))]),]) : null
+    const render_failBtn = () => isVisible("failBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.fail", disabled: !isEnabled("failBtn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.fail") }, () => "标记失败") : null
+    const render_guideBtn = () => isVisible("guideBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions.openGuide", disabled: !isEnabled("guideBtn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions.openGuide") }, () => "查看上传规范") : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "attachment_detail", 'data-presentation': "route", 'data-testid': "page.attachment_detail" }, [
       h('section', { 'data-region': "footer" }, [
-        h('div', { 'data-testid': "page.attachment_detail.element.complete_btn" }, [render_complete_btn()]),
-        h('div', { 'data-testid': "page.attachment_detail.element.fail_btn" }, [render_fail_btn()]),
-        h('div', { 'data-testid': "page.attachment_detail.element.back_btn" }, [render_back_btn()]),
-        h('div', { 'data-testid': "page.attachment_detail.element.delete_btn" }, [render_delete_btn()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.completeBtn" }, [render_completeBtn()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.failBtn" }, [render_failBtn()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.backBtn" }, [render_backBtn()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.deleteBtn" }, [render_deleteBtn()]),
       ]),
       h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.attachment_detail.element.detail_widget" }, [render_detail_widget()]),
-        h('div', { 'data-testid': "page.attachment_detail.element.download_widget" }, [render_download_widget()]),
-        h('div', { 'data-testid': "page.attachment_detail.element.guide_btn" }, [render_guide_btn()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.detailWidget" }, [render_detailWidget()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.downloadWidget" }, [render_downloadWidget()]),
+        h('div', { 'data-testid': "page.attachment_detail.element.guideBtn" }, [render_guideBtn()]),
       ]),
       renderWidget('toast'),
     ])

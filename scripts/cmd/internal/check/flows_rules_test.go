@@ -222,15 +222,15 @@ actions:
 }
 
 func TestFlowStepErrors(t *testing.T) {
-	flow := mustReplace(t, validFlowModelYAML(), "        errors: []", "        errors: [ { error: platform.errors.base.errors.MISSING, sources: [ self ] } ]")
+	flow := mustReplace(t, validFlowModelYAML(), "        errors: []", "        errors: [ { error: platform.errors.base.errors.Missing, sources: [ self ] } ]")
 	c := newFlowModelChecker(t, flow)
 	mustContainRule(t, c.errs, "flow-step-errors")
 
 	c = newFlowChecker(t, validFlowYAML(), validFlowPageYAML())
-	c.errorUsedBy = map[string][]i18nusage.Ref{"platform.errors.base.errors.COMMON_INTERNAL": {{ID: "wrong", Count: 1}}}
-	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "        errors: []", "        errors: [ { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ 'cap.protocols.http.x.paths.admin.v1.x.post.response.201' ] } ]"))
-	c.errCodeSet = map[string]bool{"COMMON_INTERNAL": true}
-	c.errorUsedBy = map[string][]i18nusage.Ref{"platform.errors.base.errors.COMMON_INTERNAL": {{ID: "wrong", Count: 1}}}
+	c.errorUsedBy = map[string][]i18nusage.Ref{"platform.errors.base.errors.CommonInternal": {{ID: "wrong", Count: 1}}}
+	reloadFlow(t, c, mustReplace(t, validFlowYAML(), "        errors: []", "        errors: [ { error: platform.errors.base.errors.CommonInternal, sources: [ 'cap.protocols.http.x.paths.admin.v1.x.post.response.201' ] } ]"))
+	c.errCodeSet = map[string]bool{"CommonInternal": true}
+	c.errorUsedBy = map[string][]i18nusage.Ref{"platform.errors.base.errors.CommonInternal": {{ID: "wrong", Count: 1}}}
 	c.errs = nil
 	c.checkErrorUsedBy()
 	mustContainRule(t, c.errs, "error-used-by")
@@ -249,7 +249,7 @@ func TestFlowDataBoundaryTextIsProse(t *testing.T) {
 func TestPageActionAndFieldRules(t *testing.T) {
 	c := &Checker{errCodeSet: map[string]bool{}}
 	c.pageFlowOps = map[string]pageFlowOp{
-		"feature.flows.x.operations.go": {ID: "feature.flows.x.operations.go", Errors: map[string]bool{"platform.errors.x.errors.NOPE": true}},
+		"feature.flows.x.operations.go": {ID: "feature.flows.x.operations.go", Errors: map[string]bool{"platform.errors.x.errors.Nope": true}},
 	}
 	lifecycleDoc := map[string]any{
 		"actions": map[string]any{
@@ -258,7 +258,7 @@ func TestPageActionAndFieldRules(t *testing.T) {
 				"steps": []any{map[string]any{
 					"id": "call", "kind": "operations", "summary": "call",
 					"operation": "feature.flows.x.operations.go", "goto": "$end",
-					"errors": []any{map[string]any{"error": "platform.errors.x.errors.NOPE", "show": "toast"}},
+					"errors": []any{map[string]any{"error": "platform.errors.x.errors.Nope", "show": "toast"}},
 				}},
 			},
 		},
@@ -360,14 +360,14 @@ func TestFlowPathTypeLeadingIndex(t *testing.T) {
 
 func TestFlowFrontendErrorRequiresSource(t *testing.T) {
 	c := &Checker{
-		errCodeSet:          map[string]bool{"COMMON_INTERNAL": true},
-		serviceErrorClosure: map[string]map[string]bool{"cap.services.x.services.create": {"platform.errors.base.errors.COMMON_INTERNAL": true}},
+		errCodeSet:          map[string]bool{"CommonInternal": true},
+		serviceErrorClosure: map[string]map[string]bool{"cap.services.x.services.create": {"platform.errors.base.errors.CommonInternal": true}},
 	}
 	steps := []flowStep{{
 		ID:     "validate",
 		Kind:   "frontend",
 		Rules:  []string{"feature.flows.x.rules.r1"},
-		Errors: []flowStepError{{Code: "platform.errors.base.errors.COMMON_INTERNAL"}},
+		Errors: []flowStepError{{Code: "platform.errors.base.errors.CommonInternal"}},
 	}}
 	c.checkFlowOperationErrors("contracts/features/flows/x.yaml", "feature.flows.x", "create", steps,
 		map[string]bool{"cap.services.x.services.create": true}, "cap.protocols.http.x.paths.admin.v1.x.post")
@@ -383,11 +383,11 @@ func TestFlowFrontendErrorRequiresSource(t *testing.T) {
 }
 
 func TestFlowBackendProtocolSourceRedundant(t *testing.T) {
-	code := "platform.errors.base.errors.COMMON_INTERNAL"
+	code := "platform.errors.base.errors.CommonInternal"
 	protocol := "cap.protocols.http.x.paths.admin.v1.x.post"
 	stepID := "cap.services.x.services.create.steps.do"
 	c := &Checker{
-		errCodeSet:          map[string]bool{"COMMON_INTERNAL": true},
+		errCodeSet:          map[string]bool{"CommonInternal": true},
 		serviceErrorClosure: map[string]map[string]bool{"cap.services.x.services.create": {code: true}},
 		serviceStepErrors:   map[string]map[string]bool{stepID: {code: true}},
 		serviceCalls:        map[string]map[string]bool{},
@@ -405,10 +405,10 @@ func TestFlowBackendProtocolSourceRedundant(t *testing.T) {
 }
 
 func TestFlowBackendProtocolOnlySourceAllowed(t *testing.T) {
-	code := "platform.errors.base.errors.COMMON_INTERNAL"
+	code := "platform.errors.base.errors.CommonInternal"
 	protocol := "cap.protocols.http.x.paths.admin.v1.x.post"
 	c := &Checker{
-		errCodeSet:          map[string]bool{"COMMON_INTERNAL": true},
+		errCodeSet:          map[string]bool{"CommonInternal": true},
 		serviceErrorClosure: map[string]map[string]bool{"cap.services.x.services.create": {code: true}},
 		serviceCalls:        map[string]map[string]bool{},
 		httpOps:             map[string]httpOpInfo{protocol: {Service: "cap.services.x.services.create"}},
@@ -429,13 +429,13 @@ func TestFlowBackendProtocolOnlySourceAllowed(t *testing.T) {
 
 func TestFlowBackendErrorRequiresSource(t *testing.T) {
 	c := &Checker{
-		errCodeSet:          map[string]bool{"COMMON_INTERNAL": true},
-		serviceErrorClosure: map[string]map[string]bool{"cap.services.x.services.create": {"platform.errors.base.errors.COMMON_INTERNAL": true}},
+		errCodeSet:          map[string]bool{"CommonInternal": true},
+		serviceErrorClosure: map[string]map[string]bool{"cap.services.x.services.create": {"platform.errors.base.errors.CommonInternal": true}},
 	}
 	steps := []flowStep{{
 		ID:     "create",
 		Kind:   "backend",
-		Errors: []flowStepError{{Code: "platform.errors.base.errors.COMMON_INTERNAL"}},
+		Errors: []flowStepError{{Code: "platform.errors.base.errors.CommonInternal"}},
 	}}
 	c.checkFlowOperationErrors("contracts/features/flows/x.yaml", "feature.flows.x", "create", steps,
 		map[string]bool{"cap.services.x.services.create": true}, "cap.protocols.http.x.paths.admin.v1.x.post")
@@ -833,11 +833,11 @@ func TestFlowModelProtocolsInfo(t *testing.T) {
 }
 
 func TestFlowModelErrorSourceCode(t *testing.T) {
-	flow := mustReplace(t, validFlowModelYAML(), "        errors: []", "        errors:\n          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND\n            sources:\n              - code: 99999\n                err: platform.i18n.account.strings.not_found")
+	flow := mustReplace(t, validFlowModelYAML(), "        errors: []", "        errors:\n          - error: platform.errors.account.errors.AccountNotFound\n            sources:\n              - code: 99999\n                err: platform.i18n.account.strings.not_found")
 	// Backend step with a protocol and code-bearing error source.
 	flow = mustReplace(t, flow, "        kind: frontend", "        kind: backend\n        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.get")
 	c := newFlowModelChecker(t, flow)
-	c.httpOps = map[string]httpOpInfo{"cap.protocols.http.account.paths.admin.v1.account/{id}.get": {Codes: map[string]bool{"platform.errors.account.errors.ACCOUNT_NOT_FOUND": true}, StatusErrors: map[int]map[string]bool{404: {"platform.errors.account.errors.ACCOUNT_NOT_FOUND": true}}}}
+	c.httpOps = map[string]httpOpInfo{"cap.protocols.http.account.paths.admin.v1.account/{id}.get": {Codes: map[string]bool{"platform.errors.account.errors.AccountNotFound": true}, StatusErrors: map[int]map[string]bool{404: {"platform.errors.account.errors.AccountNotFound": true}}}}
 	c.errs = nil
 	c.checkFeatureFlows()
 	if len(c.errs) == 0 {

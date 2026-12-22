@@ -69,7 +69,7 @@ func TestBatchParamSourceFromStepOutput(t *testing.T) {
 		},
 	}
 	q := &queryInfo{
-		ID: "data.queries.x.queries.q",
+		ID: "data.queries.x.queries.Q",
 		Params: []queryParam{
 			{Name: "ctx", Type: "context.Context"},
 			{Name: "items", Type: "_types.structures.list<_types.structures.object>"},
@@ -105,7 +105,7 @@ func TestEventPayloadListTypeMatchesConsumer(t *testing.T) {
 }
 
 func TestServiceSelfSourceCannotReplaceDerivedSource(t *testing.T) {
-	queryID := "data.queries.x.queries.q"
+	queryID := "data.queries.x.queries.Q"
 	c := &Checker{
 		errCodeSet: map[string]bool{"E": true},
 		queries: map[string]*queryInfo{

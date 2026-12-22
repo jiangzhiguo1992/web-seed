@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 // rawFlowOp 是后置校验使用的 flow operation 快照。
@@ -196,13 +197,18 @@ func (c *Checker) checkBackendProtocolStep(where string, step flowStep) {
 	for _, input := range step.Input {
 		declared[input.ID] = true
 	}
-	for name := range info.RequiredQuery {
-		if !declared[name] {
-			c.rulef("flow-step-protocol", "%s: missing required protocol query %s", where, name)
+	queryNames := map[string]bool{}
+	for wireName := range info.Query {
+		queryNames[contractspec.LowerCamel(wireName)] = true
+	}
+	for wireName := range info.RequiredQuery {
+		want := contractspec.LowerCamel(wireName)
+		if !declared[want] {
+			c.rulef("flow-step-protocol", "%s: missing required protocol query %s", where, wireName)
 		}
 	}
 	for name := range declared {
-		if !info.Query[name] && !c.isServiceInputName(info.Service, name) {
+		if !queryNames[name] && !c.isServiceInputName(info.Service, name) {
 			c.rulef("flow-step-protocol", "%s: input %s is not exposed by protocol %s", where, name, step.Protocol)
 		}
 	}
@@ -234,8 +240,8 @@ func (c *Checker) checkBackendProtocolStep(where string, step flowStep) {
 }
 
 func (c *Checker) isServiceInputName(service, name string) bool {
-	if c.serviceParamDecls[service] != nil {
-		if _, ok := c.serviceParamDecls[service][name]; ok {
+	for paramName := range c.serviceParamDecls[service] {
+		if contractspec.LowerCamel(paramName) == name {
 			return true
 		}
 	}
@@ -246,7 +252,7 @@ func (c *Checker) isServiceInputName(service, name string) bool {
 		}
 		for _, raw := range asList(def["properties"]) {
 			prop, _ := asMap(raw)
-			if stringValue(prop["id"]) == name {
+			if contractspec.LowerCamel(stringValue(prop["id"])) == name {
 				return true
 			}
 		}

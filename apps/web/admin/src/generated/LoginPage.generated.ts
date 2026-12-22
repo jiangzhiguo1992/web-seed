@@ -14,17 +14,17 @@ const renderWidget = (widget: string, attrs?: Record<string, unknown> | null, ch
 }
 
 const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; control: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "account_id": { label: "账号 ID", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
-  "auth_type": { label: "认证方式", render: "badge", enum: "data.enums.account.enums.auth_type", widget: "string", control: "select", required: true, autocomplete: "", edit: true, default: null },
+  "accountID": { label: "账号 ID", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
+  "authType": { label: "认证方式", render: "badge", enum: "data.enums.account.enums.AuthType", widget: "string", control: "select", required: true, autocomplete: "", edit: true, default: null },
   "code": { label: "验证码", render: "text", enum: "", widget: "password", control: "password", required: true, autocomplete: "one-time-code", edit: true, default: null },
   "identifier": { label: "账号标识", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "username", edit: true, default: null },
   "password": { label: "密码", render: "text", enum: "", widget: "password", control: "password", required: true, autocomplete: "current-password", edit: true, default: null },
-  "purpose": { label: "验证用途", render: "badge", enum: "data.enums.account.enums.verification_purpose", widget: "string", control: "select", required: true, autocomplete: "", edit: true, default: null },
+  "purpose": { label: "验证用途", render: "badge", enum: "data.enums.account.enums.VerificationPurpose", widget: "string", control: "select", required: true, autocomplete: "", edit: true, default: null },
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
-  "data.enums.account.enums.auth_type": { "pwd": "密码认证", "phone": "手机号认证", "email": "邮箱认证", },
-  "data.enums.account.enums.verification_purpose": { "register": "注册", "login": "登录", "reset_password": "重置密码", "bind_phone": "绑定手机号", "bind_email": "绑定邮箱", "unbind_phone": "解绑手机号", "unbind_email": "解绑邮箱", "change_phone": "换绑手机号", "change_email": "换绑邮箱", "delete_account": "注销账号", },
+  "data.enums.account.enums.AuthType": { "Pwd": "密码认证", "Phone": "手机号认证", "Email": "邮箱认证", },
+  "data.enums.account.enums.VerificationPurpose": { "Register": "注册", "Login": "登录", "ResetPassword": "重置密码", "BindPhone": "绑定手机号", "BindEmail": "绑定邮箱", "UnbindPhone": "解绑手机号", "UnbindEmail": "解绑邮箱", "ChangePhone": "换绑手机号", "ChangeEmail": "换绑邮箱", "DeleteAccount": "注销账号", },
 }
 
 const fieldControlWidgets: Record<string, string> = {
@@ -94,15 +94,15 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "ui.body.password_form"
+        "ui.body.passwordForm"
       ],
       "schema": {
         "type": "_types.structures.object",
         "fields": [
           {
             "description": "认证方式",
-            "name": "auth_type",
-            "type": "data.enums.account.enums.auth_type",
+            "name": "authType",
+            "type": "data.enums.account.enums.AuthType",
             "nullable": false,
             "edit": true
           },
@@ -129,20 +129,20 @@ export const pageMeta = {
     "verify_code_form": {
       "actions": [
         {
-          "action": "feature.pages.login.actions.verify_code",
+          "action": "feature.pages.login.actions.verifyCode",
           "from": "params"
         }
       ],
       "widgets": [
-        "ui.body.code_form"
+        "ui.body.codeForm"
       ],
       "schema": {
         "type": "_types.structures.object",
         "fields": [
           {
             "description": "认证方式",
-            "name": "auth_type",
-            "type": "data.enums.account.enums.auth_type",
+            "name": "authType",
+            "type": "data.enums.account.enums.AuthType",
             "nullable": false,
             "edit": true
           },
@@ -157,13 +157,13 @@ export const pageMeta = {
           {
             "description": "验证用途",
             "name": "purpose",
-            "type": "data.enums.account.enums.verification_purpose",
+            "type": "data.enums.account.enums.VerificationPurpose",
             "nullable": false,
             "edit": true
           },
           {
             "description": "账号 ID",
-            "name": "account_id",
+            "name": "accountID",
             "type": "_types.customs.id",
             "nullable": true,
             "edit": true
@@ -188,13 +188,13 @@ export const pageMeta = {
         "result"
       ]
     },
-    "feature.flows.auth.operations.send_code": {
+    "feature.flows.auth.operations.sendCode": {
       "http": "cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post",
       "returns": [
         "verification"
       ]
     },
-    "feature.flows.auth.operations.verify_code": {
+    "feature.flows.auth.operations.verifyCode": {
       "http": "cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post",
       "returns": [
         "result"
@@ -219,12 +219,12 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "send_code",
+      "name": "sendCode",
       "summary": "发送验证码",
       "params": [
         {
-          "id": "auth_type",
-          "type": "data.enums.account.enums.auth_type",
+          "id": "authType",
+          "type": "data.enums.account.enums.AuthType",
           "nullable": false,
           "required": false
         },
@@ -236,12 +236,12 @@ export const pageMeta = {
         },
         {
           "id": "purpose",
-          "type": "data.enums.account.enums.verification_purpose",
+          "type": "data.enums.account.enums.VerificationPurpose",
           "nullable": false,
           "required": false
         },
         {
-          "id": "account_id",
+          "id": "accountID",
           "type": "_types.customs.id",
           "nullable": true,
           "required": false
@@ -251,7 +251,7 @@ export const pageMeta = {
         {
           "id": "verification",
           "type": "cap.services.verification.schemas.VerificationSent",
-          "value": "feature.pages.login.actions.send_code.steps.call.output.verification",
+          "value": "feature.pages.login.actions.sendCode.steps.call.output.verification",
           "nullable": false
         }
       ],
@@ -262,8 +262,8 @@ export const pageMeta = {
           "summary": "调用发送验证码接口",
           "input": [
             {
-              "id": "auth_type",
-              "value": "params.auth_type",
+              "id": "authType",
+              "value": "params.authType",
               "description": "输入 auth_type"
             },
             {
@@ -277,8 +277,8 @@ export const pageMeta = {
               "description": "输入 purpose"
             },
             {
-              "id": "account_id",
-              "value": "params.account_id",
+              "id": "accountID",
+              "value": "params.accountID",
               "description": "输入 account_id"
             }
           ],
@@ -291,72 +291,72 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.account.errors.AUTH_EMAIL_INVALID",
+              "error": "platform.errors.account.errors.AuthEmailInvalid",
               "show": "field",
               "description": "邮箱格式不合法",
               "sources": [
-                "feature.flows.auth.operations.send_code.steps.validateTarget",
-                "feature.flows.auth.operations.send_code.steps.normalize",
-                "feature.flows.auth.operations.send_code.steps.send"
+                "feature.flows.auth.operations.sendCode.steps.validateTarget",
+                "feature.flows.auth.operations.sendCode.steps.normalize",
+                "feature.flows.auth.operations.sendCode.steps.send"
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_PHONE_INVALID",
+              "error": "platform.errors.account.errors.AuthPhoneInvalid",
               "show": "field",
               "description": "手机号格式不合法",
               "sources": [
-                "feature.flows.auth.operations.send_code.steps.validateTarget",
-                "feature.flows.auth.operations.send_code.steps.normalize",
-                "feature.flows.auth.operations.send_code.steps.send"
+                "feature.flows.auth.operations.sendCode.steps.validateTarget",
+                "feature.flows.auth.operations.sendCode.steps.normalize",
+                "feature.flows.auth.operations.sendCode.steps.send"
               ]
             },
             {
-              "error": "platform.errors.base.errors.COMMON_INTERNAL",
+              "error": "platform.errors.base.errors.CommonInternal",
               "show": "alert",
               "description": "服务端错误",
               "sources": [
-                "feature.flows.auth.operations.send_code.steps.validate",
-                "feature.flows.auth.operations.send_code.steps.send"
+                "feature.flows.auth.operations.sendCode.steps.validate",
+                "feature.flows.auth.operations.sendCode.steps.send"
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_VERIFICATION_INVALID",
+              "error": "platform.errors.account.errors.AuthVerificationInvalid",
               "show": "inline",
               "description": "验证码不正确",
               "sources": [
-                "feature.flows.auth.operations.send_code.steps.validate",
-                "feature.flows.auth.operations.send_code.steps.send"
+                "feature.flows.auth.operations.sendCode.steps.validate",
+                "feature.flows.auth.operations.sendCode.steps.send"
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "error": "platform.errors.account.errors.AuthVerificationTargetInvalid",
               "show": "field",
               "description": "验证目标格式不合法",
               "sources": [
-                "feature.flows.auth.operations.send_code.steps.validateTarget",
-                "feature.flows.auth.operations.send_code.steps.normalize",
-                "feature.flows.auth.operations.send_code.steps.validate",
-                "feature.flows.auth.operations.send_code.steps.send"
+                "feature.flows.auth.operations.sendCode.steps.validateTarget",
+                "feature.flows.auth.operations.sendCode.steps.normalize",
+                "feature.flows.auth.operations.sendCode.steps.validate",
+                "feature.flows.auth.operations.sendCode.steps.send"
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_EMAIL_TAKEN",
+              "error": "platform.errors.account.errors.AuthEmailTaken",
               "show": "field",
               "description": "邮箱已被绑定",
               "sources": [
-                "feature.flows.auth.operations.send_code.steps.send"
+                "feature.flows.auth.operations.sendCode.steps.send"
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_PHONE_TAKEN",
+              "error": "platform.errors.account.errors.AuthPhoneTaken",
               "show": "field",
               "description": "手机号已被绑定",
               "sources": [
-                "feature.flows.auth.operations.send_code.steps.send"
+                "feature.flows.auth.operations.sendCode.steps.send"
               ]
             }
           ],
-          "operation": "feature.flows.auth.operations.send_code",
+          "operation": "feature.flows.auth.operations.sendCode",
           "goto": "$end"
         }
       ]
@@ -366,8 +366,8 @@ export const pageMeta = {
       "summary": "登录",
       "params": [
         {
-          "id": "auth_type",
-          "type": "data.enums.account.enums.auth_type",
+          "id": "authType",
+          "type": "data.enums.account.enums.AuthType",
           "nullable": false,
           "required": false
         },
@@ -394,12 +394,12 @@ export const pageMeta = {
       ],
       "steps": [
         {
-          "id": "read_device",
+          "id": "readDevice",
           "kind": "providers",
           "summary": "读取当前设备标识",
           "output": [
             {
-              "id": "device_id",
+              "id": "deviceID",
               "type": "_types.basics.string",
               "nullable": false
             }
@@ -412,8 +412,8 @@ export const pageMeta = {
           "summary": "调用登录接口",
           "input": [
             {
-              "id": "auth_type",
-              "value": "params.auth_type",
+              "id": "authType",
+              "value": "params.authType",
               "description": "输入 auth_type"
             },
             {
@@ -427,8 +427,8 @@ export const pageMeta = {
               "description": "输入 password"
             },
             {
-              "id": "device_id",
-              "value": "feature.pages.login.actions.submit.steps.read_device.output.device_id",
+              "id": "deviceID",
+              "value": "feature.pages.login.actions.submit.steps.readDevice.output.deviceID",
               "description": "输入 device_id"
             }
           ],
@@ -441,7 +441,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.account.errors.ACCOUNT_SUSPENDED",
+              "error": "platform.errors.account.errors.AccountSuspended",
               "show": "inline",
               "description": "账号已被封禁",
               "sources": [
@@ -450,7 +450,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_EMAIL_INVALID",
+              "error": "platform.errors.account.errors.AuthEmailInvalid",
               "show": "field",
               "description": "邮箱格式不合法",
               "sources": [
@@ -458,7 +458,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_INVALID_CREDENTIALS",
+              "error": "platform.errors.account.errors.AuthInvalidCredentials",
               "show": "inline",
               "description": "账号标识或凭据不正确",
               "sources": [
@@ -468,7 +468,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_LOCKED",
+              "error": "platform.errors.account.errors.AuthLocked",
               "show": "inline",
               "description": "认证已锁定，请稍后再试",
               "sources": [
@@ -477,7 +477,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.base.errors.COMMON_INTERNAL",
+              "error": "platform.errors.base.errors.CommonInternal",
               "show": "alert",
               "description": "服务端错误",
               "sources": [
@@ -485,7 +485,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_TOKEN_INVALID",
+              "error": "platform.errors.account.errors.AuthTokenInvalid",
               "show": "inline",
               "description": "令牌无效",
               "sources": [
@@ -493,7 +493,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_EMAIL_TAKEN",
+              "error": "platform.errors.account.errors.AuthEmailTaken",
               "show": "field",
               "description": "邮箱已被绑定",
               "sources": [
@@ -501,7 +501,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_PHONE_TAKEN",
+              "error": "platform.errors.account.errors.AuthPhoneTaken",
               "show": "field",
               "description": "手机号已被绑定",
               "sources": [
@@ -509,7 +509,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_USERNAME_TAKEN",
+              "error": "platform.errors.account.errors.AuthUsernameTaken",
               "show": "field",
               "description": "登录名已被使用",
               "sources": [
@@ -533,12 +533,12 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "verify_code",
+      "name": "verifyCode",
       "summary": "校验验证码",
       "params": [
         {
-          "id": "auth_type",
-          "type": "data.enums.account.enums.auth_type",
+          "id": "authType",
+          "type": "data.enums.account.enums.AuthType",
           "nullable": false,
           "required": false
         },
@@ -550,7 +550,7 @@ export const pageMeta = {
         },
         {
           "id": "purpose",
-          "type": "data.enums.account.enums.verification_purpose",
+          "type": "data.enums.account.enums.VerificationPurpose",
           "nullable": false,
           "required": false
         },
@@ -561,7 +561,7 @@ export const pageMeta = {
           "required": false
         },
         {
-          "id": "account_id",
+          "id": "accountID",
           "type": "_types.customs.id",
           "nullable": true,
           "required": false
@@ -571,7 +571,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.verification.schemas.VerificationResult",
-          "value": "feature.pages.login.actions.verify_code.steps.call.output.result",
+          "value": "feature.pages.login.actions.verifyCode.steps.call.output.result",
           "nullable": false
         }
       ],
@@ -582,8 +582,8 @@ export const pageMeta = {
           "summary": "调用校验验证码接口",
           "input": [
             {
-              "id": "auth_type",
-              "value": "params.auth_type",
+              "id": "authType",
+              "value": "params.authType",
               "description": "输入 auth_type"
             },
             {
@@ -602,8 +602,8 @@ export const pageMeta = {
               "description": "输入 code"
             },
             {
-              "id": "account_id",
-              "value": "params.account_id",
+              "id": "accountID",
+              "value": "params.accountID",
               "description": "输入 account_id"
             }
           ],
@@ -616,94 +616,94 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.account.errors.AccountIllegalTransition",
               "show": "toast",
               "description": "当前状态不允许该操作",
               "sources": [
-                "feature.flows.auth.operations.verify_code.steps.validate",
-                "feature.flows.auth.operations.verify_code.steps.verify"
+                "feature.flows.auth.operations.verifyCode.steps.validate",
+                "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_EMAIL_INVALID",
+              "error": "platform.errors.account.errors.AuthEmailInvalid",
               "show": "field",
               "description": "邮箱格式不合法",
               "sources": [
-                "feature.flows.auth.operations.verify_code.steps.verify"
+                "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_PHONE_INVALID",
+              "error": "platform.errors.account.errors.AuthPhoneInvalid",
               "show": "field",
               "description": "手机号格式不合法",
               "sources": [
-                "feature.flows.auth.operations.verify_code.steps.verify"
+                "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
             },
             {
-              "error": "platform.errors.base.errors.COMMON_INTERNAL",
+              "error": "platform.errors.base.errors.CommonInternal",
               "show": "alert",
               "description": "服务端错误",
               "sources": [
-                "feature.flows.auth.operations.verify_code.steps.validate",
-                "feature.flows.auth.operations.verify_code.steps.verify"
+                "feature.flows.auth.operations.verifyCode.steps.validate",
+                "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED",
+              "error": "platform.errors.account.errors.AuthVerificationAttemptsExceeded",
               "show": "inline",
               "description": "验证码尝试次数过多",
               "sources": [
-                "feature.flows.auth.operations.verify_code.steps.validate",
-                "feature.flows.auth.operations.verify_code.steps.verify"
+                "feature.flows.auth.operations.verifyCode.steps.validate",
+                "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_VERIFICATION_EXPIRED",
+              "error": "platform.errors.account.errors.AuthVerificationExpired",
               "show": "inline",
               "description": "验证码已过期",
               "sources": [
-                "feature.flows.auth.operations.verify_code.steps.validate",
-                "feature.flows.auth.operations.verify_code.steps.verify"
+                "feature.flows.auth.operations.verifyCode.steps.validate",
+                "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_VERIFICATION_INVALID",
+              "error": "platform.errors.account.errors.AuthVerificationInvalid",
               "show": "inline",
               "description": "验证码不正确",
               "sources": [
-                "feature.flows.auth.operations.verify_code.steps.validateCode",
-                "feature.flows.auth.operations.verify_code.steps.validate",
-                "feature.flows.auth.operations.verify_code.steps.verify"
+                "feature.flows.auth.operations.verifyCode.steps.validateCode",
+                "feature.flows.auth.operations.verifyCode.steps.validate",
+                "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID",
+              "error": "platform.errors.account.errors.AuthVerificationTargetInvalid",
               "show": "field",
               "description": "验证目标格式不合法",
               "sources": [
-                "feature.flows.auth.operations.verify_code.steps.validate",
-                "feature.flows.auth.operations.verify_code.steps.verify"
+                "feature.flows.auth.operations.verifyCode.steps.validate",
+                "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_EMAIL_TAKEN",
+              "error": "platform.errors.account.errors.AuthEmailTaken",
               "show": "field",
               "description": "邮箱已被绑定",
               "sources": [
-                "feature.flows.auth.operations.verify_code.steps.verify"
+                "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
             },
             {
-              "error": "platform.errors.account.errors.AUTH_PHONE_TAKEN",
+              "error": "platform.errors.account.errors.AuthPhoneTaken",
               "show": "field",
               "description": "手机号已被绑定",
               "sources": [
-                "feature.flows.auth.operations.verify_code.steps.verify"
+                "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
             }
           ],
-          "operation": "feature.flows.auth.operations.verify_code",
+          "operation": "feature.flows.auth.operations.verifyCode",
           "goto": "$end"
         }
       ]
@@ -793,18 +793,18 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_back_btn = () => isVisible("back_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.login.actions.back") }, () => "返回上一页") : null
-    const render_code_form = () => isVisible("code_form") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions.verify_code") } }, [fieldBlock("auth_type"), fieldBlock("identifier"), fieldBlock("purpose"), fieldBlock("account_id"), fieldBlock("code"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("code_form", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions.verify_code" }, () => '提交')]) : null
-    const render_password_form = () => isVisible("password_form") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions.submit") } }, [fieldBlock("auth_type"), fieldBlock("identifier"), fieldBlock("password"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("password_form", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions.submit" }, () => '提交')]) : null
-    const render_send_code_btn = () => isVisible("send_code_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions.send_code", disabled: !isEnabled("send_code_btn", 'click'), onClick: () => emit('action', "feature.pages.login.actions.send_code") }, () => "发送验证码") : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions.back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.login.actions.back") }, () => "返回上一页") : null
+    const render_codeForm = () => isVisible("codeForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions.verifyCode") } }, [fieldBlock("authType"), fieldBlock("identifier"), fieldBlock("purpose"), fieldBlock("accountID"), fieldBlock("code"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("codeForm", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions.verifyCode" }, () => '提交')]) : null
+    const render_passwordForm = () => isVisible("passwordForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions.submit") } }, [fieldBlock("authType"), fieldBlock("identifier"), fieldBlock("password"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("passwordForm", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions.submit" }, () => '提交')]) : null
+    const render_sendCodeBtn = () => isVisible("sendCodeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions.sendCode", disabled: !isEnabled("sendCodeBtn", 'click'), onClick: () => emit('action', "feature.pages.login.actions.sendCode") }, () => "发送验证码") : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "login", 'data-presentation': "route", 'data-testid': "page.login" }, [
       h('section', { 'data-region': "footer" }, [
-        h('div', { 'data-testid': "page.login.element.back_btn" }, [render_back_btn()]),
+        h('div', { 'data-testid': "page.login.element.backBtn" }, [render_backBtn()]),
       ]),
       h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.login.element.password_form" }, [render_password_form()]),
-        h('div', { 'data-testid': "page.login.element.code_form" }, [render_code_form()]),
-        h('div', { 'data-testid': "page.login.element.send_code_btn" }, [render_send_code_btn()]),
+        h('div', { 'data-testid': "page.login.element.passwordForm" }, [render_passwordForm()]),
+        h('div', { 'data-testid': "page.login.element.codeForm" }, [render_codeForm()]),
+        h('div', { 'data-testid': "page.login.element.sendCodeBtn" }, [render_sendCodeBtn()]),
       ]),
       renderWidget('toast'),
     ])

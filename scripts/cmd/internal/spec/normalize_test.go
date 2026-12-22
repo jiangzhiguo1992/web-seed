@@ -490,7 +490,7 @@ func TestNormalizeHTTPDocumentRejectsErrors(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request": map[string]any{},
 		"response": map[string]any{
-			"409": map[string]any{"msg": "conflict", "code": 2002, "errors": []any{map[string]any{"error": "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN"}}},
+			"409": map[string]any{"msg": "conflict", "code": 2002, "errors": []any{map[string]any{"error": "platform.errors.account.errors.AccountNumberTaken"}}},
 		},
 	})
 	err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions())
@@ -720,5 +720,23 @@ func TestNormalizeHTTPResponseHeaderFromValueConflicts(t *testing.T) {
 				t.Fatalf("want error %q, got %v", tc.want, err)
 			}
 		})
+	}
+}
+
+func TestEnsureDirectComponentsUsesEntityModelName(t *testing.T) {
+	doc := map[string]any{
+		"paths": map[string]any{
+			"x": map[string]any{"get": map[string]any{"type": "data.entities.account"}},
+		},
+	}
+	if err := ensureDirectComponents(doc, map[string]string{"data.entities.account": "RenamedAccount"}); err != nil {
+		t.Fatal(err)
+	}
+	schemas := asMap(asMap(doc["components"])["schemas"])
+	if schemas["RenamedAccount"] == nil {
+		t.Fatalf("direct entity component must use model.name, got %#v", schemas)
+	}
+	if schemas["Account"] != nil {
+		t.Fatalf("direct entity component must not derive a second name from file id, got %#v", schemas)
 	}
 }

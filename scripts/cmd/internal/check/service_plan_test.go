@@ -98,21 +98,21 @@ services:
   - id: run
     kind: public
     steps:
-      - { id: q1, kind: query, query: { ref: data.queries.x.queries.q1, tx: write }, goto: call }
+      - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: write }, goto: call }
       - { id: call, kind: service, service: cap.services.x.services.child, goto: q2 }
-      - { id: q2, kind: query, query: { ref: data.queries.x.queries.q2, tx: close }, goto: $end }
+      - { id: q2, kind: query, query: { ref: data.queries.x.queries.Q2, tx: close }, goto: $end }
   - id: child
     kind: internal
     steps:
-      - { id: q3, kind: query, query: { ref: data.queries.x.queries.q3, tx: write }, goto: $end }
+      - { id: q3, kind: query, query: { ref: data.queries.x.queries.Q3, tx: write }, goto: $end }
   - id: solo
     kind: internal
     steps:
-      - { id: q4, kind: query, query: { ref: data.queries.x.queries.q4, tx: none }, goto: $end }
+      - { id: q4, kind: query, query: { ref: data.queries.x.queries.Q4, tx: none }, goto: $end }
 `)
 	result := serviceplan.Analyze([]serviceplan.Document{doc}, map[string]bool{
-		"data.queries.x.queries.q1": true,
-		"data.queries.x.queries.q3": true,
+		"data.queries.x.queries.Q1": true,
+		"data.queries.x.queries.Q3": true,
 	})
 	if len(result.Issues) != 0 {
 		t.Fatalf("valid inherited transaction reported: %s", planIssueText(result))
@@ -147,9 +147,9 @@ services:
   - id: run
     kind: public
     steps:
-      - { id: q1, kind: query, query: { ref: data.queries.x.queries.q1, tx: read }, goto: q2 }
-      - { id: q2, kind: query, query: { ref: data.queries.x.queries.q2, tx: write }, goto: q3 }
-      - { id: q3, kind: query, query: { ref: data.queries.x.queries.q3, tx: close }, goto: $end }
+      - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: read }, goto: q2 }
+      - { id: q2, kind: query, query: { ref: data.queries.x.queries.Q2, tx: write }, goto: q3 }
+      - { id: q3, kind: query, query: { ref: data.queries.x.queries.Q3, tx: close }, goto: $end }
 `,
 			want: "declares tx=write inside active transaction read",
 		},
@@ -160,7 +160,7 @@ services:
   - id: run
     kind: public
     steps:
-      - { id: q1, kind: query, query: { ref: data.queries.x.queries.q1, tx: close }, goto: $end }
+      - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: close }, goto: $end }
 `,
 			want: "closes a transaction when none is active",
 		},
@@ -171,7 +171,7 @@ services:
   - id: run
     kind: public
     steps:
-      - { id: q1, kind: query, query: { ref: data.queries.x.queries.q1, tx: write }, goto: $end }
+      - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: write }, goto: $end }
 `,
 			want: "is not closed by a query with tx: close",
 		},
@@ -195,13 +195,13 @@ services:
   - id: run
     kind: public
     steps:
-      - { id: q1, kind: query, query: { ref: data.queries.x.queries.q1, tx: `+tx+` }, goto: q2 }
-      - { id: q2, kind: query, query: { ref: data.queries.x.queries.q2, tx: none }, goto: q3 }
-      - { id: q3, kind: query, query: { ref: data.queries.x.queries.q3, tx: close }, goto: $end }
+      - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: `+tx+` }, goto: q2 }
+      - { id: q2, kind: query, query: { ref: data.queries.x.queries.Q2, tx: none }, goto: q3 }
+      - { id: q3, kind: query, query: { ref: data.queries.x.queries.Q3, tx: close }, goto: $end }
 `)
-			result := serviceplan.Analyze([]serviceplan.Document{doc}, map[string]bool{"data.queries.x.queries.q2": true})
+			result := serviceplan.Analyze([]serviceplan.Document{doc}, map[string]bool{"data.queries.x.queries.Q2": true})
 			got := planIssueText(result)
-			if !strings.Contains(got, "write query data.queries.x.queries.q2") || !strings.Contains(got, "cannot run inside read-only transaction "+tx) {
+			if !strings.Contains(got, "write query data.queries.x.queries.Q2") || !strings.Contains(got, "cannot run inside read-only transaction "+tx) {
 				t.Fatalf("read-only write not reported: %s", got)
 			}
 		})
@@ -212,12 +212,12 @@ services:
   - id: run
     kind: public
     steps:
-      - { id: q1, kind: query, query: { ref: data.queries.x.queries.q1, tx: write }, goto: q2 }
-      - { id: q2, kind: query, query: { ref: data.queries.x.queries.q2, tx: close }, goto: $end }
+      - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: write }, goto: q2 }
+      - { id: q2, kind: query, query: { ref: data.queries.x.queries.Q2, tx: close }, goto: $end }
 `)
 	result := serviceplan.Analyze([]serviceplan.Document{writeDoc}, map[string]bool{
-		"data.queries.x.queries.q1": true,
-		"data.queries.x.queries.q2": true,
+		"data.queries.x.queries.Q1": true,
+		"data.queries.x.queries.Q2": true,
 	})
 	if len(result.Issues) != 0 {
 		t.Fatalf("write transaction rejected writes: %s", planIssueText(result))
@@ -228,10 +228,10 @@ services:
   - id: run
     kind: public
     steps:
-      - { id: q1, kind: query, query: { ref: data.queries.x.queries.q1, tx: read }, goto: q2 }
-      - { id: q2, kind: query, query: { ref: data.queries.x.queries.q2, tx: close }, goto: $end }
+      - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: read }, goto: q2 }
+      - { id: q2, kind: query, query: { ref: data.queries.x.queries.Q2, tx: close }, goto: $end }
 `)
-	result = serviceplan.Analyze([]serviceplan.Document{closeWriteDoc}, map[string]bool{"data.queries.x.queries.q2": true})
+	result = serviceplan.Analyze([]serviceplan.Document{closeWriteDoc}, map[string]bool{"data.queries.x.queries.Q2": true})
 	if got := planIssueText(result); !strings.Contains(got, "cannot run inside read-only transaction read") {
 		t.Fatalf("write close query under read-only tx not reported: %s", got)
 	}
@@ -243,9 +243,9 @@ services:
   - id: run
     kind: public
     steps:
-      - { id: q1, kind: query, query: { ref: data.queries.x.queries.q1, tx: none }, goto: $end }
+      - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: none }, goto: $end }
 `)
-	result := serviceplan.Analyze([]serviceplan.Document{doc}, map[string]bool{"data.queries.x.queries.q1": true})
+	result := serviceplan.Analyze([]serviceplan.Document{doc}, map[string]bool{"data.queries.x.queries.Q1": true})
 	if len(result.Issues) != 0 || len(result.Mounts["cap.services.x"].Transactions) != 0 {
 		t.Fatalf("single none query must be atomic without a close: issues=%s chains=%v", planIssueText(result), result.Mounts["cap.services.x"].Transactions)
 	}
@@ -257,7 +257,7 @@ services:
   - id: run
     kind: public
     steps:
-      - { id: q1, kind: query, query: { ref: data.queries.x.queries.q1, tx: none }, goto: $end }
+      - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: none }, goto: $end }
 mount:
   handlers: [ ]
   publics: [ cap.services.x.services.missing ]
@@ -333,13 +333,13 @@ func TestServiceKindCallerBoundaries(t *testing.T) {
 	}
 
 	c := &Checker{}
-	c.bindAsyncService("queues.yaml", "queue q", "c", "cap.queues.queues.q.consumers.c", "cap.services.x.services.worker", "queue-service", "queue-service",
+	c.bindAsyncService("queues.yaml", "queue q", "c", "cap.queues.queues.Q.consumers.c", "cap.services.x.services.worker", "queue-service", "queue-service",
 		map[string]serviceMeta{"cap.services.x.services.worker": {kind: "internal", fileID: "cap.services.x"}}, map[string]bool{}, map[string]bool{})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[service-kind]") || !strings.Contains(got, "must be kind=public") {
 		t.Fatalf("non-public async handler not reported: %s", got)
 	}
 	c = &Checker{}
-	c.bindAsyncService("queues.yaml", "queue q", "c", "cap.queues.queues.q.consumers.c", "cap.services.x.services.worker", "queue-service", "queue-service",
+	c.bindAsyncService("queues.yaml", "queue q", "c", "cap.queues.queues.Q.consumers.c", "cap.services.x.services.worker", "queue-service", "queue-service",
 		map[string]serviceMeta{"cap.services.x.services.worker": {kind: "public", fileID: "cap.services.x"}}, map[string]bool{}, map[string]bool{})
 	if len(c.errs) != 0 {
 		t.Fatalf("public async handler rejected: %v", c.errs)
@@ -352,16 +352,16 @@ services:
   - id: parent
     kind: public
     steps:
-      - { id: q_open, kind: query, query: { ref: data.queries.a.queries.open, tx: write }, goto: call }
+      - { id: q_open, kind: query, query: { ref: data.queries.a.queries.Open, tx: write }, goto: call }
       - { id: call, kind: service, service: cap.services.b.services.child, goto: q_close }
-      - { id: q_close, kind: query, query: { ref: data.queries.a.queries.close, tx: close }, goto: $end }
+      - { id: q_close, kind: query, query: { ref: data.queries.a.queries.Close, tx: close }, goto: $end }
 `)
 	child := servicePlanDoc(t, `id: cap.services.b
 services:
   - id: child
     kind: public
     steps:
-      - { id: q_child, kind: query, query: { ref: data.queries.b.queries.child, tx: none }, goto: $end }
+      - { id: q_child, kind: query, query: { ref: data.queries.b.queries.Child, tx: none }, goto: $end }
 `)
 	result := serviceplan.Analyze([]serviceplan.Document{parent, child}, nil)
 	if len(result.Issues) != 0 {
@@ -387,22 +387,22 @@ services:
   - id: parent
     kind: public
     steps:
-      - { id: q_open, kind: query, query: { ref: data.queries.a.queries.open, tx: read }, goto: call }
+      - { id: q_open, kind: query, query: { ref: data.queries.a.queries.Open, tx: read }, goto: call }
       - { id: call, kind: service, service: cap.services.b.services.child, goto: q_close }
-      - { id: q_close, kind: query, query: { ref: data.queries.a.queries.close, tx: close }, goto: $end }
+      - { id: q_close, kind: query, query: { ref: data.queries.a.queries.Close, tx: close }, goto: $end }
 `)
 	child := servicePlanDoc(t, `id: cap.services.b
 services:
   - id: child
     kind: public
     steps:
-      - { id: q_write, kind: query, query: { ref: data.queries.b.queries.write, tx: none }, goto: $end }
+      - { id: q_write, kind: query, query: { ref: data.queries.b.queries.Write, tx: none }, goto: $end }
 `)
 	result := serviceplan.Analyze([]serviceplan.Document{parent, child}, map[string]bool{
-		"data.queries.b.queries.write": true,
+		"data.queries.b.queries.Write": true,
 	})
 	got := planIssueText(result)
-	if !strings.Contains(got, "write query data.queries.b.queries.write") ||
+	if !strings.Contains(got, "write query data.queries.b.queries.Write") ||
 		!strings.Contains(got, "cannot run inside read-only transaction read") {
 		t.Fatalf("cross-service read-only write not reported: %s", got)
 	}
@@ -414,16 +414,16 @@ services:
   - id: run
     kind: public
     steps:
-      - { id: q1, kind: query, query: { ref: data.queries.x.queries.q1, tx: write }, goto: branch }
+      - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: write }, goto: branch }
       - id: branch
         kind: when
         when:
           - { input: flag, expr: "input.flag", goto: c1 }
         goto: c2
-      - { id: c1, kind: query, query: { ref: data.queries.x.queries.c1, tx: close }, goto: after }
-      - { id: c2, kind: query, query: { ref: data.queries.x.queries.c2, tx: close }, goto: after }
-      - { id: after, kind: query, query: { ref: data.queries.x.queries.q3, tx: read }, goto: c3 }
-      - { id: c3, kind: query, query: { ref: data.queries.x.queries.c3, tx: close }, goto: $end }
+      - { id: c1, kind: query, query: { ref: data.queries.x.queries.C1, tx: close }, goto: after }
+      - { id: c2, kind: query, query: { ref: data.queries.x.queries.C2, tx: close }, goto: after }
+      - { id: after, kind: query, query: { ref: data.queries.x.queries.Q3, tx: read }, goto: c3 }
+      - { id: c3, kind: query, query: { ref: data.queries.x.queries.C3, tx: close }, goto: $end }
 `)
 	result := serviceplan.Analyze([]serviceplan.Document{doc}, nil)
 	if len(result.Issues) != 0 {
@@ -452,13 +452,13 @@ services:
   - id: run
     kind: public
     steps:
-      - { id: q1, kind: query, query: { ref: data.queries.x.queries.q1, tx: write }, goto: branch }
+      - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: write }, goto: branch }
       - id: branch
         kind: when
         when:
           - { input: flag, expr: "input.flag", goto: c1 }
         goto: $end
-      - { id: c1, kind: query, query: { ref: data.queries.x.queries.c1, tx: close }, goto: $end }
+      - { id: c1, kind: query, query: { ref: data.queries.x.queries.C1, tx: close }, goto: $end }
 `)
 	result = serviceplan.Analyze([]serviceplan.Document{unclosed}, nil)
 	if got := planIssueText(result); !strings.Contains(got, "opened at cap.services.x.services.run.steps.q1 is not closed") {
@@ -474,11 +474,11 @@ services:
     steps:
       - id: q_open
         kind: query
-        query: { ref: data.queries.x.queries.q1, tx: write }
+        query: { ref: data.queries.x.queries.Q1, tx: write }
         async: { open: true, goto: c_async }
         goto: c_main
-      - { id: c_main, kind: query, query: { ref: data.queries.x.queries.c1, tx: close }, goto: $end }
-      - { id: c_async, kind: query, query: { ref: data.queries.x.queries.c2, tx: close }, goto: $end }
+      - { id: c_main, kind: query, query: { ref: data.queries.x.queries.C1, tx: close }, goto: $end }
+      - { id: c_async, kind: query, query: { ref: data.queries.x.queries.C2, tx: close }, goto: $end }
 `)
 	result := serviceplan.Analyze([]serviceplan.Document{doc}, nil)
 	if len(result.Issues) != 0 {
@@ -502,10 +502,10 @@ services:
     steps:
       - id: q_open
         kind: query
-        query: { ref: data.queries.x.queries.q1, tx: write }
+        query: { ref: data.queries.x.queries.Q1, tx: write }
         async: { open: true }
         goto: c_main
-      - { id: c_main, kind: query, query: { ref: data.queries.x.queries.c1, tx: close }, goto: $end }
+      - { id: c_main, kind: query, query: { ref: data.queries.x.queries.C1, tx: close }, goto: $end }
 `)
 	result = serviceplan.Analyze([]serviceplan.Document{noAsyncGoto}, nil)
 	if got := planIssueText(result); !strings.Contains(got, "opened at cap.services.x.services.run.steps.q_open is not closed") {

@@ -16,20 +16,20 @@ stability: draft
 do_not: []
 audits:
   backend:
-    - id: x_post
+    - id: xPost
       table: audit_backend_log
       record: backend
-      event: cap.queues.queues.audit_event
+      event: cap.queues.queues.AuditEvent
       protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'
   frontend:
-    - id: x_frontend
+    - id: xFrontend
       table: audit_frontend_log
       record: frontend
-      event: feature.topics.broadcasts.event_t
+      event: feature.topics.broadcasts.eventT
       action: feature.pages.p.actions.notify.steps.notifying
 limits:
-  - { id: x_global, kind: global, count: 100, window_seconds: 60, protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post', cap.protocols.http.x.paths.admin.v1.x.get, cap.protocols.http.x.paths.admin.v1.audit/report.post ] }
-  - { id: x_account, kind: account, count: 10, window_seconds: 60, protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post' ] }
+  - { id: xGlobal, kind: global, count: 100, window_seconds: 60, protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post', cap.protocols.http.x.paths.admin.v1.x.get, cap.protocols.http.x.paths.admin.v1.audit/report.post ] }
+  - { id: xAccount, kind: account, count: 10, window_seconds: 60, protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post' ] }
 auths:
   http:
     - 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'
@@ -149,9 +149,9 @@ records:
         - "otp"
   tables:
     - table: audit_backend_log
-      used_by: [ x_post ]
+      used_by: [ xPost ]
     - table: audit_frontend_log
-      used_by: [ x_frontend ]
+      used_by: [ xFrontend ]
 `
 
 const accessAuditSchema = `id: cap.services.audit
@@ -206,7 +206,7 @@ const accessPageDoc = `id: feature.pages.p
 actions:
   notify:
     steps:
-      - { id: notifying, kind: broadcasts, broadcast: feature.topics.broadcasts.event_t }
+      - { id: notifying, kind: broadcasts, broadcast: feature.topics.broadcasts.eventT }
 `
 
 const accessAuditBackendColumns = `columns:
@@ -294,15 +294,15 @@ func writeAccessSupport(t *testing.T, root string) {
 	writeCapFile(t, root, "contracts/capabilities/services/audit.yaml", accessAuditSchema)
 	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", accessXSchema)
 	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `queues:
-  - id: audit_event
+  - id: AuditEvent
     payload:
       - { id: record, type: cap.services.audit.schemas.AuditEvent, required: true }
-  - id: other
+  - id: Other
     payload:
       - { id: account_id, type: _types.customs.id, required: true }
 `)
 	writeCapFile(t, root, "contracts/features/topics.yaml", `broadcasts:
-  - id: event_t
+  - id: eventT
     payload:
       - { id: id, type: _types.customs.id, required: true }
     publishers:
@@ -354,7 +354,7 @@ chain:
   - id: audits
     description: "x"
     rules:
-      - "platform.access.audits cap.queues.queues.audit_event 成功 失败 anonymous access_log 不影响"
+      - "platform.access.audits cap.queues.queues.AuditEvent 成功 失败 anonymous access_log 不影响"
   - id: permission
     description: "x"
     rules:
@@ -469,38 +469,38 @@ func TestAccessAuditReferences(t *testing.T) {
 		},
 		{
 			name: "backend event must be audit queue",
-			old:  "event: cap.queues.queues.audit_event",
-			new:  "event: feature.topics.broadcasts.event_t",
+			old:  "event: cap.queues.queues.AuditEvent",
+			new:  "event: feature.topics.broadcasts.eventT",
 			want: "must reference a cap.queues.* audit sink queue",
 		},
 		{
 			name: "unknown backend queue",
-			old:  "event: cap.queues.queues.audit_event",
-			new:  "event: cap.queues.queues.ghost",
+			old:  "event: cap.queues.queues.AuditEvent",
+			new:  "event: cap.queues.queues.Ghost",
 			want: "is not a declared cap.queues queue",
 		},
 		{
 			name: "frontend queue event rejected",
-			old:  "event: feature.topics.broadcasts.event_t",
-			new:  "event: cap.queues.queues.audit_event",
-			want: "frontend event \"cap.queues.queues.audit_event\" must reference a feature.topics.broadcasts.* topic",
+			old:  "event: feature.topics.broadcasts.eventT",
+			new:  "event: cap.queues.queues.AuditEvent",
+			want: "frontend event \"cap.queues.queues.AuditEvent\" must reference a feature.topics.broadcasts.* topic",
 		},
 		{
 			name: "unknown topic",
-			old:  "event: feature.topics.broadcasts.event_t",
+			old:  "event: feature.topics.broadcasts.eventT",
 			new:  "event: feature.topics.broadcasts.ghost",
 			want: "is not a declared feature.topics.broadcasts topic",
 		},
 		{
 			name: "duplicate audit id",
-			old:  "- id: x_frontend",
-			new:  "- id: x_post",
-			want: "duplicate audit id \"x_post\"",
+			old:  "- id: xFrontend",
+			new:  "- id: xPost",
+			want: "duplicate audit id \"xPost\"",
 		},
 		{
 			name: "service field is gone",
-			old:  "      record: backend\n      event: cap.queues.queues.audit_event",
-			new:  "      record: backend\n      service: cap.services.x.services.post\n      event: cap.queues.queues.audit_event",
+			old:  "      record: backend\n      event: cap.queues.queues.AuditEvent",
+			new:  "      record: backend\n      service: cap.services.x.services.post\n      event: cap.queues.queues.AuditEvent",
 			want: "unknown field \"service\"",
 			rule: "schema.unknown-field",
 		},
@@ -518,8 +518,8 @@ func TestAccessAuditReferences(t *testing.T) {
 		},
 		{
 			name: "backend protocol must be unique",
-			old:  "  backend:\n    - id: x_post",
-			new:  "  backend:\n    - id: x_post_dup\n      table: audit_backend_log\n      record: backend\n      event: cap.queues.queues.audit_event\n      protocol: " + postProto + "\n    - id: x_post",
+			old:  "  backend:\n    - id: xPost",
+			new:  "  backend:\n    - id: xPostDup\n      table: audit_backend_log\n      record: backend\n      event: cap.queues.queues.AuditEvent\n      protocol: " + postProto + "\n    - id: xPost",
 			want: "is already used by audits.backend[0]",
 		},
 	}
@@ -550,14 +550,14 @@ func TestAccessRemovedAuditFields(t *testing.T) {
 	}{
 		{
 			name: "backend fields is gone",
-			old:  "    - id: x_post\n      table: audit_backend_log",
-			new:  "    - id: x_post\n      fields: { }\n      table: audit_backend_log",
+			old:  "    - id: xPost\n      table: audit_backend_log",
+			new:  "    - id: xPost\n      fields: { }\n      table: audit_backend_log",
 			want: "unknown field \"fields\"",
 		},
 		{
 			name: "frontend fields is gone",
-			old:  "    - id: x_frontend\n      table: audit_frontend_log",
-			new:  "    - id: x_frontend\n      fields: { }\n      table: audit_frontend_log",
+			old:  "    - id: xFrontend\n      table: audit_frontend_log",
+			new:  "    - id: xFrontend\n      fields: { }\n      table: audit_frontend_log",
 			want: "unknown field \"fields\"",
 		},
 		{
@@ -663,7 +663,7 @@ actions:
       - { id: notifying, kind: views, views: { kind: close_self } }
 `
 	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/features/pages/p.yaml", notBroadcast)
-	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for feature.topics.broadcasts.event_t") {
+	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for feature.topics.broadcasts.eventT") {
 		t.Fatalf("non-broadcast action not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "access-audit")
@@ -675,7 +675,7 @@ actions:
       - { id: notifying, kind: broadcasts, broadcast: feature.topics.broadcasts.other_t }
 `
 	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/features/pages/p.yaml", wrongTopic)
-	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for feature.topics.broadcasts.event_t") {
+	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for feature.topics.broadcasts.eventT") {
 		t.Fatalf("wrong-topic action not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "access-audit")
@@ -683,19 +683,19 @@ actions:
 
 func TestAccessFrontendActionUnique(t *testing.T) {
 	frontendBlock := `  frontend:
-    - id: x_frontend
+    - id: xFrontend
       table: audit_frontend_log
       record: frontend
-      event: feature.topics.broadcasts.event_t
+      event: feature.topics.broadcasts.eventT
       action: feature.pages.p.actions.notify.steps.notifying
 `
-	doc := strings.Replace(validAccessDoc, frontendBlock, frontendBlock+`    - id: x_frontend_dup
+	doc := strings.Replace(validAccessDoc, frontendBlock, frontendBlock+`    - id: xFrontendDup
       table: audit_frontend_log
       record: frontend
-      event: feature.topics.broadcasts.event_t
+      event: feature.topics.broadcasts.eventT
       action: feature.pages.p.actions.notify.steps.notifying
 `, 1)
-	doc = strings.Replace(doc, "      used_by: [ x_frontend ]", "      used_by: [ x_frontend, x_frontend_dup ]", 1)
+	doc = strings.Replace(doc, "      used_by: [ xFrontend ]", "      used_by: [ xFrontend, xFrontendDup ]", 1)
 	errs := accessErrors(t, doc)
 	if !strings.Contains(strings.Join(errs, "\n"), "is already used by audits.frontend[0]") {
 		t.Fatalf("duplicate frontend action not reported: %v", errs)
@@ -705,7 +705,7 @@ func TestAccessFrontendActionUnique(t *testing.T) {
 
 func TestAccessAuditSinkQueue(t *testing.T) {
 	queues := `queues:
-  - id: audit_event
+  - id: AuditEvent
     payload:
       - { id: record, type: cap.services.x.schemas.CreateXInput, required: true }
 `
@@ -770,20 +770,20 @@ func TestAccessAuditStorage(t *testing.T) {
 	}{
 		{
 			name: "used_by missing backend audit",
-			old:  "    - table: audit_backend_log\n      used_by: [ x_post ]",
+			old:  "    - table: audit_backend_log\n      used_by: [ xPost ]",
 			new:  "    - table: audit_backend_log\n      used_by: [ ]",
-			want: "used_by is missing audit \"x_post\"",
+			want: "used_by is missing audit \"xPost\"",
 		},
 		{
 			name: "used_by missing frontend audit",
-			old:  "    - table: audit_frontend_log\n      used_by: [ x_frontend ]",
+			old:  "    - table: audit_frontend_log\n      used_by: [ xFrontend ]",
 			new:  "    - table: audit_frontend_log\n      used_by: [ ]",
-			want: "used_by is missing audit \"x_frontend\"",
+			want: "used_by is missing audit \"xFrontend\"",
 		},
 		{
 			name: "used_by ghost",
-			old:  "      used_by: [ x_post ]",
-			new:  "      used_by: [ x_post, ghost ]",
+			old:  "      used_by: [ xPost ]",
+			new:  "      used_by: [ xPost, ghost ]",
 			want: "used_by \"ghost\" is not an audit id",
 		},
 		{
@@ -936,15 +936,15 @@ func TestAccessLimits(t *testing.T) {
 		},
 		{
 			name: "duplicate limit id",
-			old:  "id: x_account",
-			new:  "id: x_global",
-			want: `duplicate "x_global"`,
+			old:  "id: xAccount",
+			new:  "id: xGlobal",
+			want: `duplicate "xGlobal"`,
 			rule: "schema.unique",
 		},
 		{
 			name: "duplicate operation and kind across items",
-			old:  "id: x_account, kind: account",
-			new:  "id: x_account, kind: global",
+			old:  "id: xAccount, kind: account",
+			new:  "id: xAccount, kind: global",
 			want: "duplicate limit for operation cap.protocols.http.x.paths.admin.v1.x/{id}.post kind global",
 		},
 		{
@@ -1051,7 +1051,7 @@ chain:
   - id: audits
     description: "x"
     rules:
-      - "platform.access.audits cap.queues.queues.audit_event 成功 失败 anonymous access_log 不影响"
+      - "platform.access.audits cap.queues.queues.AuditEvent 成功 失败 anonymous access_log 不影响"
   - id: authentication
     description: "x"
     rules:
@@ -1127,14 +1127,14 @@ func TestAccessAuditRecordReference(t *testing.T) {
 	}{
 		{
 			name: "backend record must be backend",
-			old:  "      record: backend\n      event: cap.queues.queues.audit_event",
-			new:  "      record: frontend\n      event: cap.queues.queues.audit_event",
+			old:  "      record: backend\n      event: cap.queues.queues.AuditEvent",
+			new:  "      record: frontend\n      event: cap.queues.queues.AuditEvent",
 			want: `audits.backend[0].record "frontend" must reference records.fields.backend`,
 		},
 		{
 			name: "frontend record must be frontend",
-			old:  "      record: frontend\n      event: feature.topics.broadcasts.event_t",
-			new:  "      record: backend\n      event: feature.topics.broadcasts.event_t",
+			old:  "      record: frontend\n      event: feature.topics.broadcasts.eventT",
+			new:  "      record: backend\n      event: feature.topics.broadcasts.eventT",
 			want: `audits.frontend[0].record "backend" must reference records.fields.frontend`,
 		},
 		{

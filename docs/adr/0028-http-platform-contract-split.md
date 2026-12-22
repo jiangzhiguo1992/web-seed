@@ -266,15 +266,15 @@ code_biz_ranges:
   common: { min: 7000, max: 9999 }
   account: { min: 2000, max: 5999 }
 codes:
-  platform.errors.base.errors.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
+  platform.errors.base.errors.CommonBadRequest: { biz_code: 1001, status: 400 }
   # ... 原样迁移全部 code
-wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
+wire_mapping_fallback: platform.errors.base.errors.CommonInternal
 wire_mappings:
-  platform.errors.base.errors.COMMON_INTERNAL:
-    - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-  platform.errors.base.errors.COMMON_UNAVAILABLE:
-    - platform.errors.system.errors.INFRA_DB_NOT_CONFIGURED
-    - platform.errors.system.errors.INFRA_DB_UNAVAILABLE
+  platform.errors.base.errors.CommonInternal:
+    - platform.errors.system.errors.InfraDbConstraintViolated
+  platform.errors.base.errors.CommonUnavailable:
+    - platform.errors.system.errors.InfraDbNotConfigured
+    - platform.errors.system.errors.InfraDbUnavailable
 ```
 
 **rules**
@@ -460,7 +460,7 @@ rate_limit:
   key_by: [ ip, account ]
   fail_open: false
   headers: [ Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset ]
-  error: platform.errors.base.errors.COMMON_RATE_LIMITED
+  error: platform.errors.base.errors.CommonRateLimited
 timeouts:
   server_read_header: 5s
   server_read: 15s

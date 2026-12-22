@@ -19,7 +19,7 @@ func inputList(m map[string]any) []any {
 func runServiceItem(t *testing.T, doc map[string]any, c *Checker) string {
 	t.Helper()
 	if c.errCodeSet == nil {
-		c.errCodeSet = map[string]bool{"COMMON_INTERNAL": true}
+		c.errCodeSet = map[string]bool{"CommonInternal": true}
 	}
 	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
@@ -41,13 +41,13 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 	}
 	cronStep := map[string]any{"id": "entry", "kind": "cron_start", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
 	stopStep := map[string]any{"id": "stop", "kind": "cron_stop", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
-	protocolStep := map[string]any{"id": "call", "kind": "protocol", "summary": "x", "protocol": "cap.protocols.external.huawei_sms.operations.send_sms", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
+	protocolStep := map[string]any{"id": "call", "kind": "protocol", "summary": "x", "protocol": "cap.protocols.external.huawei_sms.operations.sendSms", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
 	run := func(step map[string]any) string {
 		c := &Checker{
 			cronIDs:      map[string]bool{"cap.crons.crons.cleanup": true},
 			cronServices: map[string]string{"cap.crons.crons.cleanup": "cap.services.x.services.other"},
 			externalProtocolOps: map[string]externalProtocolOperation{
-				"cap.protocols.external.huawei_sms.operations.send_sms": {},
+				"cap.protocols.external.huawei_sms.operations.sendSms": {},
 			},
 		}
 		c.checkServiceItem(base(step), "f", "cap.services.x.services.run", "x",
@@ -151,7 +151,7 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 
 func TestServiceQueryInputRequiredAndExact(t *testing.T) {
 	q := &queryInfo{
-		ID:      "data.queries.x.queries.q",
+		ID:      "data.queries.x.queries.Q",
 		Params:  []queryParam{{Name: "id"}, {Name: "note", Nullable: true}},
 		Returns: []queryReturn{{Name: "row", Kind: "scalar", Type: "string"}, {Name: "err", Kind: "error"}},
 	}
@@ -354,7 +354,7 @@ func TestServiceExprInputRejected(t *testing.T) {
 }
 
 func TestServiceInputSourceIsHardConstrained(t *testing.T) {
-	q := &queryInfo{ID: "data.queries.x.queries.q", Params: []queryParam{{Name: "id"}}}
+	q := &queryInfo{ID: "data.queries.x.queries.Q", Params: []queryParam{{Name: "id"}}}
 	run := func(input any) string {
 		step := map[string]any{"id": "run", "kind": "query", "summary": "x", "input": input,
 			"query": map[string]any{"ref": q.ID, "tx": "none"}, "goto": "$end"}
@@ -413,10 +413,10 @@ func TestServiceParamDefault(t *testing.T) {
 
 func TestServiceTypeGrammar(t *testing.T) {
 	c := &Checker{
-		enumIDs:  map[string]bool{"data.enums.account.enums.x": true},
+		enumIDs:  map[string]bool{"data.enums.account.enums.X": true},
 		entities: map[string]*entityInfo{"data.entities.e": {}},
 	}
-	for _, typ := range []string{"integer", "context.Context", "error", "any", "*data.entities.e", "List<data.entities.e>", "data.enums.account.enums.x"} {
+	for _, typ := range []string{"integer", "context.Context", "error", "any", "*data.entities.e", "List<data.entities.e>", "data.enums.account.enums.X"} {
 		c.errs = nil
 		c.checkTypeName(typ, map[string]bool{"Local": true}, "x")
 		if len(c.errs) != 0 {
@@ -457,8 +457,8 @@ func TestServiceTypeGrammar(t *testing.T) {
 
 func TestServiceInputTypeCompatibility(t *testing.T) {
 	q := &queryInfo{
-		ID:     "data.queries.x.queries.q",
-		Params: []queryParam{{Name: "id", Type: "integer"}, {Name: "name", Type: "text"}, {Name: "ids", Type: "List<integer>"}, {Name: "status", Type: "integer"}, {Name: "state", Type: "data.enums.account.enums.account_status"}},
+		ID:     "data.queries.x.queries.Q",
+		Params: []queryParam{{Name: "id", Type: "integer"}, {Name: "name", Type: "text"}, {Name: "ids", Type: "List<integer>"}, {Name: "status", Type: "integer"}, {Name: "state", Type: "data.enums.account.enums.AccountStatus"}},
 	}
 	doc := map[string]any{"params": []any{
 		map[string]any{"id": "ctx", "type": "context.Context"},
@@ -466,8 +466,8 @@ func TestServiceInputTypeCompatibility(t *testing.T) {
 		map[string]any{"id": "name", "type": "string"},
 		map[string]any{"id": "code", "type": "page_limit"},
 		map[string]any{"id": "ids", "type": "List<integer>"},
-		map[string]any{"id": "status", "type": "data.enums.account.enums.account_status"},
-		map[string]any{"id": "state", "type": "data.enums.account.enums.account_status"},
+		map[string]any{"id": "status", "type": "data.enums.account.enums.AccountStatus"},
+		map[string]any{"id": "state", "type": "data.enums.account.enums.AccountStatus"},
 		map[string]any{"id": "raw", "type": "integer"},
 	}}
 	tc := stepTypeContext{doc: doc, stepIndex: map[string]int{}, steps: []any{}, stepOutputs: []map[string]returnType{}}
@@ -490,7 +490,7 @@ func TestServiceInputTypeCompatibility(t *testing.T) {
 	for _, want := range []string{
 		"input id type string is not compatible with integer",
 		"input ids type integer is not compatible with List<integer>",
-		"input state type integer is not compatible with data.enums.account.enums.account_status",
+		"input state type integer is not compatible with data.enums.account.enums.AccountStatus",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q: %s", want, got)
@@ -541,7 +541,7 @@ func TestServiceCallTypeCompatibility(t *testing.T) {
 }
 
 func TestServiceQueryOutputMatchesReturns(t *testing.T) {
-	q := &queryInfo{ID: "data.queries.x.queries.q"}
+	q := &queryInfo{ID: "data.queries.x.queries.Q"}
 	run := func(output []any) string {
 		c := &Checker{
 			queries:          map[string]*queryInfo{q.ID: q},
@@ -654,15 +654,15 @@ func TestServiceQueueStep(t *testing.T) {
 			map[string]serviceMeta{}, map[string]bool{}, queueIDs, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
-	queues := map[string]bool{"cap.queues.queues.created": true}
+	queues := map[string]bool{"cap.queues.queues.Created": true}
 	payloads := map[string]map[string]payloadField{
-		"cap.queues.queues.created": {"id": {typ: "integer", required: true}},
+		"cap.queues.queues.Created": {"id": {typ: "integer", required: true}},
 	}
 
 	if got := run(map[string]any{
 		"id": "emit", "kind": "queue", "summary": "x", "goto": "$end",
 		"input":  []any{map[string]any{"id": "id", "value": "params.id", "description": "x"}},
-		"queue":  "cap.queues.queues.created",
+		"queue":  "cap.queues.queues.Created",
 		"output": []any{},
 		"errors": []any{},
 		"rules":  []any{},
@@ -674,7 +674,7 @@ func TestServiceQueueStep(t *testing.T) {
 	}
 	if got := run(map[string]any{
 		"id": "emit", "kind": "queue", "summary": "x", "goto": "$end",
-		"queue":  "cap.queues.queues.created",
+		"queue":  "cap.queues.queues.Created",
 		"output": []any{map[string]any{"id": "x", "type": "string", "description": "x"}},
 		"errors": []any{}, "rules": []any{},
 	}, queues, payloads); !strings.Contains(got, "output must be empty") {
@@ -682,21 +682,21 @@ func TestServiceQueueStep(t *testing.T) {
 	}
 	if got := run(map[string]any{
 		"id": "emit", "kind": "queue", "summary": "x", "goto": "$end",
-		"queue": "cap.queues.queues.missing", "output": []any{}, "errors": []any{}, "rules": []any{},
+		"queue": "cap.queues.queues.Missing", "output": []any{}, "errors": []any{}, "rules": []any{},
 	}, queues, payloads); !strings.Contains(got, "unknown queue") {
 		t.Fatalf("unknown queue not reported: %s", got)
 	}
 	if got := run(map[string]any{
 		"id": "emit", "kind": "queue", "summary": "x", "goto": "$end",
 		"input": []any{map[string]any{"id": "nope", "value": "params.ctx", "description": "x"}},
-		"queue": "cap.queues.queues.created", "output": []any{}, "errors": []any{}, "rules": []any{},
-	}, queues, payloads); !strings.Contains(got, "is not a payload field of cap.queues.queues.created") {
+		"queue": "cap.queues.queues.Created", "output": []any{}, "errors": []any{}, "rules": []any{},
+	}, queues, payloads); !strings.Contains(got, "is not a payload field of cap.queues.queues.Created") {
 		t.Fatalf("unknown payload field not reported: %s", got)
 	}
 }
 
 func TestServiceQueryOutputRejected(t *testing.T) {
-	q := &queryInfo{ID: "data.queries.x.queries.q"}
+	q := &queryInfo{ID: "data.queries.x.queries.Q"}
 	run := func(output any, extra []any) string {
 		c := &Checker{
 			queries:          map[string]*queryInfo{q.ID: q},
@@ -879,7 +879,7 @@ func TestServiceGoto(t *testing.T) {
 }
 
 func TestServiceAtomicKinds(t *testing.T) {
-	q := &queryInfo{ID: "data.queries.x.queries.q"}
+	q := &queryInfo{ID: "data.queries.x.queries.Q"}
 	target := serviceMeta{module: "platform.registry.modules.x", kind: "public"}
 	run := func(step map[string]any) string {
 		c := &Checker{queries: map[string]*queryInfo{q.ID: q}}
@@ -891,7 +891,7 @@ func TestServiceAtomicKinds(t *testing.T) {
 		}
 		c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
 			map[string]serviceMeta{"cap.services.x.services.target": target}, map[string]bool{},
-			map[string]bool{"cap.queues.queues.created": true}, map[string]bool{}, map[string]bool{})
+			map[string]bool{"cap.queues.queues.Created": true}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
 
@@ -976,7 +976,7 @@ func TestServiceMergeCut(t *testing.T) {
 
 func TestServiceNullableInput(t *testing.T) {
 	q := &queryInfo{
-		ID:     "data.queries.x.queries.q",
+		ID:     "data.queries.x.queries.Q",
 		Params: []queryParam{{Name: "id"}, {Name: "note", Nullable: true}},
 	}
 	doc := map[string]any{"params": []any{
@@ -1015,9 +1015,9 @@ func TestServiceNullableInput(t *testing.T) {
 
 	c.errs = nil
 	c.queuePayloads = map[string]map[string]payloadField{
-		"cap.queues.queues.created": {"id": {typ: "integer"}},
+		"cap.queues.queues.Created": {"id": {typ: "integer"}},
 	}
-	c.checkMessageInput(map[string]any{"id": "params.num"}, "cap.queues.queues.created", "f", "s", tc)
+	c.checkMessageInput(map[string]any{"id": "params.num"}, "cap.queues.queues.Created", "f", "s", tc)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "target payload field is not") {
 		t.Fatalf("nullable message input not reported: %v", c.errs)
 	}
@@ -1032,12 +1032,12 @@ func TestServiceErrorSubset(t *testing.T) {
 			"id": "run", "kind": "service", "summary": "x", "goto": "$end",
 			"service": "cap.services.x.services.child",
 			"input":   []any{}, "output": []any{},
-			"errors": []any{"platform.errors.x.errors.OTHER"},
+			"errors": []any{"platform.errors.x.errors.Other"},
 		}},
 	}
 	meta := map[string]serviceMeta{
 		"cap.services.x.services.run":   {module: "platform.registry.modules.x", kind: "public", errors: map[string]bool{}},
-		"cap.services.x.services.child": {module: "platform.registry.modules.x", kind: "public", errors: map[string]bool{"platform.errors.x.errors.CHILD": true}},
+		"cap.services.x.services.child": {module: "platform.registry.modules.x", kind: "public", errors: map[string]bool{"platform.errors.x.errors.Child": true}},
 	}
 	c := &Checker{errCodeSet: map[string]bool{"CHILD": true, "OTHER": true}}
 	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
@@ -1090,7 +1090,7 @@ func TestBatchParamSourceSchema(t *testing.T) {
 		}},
 	}
 	q := &queryInfo{
-		ID: "data.queries.dictionary.queries.bulk_create_dictionaries",
+		ID: "data.queries.dictionary.queries.BulkCreateDictionaries",
 		Params: []queryParam{
 			{Name: "ctx", Type: "context.Context"},
 			{Name: "items", Type: "_types.structures.list<_types.structures.object>"},
@@ -1133,7 +1133,7 @@ func TestBatchParamSourceSchema(t *testing.T) {
 }
 
 func TestServiceQueryModule(t *testing.T) {
-	q := &queryInfo{ID: "data.queries.x.queries.q", OwnerModule: "platform.registry.modules.y"}
+	q := &queryInfo{ID: "data.queries.x.queries.Q", OwnerModule: "platform.registry.modules.y"}
 	c := &Checker{queries: map[string]*queryInfo{q.ID: q}}
 	doc := map[string]any{
 		"summary": "x",

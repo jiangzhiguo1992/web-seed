@@ -212,7 +212,7 @@ func TestScanFileReferencesMultiScansBothPatternsInOnePass(t *testing.T) {
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
 refs:
   - platform.i18n.common.strings.a
-  - platform.errors.common.errors.NOT_FOUND
+  - platform.errors.common.errors.NotFound
 `)
 	got, err := ScanFileReferencesMulti(root, []*regexp.Regexp{ErrorRefRe, I18nRefRe}, nil, true)
 	if err != nil {
@@ -221,7 +221,7 @@ refs:
 	if len(got) != 2 || len(got[0]) != 1 || len(got[1]) != 1 {
 		t.Fatalf("multi scan result = %#v", got)
 	}
-	if got[0][0].Counts["platform.errors.common.errors.NOT_FOUND"] != 1 {
+	if got[0][0].Counts["platform.errors.common.errors.NotFound"] != 1 {
 		t.Fatalf("error refs = %#v", got[0])
 	}
 	if got[1][0].Counts["platform.i18n.common.strings.a"] != 1 {

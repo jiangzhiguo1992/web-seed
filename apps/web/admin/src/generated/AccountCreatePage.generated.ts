@@ -16,7 +16,7 @@ const renderWidget = (widget: string, attrs?: Record<string, unknown> | null, ch
 const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; control: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
   "nickname": { label: "昵称", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
   "number": { label: "账号编号", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
-  "user_id": { label: "关联用户", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
+  "userID": { label: "关联用户", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
@@ -89,7 +89,7 @@ export const pageMeta = {
         }
       ],
       "widgets": [
-        "ui.body.create_form"
+        "ui.body.createForm"
       ],
       "schema": {
         "type": "_types.structures.object",
@@ -110,7 +110,7 @@ export const pageMeta = {
           },
           {
             "description": "关联用户",
-            "name": "user_id",
+            "name": "userID",
             "type": "_types.customs.id",
             "nullable": true,
             "edit": true
@@ -126,7 +126,7 @@ export const pageMeta = {
         "account"
       ],
       "permissions": [
-        "platform.rbac.permissions.account_create"
+        "platform.rbac.permissions.accountCreate"
       ]
     }
   },
@@ -164,7 +164,7 @@ export const pageMeta = {
           "required": false
         },
         {
-          "id": "user_id",
+          "id": "userID",
           "type": "_types.customs.id",
           "nullable": true,
           "required": false
@@ -195,8 +195,8 @@ export const pageMeta = {
               "description": "输入 nickname"
             },
             {
-              "id": "user_id",
-              "value": "params.user_id",
+              "id": "userID",
+              "value": "params.userID",
               "description": "输入 user_id"
             }
           ],
@@ -209,7 +209,7 @@ export const pageMeta = {
           ],
           "errors": [
             {
-              "error": "platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID",
+              "error": "platform.errors.account.errors.AccountNicknameInvalid",
               "show": "field",
               "description": "昵称长度不合法",
               "sources": [
@@ -219,7 +219,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.ACCOUNT_NUMBER_INVALID",
+              "error": "platform.errors.account.errors.AccountNumberInvalid",
               "show": "field",
               "description": "账号编号格式不合法",
               "sources": [
@@ -229,7 +229,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN",
+              "error": "platform.errors.account.errors.AccountNumberTaken",
               "show": "field",
               "description": "账号编号已被使用",
               "sources": [
@@ -238,7 +238,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.ACCOUNT_USER_ID_INVALID",
+              "error": "platform.errors.account.errors.AccountUserIdInvalid",
               "show": "field",
               "description": "关联用户 ID 格式不合法",
               "sources": [
@@ -246,7 +246,7 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION",
+              "error": "platform.errors.account.errors.AccountIllegalTransition",
               "show": "toast",
               "description": "当前状态不允许该操作",
               "sources": [
@@ -362,14 +362,14 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_back_btn = () => isVisible("back_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_create.action.feature.pages.account_create.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.account_create.actions.back") }, () => "返回账号列表") : null
-    const render_create_form = () => isVisible("create_form") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_create.actions.submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("user_id"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("create_form", 'submit'), 'data-testid': "page.account_create.action.feature.pages.account_create.actions.submit" }, () => '提交')]) : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_create.action.feature.pages.account_create.actions.back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.account_create.actions.back") }, () => "返回账号列表") : null
+    const render_createForm = () => isVisible("createForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_create.actions.submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("userID"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("createForm", 'submit'), 'data-testid': "page.account_create.action.feature.pages.account_create.actions.submit" }, () => '提交')]) : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "account_create", 'data-presentation': "route", 'data-testid': "page.account_create" }, [
       h('section', { 'data-region': "footer" }, [
-        h('div', { 'data-testid': "page.account_create.element.back_btn" }, [render_back_btn()]),
+        h('div', { 'data-testid': "page.account_create.element.backBtn" }, [render_backBtn()]),
       ]),
       h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.account_create.element.create_form" }, [render_create_form()]),
+        h('div', { 'data-testid': "page.account_create.element.createForm" }, [render_createForm()]),
       ]),
       renderWidget('toast'),
     ])

@@ -61,10 +61,10 @@ paths:
           used_by: []
 `)
 	writeFixture(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
-enum: data.enums.x.enums.state
+enum: data.enums.x.enums.State
 states:
-  values: [ active ]
-  initial: active
+  values: [ Active ]
+  initial: Active
   final: [ ]
 subjects: [ ]
 create:
@@ -74,16 +74,16 @@ gates: [ ]
 `)
 	writeFixture(t, root, "contracts/data/enums/x.yaml", `id: data.enums.x
 enums:
-  - id: state
+  - id: State
     values:
-      - { value: active, code: 1, description: "x" }
-      - { value: pending, code: 0, description: "x" }
+      - { value: Active, code: 1, description: "x" }
+      - { value: Pending, code: 0, description: "x" }
     lifecycles: [ cap.lifecycles.x ]
 `)
 	writeFixture(t, root, "contracts/data/entities/x.yaml", `id: data.entities.x
 fields:
   - id: Status
-    type: data.enums.x.enums.state
+    type: data.enums.x.enums.State
 `)
 
 	target, err := resolveTarget(root, "cap.services")
@@ -105,11 +105,11 @@ fields:
 	if got := a.ServiceRuleUsedBy["cap.services.x.rules.r1"]; len(got) != 1 || got[0] != "cap.services.x.services.svc.steps.s" {
 		t.Fatalf("service rule used_by = %v", got)
 	}
-	if got := a.LifecycleStates["contracts/capabilities/lifecycles/x.yaml"]; len(got) != 2 || got[0] != "pending" || got[1] != "active" {
+	if got := a.LifecycleStates["contracts/capabilities/lifecycles/x.yaml"]; len(got) != 2 || got[0] != "Pending" || got[1] != "Active" {
 		t.Fatalf("lifecycle states = %v", got)
 	}
 	subjects := a.LifecycleSubjects["contracts/capabilities/lifecycles/x.yaml"]
-	if len(subjects) != 1 || subjects[0].ID != "x_status" || subjects[0].Field != "Status" {
+	if len(subjects) != 1 || subjects[0].ID != "xStatus" || subjects[0].Field != "Status" {
 		t.Fatalf("lifecycle subjects = %+v", subjects)
 	}
 	if _, err := a.Write(root); err != nil {
@@ -137,7 +137,7 @@ fields:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(lc), "  values: [ pending, active ]") || !strings.Contains(string(lc), "  - { id: x_status, entity: data.entities.x, field: Status }") {
+	if !strings.Contains(string(lc), "  values: [ Pending, Active ]") || !strings.Contains(string(lc), "  - { id: xStatus, entity: data.entities.x, field: Status }") {
 		t.Fatalf("lifecycle generated fields missing:\n%s", lc)
 	}
 }

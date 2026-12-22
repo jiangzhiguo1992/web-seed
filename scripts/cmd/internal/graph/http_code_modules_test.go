@@ -41,7 +41,7 @@ codes:
     ranges: { min: 40000, max: 49999 }
     codes: [ ]
 errors: { }
-wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
+wire_mapping_fallback: platform.errors.base.errors.CommonInternal
 wire_mappings: { }
 `
 

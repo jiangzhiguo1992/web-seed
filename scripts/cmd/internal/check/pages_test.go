@@ -94,6 +94,7 @@ func TestPageBroadcastRequiresDeclaredTopic(t *testing.T) {
 	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
 info:
   name: x
+  component: XPage
   topics: [changed]
 actions:
   go:
@@ -116,29 +117,29 @@ func TestBuildPageInfoFlattensNestedWidgets(t *testing.T) {
 info: {name: x, summary: x}
 ui:
   body:
-    - id: body_layout
+    - id: bodyLayout
       widget: _widgets.layout.flex.variants.column
       container: {scroll: none, overflow: clip, stretch: false, items: [{id: inner_layout, layout: row}]}
       children:
         - id: inner_layout
           widget: _widgets.layout.flex.variants.row
-          container: {scroll: none, overflow: clip, stretch: false, items: [{id: title_copy, layout: fill}]}
+          container: {scroll: none, overflow: clip, stretch: false, items: [{id: titleCopy, layout: fill}]}
           children:
-            - id: title_copy
+            - id: titleCopy
               widget: _widgets.display.text.variants.body
               triggers:
                 - {event: click, action: open, summary: "打开"}
 `))
-	if len(pi.WidgetOrder) != 3 || pi.WidgetOrder[0] != "body_layout" || pi.WidgetOrder[1] != "inner_layout" || pi.WidgetOrder[2] != "title_copy" {
+	if len(pi.WidgetOrder) != 3 || pi.WidgetOrder[0] != "bodyLayout" || pi.WidgetOrder[1] != "inner_layout" || pi.WidgetOrder[2] != "titleCopy" {
 		t.Fatalf("nested widgets were not flattened: %v", pi.WidgetOrder)
 	}
-	if !pi.Widgets["body_layout"].Nested || !pi.Widgets["inner_layout"].Nested {
+	if !pi.Widgets["bodyLayout"].Nested || !pi.Widgets["inner_layout"].Nested {
 		t.Fatal("container widgets must be marked nested")
 	}
-	if len(pi.Widgets["title_copy"].Triggers) != 1 {
-		t.Fatalf("nested trigger not parsed: %#v", pi.Widgets["title_copy"])
+	if len(pi.Widgets["titleCopy"].Triggers) != 1 {
+		t.Fatalf("nested trigger not parsed: %#v", pi.Widgets["titleCopy"])
 	}
-	if pi.Widgets["body_layout"].Container == nil || pi.Widgets["inner_layout"].Container == nil {
+	if pi.Widgets["bodyLayout"].Container == nil || pi.Widgets["inner_layout"].Container == nil {
 		t.Fatal("nested container not parsed")
 	}
 }
@@ -355,6 +356,7 @@ func TestPageReturnsRequiresCloseOutput(t *testing.T) {
 	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
 info:
   name: x
+  component: XPage
   summary: x
   returns:
     default:
@@ -460,6 +462,7 @@ func TestPageRoutesRequireExactInputSignature(t *testing.T) {
 	target := buildPageInfo("feature.pages.target", buildTestPage(t, `
 info:
   name: target
+  component: TargetPage
   summary: "target"
   params:
     default:
@@ -503,6 +506,7 @@ func TestPageRoutesRequireExactOutputSignature(t *testing.T) {
 	dialog := buildPageInfo("feature.pages.dialog", buildTestPage(t, `
 info:
   name: dialog
+  component: DialogPage
   summary: "dialog"
   params: {default: []}
   returns:

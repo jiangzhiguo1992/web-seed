@@ -1,9 +1,9 @@
-// naming.go 是契约命名约定的单一实现：query 项 ID 与 snake_case 派生。
+// naming.go 提供仅存的大小写转换：Go 名称到 JSON/派生 snake_case，以及脚手架/归属名归一的 lowerCamel。
 package contractspec
 
 import "strings"
 
-// SnakeCase 把 Go 导出名转换为 snake_case；query 项 ID 与实体默认列名共用。
+// SnakeCase 把 Go 标识符转换为 snake_case；用于实体默认 json_name 与 lifecycle subject id。
 // 例：ID→id、OwnID→own_id、userID→user_id、TLD→tld、GetAccount→get_account。
 func SnakeCase(s string) string {
 	rs := []rune(s)
@@ -30,4 +30,29 @@ func QueryID(fileID, id string) string {
 		return ""
 	}
 	return fileID + ".queries." + id
+}
+
+// LowerCamel 把 snake_case / wire 名称归一为 Go/TS lowerCamelCase，并保留 id/url/http 等常见缩写。
+func LowerCamel(name string) string {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return ""
+	}
+	parts := strings.Split(SnakeCase(name), "_")
+	if len(parts) == 0 || parts[0] == "" {
+		return ""
+	}
+	out := parts[0]
+	for _, p := range parts[1:] {
+		if p == "" {
+			continue
+		}
+		switch p {
+		case "id", "ids", "url", "urls", "ip", "http", "api", "json", "sql":
+			out += strings.ToUpper(p)
+		default:
+			out += strings.ToUpper(p[:1]) + p[1:]
+		}
+	}
+	return out
 }

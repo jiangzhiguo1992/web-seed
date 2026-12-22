@@ -8,12 +8,12 @@ import (
 // ErrVerificationTargetInvalid 表示认证绑定状态不允许当前验证用途。
 var ErrVerificationTargetInvalid = &Error{Code: generated.AuthVerificationTargetInvalid}
 
-// BindingStatusAllowed 实现 feature.flows.auth.rules.verification_purpose_status：
+// BindingStatusAllowed 实现 feature.flows.auth.rules.verificationPurposeStatus：
 // verified 允许全部用途；unverified 仅允许 register/bind_phone/bind_email；
 // disabled 及其他未知状态一律拒绝。
 //
-// 对应 cap.services.verification.services.Send.steps.resolve_auth_id 与
-// cap.services.verification.services.Verify.steps.resolve_auth_id。
+// 对应 cap.services.verification.services.Send.steps.resolveAuthId 与
+// cap.services.verification.services.Verify.steps.resolveAuthId。
 func BindingStatusAllowed(purpose model.VerificationPurpose, status model.AuthContactStatus) bool {
 	if status == model.AuthContactStatusVerified {
 		return true

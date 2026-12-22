@@ -482,8 +482,8 @@ func TestConstraintShapeFromMeta(t *testing.T) {
 	c.errs = nil
 	c.validateValue([]any{map[string]any{
 		"id": "ck_x_code", "description": "code 非空", "columns": []any{"code"},
-		"on_violation": "platform.errors.base.errors.COMMON_INTERNAL",
-		"used_by":      []any{"data.queries.x.queries.q"},
+		"on_violation": "platform.errors.base.errors.CommonInternal",
+		"used_by":      []any{"data.queries.x.queries.Q"},
 	}}, constraints, "constraints")
 	if len(c.errs) != 0 {
 		t.Fatalf("valid constraint reported: %v", c.errs)
@@ -493,17 +493,17 @@ func TestConstraintShapeFromMeta(t *testing.T) {
 func TestConstraintUsedBy(t *testing.T) {
 	c := &Checker{
 		queries: map[string]*queryInfo{
-			"data.queries.x.queries.read":  {ID: "data.queries.x.queries.read", Targets: []string{"data.tables.x"}},
-			"data.queries.x.queries.write": {ID: "data.queries.x.queries.write", Targets: []string{"data.tables.x"}, Writes: []string{"data.tables.x"}},
+			"data.queries.x.queries.Read":  {ID: "data.queries.x.queries.Read", Targets: []string{"data.tables.x"}},
+			"data.queries.x.queries.Write": {ID: "data.queries.x.queries.Write", Targets: []string{"data.tables.x"}, Writes: []string{"data.tables.x"}},
 		},
 		constraintRefs: map[string]map[string]bool{
-			"data.tables.x.constraints.ck_x_code": {"data.queries.x.queries.write": true},
+			"data.tables.x.constraints.ck_x_code": {"data.queries.x.queries.Write": true},
 		},
 	}
 	doc := minimalTableDoc()
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "description": "code 非空",
-		"used_by": []any{"data.queries.x.queries.write"},
+		"used_by": []any{"data.queries.x.queries.Write"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if len(c.errs) != 0 {
@@ -513,7 +513,7 @@ func TestConstraintUsedBy(t *testing.T) {
 	c.errs = nil
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "description": "code 非空",
-		"used_by": []any{"data.queries.x.queries.read"},
+		"used_by": []any{"data.queries.x.queries.Read"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if !strings.Contains(strings.Join(c.errs, "\n"), "does not write table") {
@@ -524,7 +524,7 @@ func TestConstraintUsedBy(t *testing.T) {
 	c.errs = nil
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "description": "code 非空",
-		"used_by": []any{"data.queries.x.queries.missing"},
+		"used_by": []any{"data.queries.x.queries.Missing"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown query") {
@@ -535,7 +535,7 @@ func TestConstraintUsedBy(t *testing.T) {
 	c.constraintRefs = map[string]map[string]bool{}
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "description": "code 非空",
-		"used_by": []any{"data.queries.x.queries.write"},
+		"used_by": []any{"data.queries.x.queries.Write"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if !strings.Contains(strings.Join(c.errs, "\n"), "used_by must be []") {
@@ -552,7 +552,7 @@ func TestConstraintOnViolationMustExist(t *testing.T) {
 	doc := minimalTableDoc()
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "description": "code 非空",
-		"on_violation": "platform.errors.x.errors.NOT_A_REAL_ERROR",
+		"on_violation": "platform.errors.x.errors.NotARealError",
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown error code") {
@@ -563,13 +563,13 @@ func TestConstraintOnViolationMustExist(t *testing.T) {
 
 func TestUniqueIndexLiveOnlyOptional(t *testing.T) {
 	c := &Checker{
-		queryIDs:    map[string]string{"data.queries.x.queries.q": "contracts/data/queries/x.yaml"},
-		queryTables: map[string]map[string]bool{"data.queries.x.queries.q": {"data.tables.x": true}},
+		queryIDs:    map[string]string{"data.queries.x.queries.Q": "contracts/data/queries/x.yaml"},
+		queryTables: map[string]map[string]bool{"data.queries.x.queries.Q": {"data.tables.x": true}},
 	}
 	doc := minimalTableDoc()
 	doc["indexes"] = []any{map[string]any{
 		"id": "uq_x_code", "columns": []any{"code"}, "unique": true, "comment": "test",
-		"used_by": []any{"data.queries.x.queries.q"},
+		"used_by": []any{"data.queries.x.queries.Q"},
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if len(c.errs) != 0 {
@@ -1135,7 +1135,7 @@ persistence:
 	body = `id: cap.protocols.http.x
 owner_module: platform.registry.modules.x
 writes:
-  - data.queries.x.queries.q
+  - data.queries.x.queries.Q
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -1573,14 +1573,14 @@ func TestUsedByUsesParsedEntityAndQueryTargets(t *testing.T) {
 	if err := os.WriteFile(p, []byte(`id: data.tables.x
 table:
   entities: [ data.entities.e ]
-  queries: [ data.queries.q.queries.get_x ]
+  queries: [ data.queries.q.queries.GetX ]
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	c := &Checker{
 		root:     root,
 		entities: map[string]*entityInfo{"data.entities.e": {ID: "data.entities.e", Tables: []string{"data.tables.x"}}},
-		queries:  map[string]*queryInfo{"data.queries.q.queries.get_x": {ID: "data.queries.q.queries.get_x", Targets: []string{"data.tables.x"}}},
+		queries:  map[string]*queryInfo{"data.queries.q.queries.GetX": {ID: "data.queries.q.queries.GetX", Targets: []string{"data.tables.x"}}},
 	}
 	c.checkUsedBy(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
 	if len(c.errs) != 0 {
@@ -1597,7 +1597,7 @@ func TestTableQueriesSingleFile(t *testing.T) {
 	if err := os.WriteFile(p, []byte(`id: data.tables.x
 table:
   entities: [ data.entities.e ]
-  queries: [ data.queries.q.queries.get_x, data.queries.r.queries.read_x ]
+  queries: [ data.queries.q.queries.GetX, data.queries.r.queries.ReadX ]
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1605,8 +1605,8 @@ table:
 		root:     root,
 		entities: map[string]*entityInfo{"data.entities.e": {ID: "data.entities.e", Tables: []string{"data.tables.x"}}},
 		queries: map[string]*queryInfo{
-			"data.queries.q.queries.get_x":  {ID: "data.queries.q.queries.get_x", File: "contracts/data/queries/q.yaml", Targets: []string{"data.tables.x"}},
-			"data.queries.r.queries.read_x": {ID: "data.queries.r.queries.read_x", File: "contracts/data/queries/r.yaml", Targets: []string{"data.tables.x"}},
+			"data.queries.q.queries.GetX":  {ID: "data.queries.q.queries.GetX", File: "contracts/data/queries/q.yaml", Targets: []string{"data.tables.x"}},
+			"data.queries.r.queries.ReadX": {ID: "data.queries.r.queries.ReadX", File: "contracts/data/queries/r.yaml", Targets: []string{"data.tables.x"}},
 		},
 	}
 	c.checkUsedBy(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
@@ -1630,14 +1630,14 @@ func TestUsedByEntitiesAndQueries(t *testing.T) {
 id: data.tables.x
 table:
   entities: []
-  queries: [ data.queries.q.queries.get_x ]
+  queries: [ data.queries.q.queries.GetX ]
 `)
 	tableIDs := map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"}
 	parsed := func() *Checker {
 		return &Checker{
 			root:     root,
 			entities: map[string]*entityInfo{},
-			queries:  map[string]*queryInfo{"data.queries.q.queries.get_x": {ID: "data.queries.q.queries.get_x", Targets: []string{"data.tables.x"}}},
+			queries:  map[string]*queryInfo{"data.queries.q.queries.GetX": {ID: "data.queries.q.queries.GetX", Targets: []string{"data.tables.x"}}},
 		}
 	}
 
@@ -1664,7 +1664,7 @@ func TestTableEnumTypeRejected(t *testing.T) {
 	c := &Checker{}
 	doc := minimalTableDoc()
 	doc["columns"] = append(doc["columns"].([]any), map[string]any{
-		"id": "bad", "type": "data.enums.x.enums.x_status",
+		"id": "bad", "type": "data.enums.x.enums.XStatus",
 	})
 	schema := minimalTableSchema()
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", schema)
@@ -1694,7 +1694,7 @@ owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
-  - name: x_status
+  - name: xStatus
     values:
       - { value: active, code: 0 }
     used_by: { entities: [], capabilities: [] }
@@ -1714,7 +1714,7 @@ owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
-  - id: x_status
+  - id: xStatus
     description: "x"
     go_type: XStatus
     ts_type: XStatus
@@ -1759,7 +1759,7 @@ owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
-  - id: x_status
+  - id: xStatus
     values:
       - { value: active, code: 0 }
       - { value: disabled, code: 0 }
@@ -1794,12 +1794,12 @@ stability: draft
 do_not:
   - "data.enums.notes 的 value 删除后 code 不得复用"
 enums:
-  - id: note_status
+  - id: NoteStatus
     description: "备注状态"
     lifecycles: []
     values:
-      - { value: active, code: 0, description: "有效" }
-      - { value: deleted, code: 1, description: "已删" }
+      - { value: Active, code: 0, description: "有效" }
+      - { value: Deleted, code: 1, description: "已删" }
     used_by:
       - data.entities.note
 `)
@@ -1811,7 +1811,7 @@ entries:
 		root: root,
 		entities: map[string]*entityInfo{
 			"data.entities.note": {ID: "data.entities.note", Fields: []entityFieldInfo{{
-				Name: "Status", Type: "data.enums.notes.enums.note_status",
+				Name: "Status", Type: "data.enums.notes.enums.NoteStatus",
 			}}},
 		},
 	}
@@ -1819,7 +1819,7 @@ entries:
 	if len(c.errs) != 0 {
 		t.Fatalf("new module enum reported: %v", c.errs)
 	}
-	if !enums["data.enums.notes.enums.note_status"]["active"] {
+	if !enums["data.enums.notes.enums.NoteStatus"]["Active"] {
 		t.Fatalf("enum values not collected: %v", enums)
 	}
 	c.errs = nil
@@ -1837,7 +1837,7 @@ owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
-  - id: x_status
+  - id: xStatus
     values:
       - { value: active, code: 0 }
       - { value: overflow, code: 2147483648 }
@@ -1954,11 +1954,11 @@ owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
-  - id: x_status
+  - id: xStatus
     values:
       - { value: active, code: 0 }
     used_by: { entities: [], capabilities: [] }
-  - id: x_status
+  - id: xStatus
     values:
       - { value: active, code: 0 }
     used_by: { entities: [], capabilities: [] }
@@ -2080,13 +2080,13 @@ types:
   Filter:
     type: _types.structures.object
     properties:
-      status: { type: data.enums.x.enums.x_status }
+      status: { type: data.enums.x.enums.XStatus }
 `
 	if err := os.WriteFile(capPath, []byte(capability), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	c := &Checker{root: root}
-	u := c.enumUsages()["data.enums.x.enums.x_status"]
+	u := c.enumUsages()["data.enums.x.enums.XStatus"]
 	if u == nil || !u.capabilities["cap.methods.x"] {
 		t.Fatalf("capability enum usage not recorded: %#v", u)
 	}
@@ -2106,7 +2106,7 @@ model:
 fields:
   - id: Status
     json_name: status
-    type: "*data.enums.x.enums.x_status"
+    type: "*data.enums.x.enums.XStatus"
     source: { column: data.tables.x.columns.status }
     description: "status"
 `
@@ -2116,7 +2116,7 @@ fields:
 	c := &Checker{root: root}
 	c.loadEntities(&Schema{Contract: "data.entities", Targets: contractspec.Targets{Dir: "contracts/data/entities", Glob: "*.yaml"}})
 	usages := c.enumUsages()
-	u := usages["data.enums.x.enums.x_status"]
+	u := usages["data.enums.x.enums.XStatus"]
 	if u == nil || !u.entities["data.entities.x"] {
 		t.Fatalf("pointer enum usage not recorded: %#v", usages)
 	}
@@ -2137,7 +2137,7 @@ owner_module: platform.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
-  - id: x_status
+  - id: xStatus
     values:
       - { value: active, code: 0 }
     used_by:
@@ -2618,7 +2618,7 @@ func TestPersistenceQueriesExist(t *testing.T) {
 	}}}
 	doc := map[string]any{"persistence": map[string]any{
 		"table":   "data.tables.x",
-		"queries": map[string]any{"get": "data.queries.q.queries.missing"},
+		"queries": map[string]any{"get": "data.queries.q.queries.Missing"},
 	}}
 	c.validateDoc(doc, fields, "cap.yaml")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unknown-field]") {
@@ -2781,7 +2781,7 @@ func TestParamFamilyAcceptsFamilyKeysAndAliases(t *testing.T) {
 	}
 
 	c := &Checker{}
-	for _, typ := range []string{"string", "text", "bytes", "data.enums.x.enums.x_status"} {
+	for _, typ := range []string{"string", "text", "bytes", "data.enums.x.enums.XStatus"} {
 		if !c.scalarReturnType(typ) {
 			t.Fatalf("scalarReturnType(%q) rejected", typ)
 		}
@@ -3225,25 +3225,25 @@ func TestIndexUsedBy(t *testing.T) {
 		return m
 	}
 	c := &Checker{
-		queryIDs:    map[string]string{"data.queries.x.queries.q": "contracts/data/queries/x.yaml"},
-		queryTables: map[string]map[string]bool{"data.queries.x.queries.q": {"data.tables.x": true}},
+		queryIDs:    map[string]string{"data.queries.x.queries.Q": "contracts/data/queries/x.yaml"},
+		queryTables: map[string]map[string]bool{"data.queries.x.queries.Q": {"data.tables.x": true}},
 	}
-	c.checkTableRules(base([]any{"data.queries.x.queries.q"}), "contracts/data/tables/x.yaml", schema)
+	c.checkTableRules(base([]any{"data.queries.x.queries.Q"}), "contracts/data/tables/x.yaml", schema)
 	if len(c.errs) != 0 {
 		t.Fatalf("valid index used_by reported: %v", c.errs)
 	}
 
 	c = &Checker{queryIDs: map[string]string{}, queryTables: map[string]map[string]bool{}}
-	c.checkTableRules(base([]any{"data.queries.missing.queries.q"}), "contracts/data/tables/x.yaml", schema)
+	c.checkTableRules(base([]any{"data.queries.missing.queries.Q"}), "contracts/data/tables/x.yaml", schema)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown query") {
 		t.Fatalf("unknown index query not reported: %v", c.errs)
 	}
 
 	c = &Checker{
-		queryIDs:    map[string]string{"data.queries.x.queries.q": "contracts/data/queries/x.yaml"},
-		queryTables: map[string]map[string]bool{"data.queries.x.queries.q": {"data.tables.other": true}},
+		queryIDs:    map[string]string{"data.queries.x.queries.Q": "contracts/data/queries/x.yaml"},
+		queryTables: map[string]map[string]bool{"data.queries.x.queries.Q": {"data.tables.other": true}},
 	}
-	c.checkTableRules(base([]any{"data.queries.x.queries.q"}), "contracts/data/tables/x.yaml", schema)
+	c.checkTableRules(base([]any{"data.queries.x.queries.Q"}), "contracts/data/tables/x.yaml", schema)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "does not reference table") {
 		t.Fatalf("wrong-table index query not reported: %v", c.errs)
 	}
@@ -3616,16 +3616,16 @@ func TestRedundancySchema(t *testing.T) {
 func TestQueryIndexRefs(t *testing.T) {
 	newChecker := func() *Checker {
 		return &Checker{
-			queryOrder: []string{"data.queries.x.queries.q"},
+			queryOrder: []string{"data.queries.x.queries.Q"},
 			queries: map[string]*queryInfo{
-				"data.queries.x.queries.q": {ID: "data.queries.x.queries.q", Targets: []string{"data.tables.x"}, IndexRef: []queryIndexRef{
+				"data.queries.x.queries.Q": {ID: "data.queries.x.queries.Q", Targets: []string{"data.tables.x"}, IndexRef: []queryIndexRef{
 					{Index: "data.tables.x.indexes.pk", Columns: []string{"id"}},
 					{Index: "data.tables.x.indexes.idx_x_code", Columns: []string{"code"}},
 				}},
 			},
-			queryTables: map[string]map[string]bool{"data.queries.x.queries.q": {"data.tables.x": true}},
+			queryTables: map[string]map[string]bool{"data.queries.x.queries.Q": {"data.tables.x": true}},
 			tableIndexes: map[string][]tableIndex{"data.tables.x": {
-				{name: "idx_x_code", columns: []string{"code"}, usedBy: map[string]bool{"data.queries.x.queries.q": true}},
+				{name: "idx_x_code", columns: []string{"code"}, usedBy: map[string]bool{"data.queries.x.queries.Q": true}},
 				{name: "idx_x_code_region", columns: []string{"code", "region"}},
 				{name: "idx_x_expr", usedBy: map[string]bool{}},
 			}},
@@ -3639,7 +3639,7 @@ func TestQueryIndexRefs(t *testing.T) {
 	}
 
 	c = newChecker()
-	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_missing", Columns: []string{"code"}}}
+	c.queries["data.queries.x.queries.Q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_missing", Columns: []string{"code"}}}
 	c.checkQueryIndexRefs()
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "[query-index-ref]") || !strings.Contains(errs, "is not declared") {
@@ -3647,15 +3647,15 @@ func TestQueryIndexRefs(t *testing.T) {
 	}
 
 	c = newChecker()
-	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code", Columns: []string{"code"}}}
+	c.queries["data.queries.x.queries.Q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code", Columns: []string{"code"}}}
 	c.checkQueryIndexRefs()
 	if len(c.errs) != 0 {
 		t.Fatalf("explicit index ref with used_by reported: %v", c.errs)
 	}
 
 	c = newChecker()
-	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.queries.q": true}
-	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{
+	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.queries.Q": true}
+	c.queries["data.queries.x.queries.Q"].IndexRef = []queryIndexRef{
 		{Index: "data.tables.x.indexes.idx_x_code", Columns: []string{"code"}},
 		{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"code", "region"}},
 	}
@@ -3665,24 +3665,24 @@ func TestQueryIndexRefs(t *testing.T) {
 	}
 
 	c = newChecker()
-	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.queries.q": true}
-	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"code"}}}
+	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.queries.Q": true}
+	c.queries["data.queries.x.queries.Q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"code"}}}
 	c.checkQueryIndexRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "must equal index") {
 		t.Fatalf("index prefix not reported: %v", c.errs)
 	}
 
 	c = newChecker()
-	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.queries.q": true}
-	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"region", "code"}}}
+	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.queries.Q": true}
+	c.queries["data.queries.x.queries.Q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"region", "code"}}}
 	c.checkQueryIndexRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "must equal index") {
 		t.Fatalf("wrong column order not reported: %v", c.errs)
 	}
 
 	c = newChecker()
-	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.queries.q": true}
-	c.queries["data.queries.x.queries.q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"code", "region", "extra"}}}
+	c.tableIndexes["data.tables.x"][1].usedBy = map[string]bool{"data.queries.x.queries.Q": true}
+	c.queries["data.queries.x.queries.Q"].IndexRef = []queryIndexRef{{Index: "data.tables.x.indexes.idx_x_code_region", Columns: []string{"code", "region", "extra"}}}
 	c.checkQueryIndexRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "must equal index") {
 		t.Fatalf("columns longer than index not reported: %v", c.errs)
@@ -3696,9 +3696,9 @@ func TestQueryIndexRefs(t *testing.T) {
 	}
 
 	c = newChecker()
-	c.queries["data.queries.x.queries.q"].IndexRef = nil
+	c.queries["data.queries.x.queries.Q"].IndexRef = nil
 	c.tableIndexes["data.tables.x"] = []tableIndex{
-		{name: "idx_x_code", columns: []string{"code"}, usedBy: map[string]bool{"data.queries.x.queries.q": true}},
+		{name: "idx_x_code", columns: []string{"code"}, usedBy: map[string]bool{"data.queries.x.queries.Q": true}},
 	}
 	c.checkQueryIndexRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "lists the query but index_ref does not") {
@@ -3862,7 +3862,7 @@ func TestCollectTableObjectsGlobalNames(t *testing.T) {
 func TestQueryErrors(t *testing.T) {
 	c := &Checker{errCodeSet: map[string]bool{"X": true}}
 	q := &queryInfo{
-		ID:     "data.queries.x.queries.q",
+		ID:     "data.queries.x.queries.Q",
 		File:   "contracts/data/queries/x.yaml",
 		Writes: []string{"data.tables.x"},
 		Errors: []string{"platform.errors.x.errors.X"},
@@ -3873,16 +3873,16 @@ func TestQueryErrors(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.Errors = []string{"platform.errors.x.errors.MISSING"}
+	q.Errors = []string{"platform.errors.x.errors.Missing"}
 	c.checkQueryErrors(q)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "references unknown error platform.errors.x.errors.MISSING") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "references unknown error platform.errors.x.errors.Missing") {
 		t.Fatalf("unknown query error not reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.backendErrSet = map[string]bool{"INFRA_X": true}
-	c.backendErrFull = map[string]bool{"platform.errors.x.errors.INFRA_X": true}
-	q.Errors = []string{"platform.errors.x.errors.INFRA_X"}
+	c.backendErrSet = map[string]bool{"InfraX": true}
+	c.backendErrFull = map[string]bool{"platform.errors.x.errors.InfraX": true}
+	q.Errors = []string{"platform.errors.x.errors.InfraX"}
 	c.checkQueryErrors(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("internal query error must be allowed: %v", c.errs)
@@ -3891,14 +3891,14 @@ func TestQueryErrors(t *testing.T) {
 
 func TestQueryErrorSetIncludesConstraintViolations(t *testing.T) {
 	c := &Checker{constraintViolationErrors: map[string]string{
-		"data.tables.x.constraints.ck_x": "platform.errors.x.errors.CONSTRAINT",
+		"data.tables.x.constraints.ck_x": "platform.errors.x.errors.Constraint",
 	}}
 	q := &queryInfo{
-		Errors:      []string{"platform.errors.x.errors.QUERY"},
+		Errors:      []string{"platform.errors.x.errors.Query"},
 		Constraints: []string{"data.tables.x.constraints.ck_x"},
 	}
 	errs := c.queryErrorSet(q)
-	if !errs["platform.errors.x.errors.QUERY"] || !errs["platform.errors.x.errors.CONSTRAINT"] {
+	if !errs["platform.errors.x.errors.Query"] || !errs["platform.errors.x.errors.Constraint"] {
 		t.Fatalf("query error set = %v", errs)
 	}
 }
@@ -4126,7 +4126,7 @@ enums:
     description: "备注状态"
     lifecycles: []
     values:
-      - { value: active, code: 0, description: "有效" }
+      - { value: Active, code: 0, description: "有效" }
     used_by:
       - data.entities.note
 `)
@@ -4305,22 +4305,22 @@ func TestEnumLifecycleBidirectionalMismatch(t *testing.T) {
 	c := &Checker{}
 	usage := &enumUsage{lifecycles: map[string]bool{"cap.lifecycles.a": true}}
 	doc := map[string]any{"lifecycles": []any{}}
-	checkEnumLifecycles(c, "x.yaml", 0, "data.enums.x.enums.e", doc, usage)
+	checkEnumLifecycles(c, "x.yaml", 0, "data.enums.x.enums.E", doc, usage)
 	mustContainRule(t, c.errs, "lifecycle-enum-ref")
 
 	c.errs = nil
 	doc["lifecycles"] = []any{"cap.lifecycles.a", "cap.lifecycles.b"}
-	checkEnumLifecycles(c, "x.yaml", 0, "data.enums.x.enums.e", doc, usage)
+	checkEnumLifecycles(c, "x.yaml", 0, "data.enums.x.enums.E", doc, usage)
 	mustContainRule(t, c.errs, "lifecycle-enum-ref")
 }
 
 func TestEnumUsagesRecordsLifecycleRef(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
-enum: data.enums.x.enums.status
+enum: data.enums.x.enums.Status
 `)
 	usages := (&Checker{root: root}).enumUsages()
-	if !usages["data.enums.x.enums.status"].lifecycles["cap.lifecycles.x"] {
+	if !usages["data.enums.x.enums.Status"].lifecycles["cap.lifecycles.x"] {
 		t.Fatalf("lifecycle enum ref not recorded: %#v", usages)
 	}
 }
@@ -4328,11 +4328,11 @@ enum: data.enums.x.enums.status
 func TestEnumLifecycleEmptyFileReported(t *testing.T) {
 	root := t.TempDir()
 	writeCapFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
-enum: data.enums.x.enums.status
+enum: data.enums.x.enums.Status
 `)
-	usage := (&Checker{root: root}).enumUsages()["data.enums.x.enums.status"]
+	usage := (&Checker{root: root}).enumUsages()["data.enums.x.enums.Status"]
 	c := &Checker{}
-	checkEnumLifecycles(c, "data/enums/x.yaml", 0, "data.enums.x.enums.status", map[string]any{"lifecycles": []any{}}, usage)
+	checkEnumLifecycles(c, "data/enums/x.yaml", 0, "data.enums.x.enums.Status", map[string]any{"lifecycles": []any{}}, usage)
 	if !strings.Contains(strings.Join(c.errs, "\n"), "lifecycles must be [cap.lifecycles.x]") {
 		t.Fatalf("empty lifecycles not reported: %v", c.errs)
 	}
@@ -4345,7 +4345,7 @@ func TestEnumLifecyclesMissingFieldRejected(t *testing.T) {
 		t.Fatal("enums field missing in meta")
 	}
 	item := map[string]any{
-		"id": "x_status", "description": "x",
+		"id": "xStatus", "description": "x",
 		"values":  []any{map[string]any{"value": "active", "code": 0, "description": "x"}},
 		"used_by": []any{"data.entities.x"},
 	}

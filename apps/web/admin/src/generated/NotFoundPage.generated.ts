@@ -96,7 +96,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "back_home",
+      "name": "backHome",
       "summary": "返回首页",
       "steps": [
         {
@@ -196,17 +196,17 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_back_btn = () => isVisible("back_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.feature.pages.not_found.actions.back", disabled: !isEnabled("back_btn", 'click'), onClick: () => emit('action', "feature.pages.not_found.actions.back") }, () => "返回上一页") : null
-    const render_back_home_btn = () => isVisible("back_home_btn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.feature.pages.not_found.actions.back_home", disabled: !isEnabled("back_home_btn", 'click'), onClick: () => emit('action', "feature.pages.not_found.actions.back_home") }, () => "返回首页") : null
-    const render_body_layout = () => isVisible("body_layout") ? renderWidget('flex', { variant: "column", style: { overflow: 'hidden' } }, [h('div', { class: 'ui-container-item', 'data-layout': "按父级布局排列" }, [render_title_copy()])]) : null
-    const render_title_copy = () => isVisible("title_copy") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.feature.pages.not_found.actions.back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.not_found.actions.back") }, () => "返回上一页") : null
+    const render_backHomeBtn = () => isVisible("backHomeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.feature.pages.not_found.actions.backHome", disabled: !isEnabled("backHomeBtn", 'click'), onClick: () => emit('action', "feature.pages.not_found.actions.backHome") }, () => "返回首页") : null
+    const render_bodyLayout = () => isVisible("bodyLayout") ? renderWidget('flex', { variant: "column", style: { overflow: 'hidden' } }, [h('div', { class: 'ui-container-item', 'data-layout': "按父级布局排列" }, [render_titleCopy()])]) : null
+    const render_titleCopy = () => isVisible("titleCopy") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "not_found", 'data-presentation': "route", 'data-testid': "page.not_found" }, [
       h('section', { 'data-region': "footer" }, [
-        h('div', { 'data-testid': "page.not_found.element.back_home_btn" }, [render_back_home_btn()]),
-        h('div', { 'data-testid': "page.not_found.element.back_btn" }, [render_back_btn()]),
+        h('div', { 'data-testid': "page.not_found.element.backHomeBtn" }, [render_backHomeBtn()]),
+        h('div', { 'data-testid': "page.not_found.element.backBtn" }, [render_backBtn()]),
       ]),
       h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.not_found.element.body_layout" }, [render_body_layout()]),
+        h('div', { 'data-testid': "page.not_found.element.bodyLayout" }, [render_bodyLayout()]),
       ]),
       renderWidget('toast'),
     ])

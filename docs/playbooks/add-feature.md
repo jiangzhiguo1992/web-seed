@@ -58,7 +58,7 @@ ui:
 sources:
   list:
     actions:
-      - action: feature.pages.account_list.actions.load_list
+      - action: feature.pages.account_list.actions.loadList
         from: returns
         field: page
         schema:

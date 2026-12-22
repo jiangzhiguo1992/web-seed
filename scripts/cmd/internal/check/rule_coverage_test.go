@@ -278,7 +278,7 @@ func TestQueryRuleIDs(t *testing.T) {
 		c := &Checker{}
 		c.checkQueryErrors(&queryInfo{
 			File: "x.yaml", ID: "data.queries.x",
-			Errors: []string{"platform.errors.x.errors.UNKNOWN"},
+			Errors: []string{"platform.errors.x.errors.Unknown"},
 		})
 		mustContainRule(t, c.errs, "query-errors")
 	})
@@ -422,7 +422,7 @@ func TestServiceStructuralRules(t *testing.T) {
 			"errors":  []any{},
 			"service": "cap.services.other.services.run",
 		}}
-		c := &Checker{errCodeSet: map[string]bool{"COMMON_INTERNAL": true}}
+		c := &Checker{errCodeSet: map[string]bool{"CommonInternal": true}}
 		c.checkServiceItem(d, "f", "cap.services.x.services.run", "billing",
 			map[string]serviceMeta{"cap.services.other.services.run": {kind: "internal", fileID: "cap.services.other", module: "platform.registry.modules.other"}},
 			map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
@@ -443,7 +443,7 @@ services:
   - id: run
     owner_module: platform.registry.modules.billing
     steps:
-      - { id: write, kind: query, query: { ref: data.queries.x.queries.write, tx: none } }
+      - { id: write, kind: query, query: { ref: data.queries.x.queries.Write, tx: none } }
 `
 	if err := os.WriteFile(filepath.Join(dir, "x.yaml"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -451,8 +451,8 @@ services:
 	c := &Checker{
 		root:        root,
 		tableOwners: map[string]string{"data.tables.account": "platform.registry.modules.account"},
-		queries: map[string]*queryInfo{"data.queries.x.queries.write": {
-			ID: "data.queries.x.queries.write", Writes: []string{"data.tables.account"},
+		queries: map[string]*queryInfo{"data.queries.x.queries.Write": {
+			ID: "data.queries.x.queries.Write", Writes: []string{"data.tables.account"},
 		}},
 	}
 	c.checkCapabilityWrites(map[string]string{"data.tables.account": "account.yaml"})
@@ -829,7 +829,7 @@ stability: draft
 do_not: []
 table:
   name: x
-  queries: [ data.queries.other.queries.q ]
+  queries: [ data.queries.other.queries.Q ]
   entities: []
   referenced_by: []
 columns: []
@@ -842,8 +842,8 @@ constraints: []
 	c := &Checker{
 		root:       tmp,
 		baseID:     "data.tables.base",
-		queries:    map[string]*queryInfo{"data.queries.x.queries.q": {ID: "data.queries.x.queries.q", Targets: []string{"data.tables.x"}}},
-		queryOrder: []string{"data.queries.x.queries.q"},
+		queries:    map[string]*queryInfo{"data.queries.x.queries.Q": {ID: "data.queries.x.queries.Q", Targets: []string{"data.tables.x"}}},
+		queryOrder: []string{"data.queries.x.queries.Q"},
 	}
 	c.checkUsedBy(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
 	mustContainRule(t, c.errs, "table-queries-generated")
@@ -852,10 +852,10 @@ constraints: []
 func TestQueryIndexUsedByRule(t *testing.T) {
 	c := &Checker{
 		tableIndexes: map[string][]tableIndex{
-			"data.tables.x": {{name: "idx_x", usedBy: map[string]bool{"data.queries.x.queries.q": true}}},
+			"data.tables.x": {{name: "idx_x", usedBy: map[string]bool{"data.queries.x.queries.Q": true}}},
 		},
-		queries:     map[string]*queryInfo{"data.queries.x.queries.q": {ID: "data.queries.x.queries.q", Targets: []string{"data.tables.x"}}},
-		queryTables: map[string]map[string]bool{"data.queries.x.queries.q": {"data.tables.x": true}},
+		queries:     map[string]*queryInfo{"data.queries.x.queries.Q": {ID: "data.queries.x.queries.Q", Targets: []string{"data.tables.x"}}},
+		queryTables: map[string]map[string]bool{"data.queries.x.queries.Q": {"data.tables.x": true}},
 	}
 	c.checkQueryIndexRefs()
 	mustContainRule(t, c.errs, "query-index-used-by")

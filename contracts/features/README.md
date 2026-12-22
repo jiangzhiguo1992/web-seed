@@ -49,7 +49,7 @@ info:
   returns: {}
   exports: []
   topics: []
-  inits: [feature.pages.account_list.actions.load_list]
+  inits: [feature.pages.account_list.actions.loadList]
   routes: { entry: [], exit: [], pages: [], iframes: [], popups: [] }
 ui:
   header: []
@@ -64,7 +64,7 @@ ui:
 sources:
   items:
     actions:
-      - action: feature.pages.account_list.actions.load_list
+      - action: feature.pages.account_list.actions.loadList
         from: params
         schema:
           type: _types.structures.object

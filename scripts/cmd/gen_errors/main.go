@@ -420,18 +420,9 @@ func renderTS(wire []wireEntry, frontend []frontendEntry) string {
 	return b.String()
 }
 
-// goName 把 COMMON_BAD_REQUEST 转成 CommonBadRequest；错误码全局唯一，失败时由 contract-check 拦截。
+// goName 返回错误码本身：契约 id 已是 PascalCase 的 Go 常量名，不做大小写转换。
 func goName(code string) string {
-	parts := strings.Split(strings.ToLower(code), "_")
-	var b strings.Builder
-	for _, part := range parts {
-		if part == "" {
-			continue
-		}
-		b.WriteString(strings.ToUpper(part[:1]))
-		b.WriteString(part[1:])
-	}
-	return b.String()
+	return code
 }
 
 func escape(s string) string {

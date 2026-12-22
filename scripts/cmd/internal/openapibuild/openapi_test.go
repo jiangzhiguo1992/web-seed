@@ -77,11 +77,11 @@ columns:
 }
 
 func TestTypeSchemaContainers(t *testing.T) {
-	set := typeSchema("_types.structures.set<_types.basics.string>", nil, nil)
+	set := typeSchema("_types.structures.set<_types.basics.string>", nil, nil, nil)
 	if set["type"] != "array" || set["uniqueItems"] != true {
 		t.Fatalf("set schema = %#v", set)
 	}
-	mapping := typeSchema("_types.structures.map<_types.basics.string, _types.basics.integer.32>", nil, nil)
+	mapping := typeSchema("_types.structures.map<_types.basics.string, _types.basics.integer.32>", nil, nil, nil)
 	if mapping["type"] != "object" {
 		t.Fatalf("map schema = %#v", mapping)
 	}
@@ -110,7 +110,7 @@ func TestEntitySchemaInheritsColumnParams(t *testing.T) {
 		},
 	}
 	fields := []any{map[string]any{"id": "Name", "source": map[string]any{"column": "data.tables.x.columns.name"}}}
-	schema := entitySchema(fields, nil, columns, nil)
+	schema := entitySchema(fields, nil, columns, nil, nil)
 	props, _ := schema["properties"].(map[string]any)
 	name, _ := props["name"].(map[string]any)
 	if name["minLength"] != 1 || name["maxLength"] != 255 || name["pattern"] != "^[a-z]+$" {
@@ -127,7 +127,7 @@ func TestEntitySchemaExcludesInheritedSecretColumns(t *testing.T) {
 		map[string]any{"id": "SecretValue", "source": map[string]any{"column": "data.tables.x.columns.secret_value"}},
 		map[string]any{"id": "PublicValue", "source": map[string]any{"column": "data.tables.x.columns.public_value"}},
 	}
-	schema := entitySchema(fields, nil, columns, nil)
+	schema := entitySchema(fields, nil, columns, nil, nil)
 	props, _ := schema["properties"].(map[string]any)
 	if _, ok := props["secret_value"]; ok {
 		t.Fatalf("inherited secret column leaked into schema: %#v", props)
@@ -195,7 +195,7 @@ schema_version: 1
 stability: draft
 do_not: []
 errors:
-  - id: COMMON_BAD_REQUEST
+  - id: CommonBadRequest
     kind: wire
     i18n: platform.i18n.base.strings.bad_request
     used_by: [ ]
@@ -221,8 +221,8 @@ error_codes:
   code_biz_ranges:
     base: { min: 1000, max: 1999 }
   errors:
-    platform.errors.base.errors.COMMON_BAD_REQUEST: { biz_code: 1001, status: 400 }
-  wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
+    platform.errors.base.errors.CommonBadRequest: { biz_code: 1001, status: 400 }
+  wire_mapping_fallback: platform.errors.base.errors.CommonInternal
 `)
 	policy, err := openapispec.LoadHTTPPolicy(root)
 	if err != nil {
@@ -237,14 +237,14 @@ error_codes:
 		t.Fatal(err)
 	}
 	items := common[400]
-	if len(items) != 1 || errorItemID(items[0]) != "platform.errors.base.errors.COMMON_BAD_REQUEST" {
+	if len(items) != 1 || errorItemID(items[0]) != "platform.errors.base.errors.CommonBadRequest" {
 		t.Fatalf("base common errors = %+v", common)
 	}
 	infos, err := loadErrorInfo(root, policy, catalog)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info := infos["platform.errors.base.errors.COMMON_BAD_REQUEST"]; info.BizCode != 1001 || info.Message != "bad" {
+	if info := infos["platform.errors.base.errors.CommonBadRequest"]; info.BizCode != 1001 || info.Message != "bad" {
 		t.Fatalf("base error info = %+v", info)
 	}
 }
@@ -468,8 +468,8 @@ error_codes:
     x: { min: 9000, max: 9999 }
   errors:
     platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
-    platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
+    platform.errors.account.errors.AccountNumberTaken: { biz_code: 2002, status: 409 }
+  wire_mapping_fallback: platform.errors.base.errors.CommonInternal
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -587,8 +587,8 @@ error_codes:
     x: { min: 9000, max: 9999 }
   errors:
     platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
-    platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
+    platform.errors.account.errors.AccountNumberTaken: { biz_code: 2002, status: 409 }
+  wire_mapping_fallback: platform.errors.base.errors.CommonInternal
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -705,7 +705,7 @@ schema_version: 1
 stability: draft
 do_not: []
 queues:
-  - id: created
+  - id: Created
     summary: "created"
     kind: event
     payload:
@@ -725,6 +725,8 @@ queues:
       - { id: send, summary: "x", service: cap.services.x.services.get }
 `)
 	writeFixture(t, root, "contracts/data/entities/account.yaml", `id: data.entities.account
+model:
+  name: Account
 fields:
   - { id: id, json_name: id, type: _types.basics.integer, description: "id" }
 `)
@@ -996,8 +998,8 @@ error_codes:
     x: { min: 9000, max: 9999 }
   errors:
     platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
-    platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
+    platform.errors.account.errors.AccountNumberTaken: { biz_code: 2002, status: 409 }
+  wire_mapping_fallback: platform.errors.base.errors.CommonInternal
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -1128,8 +1130,8 @@ error_codes:
     x: { min: 9000, max: 9999 }
   errors:
     platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
-    platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN: { biz_code: 2002, status: 409 }
-  wire_mapping_fallback: platform.errors.base.errors.COMMON_INTERNAL
+    platform.errors.account.errors.AccountNumberTaken: { biz_code: 2002, status: 409 }
+  wire_mapping_fallback: platform.errors.base.errors.CommonInternal
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -1180,7 +1182,7 @@ enums: []
 `)
 	writeFixture(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
 errors:
-  - { id: ACCOUNT_NUMBER_TAKEN, kind: wire, i18n: platform.i18n.account.strings.number_taken, used_by: [] }
+  - { id: AccountNumberTaken, kind: wire, i18n: platform.i18n.account.strings.number_taken, used_by: [] }
 `)
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
@@ -1191,7 +1193,7 @@ errors:
 		t.Fatal(err)
 	}
 	out := string(files["openapi/x.yaml"])
-	for _, want := range []string{"x-error-codes:", "code: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN", "biz_code: 2002", "msg: taken"} {
+	for _, want := range []string{"x-error-codes:", "code: platform.errors.account.errors.AccountNumberTaken", "biz_code: 2002", "msg: taken"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("generated spec missing %q:\n%s", want, out)
 		}
@@ -1282,7 +1284,7 @@ func TestRenderSchemaAnnotations(t *testing.T) {
 			},
 		},
 	}
-	out, err := renderSchemaNode(obj, nil, nil, map[string]bool{}, testNodeKinds())
+	out, err := renderSchemaNode(obj, nil, nil, map[string]bool{}, testNodeKinds(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1296,7 +1298,7 @@ func TestRenderSchemaAnnotations(t *testing.T) {
 	}
 
 	list := map[string]any{"kind": "_types.schemas.array", "items": map[string]any{"type": "_types.basics.string"}}
-	out, err = renderSchemaNode(list, nil, nil, map[string]bool{}, testNodeKinds())
+	out, err = renderSchemaNode(list, nil, nil, map[string]bool{}, testNodeKinds(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1306,7 +1308,7 @@ func TestRenderSchemaAnnotations(t *testing.T) {
 	}
 
 	m := map[string]any{"kind": "_types.schemas.map", "values": map[string]any{"type": "_types.basics.string"}}
-	out, err = renderSchemaNode(m, nil, nil, map[string]bool{}, testNodeKinds())
+	out, err = renderSchemaNode(m, nil, nil, map[string]bool{}, testNodeKinds(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1345,5 +1347,43 @@ func TestScalarParamsIncludeNormalize(t *testing.T) {
 	}
 	if out["minLength"] != 1 {
 		t.Fatalf("minLength not emitted: %#v", out)
+	}
+}
+
+func TestEntityComponentNameComesFromModelName(t *testing.T) {
+	idx := &entityIndex{
+		byName:     map[string]map[string]any{"RenamedAccount": {"type": "object"}},
+		nameByFile: map[string]string{"account": "RenamedAccount"},
+	}
+	if got := idx.nameFor("data.entities.account"); got != "RenamedAccount" {
+		t.Fatalf("entity component name = %q, want RenamedAccount from model.name", got)
+	}
+	schema := typeSchema("data.entities.account", nil, nil, idx)
+	if got := schema["$ref"]; got != "#/components/schemas/RenamedAccount" {
+		t.Fatalf("entity $ref = %v, want model.name-based component", got)
+	}
+	if got := idx.nameFor("data.entities.other"); got != "" {
+		t.Fatalf("unknown entity must not fall back to file-id naming, got %q", got)
+	}
+}
+
+func TestWirePropertyNamesRemainVerbatim(t *testing.T) {
+	obj := map[string]any{
+		"kind": "_types.schemas.object",
+		"properties": []any{
+			map[string]any{
+				"id":       "account_id",
+				"schema":   map[string]any{"type": "_types.basics.string"},
+				"required": true,
+			},
+		},
+	}
+	out, err := renderSchemaNode(obj, nil, nil, map[string]bool{}, testNodeKinds(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	props := asMap(out["properties"])
+	if props["account_id"] == nil || props["accountId"] != nil {
+		t.Fatalf("JSON wire property name must stay verbatim snake_case: %#v", props)
 	}
 }

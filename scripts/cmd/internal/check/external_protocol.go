@@ -3,6 +3,7 @@ package check
 
 import (
 	"fmt"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -231,7 +232,7 @@ func (c *Checker) checkExternalResponseFields(rel, opID string, op map[string]an
 			fields := c.checkExternalWireFields(rel, opID, "response."+status+".data.fields", asList(data["fields"]))
 			for name, field := range fields {
 				if prev, dup := seen[name]; dup {
-					c.rulef("external-protocol", "%s: %s response wire field %q conflicts with %q after snake_case normalization", rel, opID, field.WireName, prev)
+					c.rulef("external-protocol", "%s: %s response wire field %q conflicts with %q after lowerCamelCase normalization", rel, opID, field.WireName, prev)
 					continue
 				}
 				seen[name] = field.WireName
@@ -245,7 +246,7 @@ func (c *Checker) checkExternalResponseFields(rel, opID string, op map[string]an
 	return out
 }
 
-// checkExternalWireFields 校验一组 wire 字段：归一后的 snake_case 名在同一列表内唯一、
+// checkExternalWireFields 校验一组 wire 字段：归一后的 lowerCamelCase 名在同一列表内唯一、
 // required 默认 true，并返回 step 引用校验所需的元数据。
 func (c *Checker) checkExternalWireFields(rel, opID, where string, fields []any) map[string]externalProtocolField {
 	out := map[string]externalProtocolField{}
@@ -263,9 +264,9 @@ func (c *Checker) checkExternalWireFields(rel, opID, where string, fields []any)
 		if wireName == "" {
 			continue
 		}
-		normalized := snakeCase(wireName)
+		normalized := contractspec.LowerCamel(wireName)
 		if normalized == "" || strings.HasPrefix(normalized, "_") || strings.HasPrefix(normalized, "1") {
-			c.rulef("external-protocol", "%s: %s.%s[%d] wire name %q cannot be converted to a snake_case step field", rel, opID, where, i, wireName)
+			c.rulef("external-protocol", "%s: %s.%s[%d] wire name %q cannot be converted to a lowerCamelCase step field", rel, opID, where, i, wireName)
 			continue
 		}
 		if prev, dup := seen[normalized]; dup {
@@ -280,7 +281,7 @@ func (c *Checker) checkExternalWireFields(rel, opID, where string, fields []any)
 }
 
 // checkExternalProtocolStep 校验 service step kind=protocol 与外部 operation 的 wire 映射：
-// input 名必须是 request 字段的 snake_case 名且覆盖全部 required 字段；output 名必须来自 response 字段且类型一致。
+// input 名必须是 request 字段的 lowerCamelCase 名且覆盖全部 required 字段；output 名必须来自 response 字段且类型一致。
 func (c *Checker) checkExternalProtocolStep(op externalProtocolOperation, input map[string]any, step map[string]any, rel, stepID, serviceID string, target serviceMeta) {
 	for name := range input {
 		if _, ok := op.RequestFields[name]; !ok {

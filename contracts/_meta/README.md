@@ -23,7 +23,7 @@
 | `cap.crons.yaml` | 周期任务；系统自启动由 platform.inits 的 backend 方法启动；声明 overlap、max_concurrency、execution_timeout 与可选 lease_ttl（同一计划实例的重复执行租约） |
 | `cap.lifecycles.yaml` | 实体状态机；只有 `enum` 一个枚举字段；`states.values` 与 `subjects` 由 gen-graph 分别从 `data.enums` 与 `data.entities` 中 type 等于生命周期 enum 的字段生成并双向对账；`subjects[]` 以 `{id, entity, field}` 声明，`field` 是实体字段 id（不是 json_name）；`requires[]` 为 `{lifecycle, description, subject: [subjects[].id], states, on_violation}`，不含 `rules` |
 | `cap.protocols.http.yaml` | OpenAPI 3.1 HTTP 绑定；只写协议形状，版本/认证/鉴权/弃用状态在 `cap.routes.http`；`mount` 只含 `services` 与生成的 `flows`（全部 operation.used_by 并集，不设 min_items），`paths.*.*.*.used_by` 与 `mount.flows` 均由 gen-graph 依据 flow step.protocol 生成并双向对账；HTTP `to` 使用完整 service 参数 ID `cap.services.<file>.services.<service>.params.<path...>` |
-| `cap.protocols.external.yaml` | 出站外部协议（外部微服务 RPC / 三方云服务 API）：transport.protocol 是 `http/https/grpc/jsonrpc/tcp` 枚举；auth 使用 `id/description/headers/credentials/rules`（rules 是鉴权步骤字符串列表，排在 credentials 之后）；operation.request 参考 HTTP 模板（headers/path/query/body，body.kind+fields），response 是状态码→变体列表（headers/code/msg/data）；errors 声明 platform_error 映射，service step 自动继承；checker 校验凭据 env/endpoint 占位、request.body.fields 与 2xx response.*[].data.fields 的 wire name snake_case 归一冲突、service step 输入覆盖 required 字段及输出类型匹配；request.headers/query/path 及 request.body.fields 的 to 映射到调用该 operation 的 service params 完整 ID 并校验归属、存在与类型（headers/body 字段可选，path/query 必填）；request.body.fields 仍按 snake_case 映射 step input |
+| `cap.protocols.external.yaml` | 出站外部协议（外部微服务 RPC / 三方云服务 API）：transport.protocol 是 `http/https/grpc/jsonrpc/tcp` 枚举；auth 使用 `id/description/headers/credentials/rules`（rules 是鉴权步骤字符串列表，排在 credentials 之后）；operation.request 参考 HTTP 模板（headers/path/query/body，body.kind+fields），response 是状态码→变体列表（headers/code/msg/data）；errors 声明 platform_error 映射，service step 自动继承；checker 校验凭据 env/endpoint 占位、request.body.fields 与 2xx response.*[].data.fields 的 wire name 归一为 lowerCamelCase 后不得冲突、service step 输入覆盖 required 字段及输出类型匹配；request.headers/query/path 及 request.body.fields 的 to 映射到调用该 operation 的 service params 完整 ID 并校验归属、存在与类型（headers/body 字段可选，path/query 必填）；request.body.fields 按 lowerCamelCase 归一映射 step input |
 | `cap.routes.yaml` | 协议路由注册表：顶层按协议键汇聚（当前仅 `http`）；`http.<client>.<version>.<业务路径>.<method>` 声明 `deprecated`（可选、默认 false）、`auth` 与 `route_policy.permissions`，与 `cap.protocols.http`、`platform.rbac.requirements.protocols` 双向对账 |
 | `_widgets.yaml` | 前端 widget 与字段配方契约：一级分组 `page`/`layout`/`navigation`/`input`/`display`/`feedback`/`action`；每个条目必须声明 `renders`：`component`（Vue 组件名）、`props`（页面属性 → 组件 prop/slot 映射）、`slots`、结构性 `variants`；`GenericWidget` 用 `tag` + `attrs: true`，`gen_widgets` 据此生成 `widgetRenderers`/`widgetTags` 与结构组件；`renders.component`/`renders.variants` 引用的组件从 `apps/web/packages/ui-kit/src/index.ts` 的公开导出自动推导校验，不维护独立组件清单；条目同时承载结构（`props` 的 name/kind/required、`triggers` 的触发通道、`variants` 的 name/effect/axis/description）与视觉配方（`base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`），只引用 `_styles.yaml` 的 primitives/semantics/brands。每个条目用 `placements` 声明使用面（`page`/`field_control`/`field_render`）；页面 widget 条目新增 `props`/`triggers`；字段控件/展示条目的 `used_by` 同时被 `gen_styles` 与 `gen_pages` 消费；嵌套只允许 `container: {scroll, overflow, stretch, items: [{id, layout}]}` + `children`，items 与 children 必须一一对应；slot composition 不进入 widget 词汇。页面只能从这里声明的 props/triggers/variants 中选择，引用必须写成 `_widgets.<group>.<widget>.variants.<variant>...`；越界直接报错。`renders` 由 `gen_widgets` 生成 `widgetRenderers`/`widgetTags` 注册表，`gen_pages` 按该注册表与标签渲染。 |
 | `_styles.yaml` | 前端全局样式契约：内部原始值（`primitives`）、语义角色（`semantics`）、品牌配色（`brands`）、主题（`themes`）、配方属性词汇（`vocabularies`）与无障碍；`primitives`/`semantics` 可被 `_widgets` 的组件/字段配方引用；`themes` 只做解析上下文；外部实现只能引用 `semantics` 与 `ui-*`。组件与字段配方全部在 `_widgets.yaml` |
@@ -109,6 +109,40 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 - `map` 与 `array` 对齐：`values` 是值域，`min_items` / `max_items` 约束键数，`key_patterns` 约束键名（全部匹配），`validation` 校验映射级规则且只能引用 `value`；生成到 OpenAPI 为 `additionalProperties` / `minProperties` / `maxProperties` / `propertyNames`。
 
 ---
+
+### 1.4 命名映射铁律
+
+契约字段本身就是目标代码标识符，生成器不再先把 snake_case 转成代码名。设计契约时按落点直接写：
+
+| 契约字段 | 目标 | 规则 |
+|---|---|---|
+| `cap.services.services[].id` | Go interface 方法名 | `protocol` / `public` 用 PascalCase；`internal` 用 lowerCamelCase；禁止下划线 |
+| `cap.services.schemas` 键 | Go/TS 类型名 | PascalCase |
+| `cap.services.params[].id`、`returns[].id` | Go 参数 / 返回局部名 | lowerCamelCase |
+| `cap.services.steps[].id`、`steps[].input[].id`、`output[].id`、`when[].input`、`rules[].id` | Go 局部步骤 / 规则 / 变量名 | lowerCamelCase |
+| `data.queries.queries[].id` | Go repository 方法名 | PascalCase |
+| `data.queries.queries[].params[].id`、`returns[].id` | Go 参数 / 返回局部名 | lowerCamelCase |
+| `data.enums.enums[].id` | Go/TS 枚举类型名 | PascalCase，gen_model 直接使用 |
+| `data.enums.values[].value` | wire JSON 值 / Go 常量后缀 / TS 对象键 | PascalCase；同一个字面量三处同名，生成器直接使用 |
+| `platform.errors.<module>.errors[].id` | Go 错误常量名 | PascalCase；base 通用错误以 `Common` 开头（如 `CommonInternal`） |
+| `data.entities.model.name` | Go/TS 实体类型名、OpenAPI entity component 名 | 精确 Go 名称：首字母大写 public、小写 internal，禁止下划线；生成器直接使用 |
+| `data.entities.fields[].id` | Go 结构体字段名 | 精确 Go 名称：`export:true` PascalCase、`export:false` lowerCamelCase |
+| `data.entities.validation[].id` | 实体校验锚点 | lowerCamelCase |
+| `cap.lifecycles` 的 `subjects[].id`、`transitions[].id`、`gates[].id` | 生命周期锚点 | lowerCamelCase；`requires[].subject` 引用同形值 |
+| `cap.crons.crons[].id`、`platform.inits.backend[].id` | 调度 / 初始化局部方法名 | lowerCamelCase |
+| `platform.rbac.permissions[].id` | 权限码 | lowerCamelCase 的 `<resource><Action>`（如 `dictionaryCreate`） |
+| `platform.access.limits[].id`、`audits.backend[].id`、`audits.frontend[].id` | 访问策略锚点 | lowerCamelCase |
+| `feature.flows.operations[].id`、`info.pipelines[].id`、`rules[].id` 与 `params[].id` / `returns[].id` | TS operation / pipeline / rule / 参数名 | lowerCamelCase |
+| feature.pages / feature.iframes / feature.popups 的 action map key、info/action `params[].id` / `returns[].id`、`steps[].id`、`steps[].input[].id`、`steps[].output[].id` | TS 动作 / 参数 / 局部函数 / 变量名 | lowerCamelCase；所有 step kind 统一 |
+| feature.pages / feature.iframes / feature.popups 的 `info.component` | TS 页面组件名 / 生成文件名 | PascalCase 且以 `Page` 结尾（如 `AccountListPage`）；gen_pages 直接使用，不再从 file stem 派生 |
+| feature.pages / feature.iframes / feature.popups 的 widget 实例 `id`、`container.items[].id` | TS 局部渲染函数 / DOM testid | lowerCamelCase |
+| `feature.topics.broadcasts[].id`、`info.topics[].id` | TS topic 锚点 | lowerCamelCase |
+| `cap.queues.queues[].id` | Go/OpenAPI 事件类型后缀 | PascalCase；OpenAPI 组件为 `Event<ID>` |
+| `cap.queues.queues[].payload[].id`、`consumers[].id` | Go/TS payload 字段 / 本地消费者名 | lowerCamelCase |
+| `cap.protocols.external.operations[].id`、`auth.id`、`auth.credentials[].name` | 出站协议 operation / 鉴权 / 凭据逻辑名 | lowerCamelCase |
+
+以下属于数据库 / JSON / 协议 wire 名称、文件/配置平台锚点，**不按 Go/TS 驼峰规则改写**：
+`data.tables.table.name`、`columns[].id`、`constraints[].id`（`ck_*`）、`indexes[].id`（`idx_*`/`uq_*`）、storage/cache 的寻址键保持 snake_case；实体 `json_name`、service schema 与 `_types.yaml` 的 property id、HTTP path/query/header 的 `name`、外部协议 wire `name`、i18n string id、环境变量名、`platform.configs` 键、`platform.logs` 字段 id、middleware chain id、`platform.quality.must_test` id、`platform.architecture` 节点 id、文件 stem/`info.name`/页面路由 ID（页面组件名已显式写在 `info.component`）、依赖库与模块 ID 保留各自平台/文件命名约定；页面 source 的展示字段名跟随来源类型（实体/服务 JSON 字段常用 snake_case），而绑定 `from: params` 的表单字段名用 lowerCamelCase 对齐 action 参数。
 
 ## 2. AI 写契约的顺序
 

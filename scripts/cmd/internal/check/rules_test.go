@@ -53,7 +53,7 @@ func TestTypeExpressionPatterns(t *testing.T) {
 			path: []string{"services", "params", "type"},
 			accept: []string{
 				"_types.basics.string", "*_types.basics.string", "_types.structures.list<_types.basics.string>",
-				"data.enums.account.enums.account_status", "_types.structures.list<data.enums.account.enums.account_status>",
+				"data.enums.account.enums.AccountStatus", "_types.structures.list<data.enums.account.enums.AccountStatus>",
 				"data.entities.account", "*data.entities.account",
 				"cap.services.account.schemas.AccountPage",
 				"*cap.services.account.schemas.AccountPage",
@@ -72,12 +72,12 @@ func TestTypeExpressionPatterns(t *testing.T) {
 			typ:  "data.entities",
 			path: []string{"fields", "type"},
 			accept: []string{
-				"_types.basics.string", "*_types.basics.timestamp", "data.enums.account.enums.account_status",
+				"_types.basics.string", "*_types.basics.timestamp", "data.enums.account.enums.AccountStatus",
 				"data.entities.account", "_types.structures.list<data.entities.account>",
 			},
 			reject: []string{
 				"string", "List<data.entities.account>", "data.tables.account",
-				"_types.structures.list<data.enums.account.enums.account_status>", "@inline/1",
+				"_types.structures.list<data.enums.account.enums.AccountStatus>", "@inline/1",
 				"data.enums.AccountStatus",
 			},
 		},
@@ -87,8 +87,8 @@ func TestTypeExpressionPatterns(t *testing.T) {
 			path: []string{"queries", "params", "type"},
 			accept: []string{
 				"_types.basics.string", "*_types.basics.string", "_types.structures.list<_types.basics.string>",
-				"data.enums.account.enums.account_status",
-				"_types.structures.list<data.enums.account.enums.account_status>", "context.Context",
+				"data.enums.account.enums.AccountStatus",
+				"_types.structures.list<data.enums.account.enums.AccountStatus>", "context.Context",
 			},
 			reject: []string{
 				"string", "bigint", "List<string>", "data.tables.account",
@@ -188,7 +188,7 @@ schemas:
   Filter:
     kind: _types.schemas.object
     properties:
-      - { name: status, schema: { type: data.enums.x.enums.x_status }, required: true, description: "status" }
+      - { name: status, schema: { type: data.enums.x.enums.XStatus }, required: true, description: "status" }
 services:
   - id: get
     summary: "x"
@@ -226,7 +226,7 @@ paths:
           request:
             query:
               - name: status
-                type: data.enums.x.enums.x_status
+                type: data.enums.x.enums.XStatus
                 required: false
                 description: "status"
                 to: cap.services.x.services.get.params.filter.status
@@ -241,18 +241,18 @@ schema_version: 1
 stability: draft
 do_not: []
 queues:
-  - id: created
+  - id: Created
     summary: "x"
     kind: event
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "message id" }
-      - { id: status, type: data.enums.x.enums.x_status, required: true, description: "status" }
+      - { id: status, type: data.enums.x.enums.XStatus, required: true, description: "status" }
     emitted_by: []
     consumers:
       - { id: consume, summary: "x", service: cap.services.x.services.get }
 `)
 	c := &Checker{root: root}
-	u := c.enumUsages()["data.enums.x.enums.x_status"]
+	u := c.enumUsages()["data.enums.x.enums.XStatus"]
 	if u == nil {
 		t.Fatal("enum usage not recorded")
 	}
@@ -262,7 +262,7 @@ queues:
 	if u.capabilities["cap.services.x"] {
 		t.Fatalf("file-level service usage must not be recorded: %v", u.capabilities)
 	}
-	if !u.capabilities["cap.queues.queues.created"] {
+	if !u.capabilities["cap.queues.queues.Created"] {
 		t.Fatalf("queue usage missing: %v", u.capabilities)
 	}
 	if u.capabilities["cap.queues"] {
