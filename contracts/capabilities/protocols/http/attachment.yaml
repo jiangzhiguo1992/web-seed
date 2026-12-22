@@ -11,7 +11,6 @@ do_not:
   - "附件删除只做软删；不要物理删除对象存储中的字节"
 
 mount:
-  resources: [ attachment ]
   services:
     - cap.services.attachment.services.complete_upload
     - cap.services.attachment.services.create_upload
@@ -20,6 +19,14 @@ mount:
     - cap.services.attachment.services.get
     - cap.services.attachment.services.get_download_url
     - cap.services.attachment.services.list
+  flows:
+    - feature.flows.attachment.operations.complete.steps.complete
+    - feature.flows.attachment.operations.create_upload.steps.create
+    - feature.flows.attachment.operations.delete.steps.delete
+    - feature.flows.attachment.operations.download.steps.download
+    - feature.flows.attachment.operations.fail.steps.fail
+    - feature.flows.attachment.operations.get.steps.get
+    - feature.flows.attachment.operations.list.steps.list
 
 paths:
   admin:
@@ -33,11 +40,11 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             query:
-              - { name: owner_table_name, type: _types.basics.string, description: "所有者物理表名", to: params.owner_table_name }
-              - { name: owner_id, type: _types.customs.id, description: "所有者行 ID", to: params.owner_id }
-              - { name: purpose, required: false, type: _types.basics.string, description: "用途过滤", to: params.purpose }
-              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: params.offset }
-              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
+              - { name: owner_table_name, type: _types.basics.string, description: "所有者物理表名", to: cap.services.attachment.services.list.params.owner_table_name }
+              - { name: owner_id, type: _types.customs.id, description: "所有者行 ID", to: cap.services.attachment.services.list.params.owner_id }
+              - { name: purpose, required: false, type: _types.basics.string, description: "用途过滤", to: cap.services.attachment.services.list.params.purpose }
+              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.attachment.services.list.params.offset }
+              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.attachment.services.list.params.limit }
           response:
             200:
               - headers:
@@ -56,7 +63,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.attachment.schemas.CreateUploadInput, to: params.input }
+            body: { kind: json, type: cap.services.attachment.schemas.CreateUploadInput, to: cap.services.attachment.services.create_upload.params.input }
           response:
             201:
               - headers:
@@ -82,7 +89,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "附件 ID", to: params.id }
+              - { name: id, type: _types.customs.id, description: "附件 ID", to: cap.services.attachment.services.get.params.id }
           response:
             200:
               - headers:
@@ -103,7 +110,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "附件 ID", to: params.id }
+              - { name: id, type: _types.customs.id, description: "附件 ID", to: cap.services.attachment.services.delete.params.id }
           response:
             204:
               - { code: 0, msg: platform.i18n.base.strings.no_content }
@@ -123,7 +130,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "附件 ID", to: params.id }
+              - { name: id, type: _types.customs.id, description: "附件 ID", to: cap.services.attachment.services.complete_upload.params.id }
           response:
             200:
               - headers:
@@ -149,7 +156,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "附件 ID", to: params.id }
+              - { name: id, type: _types.customs.id, description: "附件 ID", to: cap.services.attachment.services.get_download_url.params.id }
           response:
             200:
               - headers:
@@ -173,7 +180,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "附件 ID", to: params.id }
+              - { name: id, type: _types.customs.id, description: "附件 ID", to: cap.services.attachment.services.fail_upload.params.id }
           response:
             200:
               - headers:

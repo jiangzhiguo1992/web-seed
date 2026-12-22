@@ -11,9 +11,9 @@ do_not:
   - "审计上报固定返回 204；不得返回响应体或审计错误码"
 
 mount:
-  resources: [ audit ]
   services:
     - cap.services.audit.services.report
+  flows: [ ]
 
 paths:
   admin:
@@ -27,7 +27,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.audit.schemas.AuditReportInput, to: params.input }
+            body: { kind: json, type: cap.services.audit.schemas.AuditReportInput, to: cap.services.audit.services.report.params.input }
           response:
             204:
               - { code: 0, msg: platform.i18n.base.strings.no_content }

@@ -10,7 +10,6 @@ do_not:
   - "响应禁止包含密码、手机号、邮箱、令牌；Account schema 不得加这些字段"
 
 mount:
-  resources: [ account ]
   services:
     - cap.services.account.services.activate
     - cap.services.account.services.create
@@ -19,6 +18,14 @@ mount:
     - cap.services.account.services.list
     - cap.services.account.services.suspend
     - cap.services.account.services.update
+  flows:
+    - feature.flows.account.operations.activate.steps.activate
+    - feature.flows.account.operations.browse.steps.list
+    - feature.flows.account.operations.create.steps.create
+    - feature.flows.account.operations.delete.steps.delete
+    - feature.flows.account.operations.suspend.steps.suspend
+    - feature.flows.account.operations.update.steps.update
+    - feature.flows.account.operations.view.steps.read
 
 paths:
   admin:
@@ -32,9 +39,9 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             query:
-              - { name: status, required: false, type: data.enums.account.enums.account_status, description: "账号状态过滤", to: params.status }
-              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: params.offset }
-              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
+              - { name: status, required: false, type: data.enums.account.enums.account_status, description: "账号状态过滤", to: cap.services.account.services.list.params.status }
+              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.account.services.list.params.offset }
+              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.account.services.list.params.limit }
           response:
             200:
               - headers:
@@ -53,7 +60,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.account.schemas.CreateAccountInput, to: params.input }
+            body: { kind: json, type: cap.services.account.schemas.CreateAccountInput, to: cap.services.account.services.create.params.input }
           response:
             201:
               - headers:
@@ -80,7 +87,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
+              - { name: id, type: _types.customs.id, description: "账号 ID", to: cap.services.account.services.get.params.id }
           response:
             200:
               - headers:
@@ -104,8 +111,8 @@ paths:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
-            body: { kind: json, type: cap.services.account.schemas.UpdateAccountInput, to: params.input }
+              - { name: id, type: _types.customs.id, description: "账号 ID", to: cap.services.account.services.update.params.id }
+            body: { kind: json, type: cap.services.account.schemas.UpdateAccountInput, to: cap.services.account.services.update.params.input }
           response:
             200:
               - headers:
@@ -132,7 +139,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
+              - { name: id, type: _types.customs.id, description: "账号 ID", to: cap.services.account.services.delete.params.id }
           response:
             204:
               - { code: 0, msg: platform.i18n.base.strings.no_content }
@@ -157,7 +164,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
+              - { name: id, type: _types.customs.id, description: "账号 ID", to: cap.services.account.services.activate.params.id }
           response:
             200:
               - headers:
@@ -183,8 +190,8 @@ paths:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "账号 ID", to: params.id }
-            body: { kind: json, type: cap.services.account.schemas.SuspendAccountInput, to: params.input }
+              - { name: id, type: _types.customs.id, description: "账号 ID", to: cap.services.account.services.suspend.params.id }
+            body: { kind: json, type: cap.services.account.schemas.SuspendAccountInput, to: cap.services.account.services.suspend.params.input }
           response:
             200:
               - headers:

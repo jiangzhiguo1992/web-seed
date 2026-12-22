@@ -11,7 +11,6 @@ do_not:
   - "删除是软删；HTTP DELETE 成功返回 204"
 
 mount:
-  resources: [ dictionary ]
   services:
     - cap.services.dictionary.services.create
     - cap.services.dictionary.services.delete
@@ -23,6 +22,17 @@ mount:
     - cap.services.dictionary.services.move
     - cap.services.dictionary.services.set_status
     - cap.services.dictionary.services.update
+  flows:
+    - feature.flows.dictionary.operations.children.steps.children
+    - feature.flows.dictionary.operations.create.steps.create
+    - feature.flows.dictionary.operations.delete.steps.delete
+    - feature.flows.dictionary.operations.get.steps.get
+    - feature.flows.dictionary.operations.get_by_code.steps.get
+    - feature.flows.dictionary.operations.import.steps.import
+    - feature.flows.dictionary.operations.list.steps.list
+    - feature.flows.dictionary.operations.move.steps.move
+    - feature.flows.dictionary.operations.set_status.steps.set_status
+    - feature.flows.dictionary.operations.update.steps.update
 
 paths:
   admin:
@@ -36,8 +46,8 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             query:
-              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: params.offset }
-              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
+              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.dictionary.services.list_roots.params.offset }
+              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.dictionary.services.list_roots.params.limit }
           response:
             200:
               - headers:
@@ -56,7 +66,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.dictionary.schemas.CreateDictionaryInput, to: params.input }
+            body: { kind: json, type: cap.services.dictionary.schemas.CreateDictionaryInput, to: cap.services.dictionary.services.create.params.input }
           response:
             201:
               - headers:
@@ -82,7 +92,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.dictionary.schemas.DictionaryImportInput, to: params.input }
+            body: { kind: json, type: cap.services.dictionary.schemas.DictionaryImportInput, to: cap.services.dictionary.services.import.params.input }
           response:
             200:
               - headers:
@@ -107,7 +117,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: code, type: _types.basics.string, description: "字典编码", to: params.code }
+              - { name: code, type: _types.basics.string, description: "字典编码", to: cap.services.dictionary.services.get.params.code }
           response:
             200:
               - headers:
@@ -131,7 +141,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
+              - { name: id, type: _types.customs.id, description: "字典 ID", to: cap.services.dictionary.services.get_by_id.params.id }
           response:
             200:
               - headers:
@@ -153,8 +163,8 @@ paths:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
-            body: { kind: json, type: cap.services.dictionary.schemas.UpdateDictionaryInput, to: params.input }
+              - { name: id, type: _types.customs.id, description: "字典 ID", to: cap.services.dictionary.services.update.params.id }
+            body: { kind: json, type: cap.services.dictionary.schemas.UpdateDictionaryInput, to: cap.services.dictionary.services.update.params.input }
           response:
             200:
               - headers:
@@ -177,7 +187,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
+              - { name: id, type: _types.customs.id, description: "字典 ID", to: cap.services.dictionary.services.delete.params.id }
           response:
             204:
               - { code: 0, msg: platform.i18n.base.strings.no_content }
@@ -197,10 +207,10 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "父字典 ID", to: params.parent_id }
+              - { name: id, type: _types.customs.id, description: "父字典 ID", to: cap.services.dictionary.services.list_children.params.parent_id }
             query:
-              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: params.offset }
-              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
+              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.dictionary.services.list_children.params.offset }
+              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.dictionary.services.list_children.params.limit }
           response:
             200:
               - headers:
@@ -221,8 +231,8 @@ paths:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
-            body: { kind: json, type: cap.services.dictionary.schemas.SetDictionaryStatusInput, to: params.input }
+              - { name: id, type: _types.customs.id, description: "字典 ID", to: cap.services.dictionary.services.set_status.params.id }
+            body: { kind: json, type: cap.services.dictionary.schemas.SetDictionaryStatusInput, to: cap.services.dictionary.services.set_status.params.input }
           response:
             200:
               - headers:
@@ -247,8 +257,8 @@ paths:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "字典 ID", to: params.id }
-            body: { kind: json, type: cap.services.dictionary.schemas.MoveDictionaryInput, to: params.input }
+              - { name: id, type: _types.customs.id, description: "字典 ID", to: cap.services.dictionary.services.move.params.id }
+            body: { kind: json, type: cap.services.dictionary.schemas.MoveDictionaryInput, to: cap.services.dictionary.services.move.params.input }
           response:
             200:
               - headers:

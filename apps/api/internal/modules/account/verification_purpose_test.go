@@ -22,15 +22,15 @@ func TestBindingStatusAllowedMatrix(t *testing.T) {
 		model.VerificationPurposeBindPhone: true,
 		model.VerificationPurposeBindEmail: true,
 	}
-	statuses := []model.AuthStatus{
-		model.AuthStatusVerified,
-		model.AuthStatusUnverified,
-		model.AuthStatusDisabled,
+	statuses := []model.AuthContactStatus{
+		model.AuthContactStatusVerified,
+		model.AuthContactStatusUnverified,
+		model.AuthContactStatusDisabled,
 	}
 	for _, purpose := range purposes {
 		for _, status := range statuses {
-			want := status == model.AuthStatusVerified ||
-				(status == model.AuthStatusUnverified && unverifiedAllowed[purpose])
+			want := status == model.AuthContactStatusVerified ||
+				(status == model.AuthContactStatusUnverified && unverifiedAllowed[purpose])
 			if got := BindingStatusAllowed(purpose, status); got != want {
 				t.Errorf("BindingStatusAllowed(%v, %v) = %v, want %v", purpose, status, got, want)
 			}
@@ -39,16 +39,16 @@ func TestBindingStatusAllowedMatrix(t *testing.T) {
 }
 
 func TestBindingStatusRejectsUnknownStatus(t *testing.T) {
-	if BindingStatusAllowed(model.VerificationPurposeRegister, model.AuthStatus(99)) {
+	if BindingStatusAllowed(model.VerificationPurposeRegister, model.AuthContactStatus(99)) {
 		t.Fatal("unknown binding status must be rejected")
 	}
 }
 
 func TestCheckBindingStatusMapsTargetInvalid(t *testing.T) {
-	if err := CheckBindingStatus(model.VerificationPurposeRegister, model.AuthStatusUnverified); err != nil {
+	if err := CheckBindingStatus(model.VerificationPurposeRegister, model.AuthContactStatusUnverified); err != nil {
 		t.Fatalf("register + unverified must pass: %v", err)
 	}
-	err := CheckBindingStatus(model.VerificationPurposeLogin, model.AuthStatusUnverified)
+	err := CheckBindingStatus(model.VerificationPurposeLogin, model.AuthContactStatusUnverified)
 	if !errors.Is(err, ErrVerificationTargetInvalid) {
 		t.Fatalf("err = %v, want ErrVerificationTargetInvalid", err)
 	}

@@ -14,11 +14,11 @@ var ErrVerificationTargetInvalid = &Error{Code: generated.AuthVerificationTarget
 //
 // 对应 cap.services.verification.services.send.steps.resolve_auth_id 与
 // cap.services.verification.services.verify.steps.resolve_auth_id。
-func BindingStatusAllowed(purpose model.VerificationPurpose, status model.AuthStatus) bool {
-	if status == model.AuthStatusVerified {
+func BindingStatusAllowed(purpose model.VerificationPurpose, status model.AuthContactStatus) bool {
+	if status == model.AuthContactStatusVerified {
 		return true
 	}
-	if status != model.AuthStatusUnverified {
+	if status != model.AuthContactStatusUnverified {
 		return false
 	}
 	switch purpose {
@@ -33,7 +33,7 @@ func BindingStatusAllowed(purpose model.VerificationPurpose, status model.AuthSt
 
 // CheckBindingStatus 把 BindingStatusAllowed 的结果映射为平台错误；
 // 供 resolve_auth_id 在发送/校验验证码前调用。
-func CheckBindingStatus(purpose model.VerificationPurpose, status model.AuthStatus) error {
+func CheckBindingStatus(purpose model.VerificationPurpose, status model.AuthContactStatus) error {
 	if !BindingStatusAllowed(purpose, status) {
 		return ErrVerificationTargetInvalid
 	}

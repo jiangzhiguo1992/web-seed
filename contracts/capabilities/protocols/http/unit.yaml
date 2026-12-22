@@ -11,11 +11,11 @@ do_not:
   - "响应返回 data.entities.unit 或 UnitPage；不要暴露表行"
 
 mount:
-  resources: [ unit ]
   services:
     - cap.services.unit.services.get
     - cap.services.unit.services.list
     - cap.services.unit.services.list_children
+  flows: [ ]
 
 paths:
   admin:
@@ -29,9 +29,9 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             query:
-              - { name: dimension, required: false, type: _types.basics.string, description: "量纲；省略表示全部", to: params.dimension }
-              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: params.offset }
-              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
+              - { name: dimension, required: false, type: _types.basics.string, description: "量纲；省略表示全部", to: cap.services.unit.services.list.params.dimension }
+              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.unit.services.list.params.offset }
+              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.unit.services.list.params.limit }
           response:
             200:
               - headers:
@@ -51,7 +51,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: code, type: _types.basics.string, description: "单位编码", to: params.code }
+              - { name: code, type: _types.basics.string, description: "单位编码", to: cap.services.unit.services.get.params.code }
           response:
             200:
               - headers:
@@ -77,10 +77,10 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "父单位 ID", to: params.parent_id }
+              - { name: id, type: _types.customs.id, description: "父单位 ID", to: cap.services.unit.services.list_children.params.parent_id }
             query:
-              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: params.offset }
-              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: params.limit }
+              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.unit.services.list_children.params.offset }
+              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.unit.services.list_children.params.limit }
           response:
             200:
               - headers:

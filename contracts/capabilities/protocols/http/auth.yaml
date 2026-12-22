@@ -11,7 +11,6 @@ do_not:
   - "JWT 只通过响应体和 Authorization header 传递"
 
 mount:
-  resources: [ auth ]
   services:
     - cap.services.auth.services.bind_email
     - cap.services.auth.services.bind_password
@@ -22,6 +21,16 @@ mount:
     - cap.services.token.services.verify
     - cap.services.verification.services.send
     - cap.services.verification.services.verify
+  flows:
+    - feature.flows.auth.operations.bind_email.steps.bind
+    - feature.flows.auth.operations.bind_password.steps.bind
+    - feature.flows.auth.operations.bind_phone.steps.bind
+    - feature.flows.auth.operations.login.steps.login
+    - feature.flows.auth.operations.logout.steps.logout
+    - feature.flows.auth.operations.profile.steps.verify
+    - feature.flows.auth.operations.refresh.steps.refresh
+    - feature.flows.auth.operations.send_code.steps.send
+    - feature.flows.auth.operations.verify_code.steps.verify
 
 paths:
   admin:
@@ -34,7 +43,7 @@ paths:
             headers:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.auth.schemas.LoginInput, to: params.input }
+            body: { kind: json, type: cap.services.auth.schemas.LoginInput, to: cap.services.auth.services.login.params.input }
           response:
             200:
               - headers:
@@ -68,7 +77,7 @@ paths:
             headers:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.verification.schemas.SendVerificationInput, to: params.input }
+            body: { kind: json, type: cap.services.verification.schemas.SendVerificationInput, to: cap.services.verification.services.send.params.input }
           response:
             202:
               - headers:
@@ -97,7 +106,7 @@ paths:
             headers:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.verification.schemas.VerifyCodeInput, to: params.input }
+            body: { kind: json, type: cap.services.verification.schemas.VerifyCodeInput, to: cap.services.verification.services.verify.params.input }
           response:
             200:
               - headers:
@@ -130,7 +139,7 @@ paths:
             headers:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: params.input }
+            body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: cap.services.token.services.refresh.params.input }
           response:
             200:
               - headers:
@@ -154,7 +163,7 @@ paths:
             headers:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: params.input }
+            body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: cap.services.token.services.logout.params.input }
           response:
             204:
               - { code: 0, msg: platform.i18n.base.strings.no_content }
@@ -174,7 +183,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.auth.schemas.BindPasswordInput, to: params.input }
+            body: { kind: json, type: cap.services.auth.schemas.BindPasswordInput, to: cap.services.auth.services.bind_password.params.input }
           response:
             200:
               - headers:
@@ -207,7 +216,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.auth.schemas.BindPhoneInput, to: params.input }
+            body: { kind: json, type: cap.services.auth.schemas.BindPhoneInput, to: cap.services.auth.services.bind_phone.params.input }
           response:
             200:
               - headers:
@@ -238,7 +247,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.auth.schemas.BindEmailInput, to: params.input }
+            body: { kind: json, type: cap.services.auth.schemas.BindEmailInput, to: cap.services.auth.services.bind_email.params.input }
           response:
             200:
               - headers:
