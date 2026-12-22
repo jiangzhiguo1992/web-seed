@@ -15,7 +15,7 @@ states:
   final:
     - Deleted
 subjects:
-  - { id: dictionaryStatus, entity: data.entities.dictionary, field: Status }
+  - { id: dictionary_status, entity: data.entities.dictionary, field: Status }
 
 create:
   requires: [ ]
@@ -28,23 +28,21 @@ destroy:
 transitions:
   - id: disable
     description: "停用字典"
-    from:
-      - Enabled
+    from: [ Enabled ]
     to: Disabled
     requires: [ ]
     implemented_by:
       - cap.services.dictionary.services.SetStatus.steps.setDictionaryStatus
   - id: enable
     description: "启用字典"
-    from:
-      - Disabled
+    from: [ Disabled ]
     to: Enabled
     requires: [ ]
     implemented_by:
       - cap.services.dictionary.services.SetStatus.steps.setDictionaryStatus
 
 gates:
-  - id: fromDisabledEnabled
+  - id: from_disabled_enabled
     description: "仅允许当前状态为 disabled 或 enabled 的字典执行启停或软删"
     values:
       - Disabled

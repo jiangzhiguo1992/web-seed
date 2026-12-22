@@ -9,16 +9,12 @@ do_not: [ ]
 
 enum: data.enums.account.enums.AccountStatus
 states:
-  values:
-    - Pending
-    - Active
-    - Suspended
-    - Deleted
+  values: [ Pending, Active, Suspended, Deleted ]
   initial: Pending
   final:
     - Deleted
 subjects:
-  - { id: accountStatus, entity: data.entities.account, field: Status }
+  - { id: account_status, entity: data.entities.account, field: Status }
 
 create:
   requires: [ ]
@@ -31,37 +27,34 @@ destroy:
 transitions:
   - id: activate
     description: "激活账号"
-    from:
-      - Pending
+    from: [ Pending ]
     to: Active
     requires: [ ]
     implemented_by:
       - cap.services.account.services.Activate.steps.setAccountStatus
   - id: suspend
     description: "封禁账号"
-    from:
-      - Active
+    from: [ Active ]
     to: Suspended
     requires: [ ]
     implemented_by:
       - cap.services.account.services.Suspend.steps.setAccountStatus
   - id: reactivate
     description: "解封"
-    from:
-      - Suspended
+    from: [ Suspended ]
     to: Active
     requires: [ ]
     implemented_by:
       - cap.services.account.services.Activate.steps.setAccountStatus
 
 gates:
-  - id: fromActive
+  - id: from_active
     description: "仅允许当前状态为 active 的账号执行封禁"
     values:
       - Active
     implemented_by:
       - cap.services.account.services.Suspend.steps.setAccountStatus
-  - id: fromActivePendingSuspended
+  - id: from_active_pending_suspended
     description: "仅允许当前状态为 active、pending 或 suspended 的账号执行软删"
     values:
       - Active
@@ -69,7 +62,7 @@ gates:
       - Suspended
     implemented_by:
       - cap.services.account.services.Delete.steps.softDeleteAccount
-  - id: fromPendingSuspended
+  - id: from_pending_suspended
     description: "仅允许当前状态为 pending 或 suspended 的账号执行激活或解封"
     values:
       - Pending

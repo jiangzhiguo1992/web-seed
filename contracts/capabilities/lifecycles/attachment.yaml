@@ -17,7 +17,7 @@ states:
   final:
     - Deleted
 subjects:
-  - { id: attachmentStatus, entity: data.entities.attachment, field: Status }
+  - { id: attachment_status, entity: data.entities.attachment, field: Status }
 
 create:
   requires: [ ]
@@ -33,23 +33,21 @@ destroy:
 transitions:
   - id: complete
     description: "完成上传"
-    from:
-      - Uploading
+    from: [ Uploading ]
     to: Available
     requires: [ ]
     implemented_by:
       - cap.services.attachment.services.CompleteUpload.steps.setAttachmentStatus
   - id: fail
     description: "标记上传失败"
-    from:
-      - Uploading
+    from: [ Uploading ]
     to: Failure
     requires: [ ]
     implemented_by:
       - cap.services.attachment.services.FailUpload.steps.setAttachmentStatus
 
 gates:
-  - id: fromAvailableFailureUploading
+  - id: from_available_failure_uploading
     description: "仅允许当前状态为 available、failure 或 uploading 的附件执行替换或删除"
     values:
       - Available
@@ -60,7 +58,7 @@ gates:
       - cap.services.attachment.services.Delete.steps.softDeleteAttachment
       - cap.services.attachment.services.CleanupStaleUploads.steps.softDeleteStale
       - cap.services.attachment.services.CleanupStaleUploads.steps.softDeleteFailed
-  - id: fromUploading
+  - id: from_uploading
     description: "仅允许当前状态为 uploading 的附件完成上传或标记失败"
     values:
       - Uploading
