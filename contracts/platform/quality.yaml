@@ -46,7 +46,7 @@ must_test:
     where: apps/api/internal/modules/audit/*_test.go
     status: planned
   - id: permission_middleware
-    why: "authorization 装载用户认证与有效权限，permission 按 cap.routes.http 的 route_policy.permissions 校验，缺权限返回 403 platform.errors.base.errors.COMMON_FORBIDDEN；auth=None 跳过；当前 httpserver 尚未接线认证与权限中间件，实现时必须补此测试"
+    why: "authorization 装载用户认证与有效权限，permission 按 cap.routes.http 的 route_policy.permissions 校验，缺权限返回 403 platform.errors.base.errors.CommonForbidden；auth=None 跳过；当前 httpserver 尚未接线认证与权限中间件，实现时必须补此测试"
     where: apps/api/internal/platform/httpserver/*permission*_test.go
     status: planned
 

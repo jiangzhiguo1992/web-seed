@@ -9,11 +9,11 @@ do_not:
   - "系统自启动周期任务只能由 backend 方法启动，handler 不得自启"
 
 backend:
-  - { id: init_logging, summary: "初始化结构化日志", rule: "初始化结构化日志，加载日志级别与输出配置" }
-  - { id: start_cleanup_stale_uploads, summary: "启动附件滞留清理任务", cron: cap.crons.crons.cleanup_stale_uploads }
-  - { id: start_expire_tokens, summary: "启动令牌过期标记任务", cron: cap.crons.crons.expire_tokens }
-  - { id: start_purge_expired, summary: "启动过期令牌清理任务", cron: cap.crons.crons.purge_expired }
-  - { id: start_cleanup, summary: "启动验证体终态清理任务", cron: cap.crons.crons.cleanup }
+  - { id: initLogging, summary: "初始化结构化日志", rule: "初始化结构化日志，加载日志级别与输出配置" }
+  - { id: startCleanupStaleUploads, summary: "启动附件滞留清理任务", cron: cap.crons.crons.cleanupStaleUploads }
+  - { id: startExpireTokens, summary: "启动令牌过期标记任务", cron: cap.crons.crons.expireTokens }
+  - { id: startPurgeExpired, summary: "启动过期令牌清理任务", cron: cap.crons.crons.purgeExpired }
+  - { id: startCleanup, summary: "启动验证体终态清理任务", cron: cap.crons.crons.cleanup }
 
 frontend:
   admin:

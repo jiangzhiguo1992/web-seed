@@ -9,21 +9,21 @@ do_not:
   - "系统错误码只描述运行时与基础设施；仅 INFRA_* backend 内部条目"
 
 errors:
-  - id: INFRA_DB_NOT_CONFIGURED
+  - id: InfraDbNotConfigured
     kind: backend
     log_level: error
     message: "Database is not configured"
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: INFRA_DB_UNAVAILABLE
+  - id: InfraDbUnavailable
     kind: backend
     log_level: error
     message: "Database is unavailable"
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: INFRA_DB_CONSTRAINT_VIOLATED
+  - id: InfraDbConstraintViolated
     kind: backend
     log_level: error
     message: "Database constraint violated"

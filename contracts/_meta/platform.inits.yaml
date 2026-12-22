@@ -45,10 +45,10 @@ fields:
     unique_key: id
     description: "后端初始化方法；每项调用一个 service 或 cron，或引用一条软规则"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "方法 ID；同一文件内唯一" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "方法 ID（lowerCamelCase）；同一文件内唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: service, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*$', description: "初始化的 service 项；与 cron / rule 三选一" }
-      - { name: cron, type: _types.basics.string, required: false, pattern: '^cap\.crons\.crons\.[a-z][a-z0-9_]*$', description: "启动的周期任务；与 service / rule 三选一；同一 cron 只能出现一次" }
+      - { name: service, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*$', description: "初始化的 service 项；与 cron / rule 三选一" }
+      - { name: cron, type: _types.basics.string, required: false, pattern: '^cap\.crons\.crons\.[a-z][a-zA-Z0-9]*$', description: "启动的周期任务；与 service / rule 三选一；同一 cron 只能出现一次" }
       - { name: rule, type: _types.basics.string, required: false, description: "不在 service / cron 中的初始化方法，写要执行什么的描述；与 service / cron 三选一" }
 
   - name: frontend
@@ -60,7 +60,7 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "方法 ID；同一 client 内唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: flow, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*$', description: "初始化的 feature flow operation；与 rule 二选一" }
+      - { name: flow, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*$', description: "初始化的 feature flow operation；与 rule 二选一" }
       - { name: rule, type: _types.basics.string, required: false, description: "不在 flow 中的初始化方法，写要执行什么的描述；与 flow 二选一" }
 
 rules:

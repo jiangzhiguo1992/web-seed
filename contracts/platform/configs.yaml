@@ -33,7 +33,7 @@ backend:
     - { id: shutdown_timeout, description: "优雅关闭等待在途请求完成的最长时间", kind: duration, default: "10s", persist: public, applies_to: [ platform.protocol.http.middleware ] }
 
   protocols.http.limits:
-    - { id: body_bytes, description: "请求体上限；超限返回 platform.errors.base.errors.COMMON_PAYLOAD_TOO_LARGE", kind: bytes, default: 1048576, persist: public, applies_to: [ platform.protocol.http.middleware ] }
+    - { id: body_bytes, description: "请求体上限；超限返回 platform.errors.base.errors.CommonPayloadTooLarge", kind: bytes, default: 1048576, persist: public, applies_to: [ platform.protocol.http.middleware ] }
     - { id: upload_bytes, description: "上传请求体上限", kind: bytes, default: 10485760, persist: public, applies_to: [ platform.protocol.http.middleware ] }
     - { id: header_bytes, description: "请求头上限；超限由服务器直接拒绝", kind: bytes, default: 16384, persist: public, applies_to: [ platform.protocol.http.middleware ] }
 

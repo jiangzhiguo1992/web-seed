@@ -5,7 +5,7 @@ summary: "HTTP 请求管线：中间件顺序与逐项执行规则"
 schema_version: 1
 stability: draft
 do_not:
-  - "认证只负责验签与注入 account_id/access_token；权限由 permission 中间件读取 cap.routes.http 的 route_policy.permissions"
+  - "认证只负责验签与注入 accountID/accessToken；权限由 permission 中间件读取 cap.routes.http 的 route_policy.permissions"
   - "限流机制只在本文件描述；platform.access.limits 只声明协议入口（protocol）、限流级别（kind）与计数（count），不重复写算法、响应头与错误"
   - "证书与私钥不进仓库；证书由平台/边缘注入"
   - "API 不产生 3xx 重定向；HTTPS 跳转只在边缘层"
@@ -52,7 +52,7 @@ chain:
   - id: recoverer
     description: "panic 恢复与兜底错误响应"
     rules:
-      - "捕获 handler 链路中的 panic，并转换为 platform.errors.base.errors.COMMON_INTERNAL 响应。"
+      - "捕获 handler 链路中的 panic，并转换为 platform.errors.base.errors.CommonInternal 响应。"
       - "堆栈只写服务端日志；响应不暴露 panic 内容。"
 
   - id: security_headers
@@ -75,7 +75,7 @@ chain:
     description: "请求体、上传与请求头上限"
     rules:
       - "请求体、上传与请求头上限分别取 platform.configs.backend.protocols.http.limits.*。"
-      - "请求体超过上限返回 platform.errors.base.errors.COMMON_PAYLOAD_TOO_LARGE。"
+      - "请求体超过上限返回 platform.errors.base.errors.CommonPayloadTooLarge。"
       - "请求头超过上限由服务器直接拒绝。"
   - id: timeout
     description: "HTTP 服务与单请求超时预算"
@@ -86,10 +86,10 @@ chain:
   - id: authentication
     description: "Bearer JWT 身份认证"
     rules:
-      - "从 Authorization 请求头验签 Bearer JWT，通过后向请求上下文注入 account_id 与 access_token。"
+      - "从 Authorization 请求头验签 Bearer JWT，通过后向请求上下文注入 accountID 与 accessToken。"
       - "OpenAPI 的 securityScheme 名为 Bearer。"
       - "认证仅使用 Authorization Bearer，不使用 Cookie，因此 CSRF 不适用。"
-      - "仅负责认证，不判断具体 route 的权限；缺失、无效或过期令牌返回 401 platform.errors.base.errors.COMMON_UNAUTHORIZED。"
+      - "仅负责认证，不判断具体 route 的权限；缺失、无效或过期令牌返回 401 platform.errors.base.errors.CommonUnauthorized。"
 
   - id: authorization
     description: "授权主体：账号状态校验与角色权限装载"
@@ -102,7 +102,7 @@ chain:
     description: "HTTP 入口审计"
     rules:
       - "位于 authentication 之后、permission 之前，包裹后续链路与 handler，按 platform.access.audits.backend[].protocol 匹配当前 operation。"
-      - "2xx 成功与非 2xx 失败都要构造 AuditEvent 并投递到 cap.queues.queues.audit_event，成功写 result=success、失败写 result=failure；消息 id 取 AuditEvent.event_id。"
+      - "2xx 成功与非 2xx 失败都要构造 AuditEvent 并投递到 cap.queues.queues.AuditEvent，成功写 result=success、失败写 result=failure；消息 id 取 AuditEvent.event_id。"
       - "module/sub_module 取协议 owner_module 短名与业务路径首段；before/after 可由 handler 通过 context 提供。"
       - "无认证入口的 actor_id 写 anonymous；认证失败的 401 不写审计，由 access_log 记录。"
       - "审计入队失败只记 error 日志，不影响响应，也不返回审计错误码。"
@@ -111,7 +111,7 @@ chain:
     description: "权限验证：按 route_policy.permissions 判定"
     rules:
       - "依赖 authorization 装载的当前用户有效权限集合，按当前 operation 读取 cap.routes.http 的 route_policy.permissions。"
-      - "permissions 为空表示无权限要求（仅认证或公开）；非空时必须全部满足（AND），缺任一权限默认拒绝并返回 403 platform.errors.base.errors.COMMON_FORBIDDEN。"
+      - "permissions 为空表示无权限要求（仅认证或公开）；非空时必须全部满足（AND），缺任一权限默认拒绝并返回 403 platform.errors.base.errors.CommonForbidden。"
       - "auth=None 的公开路径跳过权限检查。"
       - "权限要求只在 cap.routes.http 的 route_policy.permissions 声明，并与 platform.rbac.requirements.protocols 双向对账；认证方式只在 cap.routes.http 声明。"
 
@@ -121,7 +121,7 @@ chain:
       - "限流在进入 handler 前执行；入口点、限流级别、计数与窗口取 platform.access.limits；protocols 为具体 HTTP operation ID 数组，数组内共享同一规则与计数。"
       - "采用滑动窗口限流：按 kind 维度（global/ip/account/device）在 window_seconds 窗口内计数，最多允许 count 次请求；按 ip 与 account 等已声明维度计数。"
       - "限流状态存储故障时失败关闭。"
-      - "超过限制时返回 platform.errors.base.errors.COMMON_RATE_LIMITED，并写入 Retry-After、X-RateLimit-Limit、X-RateLimit-Remaining、X-RateLimit-Reset 响应头。"
+      - "超过限制时返回 platform.errors.base.errors.CommonRateLimited，并写入 Retry-After、X-RateLimit-Limit、X-RateLimit-Remaining、X-RateLimit-Reset 响应头。"
       - "限流只在协议入口声明，不在 service 层声明。"
 
   - id: validate
@@ -131,4 +131,4 @@ chain:
       - "对 path/query/header/body/form/file 逐项按 OpenAPI strict-server 生成的 schema 验证必填、类型、长度、数值范围、枚举、pattern、数组大小与嵌套深度。"
       - "拒绝未知字段与未声明的 Content-Type。"
       - "拒绝空字节、控制字符、CRLF 注入、路径穿越、原型污染键与伪造 MIME 的文件；上传文件校验大小上限与 magic bytes。"
-      - "失败返回 400/422（400 对应 platform.errors.base.errors.COMMON_BAD_REQUEST，422 对应语义校验对应的 wire 错误）；验证不通过不得进入 service、查询或对象存储。"
+      - "失败返回 400/422（400 对应 platform.errors.base.errors.CommonBadRequest，422 对应语义校验对应的 wire 错误）；验证不通过不得进入 service、查询或对象存储。"

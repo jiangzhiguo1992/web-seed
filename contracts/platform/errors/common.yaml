@@ -9,7 +9,7 @@ do_not:
   - "只写字典、附件、单位等 common 模块业务错误；协议基线放 _base.yaml"
 
 errors:
-  - id: DICTIONARY_NOT_FOUND
+  - id: DictionaryNotFound
     kind: wire
     i18n: platform.i18n.common.strings.dictionary.not_found
     used_by:
@@ -19,7 +19,7 @@ errors:
       - { id: feature.pages.dictionary_detail, count: 5 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: DICTIONARY_CODE_TAKEN
+  - id: DictionaryCodeTaken
     kind: wire
     i18n: platform.i18n.common.strings.dictionary.code_taken
     used_by:
@@ -32,7 +32,7 @@ errors:
       - { id: feature.pages.dictionary_import, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: DICTIONARY_INVALID
+  - id: DictionaryInvalid
     kind: wire
     i18n: platform.i18n.common.strings.dictionary.invalid
     used_by:
@@ -44,7 +44,7 @@ errors:
       - { id: feature.pages.dictionary_import, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: DICTIONARY_PARENT_INVALID
+  - id: DictionaryParentInvalid
     kind: wire
     i18n: platform.i18n.common.strings.dictionary.parent_invalid
     used_by:
@@ -56,7 +56,7 @@ errors:
       - { id: feature.pages.dictionary_import, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: DICTIONARY_ILLEGAL_TRANSITION
+  - id: DictionaryIllegalTransition
     kind: wire
     i18n: platform.i18n.common.strings.dictionary.illegal_transition
     used_by:
@@ -66,7 +66,7 @@ errors:
       - { id: feature.pages.dictionary_detail, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: DICTIONARY_HAS_CHILDREN
+  - id: DictionaryHasChildren
     kind: wire
     i18n: platform.i18n.common.strings.dictionary.has_children
     used_by:
@@ -76,7 +76,7 @@ errors:
       - { id: feature.pages.dictionary_detail, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: ATTACHMENT_NOT_FOUND
+  - id: AttachmentNotFound
     kind: wire
     i18n: platform.i18n.common.strings.attachment.not_found
     used_by:
@@ -86,7 +86,7 @@ errors:
       - { id: feature.pages.attachment_list, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: ATTACHMENT_OBJECT_KEY_TAKEN
+  - id: AttachmentObjectKeyTaken
     kind: wire
     i18n: platform.i18n.common.strings.attachment.object_key_taken
     used_by:
@@ -97,7 +97,7 @@ errors:
       - { id: feature.pages.attachment_upload, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: ATTACHMENT_OWNER_INVALID
+  - id: AttachmentOwnerInvalid
     kind: wire
     i18n: platform.i18n.common.strings.attachment.owner_invalid
     used_by:
@@ -107,7 +107,7 @@ errors:
       - { id: feature.pages.attachment_upload, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: ATTACHMENT_INVALID
+  - id: AttachmentInvalid
     kind: wire
     i18n: platform.i18n.common.strings.attachment.invalid
     used_by:
@@ -118,7 +118,7 @@ errors:
       - { id: feature.pages.attachment_upload, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: ATTACHMENT_ILLEGAL_TRANSITION
+  - id: AttachmentIllegalTransition
     kind: wire
     i18n: platform.i18n.common.strings.attachment.illegal_transition
     used_by:
@@ -129,7 +129,7 @@ errors:
       - { id: feature.pages.attachment_list, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: UNIT_NOT_FOUND
+  - id: UnitNotFound
     kind: wire
     i18n: platform.i18n.common.strings.unit.not_found
     used_by:

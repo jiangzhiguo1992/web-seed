@@ -9,21 +9,21 @@ do_not:
   - "base 文件不写 owner_module"
 
 errors:
-  - id: COMMON_BAD_REQUEST
+  - id: CommonBadRequest
     kind: wire
     i18n: platform.i18n.base.strings.bad_request
     used_by:
       - { id: platform.protocol.http.middleware, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: COMMON_UNAUTHORIZED
+  - id: CommonUnauthorized
     kind: wire
     i18n: platform.i18n.base.strings.unauthorized
     used_by:
       - { id: platform.protocol.http.middleware, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: COMMON_FORBIDDEN
+  - id: CommonForbidden
     kind: wire
     i18n: platform.i18n.base.strings.forbidden
     used_by:
@@ -34,26 +34,26 @@ errors:
       - { id: platform.protocol.http.middleware, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: COMMON_NOT_FOUND
+  - id: CommonNotFound
     kind: wire
     i18n: platform.i18n.base.strings.not_found
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: COMMON_CONFLICT
+  - id: CommonConflict
     kind: wire
     i18n: platform.i18n.base.strings.conflict
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: COMMON_RATE_LIMITED
+  - id: CommonRateLimited
     kind: wire
     i18n: platform.i18n.base.strings.rate_limited
     used_by:
       - { id: platform.protocol.http.middleware, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: COMMON_INTERNAL
+  - id: CommonInternal
     kind: wire
     i18n: platform.i18n.base.strings.internal
     used_by:
@@ -73,38 +73,38 @@ errors:
       - { id: platform.protocol.http.middleware, count: 1 }
       - { id: platform.protocol.http.response, count: 3 }
 
-  - id: COMMON_LOOP_EXHAUSTED
+  - id: CommonLoopExhausted
     kind: wire
     i18n: platform.i18n.base.strings.loop_exhausted
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: COMMON_UNAVAILABLE
+  - id: CommonUnavailable
     kind: wire
     i18n: platform.i18n.base.strings.unavailable
     used_by:
       - { id: platform.protocol.http.response, count: 2 }
 
-  - id: COMMON_PAYLOAD_TOO_LARGE
+  - id: CommonPayloadTooLarge
     kind: wire
     i18n: platform.i18n.base.strings.payload_too_large
     used_by:
       - { id: platform.protocol.http.middleware, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: COMMON_UNSUPPORTED_MEDIA_TYPE
+  - id: CommonUnsupportedMediaType
     kind: wire
     i18n: platform.i18n.base.strings.unsupported_media_type
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: COMMON_GONE
+  - id: CommonGone
     kind: wire
     i18n: platform.i18n.base.strings.gone
     used_by:
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: COMMON_METHOD_NOT_ALLOWED
+  - id: CommonMethodNotAllowed
     kind: wire
     i18n: platform.i18n.base.strings.method_not_allowed
     used_by:

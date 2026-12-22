@@ -9,7 +9,7 @@ do_not:
   - "账号错误与认证错误同属 account；认证失败不要暴露账号是否存在"
 
 errors:
-  - id: ACCOUNT_NOT_FOUND
+  - id: AccountNotFound
     kind: wire
     i18n: platform.i18n.account.strings.not_found
     used_by:
@@ -21,7 +21,7 @@ errors:
       - { id: feature.popups.account_delete_confirm, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: ACCOUNT_NUMBER_TAKEN
+  - id: AccountNumberTaken
     kind: wire
     i18n: platform.i18n.account.strings.number_taken
     used_by:
@@ -32,7 +32,7 @@ errors:
       - { id: feature.pages.account_create, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: ACCOUNT_NUMBER_INVALID
+  - id: AccountNumberInvalid
     kind: wire
     i18n: platform.i18n.account.strings.number_invalid
     used_by:
@@ -41,7 +41,7 @@ errors:
       - { id: feature.pages.account_create, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: ACCOUNT_NICKNAME_INVALID
+  - id: AccountNicknameInvalid
     kind: wire
     i18n: platform.i18n.account.strings.nickname_invalid
     used_by:
@@ -51,7 +51,7 @@ errors:
       - { id: feature.pages.account_detail, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: ACCOUNT_SUSPENDED
+  - id: AccountSuspended
     kind: wire
     i18n: platform.i18n.account.strings.suspended
     used_by:
@@ -61,7 +61,7 @@ errors:
       - { id: feature.pages.login, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: ACCOUNT_ILLEGAL_TRANSITION
+  - id: AccountIllegalTransition
     kind: wire
     i18n: platform.i18n.account.strings.illegal_transition
     used_by:
@@ -82,7 +82,7 @@ errors:
       - { id: feature.popups.account_delete_confirm, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: ACCOUNT_ALREADY_DELETED
+  - id: AccountAlreadyDeleted
     kind: wire
     i18n: platform.i18n.account.strings.already_deleted
     used_by:
@@ -98,7 +98,7 @@ errors:
       - { id: feature.popups.account_delete_confirm, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: ACCOUNT_NOTIFIER_UNAVAILABLE
+  - id: AccountNotifierUnavailable
     kind: backend
     log_level: error
     message: "Account deletion notifier unavailable"
@@ -106,7 +106,7 @@ errors:
       - { id: cap.services.account, count: 2 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: AUTH_INVALID_CREDENTIALS
+  - id: AuthInvalidCredentials
     kind: wire
     i18n: platform.i18n.account.strings.auth.invalid_credentials
     used_by:
@@ -117,7 +117,7 @@ errors:
       - { id: feature.pages.login, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: AUTH_LOCKED
+  - id: AuthLocked
     kind: wire
     i18n: platform.i18n.account.strings.auth.locked
     used_by:
@@ -127,7 +127,7 @@ errors:
       - { id: feature.pages.login, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: AUTH_USERNAME_TAKEN
+  - id: AuthUsernameTaken
     kind: wire
     i18n: platform.i18n.account.strings.auth.username_taken
     used_by:
@@ -139,7 +139,7 @@ errors:
       - { id: feature.pages.login, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: AUTH_PHONE_TAKEN
+  - id: AuthPhoneTaken
     kind: wire
     i18n: platform.i18n.account.strings.auth.phone_taken
     used_by:
@@ -157,7 +157,7 @@ errors:
       - { id: feature.popups.account_delete_confirm, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: AUTH_EMAIL_TAKEN
+  - id: AuthEmailTaken
     kind: wire
     i18n: platform.i18n.account.strings.auth.email_taken
     used_by:
@@ -175,7 +175,7 @@ errors:
       - { id: feature.popups.account_delete_confirm, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: AUTH_PHONE_INVALID
+  - id: AuthPhoneInvalid
     kind: wire
     i18n: platform.i18n.account.strings.auth.phone_invalid
     used_by:
@@ -187,7 +187,7 @@ errors:
       - { id: feature.pages.login, count: 2 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: AUTH_EMAIL_INVALID
+  - id: AuthEmailInvalid
     kind: wire
     i18n: platform.i18n.account.strings.auth.email_invalid
     used_by:
@@ -201,7 +201,7 @@ errors:
       - { id: feature.pages.login, count: 3 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: AUTH_WEAK_PASSWORD
+  - id: AuthWeakPassword
     kind: wire
     i18n: platform.i18n.account.strings.auth.weak_password
     used_by:
@@ -210,7 +210,7 @@ errors:
       - { id: feature.pages.account_security, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: AUTH_VERIFICATION_INVALID
+  - id: AuthVerificationInvalid
     kind: wire
     i18n: platform.i18n.account.strings.auth.verification_invalid
     used_by:
@@ -221,7 +221,7 @@ errors:
       - { id: feature.pages.login, count: 2 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: AUTH_VERIFICATION_EXPIRED
+  - id: AuthVerificationExpired
     kind: wire
     i18n: platform.i18n.account.strings.auth.verification_expired
     used_by:
@@ -230,7 +230,7 @@ errors:
       - { id: feature.pages.login, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+  - id: AuthVerificationAttemptsExceeded
     kind: wire
     i18n: platform.i18n.account.strings.auth.verification_attempts_exceeded
     used_by:
@@ -240,7 +240,7 @@ errors:
       - { id: platform.protocol.http.response, count: 1 }
 
 
-  - id: AUTH_VERIFICATION_TARGET_INVALID
+  - id: AuthVerificationTargetInvalid
     kind: wire
     i18n: platform.i18n.account.strings.auth.verification_target_invalid
     used_by:
@@ -254,7 +254,7 @@ errors:
       - { id: feature.pages.login, count: 2 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: AUTH_TOKEN_INVALID
+  - id: AuthTokenInvalid
     kind: wire
     i18n: platform.i18n.account.strings.auth.token_invalid
     used_by:
@@ -267,7 +267,7 @@ errors:
       - { id: feature.pages.login, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: AUTH_TOKEN_EXPIRED
+  - id: AuthTokenExpired
     kind: wire
     i18n: platform.i18n.account.strings.auth.token_expired
     used_by:
@@ -276,7 +276,7 @@ errors:
       - { id: feature.pages.current_account, count: 2 }
       - { id: platform.protocol.http.response, count: 1 }
 
-  - id: ACCOUNT_USER_ID_INVALID
+  - id: AccountUserIdInvalid
     kind: frontend
     i18n: platform.i18n.account.strings.user_id_invalid
     used_by:
