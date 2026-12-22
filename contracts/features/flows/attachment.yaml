@@ -10,6 +10,7 @@ do_not:
   - "owner_table_name + owner_id 是多态引用，必须由服务层校验"
 
 info:
+  name: Attachment
   pages:
     - feature.pages.attachment_detail
     - feature.pages.attachment_list
@@ -26,7 +27,7 @@ info:
     - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post
   exports:
     - feature.flows.attachment.operations.complete
-    - feature.flows.attachment.operations.create_upload
+    - feature.flows.attachment.operations.createUpload
     - feature.flows.attachment.operations.delete
     - feature.flows.attachment.operations.download
     - feature.flows.attachment.operations.fail
@@ -37,7 +38,7 @@ info:
       summary: "创建上传票据并完成上传"
       path:
         - { operation: list }
-        - { operation: create_upload }
+        - { operation: createUpload }
         - { operation: complete }
     - id: download
       summary: "查看元数据并获取下载签名"
@@ -55,8 +56,8 @@ operations:
     summary: "列出附件"
     export: true
     params:
-      - { id: owner_table_name, type: _types.basics.string, description: "归属表名" }
-      - { id: owner_id, type: _types.customs.id, description: "归属对象 ID" }
+      - { id: ownerTableName, type: _types.basics.string, description: "归属表名" }
+      - { id: ownerID, type: _types.customs.Id, description: "归属对象 ID" }
       - { id: purpose, type: _types.basics.string, nullable: true, default: null, description: "用途" }
       - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移" }
       - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小" }
@@ -68,8 +69,8 @@ operations:
         summary: "本地校验附件过滤与分页参数"
         kind: frontend
         input:
-          - { id: owner_table_name, value: params.owner_table_name, description: "本地校验输入" }
-          - { id: owner_id, value: params.owner_id, description: "本地校验输入" }
+          - { id: ownerTableName, value: params.ownerTableName, description: "本地校验输入" }
+          - { id: ownerID, value: params.ownerID, description: "本地校验输入" }
           - { id: purpose, value: params.purpose, description: "本地校验输入" }
           - { id: offset, value: params.offset, description: "本地校验输入" }
           - { id: limit, value: params.limit, description: "本地校验输入" }
@@ -82,8 +83,8 @@ operations:
         summary: "读取附件分页"
         kind: backend
         input:
-          - { id: owner_table_name, value: params.owner_table_name, description: "归属表名" }
-          - { id: owner_id, value: params.owner_id, description: "归属对象 ID" }
+          - { id: ownerTableName, value: params.ownerTableName, description: "归属表名" }
+          - { id: ownerID, value: params.ownerID, description: "归属对象 ID" }
           - { id: purpose, value: params.purpose, description: "用途" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
@@ -95,13 +96,13 @@ operations:
           - feature.flows.attachment.rules.visible_only
         goto: $end
     used_by:
-      - feature.pages.attachment_list.actions.load_list.steps.load
+      - feature.pages.attachment_list.actions._loadList.steps.load
 
   - id: get
     summary: "查看附件元数据"
     export: true
     params:
-      - { id: id, type: _types.customs.id, description: "附件 ID" }
+      - { id: id, type: _types.customs.Id, description: "附件 ID" }
     returns:
       - { id: attachment, type: data.entities.attachment, value: feature.flows.attachment.operations.get.steps.get.output.attachment, nullable: false, description: "附件详情" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -124,7 +125,7 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "附件详情" }
         errors:
-          - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.errors.AttachmentNotFound
             code: 30007
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get.response.404
@@ -134,39 +135,39 @@ operations:
         goto: $end
     used_by:
       - feature.flows.attachment.operations.complete.steps.load
-      - feature.pages.attachment_detail.actions.load_detail.steps.load
+      - feature.pages.attachment_detail.actions._loadDetail.steps.load
 
-  - id: create_upload
+  - id: createUpload
     summary: "创建上传票据"
     export: true
     params:
-      - { id: owner_table_name, type: _types.basics.string, description: "归属表名" }
-      - { id: owner_id, type: _types.customs.id, description: "归属对象 ID" }
+      - { id: ownerTableName, type: _types.basics.string, description: "归属表名" }
+      - { id: ownerID, type: _types.customs.Id, description: "归属对象 ID" }
       - { id: purpose, type: _types.basics.string, description: "用途" }
       - { id: sort, type: _types.basics.integer.32, description: "排序" }
-      - { id: original_name, type: _types.basics.string, description: "原始文件名" }
-      - { id: content_type, type: _types.basics.string, description: "媒体类型" }
-      - { id: size_bytes, type: _types.customs.byte_size, description: "字节数" }
+      - { id: originalName, type: _types.basics.string, description: "原始文件名" }
+      - { id: contentType, type: _types.basics.string, description: "媒体类型" }
+      - { id: sizeBytes, type: _types.customs.ByteSize, description: "字节数" }
       - { id: sha256, type: _types.basics.string, nullable: true, default: null, description: "内容哈希" }
-      - { id: visibility, type: data.enums.common.enums.attachment_visibility, description: "可见性" }
-      - { id: replaces_id, type: _types.customs.id, nullable: true, default: null, description: "被替换附件 ID" }
+      - { id: visibility, type: data.enums.common.enums.AttachmentVisibility, description: "可见性" }
+      - { id: replacesID, type: _types.customs.Id, nullable: true, default: null, description: "被替换附件 ID" }
     returns:
-      - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: feature.flows.attachment.operations.create_upload.steps.create.output.ticket, nullable: false, description: "上传票据" }
+      - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: feature.flows.attachment.operations.createUpload.steps.create.output.ticket, nullable: false, description: "上传票据" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateUploadMetadata
         summary: "本地校验所有者、用途与上传文件元数据"
         kind: frontend
         input:
-          - { id: owner_table_name, value: params.owner_table_name, description: "本地校验输入" }
+          - { id: ownerTableName, value: params.ownerTableName, description: "本地校验输入" }
           - { id: purpose, value: params.purpose, description: "本地校验输入" }
-          - { id: original_name, value: params.original_name, description: "本地校验输入" }
-          - { id: content_type, value: params.content_type, description: "本地校验输入" }
-          - { id: size_bytes, value: params.size_bytes, description: "本地校验输入" }
+          - { id: originalName, value: params.originalName, description: "本地校验输入" }
+          - { id: contentType, value: params.contentType, description: "本地校验输入" }
+          - { id: sizeBytes, value: params.sizeBytes, description: "本地校验输入" }
           - { id: sha256, value: params.sha256, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.common.errors.ATTACHMENT_INVALID
+          - error: platform.errors.common.errors.AttachmentInvalid
             sources:
               - feature.flows.attachment.rules.upload_metadata_format
         rules:
@@ -176,17 +177,17 @@ operations:
         summary: "校验归属表名、用途、大小与哈希"
         kind: backend
         input:
-          - { id: owner_table_name, value: params.owner_table_name, description: "归属表名" }
+          - { id: ownerTableName, value: params.ownerTableName, description: "归属表名" }
           - { id: purpose, value: params.purpose, description: "用途" }
-          - { id: size_bytes, value: params.size_bytes, description: "字节数" }
+          - { id: sizeBytes, value: params.sizeBytes, description: "字节数" }
           - { id: sha256, value: params.sha256, description: "内容哈希" }
         output: [ ]
         errors:
-          - error: platform.errors.common.errors.ATTACHMENT_INVALID
+          - error: platform.errors.common.errors.AttachmentInvalid
             code: 30010
             sources:
               - self
-          - error: platform.errors.common.errors.ATTACHMENT_OBJECT_KEY_TAKEN
+          - error: platform.errors.common.errors.AttachmentObjectKeyTaken
             code: 30008
             sources:
               - self
@@ -200,28 +201,28 @@ operations:
         summary: "创建上传票据"
         kind: backend
         input:
-          - { id: owner_table_name, value: params.owner_table_name, description: "归属表名" }
-          - { id: owner_id, value: params.owner_id, description: "归属对象 ID" }
+          - { id: ownerTableName, value: params.ownerTableName, description: "归属表名" }
+          - { id: ownerID, value: params.ownerID, description: "归属对象 ID" }
           - { id: purpose, value: params.purpose, description: "用途" }
           - { id: sort, value: params.sort, description: "排序" }
-          - { id: original_name, value: params.original_name, description: "原始文件名" }
-          - { id: content_type, value: params.content_type, description: "媒体类型" }
-          - { id: size_bytes, value: params.size_bytes, description: "字节数" }
+          - { id: originalName, value: params.originalName, description: "原始文件名" }
+          - { id: contentType, value: params.contentType, description: "媒体类型" }
+          - { id: sizeBytes, value: params.sizeBytes, description: "字节数" }
           - { id: sha256, value: params.sha256, description: "内容哈希" }
           - { id: visibility, value: params.visibility, description: "可见性" }
-          - { id: replaces_id, value: params.replaces_id, description: "被替换附件 ID" }
+          - { id: replacesID, value: params.replacesID, description: "被替换附件 ID" }
         output:
           - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, nullable: false, description: "上传票据" }
         errors:
-          - error: platform.errors.common.errors.ATTACHMENT_INVALID
+          - error: platform.errors.common.errors.AttachmentInvalid
             code: 30010
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422
-          - error: platform.errors.common.errors.ATTACHMENT_OBJECT_KEY_TAKEN
+          - error: platform.errors.common.errors.AttachmentObjectKeyTaken
             code: 30008
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.409
-          - error: platform.errors.common.errors.ATTACHMENT_OWNER_INVALID
+          - error: platform.errors.common.errors.AttachmentOwnerInvalid
             code: 30009
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422
@@ -230,13 +231,13 @@ operations:
           - feature.flows.attachment.rules.owner_table_format
         goto: $end
     used_by:
-      - feature.pages.attachment_upload.actions.submit.steps.call
+      - feature.pages.attachment_upload.actions._submit.steps.call
 
   - id: complete
     summary: "完成上传"
     export: true
     params:
-      - { id: id, type: _types.customs.id, description: "附件 ID" }
+      - { id: id, type: _types.customs.Id, description: "附件 ID" }
     returns:
       - { id: attachment, type: data.entities.attachment, value: feature.flows.attachment.operations.complete.steps.complete.output.attachment, nullable: false, description: "完成后的附件" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -258,7 +259,7 @@ operations:
           - { id: id, value: params.id, description: "附件 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.errors.AttachmentNotFound
             sources:
               - feature.flows.attachment.operations.get.steps.get
         operation: feature.flows.attachment.operations.get
@@ -274,15 +275,15 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "完成后的附件" }
         errors:
-          - error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.common.errors.AttachmentIllegalTransition
             code: 30011
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.409
-          - error: platform.errors.common.errors.ATTACHMENT_INVALID
+          - error: platform.errors.common.errors.AttachmentInvalid
             code: 30010
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.422
-          - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.errors.AttachmentNotFound
             code: 30007
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.404
@@ -292,13 +293,13 @@ operations:
           - feature.flows.attachment.rules.upload_metadata_format
         goto: $end
     used_by:
-      - feature.pages.attachment_detail.actions.complete.steps.call
+      - feature.pages.attachment_detail.actions._complete.steps.call
 
   - id: download
     summary: "获取下载签名"
     export: true
     params:
-      - { id: id, type: _types.customs.id, description: "附件 ID" }
+      - { id: id, type: _types.customs.Id, description: "附件 ID" }
     returns:
       - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: feature.flows.attachment.operations.download.steps.download.output.signed, nullable: false, description: "下载签名" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -321,11 +322,11 @@ operations:
         output:
           - { id: signed, type: cap.services.attachment.schemas.SignedURL, nullable: false, description: "下载签名" }
         errors:
-          - error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.common.errors.AttachmentIllegalTransition
             code: 30011
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get.response.409
-          - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.errors.AttachmentNotFound
             code: 30007
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get.response.404
@@ -335,13 +336,13 @@ operations:
           - feature.flows.attachment.rules.visible_only
         goto: $end
     used_by:
-      - feature.pages.attachment_detail.actions.load_download.steps.load
+      - feature.pages.attachment_detail.actions._loadDownload.steps.load
 
   - id: delete
     summary: "软删附件"
     export: true
     params:
-      - { id: id, type: _types.customs.id, description: "附件 ID" }
+      - { id: id, type: _types.customs.Id, description: "附件 ID" }
     returns:
       - { id: err, type: error, value: '*', nullable: false, description: "删除失败时返回错误" }
     steps:
@@ -362,11 +363,11 @@ operations:
           - { id: id, value: params.id, description: "附件 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.common.errors.AttachmentIllegalTransition
             code: 30011
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete.response.409
-          - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.errors.AttachmentNotFound
             code: 30007
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete.response.404
@@ -375,14 +376,14 @@ operations:
           - feature.flows.attachment.rules.visible_only
         goto: $end
     used_by:
-      - feature.pages.attachment_detail.actions.delete.steps.call
-      - feature.pages.attachment_list.actions.delete.steps.call
+      - feature.pages.attachment_detail.actions._delete.steps.call
+      - feature.pages.attachment_list.actions._delete.steps.call
 
   - id: fail
     summary: "标记上传失败"
     export: true
     params:
-      - { id: id, type: _types.customs.id, description: "附件 ID" }
+      - { id: id, type: _types.customs.Id, description: "附件 ID" }
     returns:
       - { id: attachment, type: data.entities.attachment, value: feature.flows.attachment.operations.fail.steps.fail.output.attachment, nullable: false, description: "失败后的附件" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -405,11 +406,11 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "失败后的附件" }
         errors:
-          - error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.common.errors.AttachmentIllegalTransition
             code: 30011
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post.response.409
-          - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.errors.AttachmentNotFound
             code: 30007
             sources:
               - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post.response.404
@@ -419,26 +420,26 @@ operations:
           - feature.flows.attachment.rules.visible_only
         goto: $end
     used_by:
-      - feature.pages.attachment_detail.actions.fail.steps.call
+      - feature.pages.attachment_detail.actions._fail.steps.call
 
 rules:
   - id: owner_table_format
     summary: "owner_table_name 只允许物理表名格式"
     used_by:
-      - feature.flows.attachment.operations.create_upload.steps.create
-      - feature.flows.attachment.operations.create_upload.steps.validate
+      - feature.flows.attachment.operations.createUpload.steps.create
+      - feature.flows.attachment.operations.createUpload.steps.validate
   - id: purpose_format
     summary: "purpose 只允许小写字母、数字和下划线"
     used_by:
-      - feature.flows.attachment.operations.create_upload.steps.validate
+      - feature.flows.attachment.operations.createUpload.steps.validate
   - id: size_non_negative
     summary: "size_bytes 必须大于等于 0"
     used_by:
-      - feature.flows.attachment.operations.create_upload.steps.validate
+      - feature.flows.attachment.operations.createUpload.steps.validate
   - id: sha256_format
     summary: "sha256 为 64 位小写十六进制"
     used_by:
-      - feature.flows.attachment.operations.create_upload.steps.validate
+      - feature.flows.attachment.operations.createUpload.steps.validate
   - id: visible_only
     summary: "附件读取只返回未删除记录"
     used_by:
@@ -477,4 +478,4 @@ rules:
     summary: "所有者表名、用途、文件名、MIME、大小与摘要必须合法"
     used_by:
       - feature.flows.attachment.operations.complete.steps.complete
-      - feature.flows.attachment.operations.create_upload.steps.validateUploadMetadata
+      - feature.flows.attachment.operations.createUpload.steps.validateUploadMetadata

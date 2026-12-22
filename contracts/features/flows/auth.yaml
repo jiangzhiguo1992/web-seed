@@ -12,6 +12,7 @@ do_not:
   - "密码强度只由 password_strength 规则约束，不在 handler 手写"
 
 info:
+  name: Auth
   pages:
     - feature.pages.account_security
     - feature.pages.current_account
@@ -29,21 +30,21 @@ info:
     - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post
     - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post
   exports:
-    - feature.flows.auth.operations.bind_email
-    - feature.flows.auth.operations.bind_password
-    - feature.flows.auth.operations.bind_phone
+    - feature.flows.auth.operations.bindEmail
+    - feature.flows.auth.operations.bindPassword
+    - feature.flows.auth.operations.bindPhone
     - feature.flows.auth.operations.login
     - feature.flows.auth.operations.logout
     - feature.flows.auth.operations.profile
     - feature.flows.auth.operations.refresh
-    - feature.flows.auth.operations.send_code
-    - feature.flows.auth.operations.verify_code
+    - feature.flows.auth.operations.sendCode
+    - feature.flows.auth.operations.verifyCode
   pipelines:
     - id: login
       summary: "验证码登录到刷新令牌与登出"
       path:
-        - { operation: send_code }
-        - { operation: verify_code }
+        - { operation: sendCode }
+        - { operation: verifyCode }
         - { operation: login }
         - { operation: profile }
         - { operation: refresh }
@@ -52,9 +53,9 @@ info:
       summary: "查看当前账号并绑定密码、手机号与邮箱"
       path:
         - { operation: profile }
-        - { operation: bind_password }
-        - { operation: bind_phone }
-        - { operation: bind_email }
+        - { operation: bindPassword }
+        - { operation: bindPhone }
+        - { operation: bindEmail }
     - id: session
       summary: "登录后刷新与登出"
       path:
@@ -63,33 +64,33 @@ info:
         - { operation: logout }
 
 operations:
-  - id: send_code
+  - id: sendCode
     summary: "发送验证码"
     export: true
     params:
-      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证方式" }
-      - { id: account_id, type: _types.customs.id, nullable: true, default: null, description: "目标账号 ID" }
+      - { id: authType, type: data.enums.account.enums.AuthType, description: "认证方式" }
+      - { id: accountID, type: _types.customs.Id, nullable: true, default: null, description: "目标账号 ID" }
       - { id: target, type: _types.basics.string, description: "目标手机号或邮箱" }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "验证用途" }
+      - { id: purpose, type: data.enums.account.enums.VerificationPurpose, description: "验证用途" }
     returns:
-      - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: feature.flows.auth.operations.send_code.steps.send.output.verification, nullable: false, description: "验证体发送结果" }
+      - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: feature.flows.auth.operations.sendCode.steps.send.output.verification, nullable: false, description: "验证体发送结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateTarget
         summary: "本地校验验证目标格式"
         kind: frontend
         input:
-          - { id: auth_type, value: params.auth_type, description: "本地校验输入" }
+          - { id: authType, value: params.authType, description: "本地校验输入" }
           - { id: target, value: params.target, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.account.errors.AuthPhoneInvalid
             sources:
               - feature.flows.auth.rules.verification_target_format
-          - error: platform.errors.account.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.account.errors.AuthEmailInvalid
             sources:
               - feature.flows.auth.rules.verification_target_format
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
             sources:
               - feature.flows.auth.rules.verification_target_format
         rules:
@@ -99,20 +100,20 @@ operations:
         summary: "归一化手机号/邮箱"
         kind: backend
         input:
-          - { id: auth_type, value: params.auth_type, description: "认证方式" }
+          - { id: authType, value: params.authType, description: "认证方式" }
           - { id: target, value: params.target, description: "原始目标" }
         output:
-          - { id: target, type: _types.customs.verification_target, nullable: false, description: "归一化后的目标" }
+          - { id: target, type: _types.customs.VerificationTarget, nullable: false, description: "归一化后的目标" }
         errors:
-          - error: platform.errors.account.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.account.errors.AuthEmailInvalid
             code: 60014
             sources:
               - self
-          - error: platform.errors.account.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.account.errors.AuthPhoneInvalid
             code: 60013
             sources:
               - self
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
             code: 60019
             sources:
               - self
@@ -123,21 +124,21 @@ operations:
         summary: "校验账号状态、绑定、用途与重发"
         kind: backend
         input:
-          - { id: auth_type, value: params.auth_type, description: "认证方式" }
-          - { id: account_id, value: params.account_id, description: "目标账号 ID" }
-          - { id: target, value: feature.flows.auth.operations.send_code.steps.normalize.output.target, description: "归一化后的目标" }
+          - { id: authType, value: params.authType, description: "认证方式" }
+          - { id: accountID, value: params.accountID, description: "目标账号 ID" }
+          - { id: target, value: feature.flows.auth.operations.sendCode.steps.normalize.output.target, description: "归一化后的目标" }
           - { id: purpose, value: params.purpose, description: "验证用途" }
         output: [ ]
         errors:
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - self
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
+          - error: platform.errors.account.errors.AuthVerificationInvalid
             code: 60016
             sources:
               - self
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
             code: 60019
             sources:
               - self
@@ -153,38 +154,38 @@ operations:
         summary: "创建并发送验证体"
         kind: backend
         input:
-          - { id: auth_type, value: params.auth_type, description: "认证方式" }
-          - { id: account_id, value: params.account_id, description: "目标账号 ID" }
-          - { id: target, value: feature.flows.auth.operations.send_code.steps.normalize.output.target, description: "归一化后的目标" }
+          - { id: authType, value: params.authType, description: "认证方式" }
+          - { id: accountID, value: params.accountID, description: "目标账号 ID" }
+          - { id: target, value: feature.flows.auth.operations.sendCode.steps.normalize.output.target, description: "归一化后的目标" }
           - { id: purpose, value: params.purpose, description: "验证用途" }
         output:
           - { id: verification, type: cap.services.verification.schemas.VerificationSent, nullable: false, description: "验证体发送结果" }
         errors:
-          - error: platform.errors.account.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.account.errors.AuthEmailInvalid
             code: 60014
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
-          - error: platform.errors.account.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.account.errors.AuthPhoneInvalid
             code: 60013
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.500
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
+          - error: platform.errors.account.errors.AuthVerificationInvalid
             code: 60016
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
             code: 60019
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
-          - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+          - error: platform.errors.account.errors.AuthPhoneTaken
             code: 60011
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.409
-          - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+          - error: platform.errors.account.errors.AuthEmailTaken
             code: 60012
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.409
@@ -193,19 +194,19 @@ operations:
           - feature.flows.auth.rules.verification_target_normalization
         goto: $end
     used_by:
-      - feature.pages.login.actions.send_code.steps.call
+      - feature.pages.login.actions._sendCode.steps.call
 
-  - id: verify_code
+  - id: verifyCode
     summary: "校验验证码"
     export: true
     params:
-      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证方式" }
-      - { id: account_id, type: _types.customs.id, nullable: true, default: null, description: "目标账号 ID" }
+      - { id: authType, type: data.enums.account.enums.AuthType, description: "认证方式" }
+      - { id: accountID, type: _types.customs.Id, nullable: true, default: null, description: "目标账号 ID" }
       - { id: target, type: _types.basics.string, description: "目标手机号或邮箱" }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "验证用途" }
+      - { id: purpose, type: data.enums.account.enums.VerificationPurpose, description: "验证用途" }
       - { id: code, type: _types.basics.string, description: "验证码" }
     returns:
-      - { id: result, type: cap.services.verification.schemas.VerificationResult, value: feature.flows.auth.operations.verify_code.steps.verify.output.result, nullable: false, description: "校验结果" }
+      - { id: result, type: cap.services.verification.schemas.VerificationResult, value: feature.flows.auth.operations.verifyCode.steps.verify.output.result, nullable: false, description: "校验结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateCode
@@ -215,7 +216,7 @@ operations:
           - { id: code, value: params.code, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
+          - error: platform.errors.account.errors.AuthVerificationInvalid
             sources:
               - feature.flows.auth.rules.verification_code_format
         rules:
@@ -225,34 +226,34 @@ operations:
         summary: "校验一次性、过期、尝试上限、绑定与归一化"
         kind: backend
         input:
-          - { id: auth_type, value: params.auth_type, description: "认证方式" }
-          - { id: account_id, value: params.account_id, description: "目标账号 ID" }
+          - { id: authType, value: params.authType, description: "认证方式" }
+          - { id: accountID, value: params.accountID, description: "目标账号 ID" }
           - { id: target, value: params.target, description: "目标手机号或邮箱" }
           - { id: purpose, value: params.purpose, description: "验证用途" }
           - { id: code, value: params.code, description: "验证码" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             sources:
               - self
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - self
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+          - error: platform.errors.account.errors.AuthVerificationAttemptsExceeded
             code: 60018
             sources:
               - self
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_EXPIRED
+          - error: platform.errors.account.errors.AuthVerificationExpired
             code: 60017
             sources:
               - self
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
+          - error: platform.errors.account.errors.AuthVerificationInvalid
             code: 60016
             sources:
               - self
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
             code: 60019
             sources:
               - self
@@ -273,51 +274,51 @@ operations:
         summary: "消费验证码并记录动作"
         kind: backend
         input:
-          - { id: auth_type, value: params.auth_type, description: "认证方式" }
-          - { id: account_id, value: params.account_id, description: "目标账号 ID" }
+          - { id: authType, value: params.authType, description: "认证方式" }
+          - { id: accountID, value: params.accountID, description: "目标账号 ID" }
           - { id: target, value: params.target, description: "目标手机号或邮箱" }
           - { id: purpose, value: params.purpose, description: "验证用途" }
           - { id: code, value: params.code, description: "验证码" }
         output:
           - { id: result, type: cap.services.verification.schemas.VerificationResult, nullable: false, description: "校验结果" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.409
-          - error: platform.errors.account.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.account.errors.AuthEmailInvalid
             code: 60014
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
-          - error: platform.errors.account.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.account.errors.AuthPhoneInvalid
             code: 60013
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.500
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+          - error: platform.errors.account.errors.AuthVerificationAttemptsExceeded
             code: 60018
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.423
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_EXPIRED
+          - error: platform.errors.account.errors.AuthVerificationExpired
             code: 60017
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
+          - error: platform.errors.account.errors.AuthVerificationInvalid
             code: 60016
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
             code: 60019
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
-          - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+          - error: platform.errors.account.errors.AuthPhoneTaken
             code: 60011
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.409
-          - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+          - error: platform.errors.account.errors.AuthEmailTaken
             code: 60012
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.409
@@ -329,17 +330,17 @@ operations:
           - feature.flows.auth.rules.verification_consumed_consistent
         goto: $end
     used_by:
-      - feature.pages.login.actions.verify_code.steps.call
+      - feature.pages.login.actions._verifyCode.steps.call
 
   - id: login
     summary: "登录"
     export: true
     params:
-      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证方式" }
+      - { id: authType, type: data.enums.account.enums.AuthType, description: "认证方式" }
       - { id: identifier, type: _types.basics.string, description: "账号标识" }
       - { id: password, type: _types.basics.string, nullable: true, default: null, description: "密码" }
       - { id: code, type: _types.basics.string, nullable: true, default: null, description: "验证码" }
-      - { id: device_id, type: _types.basics.string, nullable: true, default: null, description: "设备标识" }
+      - { id: deviceID, type: _types.basics.string, nullable: true, default: null, description: "设备标识" }
     returns:
       - { id: result, type: cap.services.auth.schemas.AuthResult, value: feature.flows.auth.operations.login.steps.login.output.result, nullable: false, description: "登录结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -348,13 +349,13 @@ operations:
         summary: "按 auth_type 本地校验登录表单"
         kind: frontend
         input:
-          - { id: auth_type, value: params.auth_type, description: "本地校验输入" }
+          - { id: authType, value: params.authType, description: "本地校验输入" }
           - { id: identifier, value: params.identifier, description: "本地校验输入" }
           - { id: password, value: params.password, description: "本地校验输入" }
           - { id: code, value: params.code, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS
+          - error: platform.errors.account.errors.AuthInvalidCredentials
             sources:
               - feature.flows.auth.rules.login_form_required
         rules:
@@ -364,22 +365,22 @@ operations:
         summary: "校验认证记录、账号状态与锁定"
         kind: backend
         input:
-          - { id: auth_type, value: params.auth_type, description: "认证方式" }
+          - { id: authType, value: params.authType, description: "认证方式" }
           - { id: identifier, value: params.identifier, description: "账号标识" }
           - { id: password, value: params.password, description: "密码" }
           - { id: code, value: params.code, description: "验证码" }
-          - { id: device_id, value: params.device_id, description: "设备标识" }
+          - { id: deviceID, value: params.deviceID, description: "设备标识" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.errors.AccountSuspended
             code: 60005
             sources:
               - self
-          - error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS
+          - error: platform.errors.account.errors.AuthInvalidCredentials
             code: 60008
             sources:
               - self
-          - error: platform.errors.account.errors.AUTH_LOCKED
+          - error: platform.errors.account.errors.AuthLocked
             code: 60009
             sources:
               - self
@@ -394,47 +395,47 @@ operations:
         summary: "校验凭据并签发令牌"
         kind: backend
         input:
-          - { id: auth_type, value: params.auth_type, description: "认证方式" }
+          - { id: authType, value: params.authType, description: "认证方式" }
           - { id: identifier, value: params.identifier, description: "账号标识" }
           - { id: password, value: params.password, description: "密码" }
           - { id: code, value: params.code, description: "验证码" }
-          - { id: device_id, value: params.device_id, description: "设备标识" }
+          - { id: deviceID, value: params.deviceID, description: "设备标识" }
         output:
           - { id: result, type: cap.services.auth.schemas.AuthResult, nullable: false, description: "登录结果" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.errors.AccountSuspended
             code: 60005
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.403
-          - error: platform.errors.account.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.account.errors.AuthEmailInvalid
             code: 60014
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.422
-          - error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS
+          - error: platform.errors.account.errors.AuthInvalidCredentials
             code: 60008
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.401
-          - error: platform.errors.account.errors.AUTH_LOCKED
+          - error: platform.errors.account.errors.AuthLocked
             code: 60009
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.423
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.500
-          - error: platform.errors.account.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.account.errors.AuthTokenInvalid
             code: 60020
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.401
-          - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+          - error: platform.errors.account.errors.AuthEmailTaken
             code: 60012
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.409
-          - error: platform.errors.account.errors.AUTH_USERNAME_TAKEN
+          - error: platform.errors.account.errors.AuthUsernameTaken
             code: 60010
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.409
-          - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+          - error: platform.errors.account.errors.AuthPhoneTaken
             code: 60011
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.409
@@ -444,7 +445,7 @@ operations:
           - feature.flows.auth.rules.email_format
         goto: $end
     used_by:
-      - feature.pages.login.actions.submit.steps.call
+      - feature.pages.login.actions._submit.steps.call
 
   - id: profile
     summary: "读取当前账号"
@@ -459,7 +460,7 @@ operations:
         kind: frontend
         input: [ ]
         output:
-          - { id: access_token, type: _types.basics.string, nullable: false, description: "本地会话访问令牌" }
+          - { id: accessToken, type: _types.basics.string, nullable: false, description: "本地会话访问令牌" }
         errors: [ ]
         rules:
           - feature.flows.auth.rules.session_token_from_local
@@ -468,19 +469,19 @@ operations:
         summary: "校验令牌并读取账号"
         kind: backend
         input:
-          - { id: access_token, value: feature.flows.auth.operations.profile.steps.readAccessToken.output.access_token, description: "访问令牌" }
+          - { id: accessToken, value: feature.flows.auth.operations.profile.steps.readAccessToken.output.accessToken, description: "访问令牌" }
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "当前账号" }
         errors:
-          - error: platform.errors.account.errors.AUTH_TOKEN_EXPIRED
+          - error: platform.errors.account.errors.AuthTokenExpired
             code: 60021
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/me.get.response.401
-          - error: platform.errors.account.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.account.errors.AuthTokenInvalid
             code: 60020
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/me.get.response.401
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/me.get.response.500
@@ -489,13 +490,13 @@ operations:
           - feature.flows.auth.rules.auth_token_requires_active_account
         goto: $end
     used_by:
-      - feature.pages.current_account.actions.load_current.steps.load
+      - feature.pages.current_account.actions._loadCurrent.steps.load
 
   - id: refresh
     summary: "刷新 JWT"
     export: true
     params:
-      - { id: refresh_token, type: _types.basics.string, description: "刷新令牌" }
+      - { id: refreshToken, type: _types.basics.string, description: "刷新令牌" }
     returns:
       - { id: result, type: cap.services.token.schemas.RefreshResult, value: feature.flows.auth.operations.refresh.steps.refresh.output.result, nullable: false, description: "新令牌对" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -504,10 +505,10 @@ operations:
         summary: "校验账号与旧令牌状态"
         kind: backend
         input:
-          - { id: refresh_token, value: params.refresh_token, description: "刷新令牌" }
+          - { id: refreshToken, value: params.refreshToken, description: "刷新令牌" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.account.errors.AuthTokenInvalid
             code: 60020
             sources:
               - self
@@ -518,19 +519,19 @@ operations:
         summary: "轮换令牌并检测复用"
         kind: backend
         input:
-          - { id: refresh_token, value: params.refresh_token, description: "刷新令牌" }
+          - { id: refreshToken, value: params.refreshToken, description: "刷新令牌" }
         output:
           - { id: result, type: cap.services.token.schemas.RefreshResult, nullable: false, description: "新令牌对" }
         errors:
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/refresh.post.response.500
-          - error: platform.errors.account.errors.AUTH_TOKEN_EXPIRED
+          - error: platform.errors.account.errors.AuthTokenExpired
             code: 60021
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/refresh.post.response.401
-          - error: platform.errors.account.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.account.errors.AuthTokenInvalid
             code: 60020
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/refresh.post.response.401
@@ -539,18 +540,18 @@ operations:
           - feature.flows.auth.rules.refresh_reuse_detection
         goto: $end
     used_by:
-      - feature.pages.current_account.actions.refresh.steps.call
+      - feature.pages.current_account.actions._refresh.steps.call
 
-  - id: bind_password
+  - id: bindPassword
     summary: "绑定或修改密码"
     export: true
     params:
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
       - { id: action, type: _types.basics.string, description: "绑定动作" }
       - { id: username, type: _types.basics.string, nullable: true, default: null, description: "登录用户名" }
       - { id: password, type: _types.basics.string, nullable: true, default: null, description: "新密码" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthPwdBinding, value: feature.flows.auth.operations.bind_password.steps.bind.output.binding, nullable: false, description: "密码绑定结果" }
+      - { id: binding, type: cap.services.auth.schemas.AuthPwdBinding, value: feature.flows.auth.operations.bindPassword.steps.bind.output.binding, nullable: false, description: "密码绑定结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validatePassword
@@ -561,10 +562,10 @@ operations:
           - { id: password, value: params.password, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS
+          - error: platform.errors.account.errors.AuthInvalidCredentials
             sources:
               - feature.flows.auth.rules.password_strength
-          - error: platform.errors.account.errors.AUTH_WEAK_PASSWORD
+          - error: platform.errors.account.errors.AuthWeakPassword
             sources:
               - feature.flows.auth.rules.password_strength
         rules:
@@ -574,21 +575,21 @@ operations:
         summary: "校验密码强度与账号状态"
         kind: backend
         input:
-          - { id: account_id, value: params.account_id, description: "账号 ID" }
+          - { id: accountID, value: params.accountID, description: "账号 ID" }
           - { id: action, value: params.action, description: "绑定动作" }
           - { id: username, value: params.username, description: "登录用户名" }
           - { id: password, value: params.password, description: "新密码" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - self
-          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.errors.AccountSuspended
             code: 60005
             sources:
               - self
-          - error: platform.errors.account.errors.AUTH_WEAK_PASSWORD
+          - error: platform.errors.account.errors.AuthWeakPassword
             code: 60015
             sources:
               - self
@@ -601,42 +602,42 @@ operations:
         summary: "写入密码绑定并作废旧验证体"
         kind: backend
         input:
-          - { id: account_id, value: params.account_id, description: "账号 ID" }
+          - { id: accountID, value: params.accountID, description: "账号 ID" }
           - { id: action, value: params.action, description: "绑定动作" }
           - { id: username, value: params.username, description: "登录用户名" }
           - { id: password, value: params.password, description: "新密码" }
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthPwdBinding, nullable: false, description: "密码绑定结果" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.409
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.409
-          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.errors.AccountSuspended
             code: 60005
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.403
-          - error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS
+          - error: platform.errors.account.errors.AuthInvalidCredentials
             code: 60008
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.401
-          - error: platform.errors.account.errors.AUTH_USERNAME_TAKEN
+          - error: platform.errors.account.errors.AuthUsernameTaken
             code: 60010
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.409
-          - error: platform.errors.account.errors.AUTH_WEAK_PASSWORD
+          - error: platform.errors.account.errors.AuthWeakPassword
             code: 60015
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.422
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.500
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
             code: 60019
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.422
@@ -645,18 +646,18 @@ operations:
           - feature.flows.auth.rules.verification_auth_change
         goto: $end
     used_by:
-      - feature.pages.account_security.actions.bind_password.steps.call
+      - feature.pages.account_security.actions._bindPassword.steps.call
 
-  - id: bind_phone
+  - id: bindPhone
     summary: "绑定或换绑手机号"
     export: true
     params:
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
       - { id: action, type: _types.basics.string, description: "绑定动作" }
       - { id: code, type: _types.basics.string, nullable: true, default: null, description: "验证码" }
       - { id: number, type: _types.basics.string, nullable: true, default: null, description: "手机号" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: feature.flows.auth.operations.bind_phone.steps.bind.output.binding, nullable: false, description: "手机号绑定结果" }
+      - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: feature.flows.auth.operations.bindPhone.steps.bind.output.binding, nullable: false, description: "手机号绑定结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validatePhone
@@ -667,7 +668,7 @@ operations:
           - { id: number, value: params.number, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.account.errors.AuthPhoneInvalid
             sources:
               - feature.flows.auth.rules.phone_format
         rules:
@@ -677,25 +678,25 @@ operations:
         summary: "校验账号状态与验证体作废"
         kind: backend
         input:
-          - { id: account_id, value: params.account_id, description: "账号 ID" }
+          - { id: accountID, value: params.accountID, description: "账号 ID" }
           - { id: action, value: params.action, description: "绑定动作" }
           - { id: code, value: params.code, description: "验证码" }
           - { id: number, value: params.number, description: "手机号" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - self
-          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.errors.AccountSuspended
             code: 60005
             sources:
               - self
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - self
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
             code: 60019
             sources:
               - self
@@ -708,38 +709,38 @@ operations:
         summary: "写入手机号绑定"
         kind: backend
         input:
-          - { id: account_id, value: params.account_id, description: "账号 ID" }
+          - { id: accountID, value: params.accountID, description: "账号 ID" }
           - { id: action, value: params.action, description: "绑定动作" }
           - { id: code, value: params.code, description: "验证码" }
           - { id: number, value: params.number, description: "手机号" }
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, nullable: false, description: "手机号绑定结果" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.409
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.409
-          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.errors.AccountSuspended
             code: 60005
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.403
-          - error: platform.errors.account.errors.AUTH_PHONE_INVALID
+          - error: platform.errors.account.errors.AuthPhoneInvalid
             code: 60013
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.422
-          - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+          - error: platform.errors.account.errors.AuthPhoneTaken
             code: 60011
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.409
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.500
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
             code: 60019
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.422
@@ -748,18 +749,18 @@ operations:
           - feature.flows.auth.rules.auth_binding_rejects_suspended_account
         goto: $end
     used_by:
-      - feature.pages.account_security.actions.bind_phone.steps.call
+      - feature.pages.account_security.actions._bindPhone.steps.call
 
-  - id: bind_email
+  - id: bindEmail
     summary: "绑定或换绑邮箱"
     export: true
     params:
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
       - { id: action, type: _types.basics.string, description: "绑定动作" }
       - { id: username, type: _types.basics.string, nullable: true, default: null, description: "邮箱用户名" }
       - { id: domain, type: _types.basics.string, nullable: true, default: null, description: "邮箱域名" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: feature.flows.auth.operations.bind_email.steps.bind.output.binding, nullable: false, description: "邮箱绑定结果" }
+      - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: feature.flows.auth.operations.bindEmail.steps.bind.output.binding, nullable: false, description: "邮箱绑定结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateEmail
@@ -771,7 +772,7 @@ operations:
           - { id: domain, value: params.domain, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.account.errors.AuthEmailInvalid
             sources:
               - feature.flows.auth.rules.email_format
         rules:
@@ -781,25 +782,25 @@ operations:
         summary: "校验账号状态与验证体作废"
         kind: backend
         input:
-          - { id: account_id, value: params.account_id, description: "账号 ID" }
+          - { id: accountID, value: params.accountID, description: "账号 ID" }
           - { id: action, value: params.action, description: "绑定动作" }
           - { id: username, value: params.username, description: "邮箱用户名" }
           - { id: domain, value: params.domain, description: "邮箱域名" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - self
-          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.errors.AccountSuspended
             code: 60005
             sources:
               - self
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - self
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
             code: 60019
             sources:
               - self
@@ -812,38 +813,38 @@ operations:
         summary: "写入邮箱绑定"
         kind: backend
         input:
-          - { id: account_id, value: params.account_id, description: "账号 ID" }
+          - { id: accountID, value: params.accountID, description: "账号 ID" }
           - { id: action, value: params.action, description: "绑定动作" }
           - { id: username, value: params.username, description: "邮箱用户名" }
           - { id: domain, value: params.domain, description: "邮箱域名" }
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, nullable: false, description: "邮箱绑定结果" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.409
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.409
-          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.errors.AccountSuspended
             code: 60005
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.403
-          - error: platform.errors.account.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.account.errors.AuthEmailInvalid
             code: 60014
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.422
-          - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+          - error: platform.errors.account.errors.AuthEmailTaken
             code: 60012
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.409
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.500
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
             code: 60019
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.422
@@ -852,13 +853,13 @@ operations:
           - feature.flows.auth.rules.auth_binding_rejects_suspended_account
         goto: $end
     used_by:
-      - feature.pages.account_security.actions.bind_email.steps.call
+      - feature.pages.account_security.actions._bindEmail.steps.call
 
   - id: logout
     summary: "退出登录"
     export: true
     params:
-      - { id: refresh_token, type: _types.basics.string, description: "刷新令牌" }
+      - { id: refreshToken, type: _types.basics.string, description: "刷新令牌" }
     returns:
       - { id: err, type: error, value: '*', nullable: false, description: "登出失败时返回错误" }
     steps:
@@ -866,14 +867,14 @@ operations:
         summary: "吊销刷新令牌"
         kind: backend
         input:
-          - { id: refresh_token, value: params.refresh_token, description: "刷新令牌" }
+          - { id: refreshToken, value: params.refreshToken, description: "刷新令牌" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.account.errors.AuthTokenInvalid
             code: 60020
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/logout.post.response.401
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - cap.protocols.http.auth.paths.admin.v1.auth/logout.post.response.500
@@ -882,7 +883,7 @@ operations:
           - feature.flows.auth.rules.logout_revokes_refresh
         goto: $end
     used_by:
-      - feature.pages.current_account.actions.logout.steps.call
+      - feature.pages.current_account.actions._logout.steps.call
 
 rules:
   - id: session_token_from_local
@@ -892,20 +893,20 @@ rules:
   - id: verification_one_time
     summary: "验证码只能消费一次"
     used_by:
-      - feature.flows.auth.operations.verify_code.steps.validate
+      - feature.flows.auth.operations.verifyCode.steps.validate
   - id: verification_expiry
     summary: "过期验证码不可消费"
     used_by:
-      - feature.flows.auth.operations.verify_code.steps.validate
+      - feature.flows.auth.operations.verifyCode.steps.validate
   - id: verification_attempts
     summary: "失败次数达到上限后作废验证码"
     used_by:
-      - feature.flows.auth.operations.verify_code.steps.validate
+      - feature.flows.auth.operations.verifyCode.steps.validate
   - id: verification_auth_binding
     summary: "验证体的 account_id 必须与 auth_id 所属账号一致"
     used_by:
-      - feature.flows.auth.operations.send_code.steps.validate
-      - feature.flows.auth.operations.verify_code.steps.validate
+      - feature.flows.auth.operations.sendCode.steps.validate
+      - feature.flows.auth.operations.verifyCode.steps.validate
   - id: auth_login_requires_verified
     summary: "只有已验证且未停用的认证记录可以登录"
     used_by:
@@ -925,20 +926,20 @@ rules:
   - id: auth_binding_rejects_suspended_account
     summary: "封禁账号不可变更认证绑定"
     used_by:
-      - feature.flows.auth.operations.bind_email.steps.bind
-      - feature.flows.auth.operations.bind_email.steps.validate
-      - feature.flows.auth.operations.bind_password.steps.validate
-      - feature.flows.auth.operations.bind_phone.steps.bind
-      - feature.flows.auth.operations.bind_phone.steps.validate
-      - feature.flows.auth.operations.verify_code.steps.validate
+      - feature.flows.auth.operations.bindEmail.steps.bind
+      - feature.flows.auth.operations.bindEmail.steps.validate
+      - feature.flows.auth.operations.bindPassword.steps.validate
+      - feature.flows.auth.operations.bindPhone.steps.bind
+      - feature.flows.auth.operations.bindPhone.steps.validate
+      - feature.flows.auth.operations.verifyCode.steps.validate
   - id: auth_binding_rejects_deleted_account
     summary: "已删除账号不可变更认证绑定"
     used_by:
       - feature.flows.account.operations.delete.steps.delete
-      - feature.flows.auth.operations.bind_email.steps.validate
-      - feature.flows.auth.operations.bind_password.steps.validate
-      - feature.flows.auth.operations.bind_phone.steps.validate
-      - feature.flows.auth.operations.verify_code.steps.validate
+      - feature.flows.auth.operations.bindEmail.steps.validate
+      - feature.flows.auth.operations.bindPassword.steps.validate
+      - feature.flows.auth.operations.bindPhone.steps.validate
+      - feature.flows.auth.operations.verifyCode.steps.validate
   - id: auth_token_requires_active_account
     summary: "非 active 账号不可签发、刷新或使用 JWT"
     used_by:
@@ -952,55 +953,55 @@ rules:
   - id: verification_purpose_status
     summary: "verified 允许全部用途；unverified 仅允许 register/bind_phone/bind_email；disabled 一律拒绝（AUTH_VERIFICATION_TARGET_INVALID）"
     used_by:
-      - feature.flows.auth.operations.send_code.steps.validate
-      - feature.flows.auth.operations.verify_code.steps.validate
+      - feature.flows.auth.operations.sendCode.steps.validate
+      - feature.flows.auth.operations.verifyCode.steps.validate
   - id: verification_auth_change
     summary: "换绑/解绑/停用认证绑定时作废对应未消费验证体"
     used_by:
-      - feature.flows.auth.operations.bind_email.steps.validate
-      - feature.flows.auth.operations.bind_password.steps.bind
-      - feature.flows.auth.operations.bind_phone.steps.validate
+      - feature.flows.auth.operations.bindEmail.steps.validate
+      - feature.flows.auth.operations.bindPassword.steps.bind
+      - feature.flows.auth.operations.bindPhone.steps.validate
   - id: verification_resend
     summary: "重发前作废同一 auth_id+purpose 的旧验证码"
     used_by:
-      - feature.flows.auth.operations.send_code.steps.validate
+      - feature.flows.auth.operations.sendCode.steps.validate
   - id: verification_target_normalization
     summary: "target 用于解析 auth_id，写入前按 auth_type 归一化"
     used_by:
-      - feature.flows.auth.operations.send_code.steps.normalize
-      - feature.flows.auth.operations.send_code.steps.send
-      - feature.flows.auth.operations.verify_code.steps.validate
+      - feature.flows.auth.operations.sendCode.steps.normalize
+      - feature.flows.auth.operations.sendCode.steps.send
+      - feature.flows.auth.operations.verifyCode.steps.validate
   - id: verification_no_enumeration
     summary: "发送/校验失败不枚举账号或认证绑定是否存在"
     used_by:
-      - feature.flows.auth.operations.send_code.steps.validate
-      - feature.flows.auth.operations.verify_code.steps.validate
+      - feature.flows.auth.operations.sendCode.steps.validate
+      - feature.flows.auth.operations.verifyCode.steps.validate
   - id: verification_account_active
     summary: "验证体必须绑定未删除且未封禁账号"
     used_by:
-      - feature.flows.auth.operations.send_code.steps.validate
-      - feature.flows.auth.operations.verify_code.steps.validate
+      - feature.flows.auth.operations.sendCode.steps.validate
+      - feature.flows.auth.operations.verifyCode.steps.validate
   - id: verification_register_account
     summary: "注册验证必须携带 pending account ID"
     used_by:
-      - feature.flows.auth.operations.send_code.steps.validate
-      - feature.flows.auth.operations.verify_code.steps.validate
+      - feature.flows.auth.operations.sendCode.steps.validate
+      - feature.flows.auth.operations.verifyCode.steps.validate
   - id: verification_success_sets_verified
     summary: "验证成功后认证记录置为已认证"
     used_by:
-      - feature.flows.auth.operations.verify_code.steps.verify
+      - feature.flows.auth.operations.verifyCode.steps.verify
   - id: verification_action_recorded
     summary: "校验必须追加动作日志"
     used_by:
-      - feature.flows.auth.operations.verify_code.steps.verify
+      - feature.flows.auth.operations.verifyCode.steps.verify
   - id: verification_action_append_only
     summary: "验证动作只追加，不更新"
     used_by:
-      - feature.flows.auth.operations.verify_code.steps.verify
+      - feature.flows.auth.operations.verifyCode.steps.verify
   - id: verification_consumed_consistent
     summary: "consumed 状态当且仅当 consumed_at 非空"
     used_by:
-      - feature.flows.auth.operations.verify_code.steps.verify
+      - feature.flows.auth.operations.verifyCode.steps.verify
   - id: login_lockout
     summary: "连续登录失败达到阈值后锁定一段时间"
     used_by:
@@ -1008,8 +1009,8 @@ rules:
   - id: password_strength
     summary: "create 时用户名与密码必填；create/update 时密码必须满足 platform.configs.backend.security.password"
     used_by:
-      - feature.flows.auth.operations.bind_password.steps.validate
-      - feature.flows.auth.operations.bind_password.steps.validatePassword
+      - feature.flows.auth.operations.bindPassword.steps.validate
+      - feature.flows.auth.operations.bindPassword.steps.validatePassword
   - id: logout_revokes_refresh
     summary: "登出必须吊销刷新令牌"
     used_by:
@@ -1017,11 +1018,11 @@ rules:
   - id: verification_target_format
     summary: "验证目标必须符合 auth_type 对应的手机号或邮箱格式"
     used_by:
-      - feature.flows.auth.operations.send_code.steps.validateTarget
+      - feature.flows.auth.operations.sendCode.steps.validateTarget
   - id: verification_code_format
     summary: "验证码必须是定长数字"
     used_by:
-      - feature.flows.auth.operations.verify_code.steps.validateCode
+      - feature.flows.auth.operations.verifyCode.steps.validateCode
   - id: login_form_required
     summary: "密码登录必须有密码，验证码登录必须有验证码"
     used_by:
@@ -1029,9 +1030,9 @@ rules:
   - id: phone_format
     summary: "bind 时手机号必须为 E.164 格式"
     used_by:
-      - feature.flows.auth.operations.bind_phone.steps.validatePhone
+      - feature.flows.auth.operations.bindPhone.steps.validatePhone
   - id: email_format
     summary: "bind 时邮箱本地部分与域名必须合法"
     used_by:
-      - feature.flows.auth.operations.bind_email.steps.validateEmail
+      - feature.flows.auth.operations.bindEmail.steps.validateEmail
       - feature.flows.auth.operations.login.steps.login

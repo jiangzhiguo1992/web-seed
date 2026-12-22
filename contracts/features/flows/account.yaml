@@ -11,6 +11,7 @@ do_not:
   - "不要在本文件写密码强度规则（由认证代码实现）"
 
 info:
+  name: Account
   pages:
     - feature.pages.account_create
     - feature.pages.account_detail
@@ -46,7 +47,7 @@ info:
         - { operation: activate }
         - { operation: suspend }
         - { operation: delete }
-    - id: list_actions
+    - id: listActions
       summary: "在列表页直接执行行级激活与删除"
       path:
         - { operation: browse }
@@ -57,7 +58,7 @@ info:
       path:
         - { operation: view }
         - { operation: update }
-    - id: create_then_view
+    - id: createThenView
       summary: "创建后进入详情页"
       path:
         - { operation: browse }
@@ -69,7 +70,7 @@ operations:
     summary: "查看账号列表"
     export: true
     params:
-      - { id: status, type: data.enums.account.enums.account_status, nullable: true, default: null, description: "状态筛选" }
+      - { id: status, type: data.enums.account.enums.AccountStatus, nullable: true, default: null, description: "状态筛选" }
       - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移" }
       - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小" }
     returns:
@@ -103,15 +104,15 @@ operations:
           - feature.flows.account.rules.visible_only
         goto: $end
     used_by:
-      - feature.pages.account_list.actions.load_list.steps.load
+      - feature.pages.account_list.actions._loadList.steps.load
 
   - id: create
     summary: "创建账号"
     export: true
     params:
-      - { id: number, type: _types.customs.account_number, description: "账号编号" }
-      - { id: nickname, type: _types.customs.account_nickname, description: "账号昵称" }
-      - { id: user_id, type: _types.customs.id, nullable: true, default: null, description: "关联用户 ID" }
+      - { id: number, type: _types.customs.AccountNumber, description: "账号编号" }
+      - { id: nickname, type: _types.customs.AccountNickname, description: "账号昵称" }
+      - { id: userID, type: _types.customs.Id, nullable: true, default: null, description: "关联用户 ID" }
     returns:
       - { id: account, type: data.entities.account, value: feature.flows.account.operations.create.steps.create.output.account, nullable: false, description: "创建后的账号" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -124,25 +125,25 @@ operations:
           - { id: nickname, value: params.nickname, description: "账号昵称" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+          - error: platform.errors.account.errors.AccountNumberInvalid
             sources:
               - feature.flows.account.rules.number_format
-          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.AccountNicknameInvalid
             sources:
               - feature.flows.account.rules.nickname_length
         rules:
           - feature.flows.account.rules.number_format
           - feature.flows.account.rules.nickname_length
-        goto: choose_user
-      - id: choose_user
+        goto: chooseUser
+      - id: chooseUser
         summary: "未关联用户时跳过用户 ID 校验"
         kind: when
         input:
-          - { id: user_id, value: params.user_id, description: "关联用户 ID" }
+          - { id: userID, value: params.userID, description: "关联用户 ID" }
         output: [ ]
         errors: [ ]
         when:
-          - { input: user_id, expr: "input.user_id == null", goto: validate }
+          - { input: userID, expr: "input.user_id == null", goto: validate }
         rules:
           - feature.flows.account.rules.user_id_optional
         goto: validateUser
@@ -150,10 +151,10 @@ operations:
         summary: "校验关联用户 ID 格式"
         kind: frontend
         input:
-          - { id: user_id, value: params.user_id, description: "关联用户 ID" }
+          - { id: userID, value: params.userID, description: "关联用户 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_USER_ID_INVALID
+          - error: platform.errors.account.errors.AccountUserIdInvalid
             sources:
               - feature.flows.account.rules.account_id_format
         rules:
@@ -167,22 +168,18 @@ operations:
           - { id: nickname, value: params.nickname, description: "账号昵称" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.AccountNicknameInvalid
             code: 60004
-            sources:
-              - self
-          - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+            sources: [ self ]
+          - error: platform.errors.account.errors.AccountNumberInvalid
             code: 60003
-            sources:
-              - self
-          - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+            sources: [ self ]
+          - error: platform.errors.account.errors.AccountNumberTaken
             code: 60002
-            sources:
-              - self
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+            sources: [ self ]
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
-            sources:
-              - self
+            sources: [ self ]
         rules:
           - feature.flows.account.rules.number_unique
           - feature.flows.account.rules.nickname_length
@@ -193,23 +190,23 @@ operations:
         input:
           - { id: number, value: params.number, description: "账号编号" }
           - { id: nickname, value: params.nickname, description: "账号昵称" }
-          - { id: user_id, value: params.user_id, description: "关联用户 ID" }
+          - { id: userID, value: params.userID, description: "关联用户 ID" }
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "创建后的账号" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.AccountNicknameInvalid
             code: 60004
             sources:
               - cap.protocols.http.account.paths.admin.v1.account.post.response.422
-          - error: platform.errors.account.errors.ACCOUNT_NUMBER_INVALID
+          - error: platform.errors.account.errors.AccountNumberInvalid
             code: 60003
             sources:
               - cap.protocols.http.account.paths.admin.v1.account.post.response.422
-          - error: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+          - error: platform.errors.account.errors.AccountNumberTaken
             code: 60002
             sources:
               - cap.protocols.http.account.paths.admin.v1.account.post.response.409
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             sources:
               - cap.protocols.http.account.paths.admin.v1.account.post.response.409
@@ -218,13 +215,13 @@ operations:
           - feature.flows.account.rules.number_format
         goto: $end
     used_by:
-      - feature.pages.account_create.actions.submit.steps.call
+      - feature.pages.account_create.actions._submit.steps.call
 
   - id: view
     summary: "查看账号详情"
     export: true
     params:
-      - { id: id, type: _types.customs.id, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, description: "账号 ID" }
     returns:
       - { id: account, type: data.entities.account, value: feature.flows.account.operations.view.steps.read.output.account, nullable: false, description: "账号详情" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -247,11 +244,11 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "账号详情" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.AccountNotFound
             code: 60001
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.get.response.404
-          - error: platform.errors.base.errors.COMMON_FORBIDDEN
+          - error: platform.errors.base.errors.CommonForbidden
             code: 10003
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.get.response.403
@@ -266,11 +263,11 @@ operations:
           - { id: account, value: feature.flows.account.operations.view.steps.read.output.account, description: "待校验的账号" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.AccountNotFound
             code: 60001
             sources:
               - self
-          - error: platform.errors.base.errors.COMMON_FORBIDDEN
+          - error: platform.errors.base.errors.CommonForbidden
             code: 10003
             sources:
               - self
@@ -278,15 +275,15 @@ operations:
           - feature.flows.account.rules.self_only
         goto: $end
     used_by:
-      - feature.pages.account_detail.actions.load_detail.steps.load
-      - feature.pages.account_security.actions.load_account.steps.load
+      - feature.pages.account_detail.actions._loadDetail.steps.load
+      - feature.pages.account_security.actions._loadAccount.steps.load
 
   - id: update
     summary: "更新账号资料"
     export: true
     params:
-      - { id: id, type: _types.customs.id, description: "账号 ID" }
-      - { id: nickname, type: _types.customs.account_nickname, description: "新昵称" }
+      - { id: id, type: _types.customs.Id, description: "账号 ID" }
+      - { id: nickname, type: _types.customs.AccountNickname, description: "新昵称" }
     returns:
       - { id: account, type: data.entities.account, value: feature.flows.account.operations.update.steps.update.output.account, nullable: false, description: "更新后的账号" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -299,7 +296,7 @@ operations:
           - { id: nickname, value: params.nickname, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.AccountNicknameInvalid
             sources:
               - feature.flows.account.rules.nickname_length
         rules:
@@ -313,19 +310,19 @@ operations:
           - { id: id, value: params.id, description: "账号 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - self
-          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.AccountNicknameInvalid
             code: 60004
             sources:
               - self
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.AccountNotFound
             code: 60001
             sources:
               - self
-          - error: platform.errors.base.errors.COMMON_FORBIDDEN
+          - error: platform.errors.base.errors.CommonForbidden
             code: 10003
             sources:
               - self
@@ -340,19 +337,19 @@ operations:
           - { id: nickname, value: params.nickname, description: "新昵称" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - self
-          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.AccountNicknameInvalid
             code: 60004
             sources:
               - self
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.AccountNotFound
             code: 60001
             sources:
               - self
-          - error: platform.errors.base.errors.COMMON_FORBIDDEN
+          - error: platform.errors.base.errors.CommonForbidden
             code: 10003
             sources:
               - self
@@ -368,19 +365,19 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "更新后的账号" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.409
-          - error: platform.errors.account.errors.ACCOUNT_NICKNAME_INVALID
+          - error: platform.errors.account.errors.AccountNicknameInvalid
             code: 60004
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.422
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.AccountNotFound
             code: 60001
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.404
-          - error: platform.errors.base.errors.COMMON_FORBIDDEN
+          - error: platform.errors.base.errors.CommonForbidden
             code: 10003
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.403
@@ -389,13 +386,13 @@ operations:
           - feature.flows.account.rules.self_only
         goto: $end
     used_by:
-      - feature.pages.account_detail.actions.edit.steps.call
+      - feature.pages.account_detail.actions._edit.steps.call
 
   - id: activate
     summary: "激活或解封账号"
     export: true
     params:
-      - { id: id, type: _types.customs.id, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, description: "账号 ID" }
     returns:
       - { id: account, type: data.entities.account, value: feature.flows.account.operations.activate.steps.activate.output.account, nullable: false, description: "激活后的账号" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -417,15 +414,15 @@ operations:
           - { id: id, value: params.id, description: "账号 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - self
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             sources:
               - self
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.AccountNotFound
             code: 60001
             sources:
               - self
@@ -440,34 +437,34 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "激活后的账号" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.409
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.409
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.AccountNotFound
             code: 60001
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.404
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post
         permissions:
-          - platform.rbac.permissions.account_update
+          - platform.rbac.permissions.accountUpdate
         rules:
           - feature.flows.account.rules.activate_requires_pending_or_suspended
         goto: $end
     used_by:
-      - feature.pages.account_detail.actions.activate.steps.call
-      - feature.pages.account_list.actions.activate.steps.call
+      - feature.pages.account_detail.actions._activate.steps.call
+      - feature.pages.account_list.actions._activate.steps.call
 
   - id: suspend
     summary: "封禁账号"
     export: true
     params:
-      - { id: id, type: _types.customs.id, description: "账号 ID" }
-      - { id: reason, type: _types.customs.account_suspend_reason, description: "封禁原因" }
+      - { id: id, type: _types.customs.Id, description: "账号 ID" }
+      - { id: reason, type: _types.customs.AccountSuspendReason, description: "封禁原因" }
     returns:
       - { id: account, type: data.entities.account, value: feature.flows.account.operations.suspend.steps.suspend.output.account, nullable: false, description: "封禁后的账号" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -489,15 +486,15 @@ operations:
           - { id: id, value: params.id, description: "账号 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - self
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             sources:
               - self
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.AccountNotFound
             code: 60001
             sources:
               - self
@@ -513,15 +510,15 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "封禁后的账号" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.409
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.409
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.AccountNotFound
             code: 60001
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.404
@@ -530,13 +527,13 @@ operations:
           - feature.flows.account.rules.suspend_requires_active
         goto: $end
     used_by:
-      - feature.pages.account_detail.actions.suspend.steps.call
+      - feature.pages.account_detail.actions._suspend.steps.call
 
   - id: delete
     summary: "软删账号"
     export: true
     params:
-      - { id: id, type: _types.customs.id, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, description: "账号 ID" }
     returns:
       - { id: err, type: error, value: '*', nullable: false, description: "删除失败时返回错误" }
     steps:
@@ -557,27 +554,27 @@ operations:
           - { id: id, value: params.id, description: "账号 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.AccountNotFound
             code: 60001
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.404
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.500
-          - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+          - error: platform.errors.account.errors.AuthPhoneTaken
             code: 60011
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409
-          - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+          - error: platform.errors.account.errors.AuthEmailTaken
             code: 60012
             sources:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409
@@ -589,9 +586,9 @@ operations:
           - feature.flows.auth.rules.auth_binding_rejects_deleted_account
         goto: $end
     used_by:
-      - feature.pages.account_detail.actions.delete.steps.call
-      - feature.pages.account_list.actions.delete.steps.call
-      - feature.popups.account_delete_confirm.actions.confirm.steps.call
+      - feature.pages.account_detail.actions._delete.steps.call
+      - feature.pages.account_list.actions._delete.steps.call
+      - feature.popups.account_delete_confirm.actions._confirm.steps.call
 
 rules:
   - id: number_format
@@ -651,7 +648,7 @@ rules:
   - id: user_id_optional
     summary: "关联用户 ID 可选；未提供时跳过用户校验"
     used_by:
-      - feature.flows.account.operations.create.steps.choose_user
+      - feature.flows.account.operations.create.steps.chooseUser
   - id: account_id_format
     summary: "账号 ID 必须为正整数"
     used_by:
