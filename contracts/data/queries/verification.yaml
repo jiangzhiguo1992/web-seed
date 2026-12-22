@@ -10,6 +10,7 @@ do_not:
   - "create_verification_action 只追加；不要提供更新或软删动作的查询"
 
 crud:
+  name: Verification
   tables:
     - { table: data.storage.tables.postgres.webseed.verification_body, archives: [ data.storage.tables.postgres.webseed.verification_body_archive ], caches: [ ] }
     - { table: data.storage.tables.postgres.webseed.verification_action, archives: [ data.storage.tables.postgres.webseed.verification_action_archive ], caches: [ ] }
@@ -150,11 +151,11 @@ queries:
       - data.storage.tables.postgres.webseed.verification_body_archive
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
       - { id: authType, type: data.enums.account.enums.AuthType, description: "认证类型" }
       - { id: purpose, type: data.enums.account.enums.VerificationPurpose, description: "用途" }
-      - { id: authID, type: _types.customs.id, description: "认证绑定 ID" }
+      - { id: authID, type: _types.customs.Id, description: "认证绑定 ID" }
       - { id: codeHash, type: _types.basics.string, description: "验证码哈希" }
       - { id: content, type: _types.basics.string, nullable: true, description: "验证消息内容快照" }
       - { id: expireAt, type: _types.basics.timestamp.long, description: "过期时间" }
@@ -185,7 +186,7 @@ queries:
       - data.storage.tables.postgres.webseed.verification_body_archive
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: sentAt, type: _types.basics.timestamp.long, description: "发送时间" }
       - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
     returns:
@@ -211,9 +212,9 @@ queries:
       - data.storage.tables.postgres.webseed.verification_body_archive
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
       - { id: authType, type: data.enums.account.enums.AuthType, description: "认证类型" }
-      - { id: authID, type: _types.customs.id, description: "认证绑定 ID" }
+      - { id: authID, type: _types.customs.Id, description: "认证绑定 ID" }
       - { id: purpose, type: data.enums.account.enums.VerificationPurpose, description: "用途" }
     returns:
       - { id: row, kind: entity, type: data.entities.verification_body, description: "验证体数据实体" }
@@ -233,7 +234,7 @@ queries:
       - data.storage.tables.postgres.webseed.verification_body_archive
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: consumedAt, type: _types.basics.timestamp.long, description: "消费时间" }
       - { id: updatedAt, type: _types.basics.timestamp.long, description: "更新时间" }
       - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
@@ -261,7 +262,7 @@ queries:
       - data.storage.tables.postgres.webseed.verification_body_archive
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: attemptCount, type: _types.basics.integer.32, description: "验证尝试次数" }
       - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
     returns:
@@ -286,7 +287,7 @@ queries:
       - data.storage.tables.postgres.webseed.verification_body_archive
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
@@ -361,7 +362,7 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: authType, type: data.enums.account.enums.AuthType, description: "认证类型" }
-      - { id: authID, type: _types.customs.id, description: "认证绑定 ID" }
+      - { id: authID, type: _types.customs.Id, description: "认证绑定 ID" }
       - { id: purpose, type: data.enums.account.enums.VerificationPurpose, nullable: true, description: "用途" }
       - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
     returns:
@@ -387,7 +388,7 @@ queries:
       - data.storage.tables.postgres.webseed.verification_body_archive
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
       - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
@@ -411,9 +412,9 @@ queries:
       - data.storage.tables.postgres.webseed.verification_action_archive
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: verificationID, type: _types.customs.id, description: "验证体 ID" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
+      - { id: verificationID, type: _types.customs.Id, description: "验证体 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
       - { id: result, type: data.enums.account.enums.VerificationResult, description: "执行结果" }
       - { id: requestIP, type: _types.basics.string, nullable: true, description: "请求来源 IP" }
       - { id: deviceID, type: _types.basics.string, nullable: true, description: "设备标识" }

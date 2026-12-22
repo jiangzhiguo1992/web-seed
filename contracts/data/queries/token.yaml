@@ -9,6 +9,7 @@ do_not:
   - "get_token_by_access 等查询不要向非认证调用方返回 access_token_hash / refresh_token_hash"
 
 crud:
+  name: Token
   tables:
     - { table: data.storage.tables.postgres.webseed.token, archives: [ data.storage.tables.postgres.webseed.token_archive ], caches: [ data.storage.caches.redis.web-seed-token ] }
   create:
@@ -99,9 +100,9 @@ queries:
       - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
-      - { id: userID, type: _types.customs.id, nullable: true, description: "关联用户 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
+      - { id: userID, type: _types.customs.Id, nullable: true, description: "关联用户 ID" }
       - { id: deviceID, type: _types.basics.string, nullable: true, description: "设备标识" }
       - { id: accessTokenHash, type: _types.basics.string, description: "访问令牌哈希" }
       - { id: refreshTokenHash, type: _types.basics.string, description: "刷新令牌哈希" }
@@ -180,7 +181,7 @@ queries:
       - { id: refreshTokenHash, type: _types.basics.string, description: "刷新令牌哈希" }
       - { id: revokedAt, type: _types.basics.timestamp.long, description: "吊销时间" }
       - { id: revokeReason, type: data.enums.account.enums.TokenRevokeReason, description: "吊销原因" }
-      - { id: replacedByID, type: _types.customs.id, nullable: true, description: "轮换后的新令牌 ID" }
+      - { id: replacedByID, type: _types.customs.Id, nullable: true, description: "轮换后的新令牌 ID" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
@@ -209,7 +210,7 @@ queries:
       - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
       - { id: revokedAt, type: _types.basics.timestamp.long, description: "吊销时间" }
       - { id: revokeReason, type: data.enums.account.enums.TokenRevokeReason, description: "吊销原因" }
       - { id: status, type: data.enums.account.enums.TokenStatus, description: "状态" }

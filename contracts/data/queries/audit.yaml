@@ -11,6 +11,7 @@ do_not:
   - "insert_audit_backend_log / insert_audit_frontend_log 写入失败只由调用方记录日志，不返回审计错误码"
 
 crud:
+  name: Audit
   tables:
     - { table: data.storage.tables.postgres.webseed.audit_backend_log, archives: [ ], caches: [ ] }
     - { table: data.storage.tables.postgres.webseed.audit_frontend_log, archives: [ ], caches: [ ] }
@@ -325,7 +326,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.audit_backend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count, trace_id, operation, method, path, http_status, duration_ms, client, auth_mode, actor_type, user_agent, referer, role, permissions, error_code, request_bytes, response_bytes, app, target_version ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: eventID, type: _types.basics.string, description: "审计事件 ID" }
       - { id: actorID, type: _types.basics.string, description: "操作者标识" }
       - { id: action, type: _types.basics.string, description: "动作标识" }
@@ -375,7 +376,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.audit_frontend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count, trace_id, page, page_action, action_step, trigger, client, page_route, app_version, platform, locale, timezone, role, user_agent, referer, duration_ms, error_code ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: eventID, type: _types.basics.string, description: "审计事件 ID" }
       - { id: actorID, type: _types.basics.string, description: "操作者标识" }
       - { id: action, type: _types.basics.string, description: "动作标识" }

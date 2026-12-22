@@ -13,6 +13,7 @@ do_not:
   - "BulkCreateDictionaries.items 的项结构由外部 schema 强类型约束；SQL 不得依赖未声明字段"
 
 crud:
+  name: Dictionary
   tables:
     - { table: data.storage.tables.postgres.webseed.dictionary, archives: [ ], caches: [ ] }
   create:
@@ -111,7 +112,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: parentID, type: _types.customs.id, description: "父节点 ID" }
+      - { id: parentID, type: _types.customs.Id, description: "父节点 ID" }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移量" }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
     returns:
@@ -146,7 +147,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, nullable: true, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, nullable: true, description: "主键 ID" }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true, description: "字典实体" }
       - { id: err, kind: error, description: "错误" }
@@ -185,7 +186,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ deleted_at, parent_id, sort, id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: parentID, type: _types.customs.id, description: "父节点 ID" }
+      - { id: parentID, type: _types.customs.Id, description: "父节点 ID" }
     returns:
       - { id: exists, kind: scalar, type: _types.basics.boolean, description: "是否存在" }
       - { id: err, kind: error, description: "错误" }
@@ -202,8 +203,8 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: parentID, type: _types.customs.id, nullable: true, description: "父节点 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
+      - { id: parentID, type: _types.customs.Id, nullable: true, description: "父节点 ID" }
       - { id: code, type: _types.basics.string, description: "编码或区号" }
       - { id: name, type: _types.basics.string, description: "展示名" }
       - { id: color, type: _types.basics.string, nullable: true, description: "展示颜色" }
@@ -230,7 +231,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: name, type: _types.basics.string, description: "展示名" }
       - { id: color, type: _types.basics.string, nullable: true, description: "展示颜色" }
       - { id: sort, type: _types.basics.integer.32, description: "展示顺序" }
@@ -253,7 +254,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
@@ -272,7 +273,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
@@ -291,8 +292,8 @@ queries:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: parentID, type: _types.customs.id, nullable: true, description: "父节点 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
+      - { id: parentID, type: _types.customs.Id, nullable: true, description: "父节点 ID" }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
       - { id: err, kind: error, description: "错误" }

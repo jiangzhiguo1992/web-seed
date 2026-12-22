@@ -12,6 +12,7 @@ do_not:
   - "替换旧附件由 complete_upload 软删；不要在 create_attachment 里原地覆盖 object_key"
 
 crud:
+  name: Attachment
   tables:
     - { table: data.storage.tables.postgres.webseed.attachment, archives: [ ], caches: [ ] }
   create:
@@ -105,7 +106,7 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: ownerTableName, type: _types.basics.string, description: "所有者物理表名" }
-      - { id: ownerID, type: _types.customs.id, description: "所有者行 ID" }
+      - { id: ownerID, type: _types.customs.Id, description: "所有者行 ID" }
       - { id: purpose, type: _types.basics.string, nullable: true, description: "用途" }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移量" }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
@@ -124,7 +125,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
     returns:
       - { id: attachment, kind: entity, type: data.entities.attachment, nullable: true, description: "附件实体" }
       - { id: err, kind: error, description: "错误" }
@@ -145,19 +146,19 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: ownerTableName, type: _types.basics.string, description: "所有者物理表名" }
-      - { id: ownerID, type: _types.customs.id, description: "所有者行 ID" }
+      - { id: ownerID, type: _types.customs.Id, description: "所有者行 ID" }
       - { id: purpose, type: _types.basics.string, description: "用途" }
       - { id: sort, type: _types.basics.integer.32, description: "展示顺序" }
       - { id: objectKey, type: _types.basics.string, description: "对象存储 key" }
       - { id: originalName, type: _types.basics.string, description: "原始文件名" }
       - { id: contentType, type: _types.basics.string, description: "MIME 类型" }
-      - { id: sizeBytes, type: _types.customs.byte_size, description: "对象大小（字节）" }
+      - { id: sizeBytes, type: _types.customs.ByteSize, description: "对象大小（字节）" }
       - { id: sha256, type: _types.basics.string, nullable: true, description: "内容 SHA-256 摘要" }
       - { id: visibility, type: _types.basics.integer.32, description: "访问级别" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
-      - { id: replacesID, type: _types.customs.id, nullable: true, description: "被替换的旧附件 ID" }
+      - { id: replacesID, type: _types.customs.Id, nullable: true, description: "被替换的旧附件 ID" }
     returns:
       - { id: attachment, kind: entity, type: data.entities.attachment, description: "附件实体" }
       - { id: err, kind: error, description: "错误" }
@@ -177,7 +178,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
       - { id: attachment, kind: entity, type: data.entities.attachment, description: "附件实体" }
@@ -197,7 +198,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, nullable: true, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, nullable: true, description: "主键 ID" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }

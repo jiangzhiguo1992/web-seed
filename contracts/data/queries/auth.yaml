@@ -11,6 +11,7 @@ do_not:
   - "data.queries.auth 不得读写 data.storage.tables.postgres.webseed.account；账号加载与状态校验走 data.queries.account.queries.GetAccount 与 service 的 check_account"
 
 crud:
+  name: Auth
   tables:
     - { table: data.storage.tables.postgres.webseed.auth_pwd, archives: [ ], caches: [ ] }
     - { table: data.storage.tables.postgres.webseed.auth_phone, archives: [ ], caches: [ ] }
@@ -191,8 +192,8 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, password_hash, failed_login_count, locked_until ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
       - { id: status, type: data.enums.account.enums.AuthPwdStatus, description: "状态" }
       - { id: username, type: _types.basics.string, description: "用户名或邮箱本地部分" }
       - { id: passwordHash, type: _types.basics.string, description: "口令哈希" }
@@ -220,7 +221,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: passwordHash, type: _types.basics.string, description: "口令哈希" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
@@ -238,7 +239,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
@@ -255,7 +256,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: lockUntil, type: _types.basics.timestamp.long, nullable: true, description: "锁定截止时间" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
@@ -291,8 +292,8 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, code, number, operator ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
       - { id: status, type: data.enums.account.enums.AuthContactStatus, description: "状态" }
       - { id: code, type: _types.basics.string, description: "编码或区号" }
       - { id: number, type: _types.basics.string, description: "账号编号或手机号" }
@@ -321,14 +322,14 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: authType, type: data.enums.account.enums.AuthType, description: "认证类型" }
-      - { id: accountID, type: _types.customs.id, nullable: true, description: "账号 ID" }
+      - { id: accountID, type: _types.customs.Id, nullable: true, description: "账号 ID" }
       - { id: code, type: _types.basics.string, nullable: true, description: "编码或区号" }
       - { id: number, type: _types.basics.string, nullable: true, description: "账号编号或手机号" }
       - { id: username, type: _types.basics.string, nullable: true, description: "用户名或邮箱本地部分" }
       - { id: domain, type: _types.basics.string, nullable: true, description: "邮箱域名" }
     returns:
-      - { id: authID, kind: scalar, type: _types.customs.id, description: "解析得到的认证记录 ID" }
-      - { id: accountID, kind: scalar, type: _types.customs.id, description: "解析得到的账号 ID" }
+      - { id: authID, kind: scalar, type: _types.customs.Id, description: "解析得到的认证记录 ID" }
+      - { id: accountID, kind: scalar, type: _types.customs.Id, description: "解析得到的账号 ID" }
       - { id: status, kind: scalar, type: data.enums.account.enums.AuthContactStatus, description: "解析得到的绑定状态" }
       - { id: err, kind: error, description: "错误" }
     errors:
@@ -369,8 +370,8 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, domain, entity, tld ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
       - { id: status, type: data.enums.account.enums.AuthContactStatus, description: "状态" }
       - { id: username, type: _types.basics.string, description: "用户名或邮箱本地部分" }
       - { id: domain, type: _types.basics.string, description: "邮箱域名" }
@@ -401,7 +402,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, password_hash, failed_login_count, locked_until ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_pwd, description: "密码认证数据实体" }
       - { id: err, kind: error, description: "错误" }
@@ -417,7 +418,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, code, number, operator ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_phone, description: "手机号认证数据实体" }
       - { id: err, kind: error, description: "错误" }
@@ -433,7 +434,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, domain, entity, tld ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_email, description: "邮箱认证数据实体" }
       - { id: err, kind: error, description: "错误" }
@@ -450,7 +451,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ account_id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
@@ -471,7 +472,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: read, columns: [ account_id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
@@ -494,7 +495,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: read, columns: [ account_id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
@@ -517,7 +518,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: status, type: data.enums.account.enums.AuthContactStatus, description: "状态" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
@@ -540,7 +541,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: status, type: data.enums.account.enums.AuthContactStatus, description: "状态" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
@@ -563,7 +564,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: status, type: data.enums.account.enums.AuthPwdStatus, description: "状态" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }

@@ -10,6 +10,7 @@ do_not:
   - "exists_account_number 必须按 account.number 全局唯一；不得过滤 deleted_at，否则软删账号仍占用编号导致插入失败"
 
 crud:
+  name: Account
   tables:
     - { table: data.storage.tables.postgres.webseed.account, archives: [ ], caches: [ data.storage.caches.redis.web-seed-account ] }
   create:
@@ -80,7 +81,7 @@ queries:
       - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
     returns:
       - { id: account, kind: entity, type: data.entities.account, description: "账号数据实体" }
       - { id: err, kind: error, description: "错误" }
@@ -151,11 +152,11 @@ queries:
       - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
       - { id: number, type: _types.basics.string, description: "账号编号或手机号" }
       - { id: nickname, type: _types.basics.string, description: "昵称" }
-      - { id: userID, type: _types.customs.id, nullable: true, description: "关联用户 ID" }
+      - { id: userID, type: _types.customs.Id, nullable: true, description: "关联用户 ID" }
     returns:
       - { id: account, kind: entity, type: data.entities.account, description: "账号数据实体" }
       - { id: err, kind: error, description: "错误" }
@@ -178,7 +179,7 @@ queries:
       - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: nickname, type: _types.basics.string, description: "昵称" }
     returns:
       - { id: account, kind: entity, type: data.entities.account, description: "账号数据实体" }
@@ -198,7 +199,7 @@ queries:
       - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
       - { id: account, kind: entity, type: data.entities.account, description: "账号数据实体" }
@@ -222,7 +223,7 @@ queries:
       - data.storage.caches.redis.web-seed-account
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: id, type: _types.customs.id, description: "主键 ID" }
+      - { id: id, type: _types.customs.Id, description: "主键 ID" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }

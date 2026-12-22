@@ -12,6 +12,7 @@ do_not:
   - "list_unit_children 只返回直接子单位；不要递归展开整棵树"
 
 crud:
+  name: Unit
   tables:
     - { table: data.storage.tables.postgres.webseed.unit, archives: [ ], caches: [ ] }
   create:
@@ -121,7 +122,7 @@ queries:
       - { table: data.storage.tables.postgres.webseed.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: parentID, type: _types.customs.id, description: "父节点 ID" }
+      - { id: parentID, type: _types.customs.Id, description: "父节点 ID" }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移量" }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
     returns:
