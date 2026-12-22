@@ -8,46 +8,46 @@ do_not:
   - "消息 payload 不得包含密码、令牌、邮箱、手机号原文"
 
 queues:
-  - id: token_issued
+  - id: TokenIssued
     summary: "令牌签发"
     kind: event
     payload:
       - { id: id, type: _types.customs.id, required: true, description: "消息 ID（复用本次令牌 ID），用于识别重复消息" }
-      - { id: token_id, type: _types.customs.id, required: true, description: "令牌 ID" }
-      - { id: account_id, type: _types.customs.id, required: true, description: "账号 ID" }
+      - { id: tokenID, type: _types.customs.id, required: true, description: "令牌 ID" }
+      - { id: accountID, type: _types.customs.id, required: true, description: "账号 ID" }
       - { id: account, type: data.entities.account, required: true, description: "账号实体" }
-      - { id: issued_at, type: _types.basics.timestamp.long, required: true, description: "签发时间" }
+      - { id: issuedAt, type: _types.basics.timestamp.long, required: true, description: "签发时间" }
     consumers:
-      - id: record_issued
+      - id: recordIssued
         summary: "消费 token_issued，记录签发审计"
-        service: cap.services.token.services.Record_issued
+        service: cap.services.token.services.RecordIssued
         max_concurrency: 1
         execution_timeout: 30s
         lease_ttl: 1m
         retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
     emitted_by:
-      - cap.services.token.services.Issue.steps.emit_issued
+      - cap.services.token.services.Issue.steps.emitIssued
 
-  - id: notify_deleted
+  - id: NotifyDeleted
     summary: "异步通知账号注销"
     kind: command
     timeout: 1h
     payload:
       - { id: id, type: _types.customs.id, required: true, description: "消息 ID（复用被注销账号 ID），用于识别重复消息" }
-      - { id: account_id, type: _types.customs.id, required: true, description: "账号 ID" }
-      - { id: deleted_at, type: _types.basics.timestamp.long, required: true, description: "软删时间" }
+      - { id: accountID, type: _types.customs.id, required: true, description: "账号 ID" }
+      - { id: deletedAt, type: _types.basics.timestamp.long, required: true, description: "软删时间" }
     consumers:
       - id: notify
         summary: "账号注销通知的唯一消费者"
-        service: cap.services.account.services.Notify_deleted
+        service: cap.services.account.services.NotifyDeleted
         max_concurrency: 1
         execution_timeout: 3m
         lease_ttl: 5m
         retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
     emitted_by:
-      - cap.services.account.services.Delete.steps.notify_deleted
+      - cap.services.account.services.Delete.steps.notifyDeleted
 
-  - id: audit_event
+  - id: AuditEvent
     summary: "审计事件异步落库"
     kind: command
     payload:

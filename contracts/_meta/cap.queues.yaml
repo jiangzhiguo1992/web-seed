@@ -45,7 +45,7 @@ fields:
     unique_key: id
     description: "队列：消息契约、发布侧与消费侧"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "队列名；全局唯一" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "队列名（PascalCase）；全局唯一，同时作为 OpenAPI Event<Name> 类型名的后缀" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: kind, type: _types.basics.string, required: true, enum: [ event, command ], description: "投递模型：event=广播，每个消费者收到同一条消息，至少一个消费者；command=点对点，恰好一个消费者" }
       - { name: ordering, type: _types.basics.string, required: false, description: "排序键：省略表示不保证顺序；声明时必须是本队列 payload 中 required=true 的字段名，同值的消息按顺序串行处理，不同值可在 max_concurrency 内并发" }
@@ -65,8 +65,8 @@ fields:
         unique_key: id
         description: "消息体字段；发布出参，也是消费入参"
         item_fields:
-          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "载荷字段名" }
-          - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "载荷字段类型" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "载荷字段名（lowerCamelCase，生成 Go 字段/TS 属性直接使用）" }
+          - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[a-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "载荷字段类型" }
           - { name: required, type: _types.basics.boolean, required: true, description: "载荷字段是否必填" }
           - { name: description, type: _types.basics.string, required: true, description: "载荷字段说明" }
       - name: consumers
@@ -76,9 +76,9 @@ fields:
         unique_key: id
         description: "消费侧：event 至少一个；command 恰好一个"
         item_fields:
-          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "消费项名；同一队列内唯一" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "消费项名（lowerCamelCase）；同一队列内唯一" }
           - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-          - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*$', description: "消费该队列的同步 handler service" }
+          - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*$', description: "消费该队列的同步 handler service" }
           - { name: max_concurrency, type: _types.basics.integer.32, required: true, min: 1, description: "该消费者在所有实例上的最大同时处理消息数（全局总在途上限），不是单机线程数或速率" }
           - { name: execution_timeout, type: _types.basics.string, required: true, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "单条消息 handler 的最长执行时长；超时即终止本次执行" }
           - { name: lease_ttl, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(s|m|h|d)$', description: "单条消息执行租约的自动过期时长：锁键含消息身份，用于阻止同一消息的重复执行者并行；正常结束释放。声明时必须严格大于 execution_timeout，不得用它限制不同消息并发" }
@@ -90,7 +90,7 @@ fields:
               - { name: max_attempts, type: _types.basics.integer.32, required: true, min: 1, description: "最大尝试次数" }
               - { name: backoff, type: _types.basics.string, required: true, enum: [ fixed, exponential ], description: "退避策略" }
               - { name: dead_letter, type: _types.basics.boolean, required: true, description: "是否进入死信" }
-      - { name: emitted_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*|platform\.protocol\.http\.[a-z][a-z0-9_.-]*)$', description: "投递该队列的全部 kind=queue service step，以及 platform.protocol.http.* 平台协议组件引用（如 platform.protocol.http.middleware.audits，不限于 audits）；必须精确等于，由 gen-graph 写入并保留 platform.protocol.http.* 声明" }
+      - { name: emitted_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*|platform\.protocol\.http\.[a-z][a-z0-9_.-]*)$', description: "投递该队列的全部 kind=queue service step，以及 platform.protocol.http.* 平台协议组件引用（如 platform.protocol.http.middleware.audits，不限于 audits）；必须精确等于，由 gen-graph 写入并保留 platform.protocol.http.* 声明" }
 
 rules:
   - { id: queue-payload-id, text: "queues[].payload 非空且第一项 id 必须为 id，required 必须为 true；每个 consumer 的业务参数必须接收同类型必填的 id，作为识别重复消息的稳定标识", implemented_by: [ queue-payload-id ] }

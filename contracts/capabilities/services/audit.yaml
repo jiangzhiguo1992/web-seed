@@ -102,7 +102,7 @@ services:
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: new_id
+      - id: newId
         summary: "生成审计日志主键 ID"
         kind: logic
         input:
@@ -111,64 +111,64 @@ services:
           - { id: id, type: _types.customs.id, description: "新审计日志主键 ID" }
         errors: [ ]
         rules: [ ]
-        goto: insert_audit_backend_log
-      - id: insert_audit_backend_log
-        summary: "调用 data.queries.audit.queries.insert_audit_backend_log 追加后端审计日志"
+        goto: insertAuditBackendLog
+      - id: insertAuditBackendLog
+        summary: "调用 data.queries.audit.queries.InsertAuditBackendLog 追加后端审计日志"
         kind: query
         input:
-          - { id: id, value: cap.services.audit.services.Record.steps.new_id.output.id, description: "审计日志主键 ID" }
-          - { id: event_id, value: params.record.event_id, description: "审计事件 ID" }
-          - { id: actor_id, value: params.record.actor_id, description: "操作者标识" }
+          - { id: id, value: cap.services.audit.services.Record.steps.newId.output.id, description: "审计日志主键 ID" }
+          - { id: eventID, value: params.record.event_id, description: "审计事件 ID" }
+          - { id: actorID, value: params.record.actor_id, description: "操作者标识" }
           - { id: action, value: params.record.action, description: "动作标识" }
           - { id: module, value: params.record.module, description: "业务模块" }
-          - { id: sub_module, value: params.record.sub_module, description: "业务子模块" }
-          - { id: target_type, value: params.record.target_type, description: "目标资源类型" }
-          - { id: target_id, value: params.record.target_id, description: "目标资源 ID 快照" }
+          - { id: subModule, value: params.record.sub_module, description: "业务子模块" }
+          - { id: targetType, value: params.record.target_type, description: "目标资源类型" }
+          - { id: targetID, value: params.record.target_id, description: "目标资源 ID 快照" }
           - { id: result, value: params.record.result, description: "执行结果" }
-          - { id: request_id, value: params.record.request_id, description: "请求追踪 ID" }
-          - { id: occurred_at, value: params.record.occurred_at, description: "事件发生时间" }
+          - { id: requestID, value: params.record.request_id, description: "请求追踪 ID" }
+          - { id: occurredAt, value: params.record.occurred_at, description: "事件发生时间" }
           - { id: before, value: params.record.before, description: "变更前快照" }
           - { id: after, value: params.record.after, description: "变更后快照" }
           - { id: ip, value: params.record.ip, description: "来源 IP" }
-          - { id: device_id, value: params.record.device_id, description: "客户端设备标识" }
+          - { id: deviceID, value: params.record.device_id, description: "客户端设备标识" }
           - { id: count, value: params.record.count, description: "审计计数" }
-          - { id: trace_id, value: params.record.trace_id, description: "调用链 trace ID" }
+          - { id: traceID, value: params.record.trace_id, description: "调用链 trace ID" }
           - { id: operation, value: params.record.operation, description: "命中的 HTTP operation 完整 ID" }
           - { id: method, value: params.record.method, description: "HTTP 方法" }
           - { id: path, value: params.record.path, description: "路由模板（不写实际参数）" }
-          - { id: http_status, value: params.record.http_status, description: "HTTP 响应状态码" }
-          - { id: duration_ms, value: params.record.duration_ms, description: "请求处理耗时（毫秒）" }
+          - { id: httpStatus, value: params.record.http_status, description: "HTTP 响应状态码" }
+          - { id: durationMs, value: params.record.duration_ms, description: "请求处理耗时（毫秒）" }
           - { id: client, value: params.record.client, description: "入口 client 名" }
-          - { id: auth_mode, value: params.record.auth_mode, description: "认证方式：Bearer / None" }
-          - { id: actor_type, value: params.record.actor_type, description: "操作者类型：account / system / anonymous" }
-          - { id: user_agent, value: params.record.user_agent, description: "客户端 User-Agent" }
+          - { id: authMode, value: params.record.auth_mode, description: "认证方式：Bearer / None" }
+          - { id: actorType, value: params.record.actor_type, description: "操作者类型：account / system / anonymous" }
+          - { id: userAgent, value: params.record.user_agent, description: "客户端 User-Agent" }
           - { id: referer, value: params.record.referer, description: "来源页地址" }
           - { id: role, value: params.record.role, description: "操作者角色" }
           - { id: permissions, value: params.record.permissions, description: "本次访问涉及的权限点列表" }
-          - { id: error_code, value: params.record.error_code, description: "失败时的错误码" }
-          - { id: request_bytes, value: params.record.request_bytes, description: "请求体字节数" }
-          - { id: response_bytes, value: params.record.response_bytes, description: "响应体字节数" }
+          - { id: errorCode, value: params.record.error_code, description: "失败时的错误码" }
+          - { id: requestBytes, value: params.record.request_bytes, description: "请求体字节数" }
+          - { id: responseBytes, value: params.record.response_bytes, description: "响应体字节数" }
           - { id: app, value: params.record.app, description: "应用名" }
-          - { id: target_version, value: params.record.target_version, description: "目标数据版本或乐观锁值快照" }
+          - { id: targetVersion, value: params.record.target_version, description: "目标数据版本或乐观锁值快照" }
         output: [ ]
         errors: [ ]
-        query: { ref: data.queries.audit.queries.insert_audit_backend_log, tx: none }
+        query: { ref: data.queries.audit.queries.InsertAuditBackendLog, tx: none }
         rules: [ ]
         goto: $end
     used_by:
-      - cap.queues.queues.audit_event.consumers.record
+      - cap.queues.queues.AuditEvent.consumers.record
 
   - id: Report
     summary: "接收前端审计上报并写入前端审计日志"
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
       - { id: input, type: cap.services.audit.schemas.AuditReportInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.audit.schemas.AuditReportInput（AuditReportInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: new_id
+      - id: newId
         summary: "生成审计日志主键 ID"
         kind: logic
         input: [ ]
@@ -176,57 +176,57 @@ services:
           - { id: id, type: _types.customs.id, description: "新审计日志主键 ID" }
         errors: [ ]
         rules: [ ]
-        goto: prepare_record
-      - id: prepare_record
+        goto: prepareRecord
+      - id: prepareRecord
         summary: "用 Bearer 注入的 account_id 覆盖 actor_id 并组装完整审计记录"
         kind: logic
         input:
-          - { id: account_id, value: params.account_id, description: "认证注入的当前账号 ID" }
+          - { id: accountID, value: params.accountID, description: "认证注入的当前账号 ID" }
           - { id: input, value: params.input, description: "前端上报的审计事件输入" }
         output:
           - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "补齐 actor_id 的审计事件记录" }
         errors: [ ]
         rules: [ ]
-        goto: insert_audit_frontend_log
-      - id: insert_audit_frontend_log
-        summary: "调用 data.queries.audit.queries.insert_audit_frontend_log 追加前端审计日志"
+        goto: insertAuditFrontendLog
+      - id: insertAuditFrontendLog
+        summary: "调用 data.queries.audit.queries.InsertAuditFrontendLog 追加前端审计日志"
         kind: query
         input:
-          - { id: id, value: cap.services.audit.services.Report.steps.new_id.output.id, description: "审计日志主键 ID" }
-          - { id: event_id, value: params.input.event_id, description: "审计事件 ID" }
-          - { id: actor_id, value: cap.services.audit.services.Report.steps.prepare_record.output.record.actor_id, description: "操作者标识；由 Bearer 注入的 account_id 生成" }
+          - { id: id, value: cap.services.audit.services.Report.steps.newId.output.id, description: "审计日志主键 ID" }
+          - { id: eventID, value: params.input.event_id, description: "审计事件 ID" }
+          - { id: actorID, value: cap.services.audit.services.Report.steps.prepareRecord.output.record.actor_id, description: "操作者标识；由 Bearer 注入的 account_id 生成" }
           - { id: action, value: params.input.action, description: "动作标识" }
           - { id: module, value: params.input.module, description: "业务模块" }
-          - { id: sub_module, value: params.input.sub_module, description: "业务子模块" }
-          - { id: target_type, value: params.input.target_type, description: "目标资源类型" }
-          - { id: target_id, value: params.input.target_id, description: "目标资源 ID 快照" }
+          - { id: subModule, value: params.input.sub_module, description: "业务子模块" }
+          - { id: targetType, value: params.input.target_type, description: "目标资源类型" }
+          - { id: targetID, value: params.input.target_id, description: "目标资源 ID 快照" }
           - { id: result, value: params.input.result, description: "执行结果" }
-          - { id: request_id, value: params.input.request_id, description: "请求追踪 ID" }
-          - { id: occurred_at, value: params.input.occurred_at, description: "事件发生时间" }
+          - { id: requestID, value: params.input.request_id, description: "请求追踪 ID" }
+          - { id: occurredAt, value: params.input.occurred_at, description: "事件发生时间" }
           - { id: before, value: params.input.before, description: "变更前快照" }
           - { id: after, value: params.input.after, description: "变更后快照" }
           - { id: ip, value: params.input.ip, description: "来源 IP" }
-          - { id: device_id, value: params.input.device_id, description: "客户端设备标识" }
+          - { id: deviceID, value: params.input.device_id, description: "客户端设备标识" }
           - { id: count, value: params.input.count, description: "审计计数" }
-          - { id: trace_id, value: params.input.trace_id, description: "前端调用链追踪 ID" }
+          - { id: traceID, value: params.input.trace_id, description: "前端调用链追踪 ID" }
           - { id: page, value: params.input.page, description: "页面 ID" }
-          - { id: page_action, value: params.input.page_action, description: "页面动作 ID" }
-          - { id: action_step, value: params.input.action_step, description: "页面动作 step ID" }
+          - { id: pageAction, value: params.input.page_action, description: "页面动作 ID" }
+          - { id: actionStep, value: params.input.action_step, description: "页面动作 step ID" }
           - { id: trigger, value: params.input.trigger, description: "触发该动作的交互事件名" }
           - { id: client, value: params.input.client, description: "上报 client 名" }
-          - { id: page_route, value: params.input.page_route, description: "页面路由模板" }
-          - { id: app_version, value: params.input.app_version, description: "前端应用版本" }
+          - { id: pageRoute, value: params.input.page_route, description: "页面路由模板" }
+          - { id: appVersion, value: params.input.app_version, description: "前端应用版本" }
           - { id: platform, value: params.input.platform, description: "客户端平台" }
           - { id: locale, value: params.input.locale, description: "用户界面语言" }
           - { id: timezone, value: params.input.timezone, description: "用户时区" }
           - { id: role, value: params.input.role, description: "操作者角色" }
-          - { id: user_agent, value: params.input.user_agent, description: "客户端 User-Agent" }
+          - { id: userAgent, value: params.input.user_agent, description: "客户端 User-Agent" }
           - { id: referer, value: params.input.referer, description: "来源页地址" }
-          - { id: duration_ms, value: params.input.duration_ms, description: "页面动作从触发到上报的耗时（毫秒）" }
-          - { id: error_code, value: params.input.error_code, description: "失败时的错误码" }
+          - { id: durationMs, value: params.input.duration_ms, description: "页面动作从触发到上报的耗时（毫秒）" }
+          - { id: errorCode, value: params.input.error_code, description: "失败时的错误码" }
         output: [ ]
         errors: [ ]
-        query: { ref: data.queries.audit.queries.insert_audit_frontend_log, tx: none }
+        query: { ref: data.queries.audit.queries.InsertAuditFrontendLog, tx: none }
         rules: [ ]
         goto: $end
     used_by:

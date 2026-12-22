@@ -18,18 +18,18 @@ mount:
   publics:
     - cap.services.token.services.Expire
     - cap.services.token.services.Issue
-    - cap.services.token.services.Purge_expired
-    - cap.services.token.services.Record_issued
-    - cap.services.token.services.Revoke_by_account
+    - cap.services.token.services.PurgeExpired
+    - cap.services.token.services.RecordIssued
+    - cap.services.token.services.RevokeByAccount
   internals: [ ]
   transactions:
-    - [ cap.services.token.services.Issue.steps.load_account, cap.services.token.services.Issue.steps.create_token ]
-    - [ cap.services.token.services.Logout.steps.get_token_by_refresh, cap.services.token.services.Logout.steps.revoke_token ]
-    - [ cap.services.token.services.Refresh.steps.load_account, cap.services.token.services.Refresh.steps.create_token, cap.services.token.services.Refresh.steps.revoke_token ]
-    - [ cap.services.token.services.Verify.steps.load_token, cap.services.token.services.Verify.steps.get_account ]
+    - [ cap.services.token.services.Issue.steps.loadAccount, cap.services.token.services.Issue.steps.createToken ]
+    - [ cap.services.token.services.Logout.steps.getTokenByRefresh, cap.services.token.services.Logout.steps.revokeToken ]
+    - [ cap.services.token.services.Refresh.steps.loadAccount, cap.services.token.services.Refresh.steps.createToken, cap.services.token.services.Refresh.steps.revokeToken ]
+    - [ cap.services.token.services.Verify.steps.loadToken, cap.services.token.services.Verify.steps.getAccount ]
   crons: [ ]
   queues:
-    - cap.queues.queues.token_issued
+    - cap.queues.queues.TokenIssued
 
 schemas:
   TokenPair:
@@ -67,35 +67,35 @@ services:
     kind: public
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
-      - { id: device_id, type: _types.basics.string, nullable: true, description: "设备标识", validation: "可为 null；非 null 时必须满足：必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：设备标识。" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: deviceID, type: _types.basics.string, nullable: true, description: "设备标识", validation: "可为 null；非 null 时必须满足：必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：设备标识。" }
     returns:
-      - { id: tokens, type: cap.services.token.schemas.TokenPair, value: cap.services.token.services.Issue.steps.issue_tokens.output.tokens, description: "访问令牌与刷新令牌对" }
+      - { id: tokens, type: cap.services.token.schemas.TokenPair, value: cap.services.token.services.Issue.steps.issueTokens.output.tokens, description: "访问令牌与刷新令牌对" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: load_account
+      - id: loadAccount
         summary: "读取令牌归属账号"
         kind: query
         input:
-          - { id: id, value: params.account_id, description: "待签发令牌的账号 ID" }
+          - { id: id, value: params.accountID, description: "待签发令牌的账号 ID" }
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: { ref: data.queries.account.queries.get_account, tx: write }
+        query: { ref: data.queries.account.queries.GetAccount, tx: write }
         rules: [ ]
-        goto: check_account
-      - id: check_account
+        goto: checkAccount
+      - id: checkAccount
         summary: "校验账号可签发令牌"
         kind: logic
         input:
-          - { id: account, value: cap.services.token.services.Issue.steps.load_account.output.account, description: "令牌归属账号" }
+          - { id: account, value: cap.services.token.services.Issue.steps.loadAccount.output.account, description: "令牌归属账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthTokenInvalid, sources: [ self ] }
         rules:
-          - cap.services.token.rules.auth_token_requires_active_account
-        goto: issue_tokens
-      - id: issue_tokens
+          - cap.services.token.rules.authTokenRequiresActiveAccount
+        goto: issueTokens
+      - id: issueTokens
         summary: "生成 access/refresh 令牌对与过期时间"
         kind: logic
         input: [ ]
@@ -103,20 +103,20 @@ services:
           - { id: tokens, type: cap.services.token.schemas.TokenPair, description: "新签发的令牌对" }
         errors: [ ]
         rules: [ ]
-        goto: hash_tokens
-      - id: hash_tokens
+        goto: hashTokens
+      - id: hashTokens
         summary: "计算访问令牌与刷新令牌的哈希"
         kind: logic
         input:
-          - { id: access_token, value: cap.services.token.services.Issue.steps.issue_tokens.output.tokens.access_token, description: "新访问令牌" }
-          - { id: refresh_token, value: cap.services.token.services.Issue.steps.issue_tokens.output.tokens.refresh_token, description: "新刷新令牌" }
+          - { id: accessToken, value: cap.services.token.services.Issue.steps.issueTokens.output.tokens.access_token, description: "新访问令牌" }
+          - { id: refreshToken, value: cap.services.token.services.Issue.steps.issueTokens.output.tokens.refresh_token, description: "新刷新令牌" }
         output:
-          - { id: access_token_hash, type: _types.basics.string, description: "访问令牌哈希" }
-          - { id: refresh_token_hash, type: _types.basics.string, description: "刷新令牌哈希" }
+          - { id: accessTokenHash, type: _types.basics.string, description: "访问令牌哈希" }
+          - { id: refreshTokenHash, type: _types.basics.string, description: "刷新令牌哈希" }
         errors: [ ]
         rules: [ ]
-        goto: new_id
-      - id: new_id
+        goto: newId
+      - id: newId
         summary: "生成新令牌 ID"
         kind: logic
         input: [ ]
@@ -124,50 +124,50 @@ services:
           - { id: id, type: _types.customs.id, description: "新令牌 ID" }
         errors: [ ]
         rules: [ ]
-        goto: create_token
-      - id: create_token
-        summary: "调用 data.queries.token.queries.create_token"
+        goto: createToken
+      - id: createToken
+        summary: "调用 data.queries.token.queries.CreateToken"
         kind: query
         input:
-          - { id: id, value: cap.services.token.services.Issue.steps.new_id.output.id, description: "新令牌 ID" }
-          - { id: account_id, value: params.account_id, description: "令牌归属账号 ID" }
-          - { id: user_id, value: cap.services.token.services.Issue.steps.load_account.output.account.user_id, description: "令牌关联用户 ID" }
-          - { id: device_id, value: params.device_id, description: "签发设备标识" }
-          - { id: access_token_hash, value: cap.services.token.services.Issue.steps.hash_tokens.output.access_token_hash, description: "访问令牌哈希" }
-          - { id: refresh_token_hash, value: cap.services.token.services.Issue.steps.hash_tokens.output.refresh_token_hash, description: "刷新令牌哈希" }
-          - { id: access_expire_at, value: cap.services.token.services.Issue.steps.issue_tokens.output.tokens.access_expire_at, description: "访问令牌过期时间" }
-          - { id: refresh_expire_at, value: cap.services.token.services.Issue.steps.issue_tokens.output.tokens.refresh_expire_at, description: "刷新令牌过期时间" }
+          - { id: id, value: cap.services.token.services.Issue.steps.newId.output.id, description: "新令牌 ID" }
+          - { id: accountID, value: params.accountID, description: "令牌归属账号 ID" }
+          - { id: userID, value: cap.services.token.services.Issue.steps.loadAccount.output.account.user_id, description: "令牌关联用户 ID" }
+          - { id: deviceID, value: params.deviceID, description: "签发设备标识" }
+          - { id: accessTokenHash, value: cap.services.token.services.Issue.steps.hashTokens.output.accessTokenHash, description: "访问令牌哈希" }
+          - { id: refreshTokenHash, value: cap.services.token.services.Issue.steps.hashTokens.output.refreshTokenHash, description: "刷新令牌哈希" }
+          - { id: accessExpireAt, value: cap.services.token.services.Issue.steps.issueTokens.output.tokens.access_expire_at, description: "访问令牌过期时间" }
+          - { id: refreshExpireAt, value: cap.services.token.services.Issue.steps.issueTokens.output.tokens.refresh_expire_at, description: "刷新令牌过期时间" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ cap.lifecycles.token.create ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.create_token ] }
+          - { error: platform.errors.account.errors.AuthTokenInvalid, sources: [ cap.lifecycles.token.create ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.token.queries.CreateToken ] }
         lifecycles:
           - cap.lifecycles.token.create
-        query: { ref: data.queries.token.queries.create_token, tx: close }
+        query: { ref: data.queries.token.queries.CreateToken, tx: close }
         rules:
-          - cap.services.token.rules.auth_token_requires_active_account
+          - cap.services.token.rules.authTokenRequiresActiveAccount
         goto: now
       - id: now
         summary: "取当前时间作为签发时间"
         kind: logic
         input: [ ]
         output:
-          - { id: issued_at, type: _types.basics.timestamp.long, description: "签发时间" }
+          - { id: issuedAt, type: _types.basics.timestamp.long, description: "签发时间" }
         errors: [ ]
         rules: [ ]
-        goto: emit_issued
-      - id: emit_issued
+        goto: emitIssued
+      - id: emitIssued
         summary: "发出令牌签发事件"
         kind: queue
         input:
-          - { id: id, value: cap.services.token.services.Issue.steps.new_id.output.id, description: "消息 ID，复用本次令牌 ID" }
-          - { id: token_id, value: cap.services.token.services.Issue.steps.new_id.output.id, description: "令牌 ID" }
-          - { id: account_id, value: params.account_id, description: "账号 ID" }
-          - { id: account, value: cap.services.token.services.Issue.steps.load_account.output.account, description: "账号实体" }
-          - { id: issued_at, value: cap.services.token.services.Issue.steps.now.output.issued_at, description: "签发时间" }
+          - { id: id, value: cap.services.token.services.Issue.steps.newId.output.id, description: "消息 ID，复用本次令牌 ID" }
+          - { id: tokenID, value: cap.services.token.services.Issue.steps.newId.output.id, description: "令牌 ID" }
+          - { id: accountID, value: params.accountID, description: "账号 ID" }
+          - { id: account, value: cap.services.token.services.Issue.steps.loadAccount.output.account, description: "账号实体" }
+          - { id: issuedAt, value: cap.services.token.services.Issue.steps.now.output.issuedAt, description: "签发时间" }
         output: [ ]
         errors: [ ]
-        queue: cap.queues.queues.token_issued
+        queue: cap.queues.queues.TokenIssued
         rules: [ ]
         goto: $end
     used_by:
@@ -180,100 +180,100 @@ services:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
       - { id: input, type: cap.services.token.schemas.RefreshInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.token.schemas.RefreshInput（RefreshInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
-      - { id: result, type: cap.services.token.schemas.RefreshResult, value: cap.services.token.services.Refresh.steps.build_result.output.result, description: "执行结果" }
+      - { id: result, type: cap.services.token.schemas.RefreshResult, value: cap.services.token.services.Refresh.steps.buildResult.output.result, description: "执行结果" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: hash_old
+      - id: hashOld
         summary: "计算旧刷新令牌的哈希"
         kind: logic
         input:
-          - { id: refresh_token, value: params.input.refresh_token, description: "待换新的刷新令牌" }
+          - { id: refreshToken, value: params.input.refresh_token, description: "待换新的刷新令牌" }
         output:
-          - { id: refresh_token_hash, type: _types.basics.string, description: "旧刷新令牌哈希" }
+          - { id: refreshTokenHash, type: _types.basics.string, description: "旧刷新令牌哈希" }
         errors: [ ]
         rules: [ ]
-        goto: load_old
-      - id: load_old
+        goto: loadOld
+      - id: loadOld
         summary: "按刷新令牌读取旧令牌"
         kind: query
         input:
-          - { id: refresh_token_hash, value: cap.services.token.services.Refresh.steps.hash_old.output.refresh_token_hash, description: "待换新的刷新令牌哈希" }
+          - { id: refreshTokenHash, value: cap.services.token.services.Refresh.steps.hashOld.output.refreshTokenHash, description: "待换新的刷新令牌哈希" }
         output:
           - { id: row, type: data.entities.token }
         errors:
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_refresh ] }
-        query: { ref: data.queries.token.queries.get_token_by_refresh, tx: none }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.token.queries.GetTokenByRefresh ] }
+        query: { ref: data.queries.token.queries.GetTokenByRefresh, tx: none }
         rules: [ ]
-        goto: check_reuse
-      - id: check_reuse
+        goto: checkReuse
+      - id: checkReuse
         summary: "检测 refresh JWT 是否已被轮换或吊销"
         kind: when
         input:
-          - { id: revoked_at, value: cap.services.token.services.Refresh.steps.load_old.output.row.revoked_at, description: "旧 token 行吊销时间" }
+          - { id: revokedAt, value: cap.services.token.services.Refresh.steps.loadOld.output.row.revoked_at, description: "旧 token 行吊销时间" }
         output: [ ]
         errors: [ ]
         when:
-          - { input: revoked_at, description: "令牌此前已被吊销时进入复用检测分支", goto: revoke_reuse }
+          - { input: revokedAt, description: "令牌此前已被吊销时进入复用检测分支", goto: revokeReuse }
         rules: [ ]
-        goto: load_account
-      - id: revoke_reuse
+        goto: loadAccount
+      - id: revokeReuse
         summary: "复用旧 refresh JWT：吊销账号全部令牌"
         kind: service
         input:
-          - { id: account_id, value: cap.services.token.services.Refresh.steps.load_old.output.row.account_id, description: "旧 token 归属账号 ID" }
+          - { id: accountID, value: cap.services.token.services.Refresh.steps.loadOld.output.row.account_id, description: "旧 token 归属账号 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.services.token.services.Revoke_by_account.steps.revoke_tokens_by_account ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.token.services.Revoke_by_account.steps.revoke_tokens_by_account ] }
-        service: cap.services.token.services.Revoke_by_account
+          - { error: platform.errors.base.errors.CommonInternal, sources: [ cap.services.token.services.RevokeByAccount.steps.revokeTokensByAccount ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ cap.services.token.services.RevokeByAccount.steps.revokeTokensByAccount ] }
+        service: cap.services.token.services.RevokeByAccount
         rules: [ ]
-        goto: reject_reuse
-      - id: reject_reuse
+        goto: rejectReuse
+      - id: rejectReuse
         summary: "复用旧 refresh JWT 返回统一错误"
         kind: logic
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthTokenInvalid, sources: [ self ] }
         rules:
-          - cap.services.token.rules.refresh_reuse_detection
+          - cap.services.token.rules.refreshReuseDetection
         goto: $end
-      - id: load_account
+      - id: loadAccount
         summary: "读取旧令牌归属账号"
         kind: query
         input:
-          - { id: id, value: cap.services.token.services.Refresh.steps.load_old.output.row.account_id, description: "旧令牌归属账号 ID" }
+          - { id: id, value: cap.services.token.services.Refresh.steps.loadOld.output.row.account_id, description: "旧令牌归属账号 ID" }
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: { ref: data.queries.account.queries.get_account, tx: write }
+        query: { ref: data.queries.account.queries.GetAccount, tx: write }
         rules: [ ]
-        goto: check_account
-      - id: check_account
+        goto: checkAccount
+      - id: checkAccount
         summary: "校验账号可刷新令牌"
         kind: logic
         input:
-          - { id: account, value: cap.services.token.services.Refresh.steps.load_account.output.account, description: "旧令牌归属账号" }
+          - { id: account, value: cap.services.token.services.Refresh.steps.loadAccount.output.account, description: "旧令牌归属账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthTokenInvalid, sources: [ self ] }
         rules:
-          - cap.services.token.rules.auth_token_requires_active_account
+          - cap.services.token.rules.authTokenRequiresActiveAccount
         goto: validate
       - id: validate
         summary: "校验旧刷新令牌的过期状态"
         kind: logic
         input:
-          - { id: refresh_token, value: params.input.refresh_token, description: "待换新的刷新令牌" }
-          - { id: old_token, value: cap.services.token.services.Refresh.steps.load_old.output.row, description: "旧令牌行" }
+          - { id: refreshToken, value: params.input.refresh_token, description: "待换新的刷新令牌" }
+          - { id: oldToken, value: cap.services.token.services.Refresh.steps.loadOld.output.row, description: "旧令牌行" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_TOKEN_EXPIRED, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthTokenExpired, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthTokenInvalid, sources: [ self ] }
         rules:
-          - cap.services.token.rules.refresh_reuse_detection
-        goto: issue_tokens
-      - id: issue_tokens
+          - cap.services.token.rules.refreshReuseDetection
+        goto: issueTokens
+      - id: issueTokens
         summary: "生成新的 access/refresh 令牌对与过期时间"
         kind: logic
         input: [ ]
@@ -281,31 +281,31 @@ services:
           - { id: tokens, type: cap.services.token.schemas.TokenPair, description: "换新后的令牌对" }
         errors: [ ]
         rules: [ ]
-        goto: split_tokens
-      - id: split_tokens
+        goto: splitTokens
+      - id: splitTokens
         summary: "拆分新的访问令牌与刷新令牌"
         kind: logic
         input:
-          - { id: tokens, value: cap.services.token.services.Refresh.steps.issue_tokens.output.tokens, description: "换新后的令牌对" }
+          - { id: tokens, value: cap.services.token.services.Refresh.steps.issueTokens.output.tokens, description: "换新后的令牌对" }
         output:
           - { id: access, type: cap.services.token.schemas.AccessToken, description: "新的访问令牌" }
           - { id: refresh, type: cap.services.token.schemas.RefreshToken, description: "新的刷新令牌" }
         errors: [ ]
         rules: [ ]
-        goto: hash_new
-      - id: hash_new
+        goto: hashNew
+      - id: hashNew
         summary: "计算新访问令牌与新刷新令牌的哈希"
         kind: logic
         input:
-          - { id: access_token, value: cap.services.token.services.Refresh.steps.split_tokens.output.access.access_token, description: "新访问令牌" }
-          - { id: refresh_token, value: cap.services.token.services.Refresh.steps.split_tokens.output.refresh.refresh_token, description: "新刷新令牌" }
+          - { id: accessToken, value: cap.services.token.services.Refresh.steps.splitTokens.output.access.access_token, description: "新访问令牌" }
+          - { id: refreshToken, value: cap.services.token.services.Refresh.steps.splitTokens.output.refresh.refresh_token, description: "新刷新令牌" }
         output:
-          - { id: access_token_hash, type: _types.basics.string, description: "新访问令牌哈希" }
-          - { id: refresh_token_hash, type: _types.basics.string, description: "新刷新令牌哈希" }
+          - { id: accessTokenHash, type: _types.basics.string, description: "新访问令牌哈希" }
+          - { id: refreshTokenHash, type: _types.basics.string, description: "新刷新令牌哈希" }
         errors: [ ]
         rules: [ ]
-        goto: new_id
-      - id: new_id
+        goto: newId
+      - id: newId
         summary: "生成新令牌 ID"
         kind: logic
         input: [ ]
@@ -319,7 +319,7 @@ services:
         kind: logic
         input: [ ]
         output:
-          - { id: revoked_at, type: _types.basics.timestamp.long, description: "旧令牌作废时间" }
+          - { id: revokedAt, type: _types.basics.timestamp.long, description: "旧令牌作废时间" }
         errors: [ ]
         rules: [ ]
         goto: reason
@@ -328,56 +328,56 @@ services:
         kind: logic
         input: [ ]
         output:
-          - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, description: "作废原因：正常轮换" }
+          - { id: revokeReason, type: data.enums.account.enums.TokenRevokeReason, description: "作废原因：正常轮换" }
         errors: [ ]
         rules: [ ]
-        goto: create_token
-      - id: create_token
-        summary: "调用 data.queries.token.queries.create_token"
+        goto: createToken
+      - id: createToken
+        summary: "调用 data.queries.token.queries.CreateToken"
         kind: query
         input:
-          - { id: id, value: cap.services.token.services.Refresh.steps.new_id.output.id, description: "新令牌 ID" }
-          - { id: account_id, value: cap.services.token.services.Refresh.steps.load_old.output.row.account_id, description: "继承的账号 ID" }
-          - { id: user_id, value: cap.services.token.services.Refresh.steps.load_old.output.row.user_id, description: "继承的用户 ID" }
-          - { id: device_id, value: cap.services.token.services.Refresh.steps.load_old.output.row.device_id, description: "继承的设备标识" }
-          - { id: access_token_hash, value: cap.services.token.services.Refresh.steps.hash_new.output.access_token_hash, description: "新访问令牌哈希" }
-          - { id: refresh_token_hash, value: cap.services.token.services.Refresh.steps.hash_new.output.refresh_token_hash, description: "新刷新令牌哈希" }
-          - { id: access_expire_at, value: cap.services.token.services.Refresh.steps.split_tokens.output.access.access_expire_at, description: "访问令牌过期时间" }
-          - { id: refresh_expire_at, value: cap.services.token.services.Refresh.steps.split_tokens.output.refresh.refresh_expire_at, description: "刷新令牌过期时间" }
+          - { id: id, value: cap.services.token.services.Refresh.steps.newId.output.id, description: "新令牌 ID" }
+          - { id: accountID, value: cap.services.token.services.Refresh.steps.loadOld.output.row.account_id, description: "继承的账号 ID" }
+          - { id: userID, value: cap.services.token.services.Refresh.steps.loadOld.output.row.user_id, description: "继承的用户 ID" }
+          - { id: deviceID, value: cap.services.token.services.Refresh.steps.loadOld.output.row.device_id, description: "继承的设备标识" }
+          - { id: accessTokenHash, value: cap.services.token.services.Refresh.steps.hashNew.output.accessTokenHash, description: "新访问令牌哈希" }
+          - { id: refreshTokenHash, value: cap.services.token.services.Refresh.steps.hashNew.output.refreshTokenHash, description: "新刷新令牌哈希" }
+          - { id: accessExpireAt, value: cap.services.token.services.Refresh.steps.splitTokens.output.access.access_expire_at, description: "访问令牌过期时间" }
+          - { id: refreshExpireAt, value: cap.services.token.services.Refresh.steps.splitTokens.output.refresh.refresh_expire_at, description: "刷新令牌过期时间" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ cap.lifecycles.token.create ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.create_token ] }
+          - { error: platform.errors.account.errors.AuthTokenInvalid, sources: [ cap.lifecycles.token.create ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.token.queries.CreateToken ] }
         lifecycles:
           - cap.lifecycles.token.create
-        query: { ref: data.queries.token.queries.create_token, tx: write }
+        query: { ref: data.queries.token.queries.CreateToken, tx: write }
         rules:
-          - cap.services.token.rules.auth_token_requires_active_account
-        goto: revoke_token
-      - id: revoke_token
-        summary: "调用 data.queries.token.queries.revoke_token"
+          - cap.services.token.rules.authTokenRequiresActiveAccount
+        goto: revokeToken
+      - id: revokeToken
+        summary: "调用 data.queries.token.queries.RevokeToken"
         kind: query
         input:
-          - { id: refresh_token_hash, value: cap.services.token.services.Refresh.steps.hash_old.output.refresh_token_hash, description: "待作废的旧刷新令牌哈希" }
-          - { id: revoked_at, value: cap.services.token.services.Refresh.steps.now.output.revoked_at, description: "旧令牌作废时间" }
-          - { id: revoke_reason, value: cap.services.token.services.Refresh.steps.reason.output.revoke_reason, description: "旧令牌作废原因：rotated" }
-          - { id: replaced_by_id, value: cap.services.token.services.Refresh.steps.new_id.output.id, description: "替换旧令牌的新令牌 ID" }
+          - { id: refreshTokenHash, value: cap.services.token.services.Refresh.steps.hashOld.output.refreshTokenHash, description: "待作废的旧刷新令牌哈希" }
+          - { id: revokedAt, value: cap.services.token.services.Refresh.steps.now.output.revokedAt, description: "旧令牌作废时间" }
+          - { id: revokeReason, value: cap.services.token.services.Refresh.steps.reason.output.revokeReason, description: "旧令牌作废原因：rotated" }
+          - { id: replacedByID, value: cap.services.token.services.Refresh.steps.newId.output.id, description: "替换旧令牌的新令牌 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ data.queries.token.queries.revoke_token ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_token ] }
+          - { error: platform.errors.account.errors.AuthTokenInvalid, sources: [ data.queries.token.queries.RevokeToken ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.token.queries.RevokeToken ] }
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
-          - cap.lifecycles.token.gates.from_active
-        query: { ref: data.queries.token.queries.revoke_token, tx: close }
+          - cap.lifecycles.token.gates.fromActive
+        query: { ref: data.queries.token.queries.RevokeToken, tx: close }
         rules: [ ]
-        goto: build_result
-      - id: build_result
+        goto: buildResult
+      - id: buildResult
         summary: "组装刷新结果"
         kind: logic
         input:
-          - { id: access, value: cap.services.token.services.Refresh.steps.split_tokens.output.access, description: "新的访问令牌" }
-          - { id: refresh, value: cap.services.token.services.Refresh.steps.split_tokens.output.refresh, description: "新的刷新令牌" }
+          - { id: access, value: cap.services.token.services.Refresh.steps.splitTokens.output.access, description: "新的访问令牌" }
+          - { id: refresh, value: cap.services.token.services.Refresh.steps.splitTokens.output.refresh, description: "新的刷新令牌" }
         output:
           - { id: result, type: cap.services.token.schemas.RefreshResult, description: "刷新结果" }
         errors: [ ]
@@ -399,9 +399,9 @@ services:
         summary: "计算待吊销刷新令牌的哈希"
         kind: logic
         input:
-          - { id: refresh_token, value: params.input.refresh_token, description: "要吊销的刷新令牌" }
+          - { id: refreshToken, value: params.input.refresh_token, description: "要吊销的刷新令牌" }
         output:
-          - { id: refresh_token_hash, type: _types.basics.string, description: "待吊销的刷新令牌哈希" }
+          - { id: refreshTokenHash, type: _types.basics.string, description: "待吊销的刷新令牌哈希" }
         errors: [ ]
         rules: [ ]
         goto: now
@@ -410,7 +410,7 @@ services:
         kind: logic
         input: [ ]
         output:
-          - { id: revoked_at, type: _types.basics.timestamp.long, description: "吊销时间" }
+          - { id: revokedAt, type: _types.basics.timestamp.long, description: "吊销时间" }
         errors: [ ]
         rules: [ ]
         goto: reason
@@ -419,59 +419,59 @@ services:
         kind: logic
         input: [ ]
         output:
-          - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, description: "吊销原因：登出" }
+          - { id: revokeReason, type: data.enums.account.enums.TokenRevokeReason, description: "吊销原因：登出" }
         errors: [ ]
         rules: [ ]
-        goto: get_token_by_refresh
-      - id: get_token_by_refresh
-        summary: "调用 data.queries.token.queries.get_token_by_refresh"
+        goto: getTokenByRefresh
+      - id: getTokenByRefresh
+        summary: "调用 data.queries.token.queries.GetTokenByRefresh"
         kind: query
         input:
-          - { id: refresh_token_hash, value: cap.services.token.services.Logout.steps.hash.output.refresh_token_hash, description: "待吊销的刷新令牌哈希" }
+          - { id: refreshTokenHash, value: cap.services.token.services.Logout.steps.hash.output.refreshTokenHash, description: "待吊销的刷新令牌哈希" }
         output:
           - { id: row, type: data.entities.token }
         errors:
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_refresh ] }
-        query: { ref: data.queries.token.queries.get_token_by_refresh, tx: write }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.token.queries.GetTokenByRefresh ] }
+        query: { ref: data.queries.token.queries.GetTokenByRefresh, tx: write }
         rules: [ ]
         goto: validate
       - id: validate
         summary: "校验刷新令牌存在且未吊销"
         kind: logic
         input:
-          - { id: token, value: cap.services.token.services.Logout.steps.get_token_by_refresh.output.row, description: "待吊销的令牌行" }
+          - { id: token, value: cap.services.token.services.Logout.steps.getTokenByRefresh.output.row, description: "待吊销的令牌行" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthTokenInvalid, sources: [ self ] }
         rules:
-          - cap.services.token.rules.logout_revokes_refresh
-        goto: revoke_token
-      - id: revoke_token
-        summary: "调用 data.queries.token.queries.revoke_token"
+          - cap.services.token.rules.logoutRevokesRefresh
+        goto: revokeToken
+      - id: revokeToken
+        summary: "调用 data.queries.token.queries.RevokeToken"
         kind: query
         input:
-          - { id: refresh_token_hash, value: cap.services.token.services.Logout.steps.hash.output.refresh_token_hash, description: "待吊销的刷新令牌哈希" }
-          - { id: revoked_at, value: cap.services.token.services.Logout.steps.now.output.revoked_at, description: "吊销时间" }
-          - { id: revoke_reason, value: cap.services.token.services.Logout.steps.reason.output.revoke_reason, description: "吊销原因：logout" }
+          - { id: refreshTokenHash, value: cap.services.token.services.Logout.steps.hash.output.refreshTokenHash, description: "待吊销的刷新令牌哈希" }
+          - { id: revokedAt, value: cap.services.token.services.Logout.steps.now.output.revokedAt, description: "吊销时间" }
+          - { id: revokeReason, value: cap.services.token.services.Logout.steps.reason.output.revokeReason, description: "吊销原因：logout" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ data.queries.token.queries.revoke_token ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_token ] }
+          - { error: platform.errors.account.errors.AuthTokenInvalid, sources: [ data.queries.token.queries.RevokeToken ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.token.queries.RevokeToken ] }
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
-          - cap.lifecycles.token.gates.from_active
-        query: { ref: data.queries.token.queries.revoke_token, tx: close }
+          - cap.lifecycles.token.gates.fromActive
+        query: { ref: data.queries.token.queries.RevokeToken, tx: close }
         rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/logout.post
 
-  - id: Revoke_by_account
+  - id: RevokeByAccount
     summary: "吊销账号的全部令牌"
     kind: public
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
@@ -480,7 +480,7 @@ services:
         kind: logic
         input: [ ]
         output:
-          - { id: revoked_at, type: _types.basics.timestamp.long, description: "吊销时间" }
+          - { id: revokedAt, type: _types.basics.timestamp.long, description: "吊销时间" }
         errors: [ ]
         rules: [ ]
         goto: reason
@@ -489,42 +489,42 @@ services:
         kind: logic
         input: [ ]
         output:
-          - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, description: "吊销原因：账号注销" }
+          - { id: revokeReason, type: data.enums.account.enums.TokenRevokeReason, description: "吊销原因：账号注销" }
         errors: [ ]
         rules: [ ]
-        goto: status_revoked
-      - id: status_revoked
+        goto: statusRevoked
+      - id: statusRevoked
         summary: "构造令牌目标状态：已吊销"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.account.enums.token_status, description: "目标状态 revoked" }
+          - { id: status, type: data.enums.account.enums.TokenStatus, description: "目标状态 revoked" }
         errors: [ ]
         rules: [ ]
-        goto: revoke_tokens_by_account
-      - id: revoke_tokens_by_account
-        summary: "调用 data.queries.token.queries.revoke_tokens_by_account"
+        goto: revokeTokensByAccount
+      - id: revokeTokensByAccount
+        summary: "调用 data.queries.token.queries.RevokeTokensByAccount"
         kind: query
         input:
-          - { id: account_id, value: params.account_id, description: "被吊销令牌的账号 ID" }
-          - { id: revoked_at, value: cap.services.token.services.Revoke_by_account.steps.now.output.revoked_at, description: "吊销时间" }
-          - { id: revoke_reason, value: cap.services.token.services.Revoke_by_account.steps.reason.output.revoke_reason, description: "吊销原因：account_revoked" }
-          - { id: status, value: cap.services.token.services.Revoke_by_account.steps.status_revoked.output.status, description: "目标状态：已吊销" }
+          - { id: accountID, value: params.accountID, description: "被吊销令牌的账号 ID" }
+          - { id: revokedAt, value: cap.services.token.services.RevokeByAccount.steps.now.output.revokedAt, description: "吊销时间" }
+          - { id: revokeReason, value: cap.services.token.services.RevokeByAccount.steps.reason.output.revokeReason, description: "吊销原因：account_revoked" }
+          - { id: status, value: cap.services.token.services.RevokeByAccount.steps.statusRevoked.output.status, description: "目标状态：已吊销" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.revoke_tokens_by_account ] }
+          - { error: platform.errors.base.errors.CommonInternal, sources: [ self ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.token.queries.RevokeTokensByAccount ] }
         lifecycles:
           - cap.lifecycles.token.transitions.revoke
-          - cap.lifecycles.token.gates.from_active
-        query: { ref: data.queries.token.queries.revoke_tokens_by_account, tx: none }
+          - cap.lifecycles.token.gates.fromActive
+        query: { ref: data.queries.token.queries.RevokeTokensByAccount, tx: none }
         rules: [ ]
         goto: $end
     used_by:
-      - cap.services.auth.services.Bind_email
-      - cap.services.auth.services.Bind_password
-      - cap.services.auth.services.Bind_phone
-      - cap.services.auth.services.Revoke_all_for_account
+      - cap.services.auth.services.BindEmail
+      - cap.services.auth.services.BindPassword
+      - cap.services.auth.services.BindPhone
+      - cap.services.auth.services.RevokeAllForAccount
       - cap.services.token.services.Refresh
 
   - id: Expire
@@ -533,7 +533,7 @@ services:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
     returns:
-      - { id: affected_rows, type: _types.basics.integer.32, value: cap.services.token.services.Expire.steps.expire_tokens.output.affected_rows, description: "受影响行数" }
+      - { id: affectedRows, type: _types.basics.integer.32, value: cap.services.token.services.Expire.steps.expireTokens.output.affectedRows, description: "受影响行数" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: now
@@ -544,17 +544,17 @@ services:
           - { id: now, type: _types.basics.timestamp.long, description: "当前时间" }
         errors: [ ]
         rules: [ ]
-        goto: status_expired
-      - id: status_expired
+        goto: statusExpired
+      - id: statusExpired
         summary: "构造令牌目标状态：已过期"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.account.enums.token_status, description: "目标状态：已过期" }
+          - { id: status, type: data.enums.account.enums.TokenStatus, description: "目标状态：已过期" }
         errors: [ ]
         rules: [ ]
-        goto: batch_limit
-      - id: batch_limit
+        goto: batchLimit
+      - id: batchLimit
         summary: "取单批更新上限"
         kind: logic
         input: [ ]
@@ -562,33 +562,33 @@ services:
           - { id: limit, type: _types.basics.integer.32, description: "单批更新上限" }
         errors: [ ]
         rules: [ ]
-        goto: expire_tokens
-      - id: expire_tokens
-        summary: "调用 data.queries.token.queries.expire_tokens"
+        goto: expireTokens
+      - id: expireTokens
+        summary: "调用 data.queries.token.queries.ExpireTokens"
         kind: query
         input:
           - { id: now, value: cap.services.token.services.Expire.steps.now.output.now, description: "当前时间" }
-          - { id: status, value: cap.services.token.services.Expire.steps.status_expired.output.status, description: "目标状态：已过期" }
-          - { id: limit, value: cap.services.token.services.Expire.steps.batch_limit.output.limit, description: "单批更新上限" }
+          - { id: status, value: cap.services.token.services.Expire.steps.statusExpired.output.status, description: "目标状态：已过期" }
+          - { id: limit, value: cap.services.token.services.Expire.steps.batchLimit.output.limit, description: "单批更新上限" }
         output:
-          - { id: affected_rows, type: _types.basics.integer.32 }
+          - { id: affectedRows, type: _types.basics.integer.32 }
         errors:
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.expire_tokens ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.token.queries.ExpireTokens ] }
         lifecycles:
           - cap.lifecycles.token.transitions.expire
-          - cap.lifecycles.token.gates.from_active
-        query: { ref: data.queries.token.queries.expire_tokens, tx: none }
+          - cap.lifecycles.token.gates.fromActive
+        query: { ref: data.queries.token.queries.ExpireTokens, tx: none }
         rules: [ ]
         goto: $end
     used_by:
-      - cap.crons.crons.expire_tokens
+      - cap.crons.crons.expireTokens
 
   - id: Verify
     summary: "校验 access JWT 与令牌记录并返回账号"
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: access_token, type: _types.basics.string, description: "access_token 参数", validation: "不得为 null；必须为非空且格式合法的访问令牌字符串，并校验签名、有效期与吊销状态；校验逻辑：access_token 参数。" }
+      - { id: accessToken, type: _types.basics.string, description: "access_token 参数", validation: "不得为 null；必须为非空且格式合法的访问令牌字符串，并校验签名、有效期与吊销状态；校验逻辑：access_token 参数。" }
     returns:
       - { id: account, type: data.entities.account, value: cap.services.token.services.Verify.steps.verify.output.account, description: "账号实体" }
       - { id: err, type: error, value: "*", description: "错误" }
@@ -597,63 +597,63 @@ services:
         summary: "计算待校验 access JWT 的哈希"
         kind: logic
         input:
-          - { id: access_token, value: params.access_token, description: "待校验的 access JWT" }
+          - { id: accessToken, value: params.accessToken, description: "待校验的 access JWT" }
         output:
-          - { id: access_token_hash, type: _types.basics.string, description: "待校验的访问令牌哈希" }
+          - { id: accessTokenHash, type: _types.basics.string, description: "待校验的访问令牌哈希" }
         errors: [ ]
         rules: [ ]
-        goto: load_token
-      - id: load_token
+        goto: loadToken
+      - id: loadToken
         summary: "按 access JWT 哈希读取令牌记录"
         kind: query
         input:
-          - { id: access_token_hash, value: cap.services.token.services.Verify.steps.hash.output.access_token_hash, description: "待校验的访问令牌哈希" }
+          - { id: accessTokenHash, value: cap.services.token.services.Verify.steps.hash.output.accessTokenHash, description: "待校验的访问令牌哈希" }
         output:
           - { id: row, type: data.entities.token }
         errors:
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.get_token_by_access ] }
-        query: { ref: data.queries.token.queries.get_token_by_access, tx: read }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.token.queries.GetTokenByAccess ] }
+        query: { ref: data.queries.token.queries.GetTokenByAccess, tx: read }
         rules: [ ]
-        goto: get_account
-      - id: get_account
-        summary: "调用 data.queries.account.queries.get_account"
+        goto: getAccount
+      - id: getAccount
+        summary: "调用 data.queries.account.queries.GetAccount"
         kind: query
         input:
-          - { id: id, value: cap.services.token.services.Verify.steps.load_token.output.row.account_id, description: "令牌归属账号 ID" }
+          - { id: id, value: cap.services.token.services.Verify.steps.loadToken.output.row.account_id, description: "令牌归属账号 ID" }
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: { ref: data.queries.account.queries.get_account, tx: close }
+        query: { ref: data.queries.account.queries.GetAccount, tx: close }
         rules: [ ]
         goto: verify
       - id: verify
         summary: "校验 access JWT、过期与吊销状态"
         kind: logic
         input:
-          - { id: access_token, value: params.access_token, description: "待校验的 access JWT" }
-          - { id: token, value: cap.services.token.services.Verify.steps.load_token.output.row, description: "令牌行，用于校验过期与吊销状态" }
-          - { id: account, value: cap.services.token.services.Verify.steps.get_account.output.account, description: "令牌归属账号" }
+          - { id: accessToken, value: params.accessToken, description: "待校验的 access JWT" }
+          - { id: token, value: cap.services.token.services.Verify.steps.loadToken.output.row, description: "令牌行，用于校验过期与吊销状态" }
+          - { id: account, value: cap.services.token.services.Verify.steps.getAccount.output.account, description: "令牌归属账号" }
         output:
           - { id: account, type: data.entities.account, description: "令牌归属账号" }
         errors:
-          - { error: platform.errors.account.errors.AUTH_TOKEN_EXPIRED, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_TOKEN_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthTokenExpired, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthTokenInvalid, sources: [ self ] }
         rules:
-          - cap.services.token.rules.auth_token_requires_active_account
+          - cap.services.token.rules.authTokenRequiresActiveAccount
         goto: $end
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/me.get
 
-  - id: Purge_expired
+  - id: PurgeExpired
     summary: "清理已过期令牌"
     kind: public
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
     returns:
-      - { id: affected_rows, type: _types.basics.integer.32, value: cap.services.token.services.Purge_expired.steps.delete_expired_tokens.output.affected_rows, description: "受影响行数" }
+      - { id: affectedRows, type: _types.basics.integer.32, value: cap.services.token.services.PurgeExpired.steps.deleteExpiredTokens.output.affectedRows, description: "受影响行数" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: batch_limit
+      - id: batchLimit
         summary: "取单批删除上限"
         kind: logic
         input: [ ]
@@ -661,32 +661,32 @@ services:
           - { id: limit, type: _types.basics.integer.32, description: "单批删除上限" }
         errors: [ ]
         rules: [ ]
-        goto: delete_expired_tokens
-      - id: delete_expired_tokens
-        summary: "调用 data.queries.token.queries.delete_expired_tokens"
+        goto: deleteExpiredTokens
+      - id: deleteExpiredTokens
+        summary: "调用 data.queries.token.queries.DeleteExpiredTokens"
         kind: query
         input:
-          - { id: limit, value: cap.services.token.services.Purge_expired.steps.batch_limit.output.limit, description: "单批删除上限" }
+          - { id: limit, value: cap.services.token.services.PurgeExpired.steps.batchLimit.output.limit, description: "单批删除上限" }
         output:
-          - { id: affected_rows, type: _types.basics.integer.32 }
+          - { id: affectedRows, type: _types.basics.integer.32 }
         errors:
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.token.queries.delete_expired_tokens ] }
-        query: { ref: data.queries.token.queries.delete_expired_tokens, tx: none }
+          - { error: platform.errors.base.errors.CommonInternal, sources: [ self ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.token.queries.DeleteExpiredTokens ] }
+        query: { ref: data.queries.token.queries.DeleteExpiredTokens, tx: none }
         rules: [ ]
         goto: $end
     used_by:
-      - cap.crons.crons.purge_expired
+      - cap.crons.crons.purgeExpired
 
-  - id: Record_issued
+  - id: RecordIssued
     summary: "消费 token_issued，记录签发审计"
     kind: public
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
       - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
-      - { id: token_id, type: _types.customs.id, description: "token_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：token_id 参数。" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
-      - { id: issued_at, type: _types.basics.timestamp.long, description: "issued_at 参数", validation: "不得为 null；必须为合法的整数时间戳，且符合业务允许的时间范围。" }
+      - { id: tokenID, type: _types.customs.id, description: "token_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：token_id 参数。" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: issuedAt, type: _types.basics.timestamp.long, description: "issued_at 参数", validation: "不得为 null；必须为合法的整数时间戳，且符合业务允许的时间范围。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
@@ -695,31 +695,31 @@ services:
         kind: logic
         input:
           - { id: id, value: params.id, description: "消息 ID，用于识别重复消息" }
-          - { id: token_id, value: params.token_id, description: "令牌 ID" }
-          - { id: account_id, value: params.account_id, description: "账号 ID" }
-          - { id: issued_at, value: params.issued_at, description: "签发时间" }
+          - { id: tokenID, value: params.tokenID, description: "令牌 ID" }
+          - { id: accountID, value: params.accountID, description: "账号 ID" }
+          - { id: issuedAt, value: params.issuedAt, description: "签发时间" }
         output: [ ]
         errors: [ ]
         rules: [ ]
         goto: $end
     used_by:
-      - cap.queues.queues.token_issued.consumers.record_issued
+      - cap.queues.queues.TokenIssued.consumers.recordIssued
 
 rules:
-  - id: auth_token_requires_active_account
+  - id: authTokenRequiresActiveAccount
     summary: "非 active 账号不可签发、刷新或使用 JWT"
     used_by:
-      - cap.services.token.services.Issue.steps.check_account
-      - cap.services.token.services.Issue.steps.create_token
-      - cap.services.token.services.Refresh.steps.check_account
-      - cap.services.token.services.Refresh.steps.create_token
+      - cap.services.token.services.Issue.steps.checkAccount
+      - cap.services.token.services.Issue.steps.createToken
+      - cap.services.token.services.Refresh.steps.checkAccount
+      - cap.services.token.services.Refresh.steps.createToken
       - cap.services.token.services.Verify.steps.verify
-  - id: logout_revokes_refresh
+  - id: logoutRevokesRefresh
     summary: "登出必须吊销刷新令牌"
     used_by:
       - cap.services.token.services.Logout.steps.validate
-  - id: refresh_reuse_detection
+  - id: refreshReuseDetection
     summary: "复用已吊销 refresh JWT 时吊销账号全部 token 记录"
     used_by:
-      - cap.services.token.services.Refresh.steps.reject_reuse
+      - cap.services.token.services.Refresh.steps.rejectReuse
       - cap.services.token.services.Refresh.steps.validate

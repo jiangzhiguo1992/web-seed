@@ -45,16 +45,16 @@ fields:
     unique: true
     description: "实例级负向约束"
 
-  - { name: enum, type: _types.basics.string, required: true, pattern: '^data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*$', description: "本状态机使用的枚举 ID；subjects 的字段必须与该枚举一致，且 data.enums.lifecycles 必须反向引用本生命周期" }
+  - { name: enum, type: _types.basics.string, required: true, pattern: '^data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*$', description: "本状态机使用的枚举 ID；subjects 的字段必须与该枚举一致，且 data.enums.lifecycles 必须反向引用本生命周期" }
 
   - name: states
     type: _types.structures.object
     required: true
     description: "状态集合与边界"
     fields:
-      - { name: values, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, unique: true, generated: true, write: forbidden, pattern: '^[a-z][a-z0-9_]*$', description: "状态取值集合；由 gen-graph 按对应 data.enums 的 values[].code 升序生成，必须与枚举 values 一一对应，禁止手改" }
-      - { name: initial, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "初始状态" }
-      - { name: final, type: _types.structures.set<_types.basics.string>, required: true, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "终态集合；没有终态写 []" }
+      - { name: values, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, unique: true, generated: true, write: forbidden, pattern: '^[A-Z][A-Za-z0-9]*$', description: "状态取值集合；由 gen-graph 按对应 data.enums 的 values[].code 升序生成，必须与枚举 values 一一对应，禁止手改" }
+      - { name: initial, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "初始状态" }
+      - { name: final, type: _types.structures.set<_types.basics.string>, required: true, unique: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "终态集合；没有终态写 []" }
 
   - name: subjects
     type: _types.structures.list<_types.structures.object>
@@ -65,7 +65,7 @@ fields:
     write: forbidden
     description: "共享同一状态机的实体状态字段；由 gen-graph 从 data.entities 中 type 等于本生命周期枚举的标量列字段生成，并与实体字段双向对账"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "subject 本地 ID；由脚本从实体短名与字段 id 生成，供 lifecycle_requires.subject 引用" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "subject 本地 ID；由脚本从实体短名与字段 id 生成，供 lifecycle_requires.subject 引用" }
       - { name: entity, type: _types.basics.string, required: true, pattern: '^data\.entities\.[a-z][a-z0-9_]*$', description: "状态所属实体" }
       - { name: field, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9]*$', description: "实体上的状态字段 id" }
 
@@ -80,11 +80,11 @@ fields:
         description: "创建前的跨维度状态前提；无前置写 []；列表内全部满足（AND）"
         item_fields: &lifecycle_requires
           - { name: lifecycle, type: _types.basics.string, required: true, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*$', description: "前置状态所属生命周期" }
-          - { name: subject, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "被引用 lifecycle 中被检查的 subjects[].id 集合；每项必须是目标 lifecycle 已声明的 subject id" }
-          - { name: states, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "允许的前置状态集合" }
+          - { name: subject, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-zA-Z0-9]*$', description: "被引用 lifecycle 中被检查的 subjects[].id 集合；每项必须是目标 lifecycle 已声明的 subject id" }
+          - { name: states, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "允许的前置状态集合" }
           - { name: description, type: _types.basics.string, required: true, description: "该前置状态约束的业务含义（软约束描述，不承载可执行表达式）" }
-          - { name: on_violation, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "前置条件不满足时的错误码" }
-      - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-zA-Z0-9_]*)$', description: "实现该动作的 service/flow step；由 gen-graph 写入" }
+          - { name: on_violation, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$', description: "前置条件不满足时的错误码" }
+      - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*\.steps\.[a-zA-Z0-9_]*)$', description: "实现该动作的 service/flow step；由 gen-graph 写入" }
 
   - name: destroy
     type: _types.structures.object
@@ -96,7 +96,7 @@ fields:
         required: true
         description: "销毁前的跨维度状态前提；无前置写 []；列表内全部满足（AND）"
         item_fields: *lifecycle_requires
-      - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-zA-Z0-9_]*)$', description: "实现该动作的 service/flow step；由 gen-graph 写入" }
+      - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*\.steps\.[a-zA-Z0-9_]*)$', description: "实现该动作的 service/flow step；由 gen-graph 写入" }
 
   - name: transitions
     type: _types.structures.list<_types.structures.object>
@@ -105,16 +105,16 @@ fields:
     min_items: 1
     description: "状态转换；create/destroy 之外的合法转换"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "转换名" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "转换名" }
       - { name: description, type: _types.basics.string, required: true, description: "转换说明" }
-      - { name: from, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "源状态" }
-      - { name: to, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "目标状态" }
+      - { name: from, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "源状态" }
+      - { name: to, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "目标状态" }
       - name: requires
         type: _types.structures.list<_types.structures.object>
         required: true
         description: "跨维度前置状态；无前置写 []；列表内全部满足（AND）"
         item_fields: *lifecycle_requires
-      - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-zA-Z0-9_]*)$', description: "实现该转换的 service/flow step；由 gen-graph 写入" }
+      - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*\.steps\.[a-zA-Z0-9_]*)$', description: "实现该转换的 service/flow step；由 gen-graph 写入" }
 
   - name: gates
     type: _types.structures.list<_types.structures.object>
@@ -122,10 +122,10 @@ fields:
     unique_key: id
     description: "独立前置检查；values 声明该检查允许的条件值"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "前置检查名" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "前置检查名" }
       - { name: description, type: _types.basics.string, required: true, description: "该门禁要检查的条件及意图" }
-      - { name: values, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, pattern: '^[a-z][a-z0-9_]*$', description: "该检验允许的条件值集合；与状态机动作无关" }
-      - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-zA-Z0-9_]*)$', description: "引用该门禁的 service/flow step；由 gen-graph 写入" }
+      - { name: values, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "该检验允许的条件值集合；与状态机动作无关" }
+      - { name: implemented_by, type: _types.structures.set<_types.basics.string>, required: true, min_items: 1, unique: true, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*\.steps\.[a-zA-Z0-9_]*)$', description: "引用该门禁的 service/flow step；由 gen-graph 写入" }
 
 rules:
   - { id: lifecycle-structure, text: "states.values 由 gen-graph 按对应 data.enums 的 values[].code 升序生成且必须与枚举 values 一一对应（双向对账，禁止手改）；states.values 唯一；initial/final 必须是已声明状态；transitions 的 from/to 必须是已声明状态；final 不得作为 transition 的 from；destroy 存在时 final 不得多于一个；destroy 与唯一 final 同时存在时 transition 不得指向该 final", implemented_by: [ lifecycle-structure ] }

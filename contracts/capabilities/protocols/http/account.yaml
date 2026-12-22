@@ -39,7 +39,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             query:
-              - { name: status, required: false, type: data.enums.account.enums.account_status, description: "账号状态过滤", to: cap.services.account.services.List.params.status }
+              - { name: status, required: false, type: data.enums.account.enums.AccountStatus, description: "账号状态过滤", to: cap.services.account.services.List.params.status }
               - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.account.services.List.params.offset }
               - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.account.services.List.params.limit }
           response:

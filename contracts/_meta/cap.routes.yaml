@@ -52,7 +52,7 @@ fields:
         fields: &route_policy
           - { name: deprecated, type: _types.basics.boolean, required: false, default: false, description: "该路由对应的 protocol operation 是否弃用；必须与 cap.protocols.http operation 的有效 deprecated（文件 stability=deprecated 或 operation.deprecated=true）双向精确一致" }
           - { name: auth, type: _types.basics.string, required: true, enum: [ Bearer, None ], description: "认证方式：Bearer=必须携带 Bearer access token；None=公开" }
-          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "该 route 的权限要求集合（全部满足，AND）；必填 false，省略表示无权限要求；非空时 auth 必须是 Bearer；必须与 platform.rbac.requirements.protocols 对应条目完全一致" }
+          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-zA-Z0-9]*$', description: "该 route 的权限要求集合（全部满足，AND）；必填 false，省略表示无权限要求；非空时 auth 必须是 Bearer；必须与 platform.rbac.requirements.protocols 对应条目完全一致" }
 
       - name: post
         type: _types.structures.object

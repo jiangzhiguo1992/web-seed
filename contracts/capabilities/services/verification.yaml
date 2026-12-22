@@ -21,10 +21,10 @@ mount:
     - { service: cap.services.verification.services.Verify, protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post }
   publics:
     - cap.services.verification.services.Cleanup
-    - cap.services.verification.services.Revoke_by_account
-    - cap.services.verification.services.Revoke_by_auth
+    - cap.services.verification.services.RevokeByAccount
+    - cap.services.verification.services.RevokeByAuth
   internals:
-    - cap.services.verification.services.record_failure
+    - cap.services.verification.services.recordFailure
   transactions: [ ]
   crons: [ ]
   queues: [ ]
@@ -33,10 +33,10 @@ schemas:
   SendVerificationInput:
     kind: _types.schemas.object
     properties:
-      - { id: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "认证类型" }
+      - { id: auth_type, schema: { type: data.enums.account.enums.AuthType }, required: true, description: "认证类型" }
       - { id: account_id, schema: { type: _types.customs.id }, nullable: true, description: "注册时必传（先建 pending account）；其他用途可省略，由服务端按 target 解析" }
       - { id: target, schema: { type: _types.customs.verification_target }, required: true, description: "验证码接收目标" }
-      - { id: purpose, schema: { type: data.enums.account.enums.verification_purpose }, required: true, description: "验证码用途" }
+      - { id: purpose, schema: { type: data.enums.account.enums.VerificationPurpose }, required: true, description: "验证码用途" }
   VerificationSent:
     kind: _types.schemas.object
     properties:
@@ -46,10 +46,10 @@ schemas:
   VerifyCodeInput:
     kind: _types.schemas.object
     properties:
-      - { id: auth_type, schema: { type: data.enums.account.enums.auth_type }, required: true, description: "认证类型" }
+      - { id: auth_type, schema: { type: data.enums.account.enums.AuthType }, required: true, description: "认证类型" }
       - { id: account_id, schema: { type: _types.customs.id }, nullable: true, description: "注册时必传；其他用途可省略" }
       - { id: target, schema: { type: _types.customs.verification_target }, required: true, description: "验证码接收目标" }
-      - { id: purpose, schema: { type: data.enums.account.enums.verification_purpose }, required: true, description: "验证码用途" }
+      - { id: purpose, schema: { type: data.enums.account.enums.VerificationPurpose }, required: true, description: "验证码用途" }
       - { id: code, schema: { type: _types.customs.verification_code }, required: true, description: "验证码" }
   VerificationResult:
     kind: _types.schemas.object
@@ -66,14 +66,14 @@ services:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
       - { id: input, type: cap.services.verification.schemas.SendVerificationInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.verification.schemas.SendVerificationInput（SendVerificationInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
-      - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: cap.services.verification.services.Send.steps.build_verification.output.verification, description: "验证结果" }
+      - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: cap.services.verification.services.Send.steps.buildVerification.output.verification, description: "验证结果" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: normalize_target
+      - id: normalizeTarget
         summary: "归一化接收目标，拆出手机区号/号码与邮箱用户名/域名"
         kind: logic
         input:
-          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { id: authType, value: params.input.auth_type, description: "认证类型" }
           - { id: target, value: params.input.target, description: "验证码接收目标" }
         output:
           - { id: code, type: _types.basics.string, description: "手机区号；邮箱目标为空" }
@@ -81,83 +81,83 @@ services:
           - { id: username, type: _types.basics.string, description: "邮箱本地部分；手机目标为空" }
           - { id: domain, type: _types.basics.string, description: "邮箱域名；手机目标为空" }
         errors:
-          - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_PHONE_INVALID, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthPhoneInvalid, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_target_normalization
-        goto: resolve_target
-      - id: resolve_target
+          - cap.services.verification.rules.verificationTargetNormalization
+        goto: resolveTarget
+      - id: resolveTarget
         summary: "按认证类型与接收目标解析认证绑定及所属账号 ID"
         kind: query
         input:
-          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
-          - { id: code, value: cap.services.verification.services.Send.steps.normalize_target.output.code, description: "手机区号" }
-          - { id: number, value: cap.services.verification.services.Send.steps.normalize_target.output.number, description: "手机号" }
-          - { id: username, value: cap.services.verification.services.Send.steps.normalize_target.output.username, description: "邮箱本地部分" }
-          - { id: domain, value: cap.services.verification.services.Send.steps.normalize_target.output.domain, description: "邮箱域名" }
+          - { id: authType, value: params.input.auth_type, description: "认证类型" }
+          - { id: accountID, value: params.input.account_id, description: "验证目标账号 ID" }
+          - { id: code, value: cap.services.verification.services.Send.steps.normalizeTarget.output.code, description: "手机区号" }
+          - { id: number, value: cap.services.verification.services.Send.steps.normalizeTarget.output.number, description: "手机号" }
+          - { id: username, value: cap.services.verification.services.Send.steps.normalizeTarget.output.username, description: "邮箱本地部分" }
+          - { id: domain, value: cap.services.verification.services.Send.steps.normalizeTarget.output.domain, description: "邮箱域名" }
         output:
-          - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
-          - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
-          - { id: status, type: data.enums.account.enums.auth_contact_status, description: "认证绑定状态" }
+          - { id: authID, type: _types.customs.id, description: "验证目标认证绑定 ID" }
+          - { id: accountID, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
+          - { id: status, type: data.enums.account.enums.AuthContactStatus, description: "认证绑定状态" }
         errors:
-          - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-          - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-          - { error: platform.errors.account.errors.AUTH_PHONE_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-          - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-        query: { ref: data.queries.auth.queries.resolve_verification_target, tx: none }
+          - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ data.queries.auth.queries.ResolveVerificationTarget ] }
+          - { error: platform.errors.account.errors.AuthEmailTaken, sources: [ data.queries.auth.queries.ResolveVerificationTarget ] }
+          - { error: platform.errors.account.errors.AuthPhoneInvalid, sources: [ data.queries.auth.queries.ResolveVerificationTarget ] }
+          - { error: platform.errors.account.errors.AuthPhoneTaken, sources: [ data.queries.auth.queries.ResolveVerificationTarget ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, sources: [ data.queries.auth.queries.ResolveVerificationTarget ] }
+        query: { ref: data.queries.auth.queries.ResolveVerificationTarget, tx: none }
         rules: [ ]
-        goto: resolve_auth_id
-      - id: resolve_auth_id
+        goto: resolveAuthId
+      - id: resolveAuthId
         summary: "按 auth_type 选择手机或邮箱绑定并解析账号，校验发送前置条件"
         kind: logic
         input:
-          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
-          - { id: status, value: cap.services.verification.services.Send.steps.resolve_target.output.status, description: "认证绑定状态" }
+          - { id: authType, value: params.input.auth_type, description: "认证类型" }
+          - { id: accountID, value: params.input.account_id, description: "验证目标账号 ID" }
+          - { id: status, value: cap.services.verification.services.Send.steps.resolveTarget.output.status, description: "认证绑定状态" }
           - { id: purpose, value: params.input.purpose, description: "验证码用途" }
-          - { id: resolved_auth_id, value: cap.services.verification.services.Send.steps.resolve_target.output.auth_id, description: "解析出的认证绑定 ID" }
-          - { id: resolved_account_id, value: cap.services.verification.services.Send.steps.resolve_target.output.account_id, description: "解析出的验证目标账号 ID" }
+          - { id: resolvedAuthID, value: cap.services.verification.services.Send.steps.resolveTarget.output.authID, description: "解析出的认证绑定 ID" }
+          - { id: resolvedAccountID, value: cap.services.verification.services.Send.steps.resolveTarget.output.accountID, description: "解析出的验证目标账号 ID" }
         output:
-          - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
-          - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
+          - { id: authID, type: _types.customs.id, description: "验证目标认证绑定 ID" }
+          - { id: accountID, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
         errors:
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ self ] }
+          - { error: platform.errors.base.errors.CommonInternal, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_auth_binding
-          - cap.services.verification.rules.verification_no_enumeration
-          - cap.services.verification.rules.verification_purpose_status
-          - cap.services.verification.rules.verification_register_account
-          - cap.services.verification.rules.verification_resend
-          - cap.services.verification.rules.verification_target_normalization
-        goto: load_account
-      - id: load_account
+          - cap.services.verification.rules.verificationAuthBinding
+          - cap.services.verification.rules.verificationNoEnumeration
+          - cap.services.verification.rules.verificationPurposeStatus
+          - cap.services.verification.rules.verificationRegisterAccount
+          - cap.services.verification.rules.verificationResend
+          - cap.services.verification.rules.verificationTargetNormalization
+        goto: loadAccount
+      - id: loadAccount
         summary: "读取验证目标账号"
         kind: query
         input:
-          - { id: id, value: cap.services.verification.services.Send.steps.resolve_auth_id.output.account_id, description: "验证目标账号 ID" }
+          - { id: id, value: cap.services.verification.services.Send.steps.resolveAuthId.output.accountID, description: "验证目标账号 ID" }
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: { ref: data.queries.account.queries.get_account, tx: none }
+        query: { ref: data.queries.account.queries.GetAccount, tx: none }
         rules: [ ]
-        goto: check_account
-      - id: check_account
+        goto: checkAccount
+      - id: checkAccount
         summary: "校验账号未删除且未封禁"
         kind: logic
         input:
-          - { id: account, value: cap.services.verification.services.Send.steps.load_account.output.account, description: "验证目标账号" }
+          - { id: account, value: cap.services.verification.services.Send.steps.loadAccount.output.account, description: "验证目标账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_account_active
-        goto: gen_code
-      - id: gen_code
+          - cap.services.verification.rules.verificationAccountActive
+        goto: genCode
+      - id: genCode
         summary: "生成验证码原文"
         kind: logic
         input: [ ]
@@ -165,30 +165,30 @@ services:
           - { id: code, type: _types.basics.string, description: "验证码原文；仅在本服务的步骤间传递" }
         errors: [ ]
         rules: [ ]
-        goto: hash_code
-      - id: hash_code
+        goto: hashCode
+      - id: hashCode
         summary: "计算验证码哈希"
         kind: logic
         input:
-          - { id: code, value: cap.services.verification.services.Send.steps.gen_code.output.code, description: "验证码原文" }
+          - { id: code, value: cap.services.verification.services.Send.steps.genCode.output.code, description: "验证码原文" }
         output:
-          - { id: code_hash, type: _types.basics.string, description: "验证码哈希" }
+          - { id: codeHash, type: _types.basics.string, description: "验证码哈希" }
         errors: [ ]
         rules: [ ]
-        goto: render_content
-      - id: render_content
+        goto: renderContent
+      - id: renderContent
         summary: "按用途渲染下发内容"
         kind: logic
         input:
-          - { id: code, value: cap.services.verification.services.Send.steps.gen_code.output.code, description: "验证码原文" }
-          - { id: auth_type, value: params.input.auth_type, description: "认证类型，决定短信或邮件模板" }
+          - { id: code, value: cap.services.verification.services.Send.steps.genCode.output.code, description: "验证码原文" }
+          - { id: authType, value: params.input.auth_type, description: "认证类型，决定短信或邮件模板" }
           - { id: purpose, value: params.input.purpose, description: "验证码用途" }
         output:
           - { id: content, type: _types.basics.string, description: "下发给用户的验证内容" }
         errors: [ ]
         rules: [ ]
-        goto: new_id
-      - id: new_id
+        goto: newId
+      - id: newId
         summary: "生成新验证体 ID"
         kind: logic
         input: [ ]
@@ -196,13 +196,13 @@ services:
           - { id: id, type: _types.customs.id, description: "新验证体 ID" }
         errors: [ ]
         rules: [ ]
-        goto: expire_at
-      - id: expire_at
+        goto: expireAt
+      - id: expireAt
         summary: "计算验证码过期时间"
         kind: logic
         input: [ ]
         output:
-          - { id: expire_at, type: _types.basics.timestamp.long, description: "验证码过期时间" }
+          - { id: expireAt, type: _types.basics.timestamp.long, description: "验证码过期时间" }
         errors: [ ]
         rules: [ ]
         goto: now
@@ -211,246 +211,246 @@ services:
         kind: logic
         input: [ ]
         output:
-          - { id: sent_at, type: _types.basics.timestamp.long, description: "发送时间" }
+          - { id: sentAt, type: _types.basics.timestamp.long, description: "发送时间" }
         errors: [ ]
         rules: [ ]
-        goto: status_sent
-      - id: status_sent
+        goto: statusSent
+      - id: statusSent
         summary: "构造验证体目标状态：已发送"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已发送" }
+          - { id: status, type: data.enums.account.enums.VerificationStatus, description: "目标状态：已发送" }
         errors: [ ]
         rules: [ ]
-        goto: status_revoked
-      - id: status_revoked
+        goto: statusRevoked
+      - id: statusRevoked
         summary: "构造验证体目标状态：已作废"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已作废" }
+          - { id: status, type: data.enums.account.enums.VerificationStatus, description: "目标状态：已作废" }
         errors: [ ]
         rules: [ ]
-        goto: revoke_old
-      - id: revoke_old
+        goto: revokeOld
+      - id: revokeOld
         summary: "重发前作废同一认证目标与用途的旧验证体"
         kind: query
         input:
-          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { id: auth_id, value: cap.services.verification.services.Send.steps.resolve_auth_id.output.auth_id, description: "认证绑定 ID" }
+          - { id: authType, value: params.input.auth_type, description: "认证类型" }
+          - { id: authID, value: cap.services.verification.services.Send.steps.resolveAuthId.output.authID, description: "认证绑定 ID" }
           - { id: purpose, value: params.input.purpose, description: "验证用途" }
-          - { id: status, value: cap.services.verification.services.Send.steps.status_revoked.output.status, description: "目标状态：已作废" }
+          - { id: status, value: cap.services.verification.services.Send.steps.statusRevoked.output.status, description: "目标状态：已作废" }
         output: [ ]
         errors:
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.revoke_active_verifications_by_auth ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.RevokeActiveVerificationsByAuth ] }
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
-          - cap.lifecycles.verification.gates.from_pending_sent
-        query: { ref: data.queries.verification.queries.revoke_active_verifications_by_auth, tx: none }
+          - cap.lifecycles.verification.gates.fromPendingSent
+        query: { ref: data.queries.verification.queries.RevokeActiveVerificationsByAuth, tx: none }
         rules: [ ]
         goto: create
       - id: create
         summary: "创建验证体"
         kind: query
         input:
-          - { id: id, value: cap.services.verification.services.Send.steps.new_id.output.id, description: "新验证体 ID" }
-          - { id: account_id, value: cap.services.verification.services.Send.steps.resolve_auth_id.output.account_id, description: "验证目标账号 ID" }
-          - { id: auth_type, value: params.input.auth_type, description: "验证目标认证类型" }
+          - { id: id, value: cap.services.verification.services.Send.steps.newId.output.id, description: "新验证体 ID" }
+          - { id: accountID, value: cap.services.verification.services.Send.steps.resolveAuthId.output.accountID, description: "验证目标账号 ID" }
+          - { id: authType, value: params.input.auth_type, description: "验证目标认证类型" }
           - { id: purpose, value: params.input.purpose, description: "验证用途" }
-          - { id: auth_id, value: cap.services.verification.services.Send.steps.resolve_auth_id.output.auth_id, description: "验证目标认证绑定 ID" }
-          - { id: code_hash, value: cap.services.verification.services.Send.steps.hash_code.output.code_hash, description: "验证码哈希" }
-          - { id: content, value: cap.services.verification.services.Send.steps.render_content.output.content, description: "下发给用户的验证内容" }
-          - { id: expire_at, value: cap.services.verification.services.Send.steps.expire_at.output.expire_at, description: "验证码过期时间" }
+          - { id: authID, value: cap.services.verification.services.Send.steps.resolveAuthId.output.authID, description: "验证目标认证绑定 ID" }
+          - { id: codeHash, value: cap.services.verification.services.Send.steps.hashCode.output.codeHash, description: "验证码哈希" }
+          - { id: content, value: cap.services.verification.services.Send.steps.renderContent.output.content, description: "下发给用户的验证内容" }
+          - { id: expireAt, value: cap.services.verification.services.Send.steps.expireAt.output.expireAt, description: "验证码过期时间" }
         output:
           - { id: row, type: data.entities.verification_body }
         errors:
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.lifecycles.verification.create ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ data.queries.verification.queries.create_verification ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.create_verification ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ cap.lifecycles.verification.create ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, sources: [ data.queries.verification.queries.CreateVerification ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.CreateVerification ] }
         lifecycles:
           - cap.lifecycles.verification.create
-        query: { ref: data.queries.verification.queries.create_verification, tx: none }
+        query: { ref: data.queries.verification.queries.CreateVerification, tx: none }
         rules:
-          - cap.services.verification.rules.verification_account_active
-        goto: mark_sent
-      - id: mark_sent
+          - cap.services.verification.rules.verificationAccountActive
+        goto: markSent
+      - id: markSent
         summary: "标记验证体已发送"
         kind: query
         input:
           - { id: id, value: cap.services.verification.services.Send.steps.create.output.row.id, description: "待标记的验证体 ID" }
-          - { id: sent_at, value: cap.services.verification.services.Send.steps.now.output.sent_at, description: "发送时间" }
-          - { id: status, value: cap.services.verification.services.Send.steps.status_sent.output.status, description: "目标状态：已发送" }
+          - { id: sentAt, value: cap.services.verification.services.Send.steps.now.output.sentAt, description: "发送时间" }
+          - { id: status, value: cap.services.verification.services.Send.steps.statusSent.output.status, description: "目标状态：已发送" }
         output:
-          - { id: affected_rows, type: _types.basics.integer.32 }
+          - { id: affectedRows, type: _types.basics.integer.32 }
         errors:
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.lifecycles.verification.transitions.send ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.mark_verification_sent ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ cap.lifecycles.verification.transitions.send ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.MarkVerificationSent ] }
         lifecycles:
           - cap.lifecycles.verification.transitions.send
-          - cap.lifecycles.verification.gates.from_pending
-        query: { ref: data.queries.verification.queries.mark_verification_sent, tx: none }
+          - cap.lifecycles.verification.gates.fromPending
+        query: { ref: data.queries.verification.queries.MarkVerificationSent, tx: none }
         rules:
-          - cap.services.verification.rules.verification_account_active
-        goto: mark_sent_result
-      - id: mark_sent_result
+          - cap.services.verification.rules.verificationAccountActive
+        goto: markSentResult
+      - id: markSentResult
         summary: "标记成功才继续发送"
         kind: when
         input:
-          - { id: affected_rows, value: cap.services.verification.services.Send.steps.mark_sent.output.affected_rows, description: "标记影响行数" }
+          - { id: affectedRows, value: cap.services.verification.services.Send.steps.markSent.output.affectedRows, description: "标记影响行数" }
         output: [ ]
         errors: [ ]
         when:
-          - { input: affected_rows, description: "状态写入恰好影响一行时走该分支", goto: build_verification }
+          - { input: affectedRows, description: "状态写入恰好影响一行时走该分支", goto: buildVerification }
         rules: [ ]
-        goto: deny_stale
-      - id: deny_stale
+        goto: denyStale
+      - id: denyStale
         summary: "验证体不在待发送状态，返回统一验证错误"
         kind: logic
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_purpose_status
+          - cap.services.verification.rules.verificationPurposeStatus
         goto: $end
-      - id: build_verification
+      - id: buildVerification
         summary: "构造验证返回对象（不区分短信/邮件通道）"
         kind: logic
         input:
           - { id: id, value: cap.services.verification.services.Send.steps.create.output.row.id, description: "验证记录 ID" }
           - { id: target, value: params.input.target, description: "验证码接收目标，用于脱敏" }
-          - { id: expire_at, value: cap.services.verification.services.Send.steps.expire_at.output.expire_at, description: "验证码过期时间" }
+          - { id: expireAt, value: cap.services.verification.services.Send.steps.expireAt.output.expireAt, description: "验证码过期时间" }
         output:
           - { id: verification, type: cap.services.verification.schemas.VerificationSent, description: "发送后的验证体" }
         errors: [ ]
         rules: [ ]
-        goto: route_send
-      - id: route_send
+        goto: routeSend
+      - id: routeSend
         summary: "按认证类型选择华为云短信协议或邮件发送通道"
         kind: when
         input:
-          - { id: auth_type, value: params.input.auth_type, description: "认证类型；phone 走华为云短信协议" }
+          - { id: authType, value: params.input.auth_type, description: "认证类型；phone 走华为云短信协议" }
         output: [ ]
         errors: [ ]
         when:
-          - { input: auth_type, description: "认证类型为手机号时走该分支", goto: prepare_sms }
+          - { input: authType, description: "认证类型为手机号时走该分支", goto: prepareSms }
         rules: [ ]
-        goto: send_email
-      - id: prepare_sms
+        goto: sendEmail
+      - id: prepareSms
         summary: "装配华为云短信请求字段：发送通道号、E.164 号码、模板 ID 与变量 JSON"
         kind: logic
         input:
-          - { id: country_code, value: cap.services.verification.services.Send.steps.normalize_target.output.code, description: "手机区号" }
-          - { id: number, value: cap.services.verification.services.Send.steps.normalize_target.output.number, description: "手机号" }
-          - { id: code, value: cap.services.verification.services.Send.steps.gen_code.output.code, description: "验证码原文，仅用于模板变量" }
+          - { id: countryCode, value: cap.services.verification.services.Send.steps.normalizeTarget.output.code, description: "手机区号" }
+          - { id: number, value: cap.services.verification.services.Send.steps.normalizeTarget.output.number, description: "手机号" }
+          - { id: code, value: cap.services.verification.services.Send.steps.genCode.output.code, description: "验证码原文，仅用于模板变量" }
           - { id: purpose, value: params.input.purpose, description: "验证用途，决定模板" }
         output:
           - { id: from, type: _types.basics.string, description: "短信发送方通道号；取已审核签名通道号或应用通道号" }
           - { id: to, type: _types.basics.string, description: "E.164 接收号码：+{country_code}{number}" }
-          - { id: template_id, type: _types.basics.string, description: "已审核的验证码模板 ID" }
-          - { id: template_paras, type: _types.basics.string, description: "模板变量 JSONArray 字符串，如 [\"369751\"]" }
+          - { id: templateID, type: _types.basics.string, description: "已审核的验证码模板 ID" }
+          - { id: templateParas, type: _types.basics.string, description: "模板变量 JSONArray 字符串，如 [\"369751\"]" }
         errors: [ ]
         rules: [ ]
-        goto: send_sms
-      - id: send_sms
+        goto: sendSms
+      - id: sendSms
         summary: "调用华为云短信 batchSendSms v1 发送验证码"
         kind: protocol
         input:
-          - { id: from, value: cap.services.verification.services.Send.steps.prepare_sms.output.from, description: "短信发送方通道号" }
-          - { id: to, value: cap.services.verification.services.Send.steps.prepare_sms.output.to, description: "E.164 接收号码" }
-          - { id: template_id, value: cap.services.verification.services.Send.steps.prepare_sms.output.template_id, description: "验证码模板 ID" }
-          - { id: template_paras, value: cap.services.verification.services.Send.steps.prepare_sms.output.template_paras, description: "模板变量 JSONArray 字符串" }
+          - { id: from, value: cap.services.verification.services.Send.steps.prepareSms.output.from, description: "短信发送方通道号" }
+          - { id: to, value: cap.services.verification.services.Send.steps.prepareSms.output.to, description: "E.164 接收号码" }
+          - { id: templateID, value: cap.services.verification.services.Send.steps.prepareSms.output.templateID, description: "验证码模板 ID" }
+          - { id: templateParas, value: cap.services.verification.services.Send.steps.prepareSms.output.templateParas, description: "模板变量 JSONArray 字符串" }
         output:
           - { id: code, type: _types.basics.string, description: "华为云请求级结果码；000000 为受理成功" }
           - { id: description, type: _types.basics.string, description: "华为云结果码描述" }
           - { id: result, type: _types.basics.json, description: "短信结果数组；逐条 status=000000 才发送成功", nullable: true }
         errors:
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ cap.protocols.external.huawei_sms.operations.send_sms ] }
-        protocol: cap.protocols.external.huawei_sms.operations.send_sms
+          - { error: platform.errors.base.errors.CommonInternal, sources: [ cap.protocols.external.huawei_sms.operations.sendSms ] }
+        protocol: cap.protocols.external.huawei_sms.operations.sendSms
         rules: [ ]
-        goto: interpret_sms_result
-      - id: interpret_sms_result
+        goto: interpretSmsResult
+      - id: interpretSmsResult
         summary: "把华为云结果码与逐条 status 翻译为是否发送成功"
         kind: logic
         input:
-          - { id: code, value: cap.services.verification.services.Send.steps.send_sms.output.code, description: "请求级结果码" }
-          - { id: description, value: cap.services.verification.services.Send.steps.send_sms.output.description, description: "请求级结果码描述" }
-          - { id: result, value: cap.services.verification.services.Send.steps.send_sms.output.result, description: "短信结果数组" }
+          - { id: code, value: cap.services.verification.services.Send.steps.sendSms.output.code, description: "请求级结果码" }
+          - { id: description, value: cap.services.verification.services.Send.steps.sendSms.output.description, description: "请求级结果码描述" }
+          - { id: result, value: cap.services.verification.services.Send.steps.sendSms.output.result, description: "短信结果数组" }
         output:
           - { id: delivered, type: _types.basics.boolean, description: "仅当请求 code=000000 且 result[].status 全为 000000 时 true" }
         errors: [ ]
         rules: [ ]
-        goto: sms_send_result
-      - id: sms_send_result
+        goto: smsSendResult
+      - id: smsSendResult
         summary: "短信发送失败时落 failed 终态"
         kind: when
         input:
-          - { id: delivered, value: cap.services.verification.services.Send.steps.interpret_sms_result.output.delivered, description: "短信是否发送成功" }
+          - { id: delivered, value: cap.services.verification.services.Send.steps.interpretSmsResult.output.delivered, description: "短信是否发送成功" }
         output: [ ]
         errors: [ ]
         when:
-          - { input: delivered, description: "消息未成功送达时走该分支", goto: status_failed }
+          - { input: delivered, description: "消息未成功送达时走该分支", goto: statusFailed }
         rules: [ ]
         goto: $end
-      - id: send_email
+      - id: sendEmail
         summary: "邮件等非短信通道下发验证码并返回发送是否成功"
         kind: logic
         input:
           - { id: id, value: cap.services.verification.services.Send.steps.create.output.row.id, description: "验证记录 ID" }
           - { id: target, value: params.input.target, description: "验证码接收目标，用于脱敏" }
-          - { id: expire_at, value: cap.services.verification.services.Send.steps.expire_at.output.expire_at, description: "验证码过期时间" }
+          - { id: expireAt, value: cap.services.verification.services.Send.steps.expireAt.output.expireAt, description: "验证码过期时间" }
         output:
           - { id: delivered, type: _types.basics.boolean, description: "发送是否成功" }
         errors: [ ]
         rules: [ ]
-        goto: send_email_result
-      - id: send_email_result
+        goto: sendEmailResult
+      - id: sendEmailResult
         summary: "邮件发送失败时落 failed 终态"
         kind: when
         input:
-          - { id: delivered, value: cap.services.verification.services.Send.steps.send_email.output.delivered, description: "发送是否成功" }
+          - { id: delivered, value: cap.services.verification.services.Send.steps.sendEmail.output.delivered, description: "发送是否成功" }
         output: [ ]
         errors: [ ]
         when:
-          - { input: delivered, description: "消息未成功送达时走该分支", goto: status_failed }
+          - { input: delivered, description: "消息未成功送达时走该分支", goto: statusFailed }
         rules: [ ]
         goto: $end
-      - id: status_failed
+      - id: statusFailed
         summary: "构造验证体目标状态：发送失败"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：发送失败" }
+          - { id: status, type: data.enums.account.enums.VerificationStatus, description: "目标状态：发送失败" }
         errors: [ ]
         rules: [ ]
-        goto: mark_failed
-      - id: mark_failed
+        goto: markFailed
+      - id: markFailed
         summary: "发送失败时把验证体置为 failed"
         kind: query
         input:
           - { id: id, value: cap.services.verification.services.Send.steps.create.output.row.id, description: "待标记的验证体 ID" }
-          - { id: status, value: cap.services.verification.services.Send.steps.status_failed.output.status, description: "目标状态：发送失败" }
+          - { id: status, value: cap.services.verification.services.Send.steps.statusFailed.output.status, description: "目标状态：发送失败" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.lifecycles.verification.transitions.fail ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.set_verification_status ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ cap.lifecycles.verification.transitions.fail ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.SetVerificationStatus ] }
         lifecycles:
           - cap.lifecycles.verification.transitions.fail
-          - cap.lifecycles.verification.gates.from_sent
-        query: { ref: data.queries.verification.queries.set_verification_status, tx: none }
+          - cap.lifecycles.verification.gates.fromSent
+        query: { ref: data.queries.verification.queries.SetVerificationStatus, tx: none }
         rules:
-          - cap.services.verification.rules.verification_account_active
-        goto: deny_send_failed
-      - id: deny_send_failed
+          - cap.services.verification.rules.verificationAccountActive
+        goto: denySendFailed
+      - id: denySendFailed
         summary: "发送失败，返回内部错误"
         kind: logic
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.errors.CommonInternal, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_no_enumeration
+          - cap.services.verification.rules.verificationNoEnumeration
         goto: $end
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post
@@ -462,14 +462,14 @@ services:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
       - { id: input, type: cap.services.verification.schemas.VerifyCodeInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.verification.schemas.VerifyCodeInput（VerifyCodeInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
-      - { id: result, type: cap.services.verification.schemas.VerificationResult, value: cap.services.verification.services.Verify.steps.record_done.output.result, description: "执行结果" }
+      - { id: result, type: cap.services.verification.schemas.VerificationResult, value: cap.services.verification.services.Verify.steps.recordDone.output.result, description: "执行结果" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: normalize_target
+      - id: normalizeTarget
         summary: "归一化接收目标，拆出手机区号/号码与邮箱用户名/域名"
         kind: logic
         input:
-          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { id: authType, value: params.input.auth_type, description: "认证类型" }
           - { id: target, value: params.input.target, description: "验证码接收目标" }
         output:
           - { id: code, type: _types.basics.string, description: "手机区号；邮箱目标为空" }
@@ -477,88 +477,88 @@ services:
           - { id: username, type: _types.basics.string, description: "邮箱本地部分；手机目标为空" }
           - { id: domain, type: _types.basics.string, description: "邮箱域名；手机目标为空" }
         errors:
-          - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_PHONE_INVALID, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthPhoneInvalid, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_target_normalization
-        goto: resolve_target
-      - id: resolve_target
+          - cap.services.verification.rules.verificationTargetNormalization
+        goto: resolveTarget
+      - id: resolveTarget
         summary: "按认证类型与接收目标解析认证绑定及所属账号 ID"
         kind: query
         input:
-          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
-          - { id: code, value: cap.services.verification.services.Verify.steps.normalize_target.output.code, description: "手机区号" }
-          - { id: number, value: cap.services.verification.services.Verify.steps.normalize_target.output.number, description: "手机号" }
-          - { id: username, value: cap.services.verification.services.Verify.steps.normalize_target.output.username, description: "邮箱本地部分" }
-          - { id: domain, value: cap.services.verification.services.Verify.steps.normalize_target.output.domain, description: "邮箱域名" }
+          - { id: authType, value: params.input.auth_type, description: "认证类型" }
+          - { id: accountID, value: params.input.account_id, description: "验证目标账号 ID" }
+          - { id: code, value: cap.services.verification.services.Verify.steps.normalizeTarget.output.code, description: "手机区号" }
+          - { id: number, value: cap.services.verification.services.Verify.steps.normalizeTarget.output.number, description: "手机号" }
+          - { id: username, value: cap.services.verification.services.Verify.steps.normalizeTarget.output.username, description: "邮箱本地部分" }
+          - { id: domain, value: cap.services.verification.services.Verify.steps.normalizeTarget.output.domain, description: "邮箱域名" }
         output:
-          - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
-          - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
-          - { id: status, type: data.enums.account.enums.auth_contact_status, description: "认证绑定状态" }
+          - { id: authID, type: _types.customs.id, description: "验证目标认证绑定 ID" }
+          - { id: accountID, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
+          - { id: status, type: data.enums.account.enums.AuthContactStatus, description: "认证绑定状态" }
         errors:
-          - { error: platform.errors.account.errors.AUTH_EMAIL_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-          - { error: platform.errors.account.errors.AUTH_EMAIL_TAKEN, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-          - { error: platform.errors.account.errors.AUTH_PHONE_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-          - { error: platform.errors.account.errors.AUTH_PHONE_TAKEN, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ data.queries.auth.queries.resolve_verification_target ] }
-        query: { ref: data.queries.auth.queries.resolve_verification_target, tx: none }
+          - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ data.queries.auth.queries.ResolveVerificationTarget ] }
+          - { error: platform.errors.account.errors.AuthEmailTaken, sources: [ data.queries.auth.queries.ResolveVerificationTarget ] }
+          - { error: platform.errors.account.errors.AuthPhoneInvalid, sources: [ data.queries.auth.queries.ResolveVerificationTarget ] }
+          - { error: platform.errors.account.errors.AuthPhoneTaken, sources: [ data.queries.auth.queries.ResolveVerificationTarget ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, sources: [ data.queries.auth.queries.ResolveVerificationTarget ] }
+        query: { ref: data.queries.auth.queries.ResolveVerificationTarget, tx: none }
         rules: [ ]
-        goto: resolve_auth_id
-      - id: resolve_auth_id
+        goto: resolveAuthId
+      - id: resolveAuthId
         summary: "按 auth_type 选择手机或邮箱绑定并解析账号"
         kind: logic
         input:
-          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
-          - { id: account_id, value: params.input.account_id, description: "验证目标账号 ID" }
-          - { id: status, value: cap.services.verification.services.Verify.steps.resolve_target.output.status, description: "认证绑定状态" }
+          - { id: authType, value: params.input.auth_type, description: "认证类型" }
+          - { id: accountID, value: params.input.account_id, description: "验证目标账号 ID" }
+          - { id: status, value: cap.services.verification.services.Verify.steps.resolveTarget.output.status, description: "认证绑定状态" }
           - { id: target, value: params.input.target, description: "验证码接收目标" }
-          - { id: resolved_auth_id, value: cap.services.verification.services.Verify.steps.resolve_target.output.auth_id, description: "解析出的认证绑定 ID" }
-          - { id: resolved_account_id, value: cap.services.verification.services.Verify.steps.resolve_target.output.account_id, description: "解析出的验证目标账号 ID" }
+          - { id: resolvedAuthID, value: cap.services.verification.services.Verify.steps.resolveTarget.output.authID, description: "解析出的认证绑定 ID" }
+          - { id: resolvedAccountID, value: cap.services.verification.services.Verify.steps.resolveTarget.output.accountID, description: "解析出的验证目标账号 ID" }
         output:
-          - { id: auth_id, type: _types.customs.id, description: "验证目标认证绑定 ID" }
-          - { id: account_id, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
+          - { id: authID, type: _types.customs.id, description: "验证目标认证绑定 ID" }
+          - { id: accountID, type: _types.customs.id, description: "解析后的验证目标账号 ID" }
         errors:
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_purpose_status
-          - cap.services.verification.rules.verification_target_normalization
-        goto: load_account
-      - id: load_account
+          - cap.services.verification.rules.verificationPurposeStatus
+          - cap.services.verification.rules.verificationTargetNormalization
+        goto: loadAccount
+      - id: loadAccount
         summary: "读取验证目标账号"
         kind: query
         input:
-          - { id: id, value: cap.services.verification.services.Verify.steps.resolve_auth_id.output.account_id, description: "验证目标账号 ID" }
+          - { id: id, value: cap.services.verification.services.Verify.steps.resolveAuthId.output.accountID, description: "验证目标账号 ID" }
         output:
           - { id: account, type: data.entities.account }
         errors: [ ]
-        query: { ref: data.queries.account.queries.get_account, tx: none }
+        query: { ref: data.queries.account.queries.GetAccount, tx: none }
         rules: [ ]
-        goto: check_account
-      - id: check_account
+        goto: checkAccount
+      - id: checkAccount
         summary: "校验账号未删除且未封禁"
         kind: logic
         input:
-          - { id: account, value: cap.services.verification.services.Verify.steps.load_account.output.account, description: "验证目标账号" }
+          - { id: account, value: cap.services.verification.services.Verify.steps.loadAccount.output.account, description: "验证目标账号" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_account_active
-        goto: load_verification
-      - id: load_verification
+          - cap.services.verification.rules.verificationAccountActive
+        goto: loadVerification
+      - id: loadVerification
         summary: "读取最新验证体"
         kind: query
         input:
-          - { id: account_id, value: cap.services.verification.services.Verify.steps.resolve_auth_id.output.account_id, description: "验证目标账号 ID" }
-          - { id: auth_type, value: params.input.auth_type, description: "验证目标认证类型" }
-          - { id: auth_id, value: cap.services.verification.services.Verify.steps.resolve_auth_id.output.auth_id, description: "验证目标认证绑定 ID" }
+          - { id: accountID, value: cap.services.verification.services.Verify.steps.resolveAuthId.output.accountID, description: "验证目标账号 ID" }
+          - { id: authType, value: params.input.auth_type, description: "验证目标认证类型" }
+          - { id: authID, value: cap.services.verification.services.Verify.steps.resolveAuthId.output.authID, description: "验证目标认证绑定 ID" }
           - { id: purpose, value: params.input.purpose, description: "验证用途" }
         output:
           - { id: row, type: data.entities.verification_body }
         errors: [ ]
-        query: { ref: data.queries.verification.queries.get_latest_verification, tx: none }
+        query: { ref: data.queries.verification.queries.GetLatestVerification, tx: none }
         rules: [ ]
         goto: now
       - id: now
@@ -566,53 +566,53 @@ services:
         kind: logic
         input: [ ]
         output:
-          - { id: consumed_at, type: _types.basics.timestamp.long, description: "消费时间" }
+          - { id: consumedAt, type: _types.basics.timestamp.long, description: "消费时间" }
         errors: [ ]
         rules: [ ]
-        goto: status_consumed
-      - id: status_consumed
+        goto: statusConsumed
+      - id: statusConsumed
         summary: "构造验证体目标状态：已消费"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已消费" }
+          - { id: status, type: data.enums.account.enums.VerificationStatus, description: "目标状态：已消费" }
         errors: [ ]
         rules: [ ]
-        goto: status_sent
-      - id: status_sent
+        goto: statusSent
+      - id: statusSent
         summary: "构造验证体目标状态：已发送"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已发送" }
+          - { id: status, type: data.enums.account.enums.VerificationStatus, description: "目标状态：已发送" }
         errors: [ ]
         rules: [ ]
-        goto: next_attempt
-      - id: next_attempt
+        goto: nextAttempt
+      - id: nextAttempt
         summary: "计算递增后的尝试次数"
         kind: logic
         input:
-          - { id: attempt_count, value: cap.services.verification.services.Verify.steps.load_verification.output.row.attempt_count, description: "当前尝试次数" }
+          - { id: attemptCount, value: cap.services.verification.services.Verify.steps.loadVerification.output.row.attempt_count, description: "当前尝试次数" }
         output:
-          - { id: attempt_count, type: _types.basics.integer.32, description: "递增后的尝试次数" }
+          - { id: attemptCount, type: _types.basics.integer.32, description: "递增后的尝试次数" }
         errors: [ ]
         rules: [ ]
-        goto: request_ip
-      - id: request_ip
+        goto: requestIp
+      - id: requestIp
         summary: "读取请求 IP"
         kind: logic
         input: [ ]
         output:
-          - { id: request_ip, type: _types.basics.string, description: "请求 IP" }
+          - { id: requestIP, type: _types.basics.string, description: "请求 IP" }
         errors: [ ]
         rules: [ ]
-        goto: device_id
-      - id: device_id
+        goto: deviceId
+      - id: deviceId
         summary: "读取请求设备标识"
         kind: logic
         input: [ ]
         output:
-          - { id: device_id, type: _types.basics.string, description: "请求设备标识" }
+          - { id: deviceID, type: _types.basics.string, description: "请求设备标识" }
         errors: [ ]
         rules: [ ]
         goto: location
@@ -624,14 +624,14 @@ services:
           - { id: location, type: _types.basics.string, description: "请求位置" }
         errors: [ ]
         rules: [ ]
-        goto: input_hash
-      - id: input_hash
+        goto: inputHash
+      - id: inputHash
         summary: "计算用户输入验证码的哈希"
         kind: logic
         input:
           - { id: code, value: params.input.code, description: "用户输入的验证码" }
         output:
-          - { id: input_hash, type: _types.basics.string, description: "用户输入的哈希" }
+          - { id: inputHash, type: _types.basics.string, description: "用户输入的哈希" }
         errors: [ ]
         rules: [ ]
         goto: check
@@ -640,22 +640,22 @@ services:
         kind: logic
         input:
           - { id: code, value: params.input.code, description: "用户输入的验证码" }
-          - { id: verification, value: cap.services.verification.services.Verify.steps.load_verification.output.row, description: "待校验的验证体行" }
+          - { id: verification, value: cap.services.verification.services.Verify.steps.loadVerification.output.row, description: "待校验的验证体行" }
         output:
-          - { id: outcome, type: data.enums.account.enums.verification_result, description: "本次校验结果" }
+          - { id: outcome, type: data.enums.account.enums.VerificationResult, description: "本次校验结果" }
         errors:
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_EXPIRED, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationAttemptsExceeded, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationExpired, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_attempts
-          - cap.services.verification.rules.verification_auth_binding
-          - cap.services.verification.rules.verification_expiry
-          - cap.services.verification.rules.verification_no_enumeration
-          - cap.services.verification.rules.verification_one_time
-          - cap.services.verification.rules.verification_register_account
-        goto: record_branch
-      - id: record_branch
+          - cap.services.verification.rules.verificationAttempts
+          - cap.services.verification.rules.verificationAuthBinding
+          - cap.services.verification.rules.verificationExpiry
+          - cap.services.verification.rules.verificationNoEnumeration
+          - cap.services.verification.rules.verificationOneTime
+          - cap.services.verification.rules.verificationRegisterAccount
+        goto: recordBranch
+      - id: recordBranch
         summary: "按验证结果选择审计路径"
         kind: when
         input:
@@ -663,14 +663,14 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - { input: outcome, description: "验证结果为通过时走该分支", goto: new_action_id }
-          - { input: outcome, description: "验证码不匹配时走该分支", goto: new_action_id }
-          - { input: outcome, description: "验证码已过期时走该分支", goto: record_failure }
-          - { input: outcome, description: "失败次数超过上限时走该分支", goto: record_failure }
-          - { input: outcome, description: "验证体状态非法时走该分支", goto: record_failure }
+          - { input: outcome, description: "验证结果为通过时走该分支", goto: newActionId }
+          - { input: outcome, description: "验证码不匹配时走该分支", goto: newActionId }
+          - { input: outcome, description: "验证码已过期时走该分支", goto: recordFailure }
+          - { input: outcome, description: "失败次数超过上限时走该分支", goto: recordFailure }
+          - { input: outcome, description: "验证体状态非法时走该分支", goto: recordFailure }
         rules: [ ]
-        goto: record_failure
-      - id: new_action_id
+        goto: recordFailure
+      - id: newActionId
         summary: "生成验证动作 ID"
         kind: logic
         input: [ ]
@@ -678,26 +678,26 @@ services:
           - { id: id, type: _types.customs.id, description: "新验证动作 ID" }
         errors: [ ]
         rules: [ ]
-        goto: log_action
-      - id: log_action
+        goto: logAction
+      - id: logAction
         summary: "追加验证动作日志"
         kind: query
         input:
-          - { id: id, value: cap.services.verification.services.Verify.steps.new_action_id.output.id, description: "验证动作 ID" }
-          - { id: verification_id, value: cap.services.verification.services.Verify.steps.load_verification.output.row.id, description: "本次校验的验证体 ID" }
-          - { id: account_id, value: cap.services.verification.services.Verify.steps.resolve_auth_id.output.account_id, description: "校验动作所属账号 ID" }
+          - { id: id, value: cap.services.verification.services.Verify.steps.newActionId.output.id, description: "验证动作 ID" }
+          - { id: verificationID, value: cap.services.verification.services.Verify.steps.loadVerification.output.row.id, description: "本次校验的验证体 ID" }
+          - { id: accountID, value: cap.services.verification.services.Verify.steps.resolveAuthId.output.accountID, description: "校验动作所属账号 ID" }
           - { id: result, value: cap.services.verification.services.Verify.steps.check.output.outcome, description: "本次校验结果" }
-          - { id: request_ip, value: cap.services.verification.services.Verify.steps.request_ip.output.request_ip, description: "请求 IP" }
-          - { id: device_id, value: cap.services.verification.services.Verify.steps.device_id.output.device_id, description: "请求设备标识" }
+          - { id: requestIP, value: cap.services.verification.services.Verify.steps.requestIp.output.requestIP, description: "请求 IP" }
+          - { id: deviceID, value: cap.services.verification.services.Verify.steps.deviceId.output.deviceID, description: "请求设备标识" }
           - { id: location, value: cap.services.verification.services.Verify.steps.location.output.location, description: "请求位置" }
-          - { id: input_hash, value: cap.services.verification.services.Verify.steps.input_hash.output.input_hash, description: "用户输入的哈希" }
+          - { id: inputHash, value: cap.services.verification.services.Verify.steps.inputHash.output.inputHash, description: "用户输入的哈希" }
         output: [ ]
         errors:
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.create_verification_action ] }
-        query: { ref: data.queries.verification.queries.create_verification_action, tx: none }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.CreateVerificationAction ] }
+        query: { ref: data.queries.verification.queries.CreateVerificationAction, tx: none }
         rules: [ ]
-        goto: record_after_log
-      - id: record_after_log
+        goto: recordAfterLog
+      - id: recordAfterLog
         summary: "按结果选择消费或递增"
         kind: when
         input:
@@ -708,25 +708,25 @@ services:
           - { input: outcome, description: "验证结果为通过时走该分支", goto: consume }
           - { input: outcome, description: "验证码不匹配时走该分支", goto: increment }
         rules: [ ]
-        goto: deny_invalid
-      - id: record_failure
+        goto: denyInvalid
+      - id: recordFailure
         summary: "独立事务记录失败校验动作"
         kind: service
         input:
-          - { id: verification_id, value: cap.services.verification.services.Verify.steps.load_verification.output.row.id, description: "本次校验的验证体 ID" }
-          - { id: account_id, value: cap.services.verification.services.Verify.steps.resolve_auth_id.output.account_id, description: "校验动作所属账号 ID" }
+          - { id: verificationID, value: cap.services.verification.services.Verify.steps.loadVerification.output.row.id, description: "本次校验的验证体 ID" }
+          - { id: accountID, value: cap.services.verification.services.Verify.steps.resolveAuthId.output.accountID, description: "校验动作所属账号 ID" }
           - { id: result, value: cap.services.verification.services.Verify.steps.check.output.outcome, description: "本次校验结果" }
-          - { id: request_ip, value: cap.services.verification.services.Verify.steps.request_ip.output.request_ip, description: "请求 IP" }
-          - { id: device_id, value: cap.services.verification.services.Verify.steps.device_id.output.device_id, description: "请求设备标识" }
+          - { id: requestIP, value: cap.services.verification.services.Verify.steps.requestIp.output.requestIP, description: "请求 IP" }
+          - { id: deviceID, value: cap.services.verification.services.Verify.steps.deviceId.output.deviceID, description: "请求设备标识" }
           - { id: location, value: cap.services.verification.services.Verify.steps.location.output.location, description: "请求位置" }
-          - { id: input_hash, value: cap.services.verification.services.Verify.steps.input_hash.output.input_hash, description: "用户输入的哈希" }
+          - { id: inputHash, value: cap.services.verification.services.Verify.steps.inputHash.output.inputHash, description: "用户输入的哈希" }
         output: [ ]
         errors:
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ cap.services.verification.services.record_failure.steps.log ] }
-        service: cap.services.verification.services.record_failure
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ cap.services.verification.services.recordFailure.steps.log ] }
+        service: cap.services.verification.services.recordFailure
         rules: [ ]
-        goto: deny_branch
-      - id: deny_branch
+        goto: denyBranch
+      - id: denyBranch
         summary: "按失败结果选择错误"
         kind: when
         input:
@@ -734,108 +734,108 @@ services:
         output: [ ]
         errors: [ ]
         when:
-          - { input: outcome, description: "验证码已过期时走该分支", goto: deny_expired }
-          - { input: outcome, description: "失败次数超过上限时走该分支", goto: deny_attempts }
+          - { input: outcome, description: "验证码已过期时走该分支", goto: denyExpired }
+          - { input: outcome, description: "失败次数超过上限时走该分支", goto: denyAttempts }
         rules: [ ]
-        goto: deny_invalid
+        goto: denyInvalid
       - id: consume
         summary: "验证成功时一次性消费验证码"
         kind: query
         input:
-          - { id: id, value: cap.services.verification.services.Verify.steps.load_verification.output.row.id, description: "待消费的验证体 ID" }
-          - { id: consumed_at, value: cap.services.verification.services.Verify.steps.now.output.consumed_at, description: "消费时间" }
-          - { id: updated_at, value: cap.services.verification.services.Verify.steps.now.output.consumed_at, description: "更新时间" }
-          - { id: status, value: cap.services.verification.services.Verify.steps.status_consumed.output.status, description: "目标状态：已消费" }
+          - { id: id, value: cap.services.verification.services.Verify.steps.loadVerification.output.row.id, description: "待消费的验证体 ID" }
+          - { id: consumedAt, value: cap.services.verification.services.Verify.steps.now.output.consumedAt, description: "消费时间" }
+          - { id: updatedAt, value: cap.services.verification.services.Verify.steps.now.output.consumedAt, description: "更新时间" }
+          - { id: status, value: cap.services.verification.services.Verify.steps.statusConsumed.output.status, description: "目标状态：已消费" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ cap.lifecycles.verification.transitions.consume, data.queries.verification.queries.consume_verification ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.consume_verification ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ cap.lifecycles.verification.transitions.consume, data.queries.verification.queries.ConsumeVerification ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.ConsumeVerification ] }
         lifecycles:
           - cap.lifecycles.verification.transitions.consume
-          - cap.lifecycles.verification.gates.from_sent
-        query: { ref: data.queries.verification.queries.consume_verification, tx: none }
+          - cap.lifecycles.verification.gates.fromSent
+        query: { ref: data.queries.verification.queries.ConsumeVerification, tx: none }
         rules:
-          - cap.services.verification.rules.verification_account_active
-        goto: record_done
+          - cap.services.verification.rules.verificationAccountActive
+        goto: recordDone
       - id: increment
         summary: "验证码不匹配时递增失败次数，状态保持 sent"
         kind: query
         input:
-          - { id: id, value: cap.services.verification.services.Verify.steps.load_verification.output.row.id, description: "校验失败的验证体 ID" }
-          - { id: attempt_count, value: cap.services.verification.services.Verify.steps.next_attempt.output.attempt_count, description: "递增后的尝试次数" }
-          - { id: status, value: cap.services.verification.services.Verify.steps.status_sent.output.status, description: "目标状态：已发送" }
+          - { id: id, value: cap.services.verification.services.Verify.steps.loadVerification.output.row.id, description: "校验失败的验证体 ID" }
+          - { id: attemptCount, value: cap.services.verification.services.Verify.steps.nextAttempt.output.attemptCount, description: "递增后的尝试次数" }
+          - { id: status, value: cap.services.verification.services.Verify.steps.statusSent.output.status, description: "目标状态：已发送" }
         output: [ ]
         errors:
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.increment_verification_attempt ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.IncrementVerificationAttempt ] }
         lifecycles:
-          - cap.lifecycles.verification.gates.from_sent
-        query: { ref: data.queries.verification.queries.increment_verification_attempt, tx: none }
+          - cap.lifecycles.verification.gates.fromSent
+        query: { ref: data.queries.verification.queries.IncrementVerificationAttempt, tx: none }
         rules: [ ]
-        goto: record_done
-      - id: deny_expired
+        goto: recordDone
+      - id: denyExpired
         summary: "验证码已过期，返回过期错误"
         kind: logic
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_EXPIRED, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationExpired, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_expiry
+          - cap.services.verification.rules.verificationExpiry
         goto: $end
-      - id: deny_attempts
+      - id: denyAttempts
         summary: "尝试次数超限，返回超限错误"
         kind: logic
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationAttemptsExceeded, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_attempts
+          - cap.services.verification.rules.verificationAttempts
         goto: $end
-      - id: deny_invalid
+      - id: denyInvalid
         summary: "验证体状态非法，返回统一验证错误"
         kind: logic
         input: [ ]
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_one_time
+          - cap.services.verification.rules.verificationOneTime
         goto: $end
-      - id: record_done
+      - id: recordDone
         summary: "汇总校验结果"
         kind: logic
         input:
           - { id: outcome, value: cap.services.verification.services.Verify.steps.check.output.outcome, description: "本次校验结果" }
-          - { id: verification_id, value: cap.services.verification.services.Verify.steps.load_verification.output.row.id, description: "验证记录 ID" }
-          - { id: now, value: cap.services.verification.services.Verify.steps.now.output.consumed_at, description: "消费时间" }
+          - { id: verificationID, value: cap.services.verification.services.Verify.steps.loadVerification.output.row.id, description: "验证记录 ID" }
+          - { id: now, value: cap.services.verification.services.Verify.steps.now.output.consumedAt, description: "消费时间" }
         output:
           - { id: result, type: cap.services.verification.schemas.VerificationResult, description: "校验结果" }
           - { id: verified, type: _types.basics.boolean, description: "是否验证通过" }
         errors:
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
+          - { error: platform.errors.base.errors.CommonInternal, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_action_append_only
-          - cap.services.verification.rules.verification_action_recorded
-          - cap.services.verification.rules.verification_consumed_consistent
-        goto: status_verified
-      - id: status_verified
+          - cap.services.verification.rules.verificationActionAppendOnly
+          - cap.services.verification.rules.verificationActionRecorded
+          - cap.services.verification.rules.verificationConsumedConsistent
+        goto: statusVerified
+      - id: statusVerified
         summary: "目标状态：已认证"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.account.enums.auth_contact_status, description: "目标状态：已认证" }
+          - { id: status, type: data.enums.account.enums.AuthContactStatus, description: "目标状态：已认证" }
         errors:
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
+          - { error: platform.errors.base.errors.CommonInternal, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_success_sets_verified
-        goto: require_verified
-      - id: require_verified
+          - cap.services.verification.rules.verificationSuccessSetsVerified
+        goto: requireVerified
+      - id: requireVerified
         summary: "验证码不匹配时跳过认证绑定写入"
         kind: when
         input:
-          - { id: verified, value: cap.services.verification.services.Verify.steps.record_done.output.verified, description: "是否验证通过" }
+          - { id: verified, value: cap.services.verification.services.Verify.steps.recordDone.output.verified, description: "是否验证通过" }
         output: [ ]
         errors: [ ]
         when:
@@ -846,73 +846,73 @@ services:
         summary: "按 auth_type 选择手机或邮箱的状态写入分支"
         kind: when
         input:
-          - { id: auth_type, value: params.input.auth_type, description: "认证类型" }
+          - { id: authType, value: params.input.auth_type, description: "认证类型" }
         output: [ ]
         errors: [ ]
         when:
-          - { input: auth_type, description: "认证类型为手机号时走该分支", goto: apply_phone_verified }
-          - { input: auth_type, description: "认证类型为邮箱时走该分支", goto: apply_email_verified }
+          - { input: authType, description: "认证类型为手机号时走该分支", goto: applyPhoneVerified }
+          - { input: authType, description: "认证类型为邮箱时走该分支", goto: applyEmailVerified }
         rules: [ ]
         goto: $end
-      - id: apply_phone_verified
+      - id: applyPhoneVerified
         summary: "验证成功且 auth_type=phone 时把手机绑定置为 verified"
         kind: query
         input:
-          - { id: id, value: cap.services.verification.services.Verify.steps.resolve_auth_id.output.auth_id, description: "认证绑定 ID" }
-          - { id: status, value: cap.services.verification.services.Verify.steps.status_verified.output.status, description: "目标状态：已认证" }
+          - { id: id, value: cap.services.verification.services.Verify.steps.resolveAuthId.output.authID, description: "认证绑定 ID" }
+          - { id: status, value: cap.services.verification.services.Verify.steps.statusVerified.output.status, description: "目标状态：已认证" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.verify ] }
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_phone_status ] }
+          - { error: platform.errors.account.errors.AccountIllegalTransition, sources: [ cap.lifecycles.auth_contact.transitions.verify ] }
+          - { error: platform.errors.base.errors.CommonInternal, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ self ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.auth.queries.SetAuthPhoneStatus ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.verify
-          - cap.lifecycles.auth_contact.gates.from_unverified
-        query: { ref: data.queries.auth.queries.set_auth_phone_status, tx: none }
+          - cap.lifecycles.auth_contact.gates.fromUnverified
+        query: { ref: data.queries.auth.queries.SetAuthPhoneStatus, tx: none }
         rules:
-          - cap.services.verification.rules.auth_binding_rejects_deleted_account
-          - cap.services.verification.rules.auth_binding_rejects_suspended_account
+          - cap.services.verification.rules.authBindingRejectsDeletedAccount
+          - cap.services.verification.rules.authBindingRejectsSuspendedAccount
         goto: $end
-      - id: apply_email_verified
+      - id: applyEmailVerified
         summary: "验证成功且 auth_type=email 时把邮箱绑定置为 verified"
         kind: query
         input:
-          - { id: id, value: cap.services.verification.services.Verify.steps.resolve_auth_id.output.auth_id, description: "认证绑定 ID" }
-          - { id: status, value: cap.services.verification.services.Verify.steps.status_verified.output.status, description: "目标状态：已认证" }
+          - { id: id, value: cap.services.verification.services.Verify.steps.resolveAuthId.output.authID, description: "认证绑定 ID" }
+          - { id: status, value: cap.services.verification.services.Verify.steps.statusVerified.output.status, description: "目标状态：已认证" }
         output: [ ]
         errors:
-          - { error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION, sources: [ cap.lifecycles.auth_contact.transitions.verify ] }
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID, sources: [ self ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.auth.queries.set_auth_email_status ] }
+          - { error: platform.errors.account.errors.AccountIllegalTransition, sources: [ cap.lifecycles.auth_contact.transitions.verify ] }
+          - { error: platform.errors.base.errors.CommonInternal, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ self ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.auth.queries.SetAuthEmailStatus ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.verify
-          - cap.lifecycles.auth_contact.gates.from_unverified
-        query: { ref: data.queries.auth.queries.set_auth_email_status, tx: none }
+          - cap.lifecycles.auth_contact.gates.fromUnverified
+        query: { ref: data.queries.auth.queries.SetAuthEmailStatus, tx: none }
         rules:
-          - cap.services.verification.rules.auth_binding_rejects_deleted_account
-          - cap.services.verification.rules.auth_binding_rejects_suspended_account
+          - cap.services.verification.rules.authBindingRejectsDeletedAccount
+          - cap.services.verification.rules.authBindingRejectsSuspendedAccount
         goto: $end
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post
 
-  - id: record_failure
+  - id: recordFailure
     summary: "独立事务记录失败校验动作"
     kind: internal
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: verification_id, type: _types.customs.id, description: "verification_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：verification_id 参数。" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
-      - { id: result, type: data.enums.account.enums.verification_result, description: "执行结果", validation: "不得为 null；必须为 data.enums.account.enums.verification_result 已声明的合法枚举值之一。" }
-      - { id: request_ip, type: _types.basics.string, nullable: true, description: "request_ip 参数", validation: "可为 null；非 null 时必须满足：必须为非空字符串并满足对应业务格式、长度与字符集约束；校验逻辑：request_ip 参数。" }
-      - { id: device_id, type: _types.basics.string, nullable: true, description: "设备标识", validation: "可为 null；非 null 时必须满足：必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：设备标识。" }
+      - { id: verificationID, type: _types.customs.id, description: "verification_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：verification_id 参数。" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: result, type: data.enums.account.enums.VerificationResult, description: "执行结果", validation: "不得为 null；必须为 data.enums.account.enums.VerificationResult 已声明的合法枚举值之一。" }
+      - { id: requestIP, type: _types.basics.string, nullable: true, description: "request_ip 参数", validation: "可为 null；非 null 时必须满足：必须为非空字符串并满足对应业务格式、长度与字符集约束；校验逻辑：request_ip 参数。" }
+      - { id: deviceID, type: _types.basics.string, nullable: true, description: "设备标识", validation: "可为 null；非 null 时必须满足：必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：设备标识。" }
       - { id: location, type: _types.basics.string, nullable: true, description: "location 参数", validation: "可为 null；非 null 时必须满足：必须为非空字符串并满足对应业务格式、长度与字符集约束；校验逻辑：location 参数。" }
-      - { id: input_hash, type: _types.basics.string, description: "input_hash 参数", validation: "不得为 null；必须为非空字符串并满足对应业务格式、长度与字符集约束；校验逻辑：input_hash 参数。" }
+      - { id: inputHash, type: _types.basics.string, description: "input_hash 参数", validation: "不得为 null；必须为非空字符串并满足对应业务格式、长度与字符集约束；校验逻辑：input_hash 参数。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: new_id
+      - id: newId
         summary: "生成验证动作 ID"
         kind: logic
         input: [ ]
@@ -925,18 +925,18 @@ services:
         summary: "追加失败校验动作"
         kind: query
         input:
-          - { id: id, value: cap.services.verification.services.record_failure.steps.new_id.output.id, description: "验证动作 ID" }
-          - { id: verification_id, value: params.verification_id, description: "验证体 ID" }
-          - { id: account_id, value: params.account_id, description: "账号 ID" }
+          - { id: id, value: cap.services.verification.services.recordFailure.steps.newId.output.id, description: "验证动作 ID" }
+          - { id: verificationID, value: params.verificationID, description: "验证体 ID" }
+          - { id: accountID, value: params.accountID, description: "账号 ID" }
           - { id: result, value: params.result, description: "失败结果" }
-          - { id: request_ip, value: params.request_ip, description: "请求 IP" }
-          - { id: device_id, value: params.device_id, description: "请求设备标识" }
+          - { id: requestIP, value: params.requestIP, description: "请求 IP" }
+          - { id: deviceID, value: params.deviceID, description: "请求设备标识" }
           - { id: location, value: params.location, description: "请求位置" }
-          - { id: input_hash, value: params.input_hash, description: "用户输入的哈希" }
+          - { id: inputHash, value: params.inputHash, description: "用户输入的哈希" }
         output: [ ]
         errors:
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.create_verification_action ] }
-        query: { ref: data.queries.verification.queries.create_verification_action, tx: none }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.CreateVerificationAction ] }
+        query: { ref: data.queries.verification.queries.CreateVerificationAction, tx: none }
         rules: [ ]
         goto: $end
     used_by:
@@ -948,8 +948,8 @@ services:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
     returns:
-      - { id: expired_rows, type: _types.basics.integer.32, value: cap.services.verification.services.Cleanup.steps.expire_stale.output.affected_rows, description: "expired_rows 返回值" }
-      - { id: revoked_rows, type: _types.basics.integer.32, value: cap.services.verification.services.Cleanup.steps.revoke_exhausted.output.affected_rows, description: "revoked_rows 返回值" }
+      - { id: expiredRows, type: _types.basics.integer.32, value: cap.services.verification.services.Cleanup.steps.expireStale.output.affectedRows, description: "expired_rows 返回值" }
+      - { id: revokedRows, type: _types.basics.integer.32, value: cap.services.verification.services.Cleanup.steps.revokeExhausted.output.affectedRows, description: "revoked_rows 返回值" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: now
@@ -960,35 +960,35 @@ services:
           - { id: now, type: _types.basics.timestamp.long, description: "当前时间" }
         errors: [ ]
         rules: [ ]
-        goto: max_attempts
-      - id: max_attempts
+        goto: maxAttempts
+      - id: maxAttempts
         summary: "取验证码尝试次数上限"
         kind: logic
         input: [ ]
         output:
-          - { id: max_attempts, type: _types.basics.integer.32, description: "尝试次数上限" }
+          - { id: maxAttempts, type: _types.basics.integer.32, description: "尝试次数上限" }
         errors: [ ]
         rules: [ ]
-        goto: status_expired
-      - id: status_expired
+        goto: statusExpired
+      - id: statusExpired
         summary: "构造验证体目标状态：已过期"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已过期" }
+          - { id: status, type: data.enums.account.enums.VerificationStatus, description: "目标状态：已过期" }
         errors: [ ]
         rules: [ ]
-        goto: status_revoked
-      - id: status_revoked
+        goto: statusRevoked
+      - id: statusRevoked
         summary: "构造验证体目标状态：已作废"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已作废" }
+          - { id: status, type: data.enums.account.enums.VerificationStatus, description: "目标状态：已作废" }
         errors: [ ]
         rules: [ ]
-        goto: batch_limit
-      - id: batch_limit
+        goto: batchLimit
+      - id: batchLimit
         summary: "取单批更新上限"
         kind: logic
         input: [ ]
@@ -996,69 +996,69 @@ services:
           - { id: limit, type: _types.basics.integer.32, description: "单批更新上限" }
         errors: [ ]
         rules: [ ]
-        goto: expire_stale
-      - id: expire_stale
-        summary: "调用 data.queries.verification.queries.expire_stale_verifications"
+        goto: expireStale
+      - id: expireStale
+        summary: "调用 data.queries.verification.queries.ExpireStaleVerifications"
         kind: query
         input:
           - { id: now, value: cap.services.verification.services.Cleanup.steps.now.output.now, description: "当前时间" }
-          - { id: status, value: cap.services.verification.services.Cleanup.steps.status_expired.output.status, description: "目标状态：已过期" }
-          - { id: limit, value: cap.services.verification.services.Cleanup.steps.batch_limit.output.limit, description: "单批更新上限" }
+          - { id: status, value: cap.services.verification.services.Cleanup.steps.statusExpired.output.status, description: "目标状态：已过期" }
+          - { id: limit, value: cap.services.verification.services.Cleanup.steps.batchLimit.output.limit, description: "单批更新上限" }
         output:
-          - { id: affected_rows, type: _types.basics.integer.32 }
+          - { id: affectedRows, type: _types.basics.integer.32 }
         errors:
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.expire_stale_verifications ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.ExpireStaleVerifications ] }
         lifecycles:
           - cap.lifecycles.verification.transitions.expire
-          - cap.lifecycles.verification.gates.from_pending_sent
-        query: { ref: data.queries.verification.queries.expire_stale_verifications, tx: none }
+          - cap.lifecycles.verification.gates.fromPendingSent
+        query: { ref: data.queries.verification.queries.ExpireStaleVerifications, tx: none }
         rules: [ ]
-        goto: revoke_exhausted
-      - id: revoke_exhausted
-        summary: "调用 data.queries.verification.queries.revoke_exhausted_verifications"
+        goto: revokeExhausted
+      - id: revokeExhausted
+        summary: "调用 data.queries.verification.queries.RevokeExhaustedVerifications"
         kind: query
         input:
-          - { id: max_attempts, value: cap.services.verification.services.Cleanup.steps.max_attempts.output.max_attempts, description: "尝试次数上限" }
-          - { id: status, value: cap.services.verification.services.Cleanup.steps.status_revoked.output.status, description: "目标状态：已作废" }
-          - { id: limit, value: cap.services.verification.services.Cleanup.steps.batch_limit.output.limit, description: "单批更新上限" }
+          - { id: maxAttempts, value: cap.services.verification.services.Cleanup.steps.maxAttempts.output.maxAttempts, description: "尝试次数上限" }
+          - { id: status, value: cap.services.verification.services.Cleanup.steps.statusRevoked.output.status, description: "目标状态：已作废" }
+          - { id: limit, value: cap.services.verification.services.Cleanup.steps.batchLimit.output.limit, description: "单批更新上限" }
         output:
-          - { id: affected_rows, type: _types.basics.integer.32 }
+          - { id: affectedRows, type: _types.basics.integer.32 }
         errors:
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.revoke_exhausted_verifications ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.RevokeExhaustedVerifications ] }
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
-          - cap.lifecycles.verification.gates.from_pending_sent
-        query: { ref: data.queries.verification.queries.revoke_exhausted_verifications, tx: none }
+          - cap.lifecycles.verification.gates.fromPendingSent
+        query: { ref: data.queries.verification.queries.RevokeExhaustedVerifications, tx: none }
         rules: [ ]
         goto: $end
     used_by:
       - cap.crons.crons.cleanup
 
-  - id: Revoke_by_auth
+  - id: RevokeByAuth
     summary: "换绑/解绑/停用认证绑定时作废对应未消费验证体"
     kind: public
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证类型", validation: "不得为 null；必须为 data.enums.account.enums.auth_type 已声明的合法枚举值之一。" }
-      - { id: auth_id, type: _types.customs.id, description: "认证绑定 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：认证绑定 ID。" }
+      - { id: authType, type: data.enums.account.enums.AuthType, description: "认证类型", validation: "不得为 null；必须为 data.enums.account.enums.AuthType 已声明的合法枚举值之一。" }
+      - { id: authID, type: _types.customs.id, description: "认证绑定 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：认证绑定 ID。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: no_purpose
+      - id: noPurpose
         summary: "构造空用途：由查询按 NULL 匹配任意用途"
         kind: logic
         input: [ ]
         output:
-          - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "空用途；null 表示任意用途", nullable: true }
+          - { id: purpose, type: data.enums.account.enums.VerificationPurpose, description: "空用途；null 表示任意用途", nullable: true }
         errors: [ ]
         rules: [ ]
-        goto: status_revoked
-      - id: status_revoked
+        goto: statusRevoked
+      - id: statusRevoked
         summary: "构造验证体目标状态：已作废"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已作废" }
+          - { id: status, type: data.enums.account.enums.VerificationStatus, description: "目标状态：已作废" }
         errors: [ ]
         rules: [ ]
         goto: guard
@@ -1066,159 +1066,159 @@ services:
         summary: "校验认证绑定归属与可作废性"
         kind: logic
         input:
-          - { id: auth_type, value: params.auth_type, description: "要作废的认证类型" }
-          - { id: auth_id, value: params.auth_id, description: "要作废的认证绑定 ID" }
+          - { id: authType, value: params.authType, description: "要作废的认证类型" }
+          - { id: authID, value: params.authID, description: "要作废的认证绑定 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
-          - { error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID, sources: [ self ] }
+          - { error: platform.errors.base.errors.CommonInternal, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, sources: [ self ] }
         rules:
-          - cap.services.verification.rules.verification_auth_change
-        goto: revoke_active_verifications_by_auth
-      - id: revoke_active_verifications_by_auth
-        summary: "调用 data.queries.verification.queries.revoke_active_verifications_by_auth"
+          - cap.services.verification.rules.verificationAuthChange
+        goto: revokeActiveVerificationsByAuth
+      - id: revokeActiveVerificationsByAuth
+        summary: "调用 data.queries.verification.queries.RevokeActiveVerificationsByAuth"
         kind: query
         input:
-          - { id: auth_type, value: params.auth_type, description: "要作废的认证类型" }
-          - { id: auth_id, value: params.auth_id, description: "要作废的认证绑定 ID" }
-          - { id: purpose, value: cap.services.verification.services.Revoke_by_auth.steps.no_purpose.output.purpose, description: "验证用途；null 表示任意" }
-          - { id: status, value: cap.services.verification.services.Revoke_by_auth.steps.status_revoked.output.status, description: "目标状态：已作废" }
+          - { id: authType, value: params.authType, description: "要作废的认证类型" }
+          - { id: authID, value: params.authID, description: "要作废的认证绑定 ID" }
+          - { id: purpose, value: cap.services.verification.services.RevokeByAuth.steps.noPurpose.output.purpose, description: "验证用途；null 表示任意" }
+          - { id: status, value: cap.services.verification.services.RevokeByAuth.steps.statusRevoked.output.status, description: "目标状态：已作废" }
         output: [ ]
         errors:
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.revoke_active_verifications_by_auth ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.RevokeActiveVerificationsByAuth ] }
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
-          - cap.lifecycles.verification.gates.from_pending_sent
-        query: { ref: data.queries.verification.queries.revoke_active_verifications_by_auth, tx: none }
+          - cap.lifecycles.verification.gates.fromPendingSent
+        query: { ref: data.queries.verification.queries.RevokeActiveVerificationsByAuth, tx: none }
         rules: [ ]
         goto: $end
     used_by:
-      - cap.services.auth.services.Bind_email
-      - cap.services.auth.services.Bind_password
-      - cap.services.auth.services.Bind_phone
+      - cap.services.auth.services.BindEmail
+      - cap.services.auth.services.BindPassword
+      - cap.services.auth.services.BindPhone
 
-  - id: Revoke_by_account
+  - id: RevokeByAccount
     summary: "作废账号的全部未消费验证体"
     kind: public
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: status_revoked
+      - id: statusRevoked
         summary: "构造验证体目标状态：已作废"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.account.enums.verification_status, description: "目标状态：已作废" }
+          - { id: status, type: data.enums.account.enums.VerificationStatus, description: "目标状态：已作废" }
         errors: [ ]
         rules: [ ]
-        goto: revoke_active_verifications_by_account
-      - id: revoke_active_verifications_by_account
-        summary: "调用 data.queries.verification.queries.revoke_active_verifications_by_account"
+        goto: revokeActiveVerificationsByAccount
+      - id: revokeActiveVerificationsByAccount
+        summary: "调用 data.queries.verification.queries.RevokeActiveVerificationsByAccount"
         kind: query
         input:
-          - { id: account_id, value: params.account_id, description: "要作废验证体的账号 ID" }
-          - { id: status, value: cap.services.verification.services.Revoke_by_account.steps.status_revoked.output.status, description: "目标状态：已作废" }
+          - { id: accountID, value: params.accountID, description: "要作废验证体的账号 ID" }
+          - { id: status, value: cap.services.verification.services.RevokeByAccount.steps.statusRevoked.output.status, description: "目标状态：已作废" }
         output: [ ]
         errors:
-          - { error: platform.errors.base.errors.COMMON_INTERNAL, sources: [ self ] }
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.verification.queries.revoke_active_verifications_by_account ] }
+          - { error: platform.errors.base.errors.CommonInternal, sources: [ self ] }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.RevokeActiveVerificationsByAccount ] }
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
-          - cap.lifecycles.verification.gates.from_pending_sent
-        query: { ref: data.queries.verification.queries.revoke_active_verifications_by_account, tx: none }
+          - cap.lifecycles.verification.gates.fromPendingSent
+        query: { ref: data.queries.verification.queries.RevokeActiveVerificationsByAccount, tx: none }
         rules: [ ]
         goto: $end
     used_by:
-      - cap.services.auth.services.Revoke_all_for_account
+      - cap.services.auth.services.RevokeAllForAccount
 
 rules:
-  - id: auth_binding_rejects_deleted_account
+  - id: authBindingRejectsDeletedAccount
     summary: "已删除账号不可变更认证绑定"
     used_by:
-      - cap.services.verification.services.Verify.steps.apply_email_verified
-      - cap.services.verification.services.Verify.steps.apply_phone_verified
-  - id: auth_binding_rejects_suspended_account
+      - cap.services.verification.services.Verify.steps.applyEmailVerified
+      - cap.services.verification.services.Verify.steps.applyPhoneVerified
+  - id: authBindingRejectsSuspendedAccount
     summary: "封禁账号不可变更认证绑定"
     used_by:
-      - cap.services.verification.services.Verify.steps.apply_email_verified
-      - cap.services.verification.services.Verify.steps.apply_phone_verified
-  - id: verification_account_active
+      - cap.services.verification.services.Verify.steps.applyEmailVerified
+      - cap.services.verification.services.Verify.steps.applyPhoneVerified
+  - id: verificationAccountActive
     summary: "验证体必须绑定未删除且未封禁账号"
     used_by:
-      - cap.services.verification.services.Send.steps.check_account
+      - cap.services.verification.services.Send.steps.checkAccount
       - cap.services.verification.services.Send.steps.create
-      - cap.services.verification.services.Send.steps.mark_failed
-      - cap.services.verification.services.Send.steps.mark_sent
-      - cap.services.verification.services.Verify.steps.check_account
+      - cap.services.verification.services.Send.steps.markFailed
+      - cap.services.verification.services.Send.steps.markSent
+      - cap.services.verification.services.Verify.steps.checkAccount
       - cap.services.verification.services.Verify.steps.consume
-  - id: verification_action_append_only
+  - id: verificationActionAppendOnly
     summary: "验证动作只追加，不更新"
     used_by:
-      - cap.services.verification.services.Verify.steps.record_done
-  - id: verification_action_recorded
+      - cap.services.verification.services.Verify.steps.recordDone
+  - id: verificationActionRecorded
     summary: "校验必须追加动作日志"
     used_by:
-      - cap.services.verification.services.Verify.steps.record_done
-  - id: verification_attempts
+      - cap.services.verification.services.Verify.steps.recordDone
+  - id: verificationAttempts
     summary: "失败次数达到上限后作废验证码"
     used_by:
       - cap.services.verification.services.Verify.steps.check
-      - cap.services.verification.services.Verify.steps.deny_attempts
-  - id: verification_auth_binding
+      - cap.services.verification.services.Verify.steps.denyAttempts
+  - id: verificationAuthBinding
     summary: "验证体的 account_id 必须与 auth_id 所属账号一致"
     used_by:
-      - cap.services.verification.services.Send.steps.resolve_auth_id
+      - cap.services.verification.services.Send.steps.resolveAuthId
       - cap.services.verification.services.Verify.steps.check
-  - id: verification_auth_change
+  - id: verificationAuthChange
     summary: "换绑/解绑/停用认证绑定时作废对应未消费验证体"
     used_by:
-      - cap.services.verification.services.Revoke_by_auth.steps.guard
-  - id: verification_consumed_consistent
+      - cap.services.verification.services.RevokeByAuth.steps.guard
+  - id: verificationConsumedConsistent
     summary: "consumed 状态当且仅当 consumed_at 非空"
     used_by:
-      - cap.services.verification.services.Verify.steps.record_done
-  - id: verification_expiry
+      - cap.services.verification.services.Verify.steps.recordDone
+  - id: verificationExpiry
     summary: "过期验证码不可消费"
     used_by:
       - cap.services.verification.services.Verify.steps.check
-      - cap.services.verification.services.Verify.steps.deny_expired
-  - id: verification_no_enumeration
+      - cap.services.verification.services.Verify.steps.denyExpired
+  - id: verificationNoEnumeration
     summary: "发送/校验失败不枚举账号或认证绑定是否存在"
     used_by:
-      - cap.services.verification.services.Send.steps.deny_send_failed
-      - cap.services.verification.services.Send.steps.resolve_auth_id
+      - cap.services.verification.services.Send.steps.denySendFailed
+      - cap.services.verification.services.Send.steps.resolveAuthId
       - cap.services.verification.services.Verify.steps.check
-  - id: verification_one_time
+  - id: verificationOneTime
     summary: "验证码只能消费一次"
     used_by:
       - cap.services.verification.services.Verify.steps.check
-      - cap.services.verification.services.Verify.steps.deny_invalid
-  - id: verification_purpose_status
+      - cap.services.verification.services.Verify.steps.denyInvalid
+  - id: verificationPurposeStatus
     summary: "verified 允许全部用途；unverified 仅允许 register/bind_phone/bind_email；disabled 一律拒绝（AUTH_VERIFICATION_TARGET_INVALID）"
     used_by:
-      - cap.services.verification.services.Send.steps.deny_stale
-      - cap.services.verification.services.Send.steps.resolve_auth_id
-      - cap.services.verification.services.Verify.steps.resolve_auth_id
-  - id: verification_register_account
+      - cap.services.verification.services.Send.steps.denyStale
+      - cap.services.verification.services.Send.steps.resolveAuthId
+      - cap.services.verification.services.Verify.steps.resolveAuthId
+  - id: verificationRegisterAccount
     summary: "注册验证必须携带 pending account ID"
     used_by:
-      - cap.services.verification.services.Send.steps.resolve_auth_id
+      - cap.services.verification.services.Send.steps.resolveAuthId
       - cap.services.verification.services.Verify.steps.check
-  - id: verification_resend
+  - id: verificationResend
     summary: "重发前作废同一 auth_id+purpose 的旧验证码"
     used_by:
-      - cap.services.verification.services.Send.steps.resolve_auth_id
-  - id: verification_success_sets_verified
+      - cap.services.verification.services.Send.steps.resolveAuthId
+  - id: verificationSuccessSetsVerified
     summary: "验证成功后认证记录置为已认证"
     used_by:
-      - cap.services.verification.services.Verify.steps.status_verified
-  - id: verification_target_normalization
+      - cap.services.verification.services.Verify.steps.statusVerified
+  - id: verificationTargetNormalization
     summary: "target 用于解析 auth_id，写入前按 auth_type 归一化"
     used_by:
-      - cap.services.verification.services.Send.steps.normalize_target
-      - cap.services.verification.services.Send.steps.resolve_auth_id
-      - cap.services.verification.services.Verify.steps.normalize_target
-      - cap.services.verification.services.Verify.steps.resolve_auth_id
+      - cap.services.verification.services.Send.steps.normalizeTarget
+      - cap.services.verification.services.Send.steps.resolveAuthId
+      - cap.services.verification.services.Verify.steps.normalizeTarget
+      - cap.services.verification.services.Verify.steps.resolveAuthId

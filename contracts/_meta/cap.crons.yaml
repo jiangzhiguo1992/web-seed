@@ -45,11 +45,11 @@ fields:
     unique_key: id
     description: "定时任务"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "任务名；全局唯一" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "任务名（lowerCamelCase）；全局唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*$', description: "同步 handler service" }
-      - { name: start_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(platform\.inits\.backend\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*)$', description: "启动该 cron 的 platform.inits backend 方法或外部 kind=cron_start service step；至少一项；由 gen-graph 写入" }
-      - { name: stop_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*$', description: "停止该 cron 的外部 kind=cron_stop service step；可为空，由 gen-graph 写入" }
+      - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*$', description: "同步 handler service" }
+      - { name: start_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(platform\.inits\.backend\.[a-z][a-zA-Z0-9]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*)$', description: "启动该 cron 的 platform.inits backend 方法或外部 kind=cron_start service step；至少一项；由 gen-graph 写入" }
+      - { name: stop_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*$', description: "停止该 cron 的外部 kind=cron_stop service step；可为空，由 gen-graph 写入" }
       - { name: schedule, type: _types.basics.string, required: true, description: "5 字段 cron 表达式：分 时 日 月 周" }
       - { name: timezone, type: _types.basics.string, required: true, pattern: '^(UTC|[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)+)$', description: "IANA 时区标识符，如 UTC、Asia/Shanghai；schedule 按该时区解释" }
       - { name: misfire, type: _types.basics.string, required: true, enum: [ skip, run_once, catch_up ], description: "错过的触发如何处理：skip=丢弃；run_once=恢复后合并补执行一次；catch_up=按原计划逐次补执行" }

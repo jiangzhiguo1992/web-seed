@@ -15,23 +15,23 @@ mount:
     - cap.services.dictionary.services.Create
     - cap.services.dictionary.services.Delete
     - cap.services.dictionary.services.Get
-    - cap.services.dictionary.services.Get_by_id
+    - cap.services.dictionary.services.GetByID
     - cap.services.dictionary.services.Import
-    - cap.services.dictionary.services.List_children
-    - cap.services.dictionary.services.List_roots
+    - cap.services.dictionary.services.ListChildren
+    - cap.services.dictionary.services.ListRoots
     - cap.services.dictionary.services.Move
-    - cap.services.dictionary.services.Set_status
+    - cap.services.dictionary.services.SetStatus
     - cap.services.dictionary.services.Update
   flows:
     - feature.flows.dictionary.operations.children.steps.children
     - feature.flows.dictionary.operations.create.steps.create
     - feature.flows.dictionary.operations.delete.steps.delete
     - feature.flows.dictionary.operations.get.steps.get
-    - feature.flows.dictionary.operations.get_by_code.steps.get
+    - feature.flows.dictionary.operations.getByCode.steps.get
     - feature.flows.dictionary.operations.import.steps.import
     - feature.flows.dictionary.operations.list.steps.list
     - feature.flows.dictionary.operations.move.steps.move
-    - feature.flows.dictionary.operations.set_status.steps.set_status
+    - feature.flows.dictionary.operations.setStatus.steps.setStatus
     - feature.flows.dictionary.operations.update.steps.update
 
 paths:
@@ -40,21 +40,21 @@ paths:
       dictionary:
         get:
           summary: "列出顶级字典"
-          service: cap.services.dictionary.services.List_roots
+          service: cap.services.dictionary.services.ListRoots
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             query:
-              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.dictionary.services.List_roots.params.offset }
-              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.dictionary.services.List_roots.params.limit }
+              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.dictionary.services.ListRoots.params.offset }
+              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.dictionary.services.ListRoots.params.limit }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage, from: cap.services.dictionary.services.List_roots.returns.page }
+                data: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage, from: cap.services.dictionary.services.ListRoots.returns.page }
           used_by:
             - feature.flows.dictionary.operations.list.steps.list
 
@@ -130,25 +130,25 @@ paths:
             409:
               - { code: 30002, msg: platform.i18n.common.strings.dictionary.code_taken }
           used_by:
-            - feature.flows.dictionary.operations.get_by_code.steps.get
+            - feature.flows.dictionary.operations.getByCode.steps.get
 
       dictionary/{id}:
         get:
           summary: "获取字典"
-          service: cap.services.dictionary.services.Get_by_id
+          service: cap.services.dictionary.services.GetByID
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "字典 ID", to: cap.services.dictionary.services.Get_by_id.params.id }
+              - { name: id, type: _types.customs.id, description: "字典 ID", to: cap.services.dictionary.services.GetByID.params.id }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: data.entities.dictionary, from: cap.services.dictionary.services.Get_by_id.returns.dictionary }
+                data: { kind: json, type: data.entities.dictionary, from: cap.services.dictionary.services.GetByID.returns.dictionary }
             404:
               - { code: 30001, msg: platform.i18n.common.strings.dictionary.not_found }
           used_by:
@@ -201,51 +201,51 @@ paths:
       dictionary/{id}/children:
         get:
           summary: "列出字典子节点"
-          service: cap.services.dictionary.services.List_children
+          service: cap.services.dictionary.services.ListChildren
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "父字典 ID", to: cap.services.dictionary.services.List_children.params.parent_id }
+              - { name: id, type: _types.customs.id, description: "父字典 ID", to: cap.services.dictionary.services.ListChildren.params.parentID }
             query:
-              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.dictionary.services.List_children.params.offset }
-              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.dictionary.services.List_children.params.limit }
+              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.dictionary.services.ListChildren.params.offset }
+              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.dictionary.services.ListChildren.params.limit }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage, from: cap.services.dictionary.services.List_children.returns.page }
+                data: { kind: json, type: cap.services.dictionary.schemas.DictionaryPage, from: cap.services.dictionary.services.ListChildren.returns.page }
           used_by:
             - feature.flows.dictionary.operations.children.steps.children
 
       dictionary/{id}/status:
         post:
           summary: "启用或停用字典"
-          service: cap.services.dictionary.services.Set_status
+          service: cap.services.dictionary.services.SetStatus
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "字典 ID", to: cap.services.dictionary.services.Set_status.params.id }
-            body: { kind: json, type: cap.services.dictionary.schemas.SetDictionaryStatusInput, to: cap.services.dictionary.services.Set_status.params.input }
+              - { name: id, type: _types.customs.id, description: "字典 ID", to: cap.services.dictionary.services.SetStatus.params.id }
+            body: { kind: json, type: cap.services.dictionary.schemas.SetDictionaryStatusInput, to: cap.services.dictionary.services.SetStatus.params.input }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: data.entities.dictionary, from: cap.services.dictionary.services.Set_status.returns.dictionary }
+                data: { kind: json, type: data.entities.dictionary, from: cap.services.dictionary.services.SetStatus.returns.dictionary }
             404:
               - { code: 30001, msg: platform.i18n.common.strings.dictionary.not_found }
             409:
               - { code: 30005, msg: platform.i18n.common.strings.dictionary.illegal_transition }
           used_by:
-            - feature.flows.dictionary.operations.set_status.steps.set_status
+            - feature.flows.dictionary.operations.setStatus.steps.setStatus
 
       dictionary/{id}/move:
         post:

@@ -10,53 +10,60 @@ do_not:
   - "上传失败后只能软删并新建附件"
   - "对象存储里的物理对象不随数据库软删消失；清理由保留期任务负责"
 
-enum: data.enums.common.enums.attachment_status
+enum: data.enums.common.enums.AttachmentStatus
 states:
-  values: [ uploading, available, deleted, failure ]
-  initial: uploading
-  final: [ deleted ]
+  values: [ Uploading, Available, Deleted, Failure ]
+  initial: Uploading
+  final:
+    - Deleted
 subjects:
-  - { id: attachment_status, entity: data.entities.attachment, field: Status }
+  - { id: attachmentStatus, entity: data.entities.attachment, field: Status }
 
 create:
   requires: [ ]
   implemented_by:
-    - cap.services.attachment.services.Create_upload.steps.create_attachment
+    - cap.services.attachment.services.CreateUpload.steps.createAttachment
 destroy:
   requires: [ ]
   implemented_by:
-    - cap.services.attachment.services.Cleanup_stale_uploads.steps.soft_delete_failed
-    - cap.services.attachment.services.Cleanup_stale_uploads.steps.soft_delete_stale
-    - cap.services.attachment.services.Complete_upload.steps.soft_delete_old
-    - cap.services.attachment.services.Delete.steps.soft_delete_attachment
+    - cap.services.attachment.services.CleanupStaleUploads.steps.softDeleteFailed
+    - cap.services.attachment.services.CleanupStaleUploads.steps.softDeleteStale
+    - cap.services.attachment.services.CompleteUpload.steps.softDeleteOld
+    - cap.services.attachment.services.Delete.steps.softDeleteAttachment
 transitions:
   - id: complete
     description: "完成上传"
-    from: [ uploading ]
-    to: available
+    from:
+      - Uploading
+    to: Available
     requires: [ ]
     implemented_by:
-      - cap.services.attachment.services.Complete_upload.steps.set_attachment_status
+      - cap.services.attachment.services.CompleteUpload.steps.setAttachmentStatus
   - id: fail
     description: "标记上传失败"
-    from: [ uploading ]
-    to: failure
+    from:
+      - Uploading
+    to: Failure
     requires: [ ]
     implemented_by:
-      - cap.services.attachment.services.Fail_upload.steps.set_attachment_status
+      - cap.services.attachment.services.FailUpload.steps.setAttachmentStatus
 
 gates:
-  - id: from_available_failure_uploading
+  - id: fromAvailableFailureUploading
     description: "仅允许当前状态为 available、failure 或 uploading 的附件执行替换或删除"
-    values: [ available, failure, uploading ]
+    values:
+      - Available
+      - Failure
+      - Uploading
     implemented_by:
-      - cap.services.attachment.services.Complete_upload.steps.soft_delete_old
-      - cap.services.attachment.services.Delete.steps.soft_delete_attachment
-      - cap.services.attachment.services.Cleanup_stale_uploads.steps.soft_delete_stale
-      - cap.services.attachment.services.Cleanup_stale_uploads.steps.soft_delete_failed
-  - id: from_uploading
+      - cap.services.attachment.services.CompleteUpload.steps.softDeleteOld
+      - cap.services.attachment.services.Delete.steps.softDeleteAttachment
+      - cap.services.attachment.services.CleanupStaleUploads.steps.softDeleteStale
+      - cap.services.attachment.services.CleanupStaleUploads.steps.softDeleteFailed
+  - id: fromUploading
     description: "仅允许当前状态为 uploading 的附件完成上传或标记失败"
-    values: [ uploading ]
+    values:
+      - Uploading
     implemented_by:
-      - cap.services.attachment.services.Complete_upload.steps.set_attachment_status
-      - cap.services.attachment.services.Fail_upload.steps.set_attachment_status
+      - cap.services.attachment.services.CompleteUpload.steps.setAttachmentStatus
+      - cap.services.attachment.services.FailUpload.steps.setAttachmentStatus

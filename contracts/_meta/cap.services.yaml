@@ -59,19 +59,19 @@ fields:
         write: forbidden
         description: "由 gen-graph 写回：当前文件中 kind=protocol 的 service 与其绑定 HTTP operation 的对应关系；每个 handler 必须与 cap.protocols.http.paths 中的 service 双向一致"
         item_fields:
-          - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*$', description: "kind=protocol 的 service ID" }
+          - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*$', description: "kind=protocol 的 service ID" }
           - { name: protocol, type: _types.basics.string, required: true, pattern: '^cap\.protocols\.http\.[a-z][a-z0-9_]*\.paths\.[a-z][a-z0-9_-]*\.v[0-9]+\..+\.(get|post|put|delete)$', description: "绑定该 service 的 HTTP operation 完整路径 ID" }
-      - { name: publics, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*$', description: "由 gen-graph 写回：当前文件中 kind=public 的 services；可被除 protocol 外的调用方调用" }
-      - { name: internals, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*$', description: "由 gen-graph 写回：当前文件中 kind=internal 的 services；只能被当前包（同一份 cap.services 文件）调用" }
+      - { name: publics, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*$', description: "由 gen-graph 写回：当前文件中 kind=public 的 services；可被除 protocol 外的调用方调用" }
+      - { name: internals, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*$', description: "由 gen-graph 写回：当前文件中 kind=internal 的 services；只能被当前包（同一份 cap.services 文件）调用" }
       - { name: transactions, type: _types.structures.list<_types.structures.list<_types.basics.string>>, required: true, min_items: 0, generated: true, write: forbidden, description: "由 gen-graph 写回：事务链列表；每条内层列表从开启事务的 query 开始，到 tx: close 的 query 结束，依次列出调用链上经历的全部 query 的 services.step ID" }
-      - { name: crons, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, generated: true, write: forbidden, pattern: '^cap\.crons\.crons\.[a-z][a-z0-9_]*$', description: "由 gen-graph 写回：当前文件的 service steps 直接引用到的 cron ID 集合" }
-      - { name: queues, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, generated: true, write: forbidden, pattern: '^cap\.queues\.queues\.[a-z][a-z0-9_]*$', description: "由 gen-graph 写回：当前文件的 service steps 直接引用到的 queue ID 集合" }
+      - { name: crons, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, generated: true, write: forbidden, pattern: '^cap\.crons\.crons\.[a-z][a-zA-Z0-9]*$', description: "由 gen-graph 写回：当前文件的 service steps 直接引用到的 cron ID 集合" }
+      - { name: queues, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, generated: true, write: forbidden, pattern: '^cap\.queues\.queues\.[A-Z][A-Za-z0-9]*$', description: "由 gen-graph 写回：当前文件的 service steps 直接引用到的 queue ID 集合" }
 
   - name: schemas
     type: _types.structures.map
     types: [ _types.schemas.* ]
     required: false
-    key_patterns: [ '^[A-Za-z][A-Za-z0-9]*$' ]
+    key_patterns: [ '^[A-Z][A-Za-z0-9]*$' ]
     description: "本地 schema；键是 Go 类型名，值是值域节点"
 
   - name: services
@@ -81,7 +81,7 @@ fields:
     min_items: 1
     description: "服务项"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9_]*$', description: "服务项名；kind=internal 首字母必须小写，kind=protocol/public 首字母必须大写" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9]*$', description: "服务项名（Go 方法名）：kind=internal 必须 lowerCamelCase，kind=protocol/public 必须 PascalCase，禁止下划线" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: kind, type: _types.basics.string, required: true, enum: [ protocol, public, internal ], description: "作用域：protocol=专供 protocol 调用；public=除 protocol 外都可调用；internal=仅当前包（同一份 cap.services.<file>）可调用" }
 
@@ -91,8 +91,8 @@ fields:
         unique_key: id
         description: "入参"
         item_fields:
-          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "参数名" }
-          - { name: type, type: _types.basics.string, required: true, pattern: &service_type '^(\*?(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)|context\.Context|_types\.structures.list<(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)>)$', description: "类型 ID；允许的引用与层数见 service-param-type" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "参数名（Go lowerCamelCase，禁止下划线）" }
+          - { name: type, type: _types.basics.string, required: true, pattern: &service_type '^(\*?(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)|context\.Context|_types\.structures.list<(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)>)$', description: "类型 ID；允许的引用与层数见 service-param-type" }
           - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "是否可空" }
           - { name: default, type: _types.basics.any, required: false, description: "缺省值" }
           - { name: description, type: _types.basics.string, required: true, description: "参数说明" }
@@ -104,9 +104,9 @@ fields:
         unique_key: id
         description: "返回值"
         item_fields:
-          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "返回名" }
-          - { name: type, type: _types.basics.string, required: true, pattern: &service_return_type '^(\*?(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)|context\.Context|error|_types\.structures.list<(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)>)$', description: "返回值类型；允许的引用与层数见 service-param-type" }
-          - { name: value, type: _types.basics.string, required: true, pattern: '^(\*|(params|step|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*\.output)\.[a-z][a-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*)$', description: "返回值来源：params.<path>、step.<id>.<path> 或 cap.services.<file>.services.<svc>.steps.<id>.output.<path>；err 固定写 *，表示错误可来自任意步骤" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "返回名（Go lowerCamelCase，禁止下划线）" }
+          - { name: type, type: _types.basics.string, required: true, pattern: &service_return_type '^(\*?(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)|context\.Context|error|_types\.structures.list<(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Z][A-Za-z0-9]*|time\.[A-Za-z][A-Za-z0-9_]*)>)$', description: "返回值类型；允许的引用与层数见 service-param-type" }
+          - { name: value, type: _types.basics.string, required: true, pattern: '^(\*|(params|step|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*\.output)\.[a-z][a-zA-Z0-9]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*)$', description: "返回值来源：params.<path>、step.<id>.<path> 或 cap.services.<file>.services.<svc>.steps.<id>.output.<path>；err 固定写 *，表示错误可来自任意步骤" }
           - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "是否可空" }
           - { name: description, type: _types.basics.string, required: true, description: "返回值说明" }
 
@@ -117,7 +117,7 @@ fields:
         min_items: 1
         description: "步骤清单；每一步显式声明 goto"
         item_fields:
-          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "步骤 ID" }
+          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "步骤 ID（lowerCamelCase 局部名称）" }
           - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
           - { name: kind, type: _types.basics.string, required: true, enum: [ query, service, queue, cron_start, cron_stop, protocol, when, logic ], description: "步骤类型：query=查询、service=服务、protocol=外部协议交互标记、queue=投递消息队列、cron_start=周期任务启动标记、cron_stop=周期任务停止标记、when=分支、logic=手写" }
 
@@ -127,8 +127,8 @@ fields:
             unique_key: id
             description: "本步读取的输入"
             item_fields:
-              - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "输入名" }
-              - { name: value, type: _types.basics.string, required: true, pattern: '^(params|step|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*\.output)\.[a-z][a-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*$', description: "来源：params.<path>、step.<id>.<path> 或 cap.services.<file>.services.<svc>.steps.<id>.output.<path>" }
+              - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "输入名（Go lowerCamelCase，禁止下划线）" }
+              - { name: value, type: _types.basics.string, required: true, pattern: '^(params|step|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*\.output)\.[a-z][a-zA-Z0-9]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*$', description: "来源：params.<path>、step.<id>.<path> 或 cap.services.<file>.services.<svc>.steps.<id>.output.<path>" }
               - { name: description, type: _types.basics.string, required: true, description: "这项输入的业务含义" }
               - { name: default, type: _types.basics.any, required: false, description: "缺省值" }
 
@@ -138,7 +138,7 @@ fields:
             unique_key: id
             description: "本步暴露的产出"
             item_fields:
-              - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "输出名" }
+              - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "输出名（Go lowerCamelCase，禁止下划线）" }
               - { name: type, type: _types.basics.string, required: true, pattern: *service_type, description: "类型 ID；允许的引用与层数见 service-param-type" }
               - { name: description, type: _types.basics.string, required: false, description: "这项产出的业务含义" }
               - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "是否可空" }
@@ -149,23 +149,23 @@ fields:
             unique_key: error
             description: "本步可产生的全部错误及直接来源；由 query / 子 service / lifecycle / validation / queue / cron / protocol 带出，派生步骤自动补齐，不得遗漏"
             item_fields:
-              - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "错误 ID" }
-              - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(self|data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*|cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*)|data\.entities\.[a-z][a-z0-9_]*\.validation\.[a-z][a-z0-9_]*|cap\.queues\.queues\.[a-z][a-z0-9_]*|cap\.crons\.crons\.[a-z][a-z0-9_]*|cap\.protocols\.external\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*)$', description: "错误来源 ID 列表；子 service 必须精确到 step；queue/cron 聚合协议对象错误；external operation 可取协议错误映射；本步自身产生时写 self" }
+              - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$', description: "错误 ID" }
+              - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(self|data\.queries\.[a-z][a-z0-9_]*\.queries\.[A-Z][A-Za-z0-9]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*|cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-zA-Z0-9]*)|data\.entities\.[a-z][a-z0-9_]*\.validation\.[a-z][a-zA-Z0-9]*|cap\.queues\.queues\.[A-Z][A-Za-z0-9]*|cap\.crons\.crons\.[a-z][a-zA-Z0-9]*|cap\.protocols\.external\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*)$', description: "错误来源 ID 列表；子 service 必须精确到 step；queue/cron 聚合协议对象错误；external operation 可取协议错误映射；本步自身产生时写 self" }
 
-          - { name: validations, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.entities\.[a-z][a-z0-9_]*\.validation\.[a-z][a-z0-9_]*$', description: "本步依赖的实体校验 ID；反向 entity.validation.used_by 按此字段写回" }
-          - { name: lifecycles, type: _types.structures.list<_types.basics.string>, required: false, unique: true, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-z0-9_]*|gates\.[a-z][a-z0-9_]*)$', description: "本步实现或检查的生命周期动作/门禁 ID；调用非 read query 写入生命周期字段时，必须包含该字段所属生命周期的合法动作或门禁" }
-          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "本 step 的权限点全限定 ID 集合（全部满足，AND）；可出现在任意 kind；声明时必须与 platform.rbac.requirements.services 同 service step 条目完全一致" }
+          - { name: validations, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.entities\.[a-z][a-z0-9_]*\.validation\.[a-z][a-zA-Z0-9]*$', description: "本步依赖的实体校验 ID；反向 entity.validation.used_by 按此字段写回" }
+          - { name: lifecycles, type: _types.structures.list<_types.basics.string>, required: false, unique: true, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*\.(create|destroy|transitions\.[a-z][a-zA-Z0-9]*|gates\.[a-z][a-zA-Z0-9]*)$', description: "本步实现或检查的生命周期动作/门禁 ID；调用非 read query 写入生命周期字段时，必须包含该字段所属生命周期的合法动作或门禁" }
+          - { name: permissions, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-zA-Z0-9]*$', description: "本 step 的权限点全限定 ID 集合（全部满足，AND）；可出现在任意 kind；声明时必须与 platform.rbac.requirements.services 同 service step 条目完全一致" }
 
           - name: query
             type: _types.structures.object
             required: false
             description: "目标查询与事务模型；参数由本步 input 按同名映射"
             fields:
-              - { name: ref, type: _types.basics.string, required: true, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "目标查询引用" }
+              - { name: ref, type: _types.basics.string, required: true, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[A-Z][A-Za-z0-9]*$', description: "目标查询引用" }
               - { name: tx, type: _types.basics.string, required: true, enum: [ read, write, read_shared, write_exclusive, close, none ], description: "事务模型：read=开启只读事务；write=开启读写事务；read_shared=开启只读事务并对读取数据加共享读锁；write_exclusive=开启读写事务并对读写数据加排他写锁；close=关闭当前事务；none=不声明事务（单条 query 按自身原子执行，已在事务中则继承）" }
-          - { name: service, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*$', description: "目标服务项；参数由本步 input 按同名映射" }
-          - { name: queue, type: _types.basics.string, required: false, pattern: '^cap\.queues\.queues\.[a-z][a-z0-9_]*$', description: "投递的消息队列 ID；input 按该队列 payload 映射" }
-          - { name: cron, type: _types.basics.string, required: false, pattern: '^cap\.crons\.crons\.[a-z][a-z0-9_]*$', description: "周期任务 ID；kind=cron_start/cron_stop 必填；cron_start/cron_stop 是外部启停步骤，不得位于该 cron 的 handler service" }
+          - { name: service, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*$', description: "目标服务项；参数由本步 input 按同名映射" }
+          - { name: queue, type: _types.basics.string, required: false, pattern: '^cap\.queues\.queues\.[A-Z][A-Za-z0-9]*$', description: "投递的消息队列 ID；input 按该队列 payload 映射" }
+          - { name: cron, type: _types.basics.string, required: false, pattern: '^cap\.crons\.crons\.[a-z][a-zA-Z0-9]*$', description: "周期任务 ID；kind=cron_start/cron_stop 必填；cron_start/cron_stop 是外部启停步骤，不得位于该 cron 的 handler service" }
           - { name: protocol, type: _types.basics.string, required: false, pattern: '^cap\.protocols\.external\.[A-Za-z0-9_./{}:-]+$', description: "外部协议 operation ID；kind=protocol 必填，必须以 cap.protocols.external. 开头并指向 cap.protocols.external.<file>.operations.<id> 已声明的 operation" }
           - name: when
             type: _types.structures.list<_types.structures.object>
@@ -173,10 +173,10 @@ fields:
             min_items: 1
             description: "条件分支；按列表顺序匹配，description 是对该分支触发条件的软约束描述（不是可执行表达式）；全部不匹配时执行本步骤自身的 goto（默认分支）"
             item_fields:
-              - { name: input, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "条件主体" }
+              - { name: input, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "条件主体（lowerCamelCase；必须是本步 input 中声明的名字）" }
               - { name: description, type: _types.basics.string, required: true, description: "该分支触发条件的业务描述（软约束相关性描述，不承载可执行表达式）" }
-              - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-z0-9_]*)$', description: "条件成立时的跳转目标；$end 直接结束" }
-          - { name: rules, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.rules\.[a-z][a-z0-9_]*$', description: "本步自身引用的服务端规则 ID 列表（cap.services.<file>.rules.<id>）；只写本步自身规则，不再带入 lifecycle 或子 service 调用链的规则" }
+              - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9]*)$', description: "条件成立时的跳转目标；$end 直接结束" }
+          - { name: rules, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.rules\.[a-z][a-zA-Z0-9]*$', description: "本步自身引用的服务端规则 ID 列表（cap.services.<file>.rules.<id>）；只写本步自身规则，不再带入 lifecycle 或子 service 调用链的规则" }
 
           - name: async
             type: _types.structures.object
@@ -184,11 +184,11 @@ fields:
             description: "异步执行声明；不写或 open=false 表示同步执行。open=true 时本步骤异步执行，同步侧仍按 goto 继续；异步完成后转到 async.goto（省略或 $end 表示结束）"
             fields:
               - { name: open, type: _types.basics.boolean, required: true, default: false, description: "是否开始异步执行；默认 false" }
-              - { name: goto, type: _types.basics.string, required: false, pattern: '^(\$end|[a-z][a-z0-9_]*)$', description: "异步完成后的跳转目标；可省略；非 $end 时必须指向本 service 内更靠后的 step，且只有 open=true 时可写" }
+              - { name: goto, type: _types.basics.string, required: false, pattern: '^(\$end|[a-z][a-zA-Z0-9]*)$', description: "异步完成后的跳转目标；可省略；非 $end 时必须指向本 service 内更靠后的 step，且只有 open=true 时可写" }
 
-          - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-z0-9_]*)$', description: "默认跳转目标；$end 结束 service；kind=when 时表示全部分支不匹配的兜底目标" }
+          - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9]*)$', description: "默认跳转目标；$end 结束 service；kind=when 时表示全部分支不匹配的兜底目标" }
 
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+|(cap\.queues\.queues\.[a-z][a-z0-9_.]*|cap\.crons\.crons\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*|platform\.inits\.backend\.[a-z][a-z0-9_]*)$', description: "使用该 service 的 protocol operation / 异步任务 / service 调用项 / platform.inits backend 方法 ID；由 gen-graph 写入" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+|(cap\.queues\.queues\.[A-Z][A-Za-z0-9_.]*|cap\.crons\.crons\.[a-z][a-zA-Z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*|platform\.inits\.backend\.[a-z][a-zA-Z0-9]*)$', description: "使用该 service 的 protocol operation / 异步任务 / service 调用项 / platform.inits backend 方法 ID；由 gen-graph 写入" }
 
   - name: rules
     type: _types.structures.list<_types.structures.object>
@@ -196,9 +196,9 @@ fields:
     unique_key: id
     description: "服务端业务规则索引；与 feature.flows.rules（前端流程规则）分别承载后端与前端规则，services[].steps[].rules 只能引用这里声明的规则"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "规则名；全限定 ID 为 cap.services.<file>.rules.<id>" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "规则名（lowerCamelCase）；全限定 ID 为 cap.services.<file>.rules.<id>" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*$', description: "引用该规则的全部 service step ID；由 gen-graph 写入并与 steps[].rules 双向对账" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*$', description: "引用该规则的全部 service step ID；由 gen-graph 写入并与 steps[].rules 双向对账" }
 
 rules:
   - { id: service-used-by, text: "service.used_by 必须等于引用该 service 的 protocol operation / 异步任务 / 调用方 service 项 / platform.inits backend 方法 ID 集合；由 gen-graph 写入，禁止手改", implemented_by: [ service-used-by ] }
@@ -213,7 +213,7 @@ rules:
   - { id: service-query-lifecycle, text: "调用 data.queries.<file>.queries.<id> 且该 query 在任一 kind!=read 的 tables[].columns 中写入受 cap.lifecycles 管理的列时，step.lifecycles 必须包含该列所属生命周期的引用；query kind=create 必须包含该生命周期 create，kind=delete 必须包含 destroy，kind=update 必须包含该生命周期至少一个 transitions 或 gates 引用；混合写入多个生命周期时逐一满足，不得以其他生命周期或无关引用替代", implemented_by: [ service-query-lifecycle ] }
   - { id: service-rule-ref, text: "step.rules 是 cap.services.<file>.rules.<id> 的引用列表（list<string>），只写当前 step 自身规则，不带入 lifecycle requires 或子 service 调用链的规则；每项必须存在且指向已声明的 cap.services 规则", implemented_by: [ service-rule-ref ] }
   - { id: service-rule-anchor, text: "cap.services.rules[].used_by 必须等于引用该规则的 service step 集合（双向对账）；每条声明的规则必须至少被一个 service step 引用；由 gen-graph 写回并精确比对", implemented_by: [ service-rule-anchor ] }
-  - { id: service-kind, text: "service.kind 是三选一作用域：protocol 仅可由 protocol 绑定调用且必须是 http operation 的目标（未被异步任务引用、同 owner_module）；public 可被 service step、queue consumer、cron handler、platform.inits 等非 protocol 调用方调用；internal 只能被同一份 cap.services.<file> 内的 kind=service 步骤调用，不能跨文件、跨模块或由 protocol/queue/cron/inits 调用，kind=internal 的 service id 首字母必须小写，kind=protocol/public 的 service id 首字母必须大写；mount.handlers 是 {service, protocol} 列表，必须与本文件 kind=protocol service 及其 HTTP operation 双向一致；mount.publics/internals 必须分别精确等于本文件 kind=public/internal 的 service 集合", implemented_by: [ service-kind ] }
+  - { id: service-kind, text: "service.kind 是三选一作用域：protocol 仅可由 protocol 绑定调用且必须是 http operation 的目标（未被异步任务引用、同 owner_module）；public 可被 service step、queue consumer、cron handler、platform.inits 等非 protocol 调用方调用；internal 只能被同一份 cap.services.<file> 内的 kind=service 步骤调用，不能跨文件、跨模块或由 protocol/queue/cron/inits 调用，service id 直接作为 Go interface 方法名：kind=internal 必须是 lowerCamelCase，kind=protocol/public 必须是 PascalCase，均不得包含下划线；mount.handlers 是 {service, protocol} 列表，必须与本文件 kind=protocol service 及其 HTTP operation 双向一致；mount.publics/internals 必须分别精确等于本文件 kind=public/internal 的 service 集合", implemented_by: [ service-kind ] }
   - { id: service-page-schema, text: "schema 名以 Page 结尾时，properties 必须含 required 的 items(kind: _types.schemas.array)、offset(_types.customs.page_offset)、limit(_types.customs.page_limit)、has_more(_types.basics.boolean)", implemented_by: [ service-page-schema ] }
   - { id: service-step-fields, text: "每个 kind 只允许公共字段、数据流字段与自身专属字段：query→query、service→service、queue→queue、cron_start→cron、cron_stop→cron、protocol→protocol、when→when；query 是 {ref, tx} 对象，其它目标是单值字符串 ID；logic 只有公共字段与数据流字段；validations、lifecycles、permissions、rules 是任意 kind 都可带的载体字段（定义排在 query 之前），其中只有 rules 的 required 为 true；async 可出现在任意 kind 的步骤上；input 项必须写 id/value/description，output 项必须写 id/type/description", implemented_by: [ service-step-fields ] }
   - { id: service-step-target, text: "kind=query 必须有 query 且 query.ref 指向存在的 data.queries.*、query.tx 必须显式声明；kind=service 必须有 service；kind=queue 必须有 queue；kind=cron_start/cron_stop 必须有 cron 且指向存在的 cap.crons.*；kind=protocol 必须有 protocol", implemented_by: [ service-step-target ] }

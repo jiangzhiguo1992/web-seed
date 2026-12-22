@@ -12,9 +12,9 @@ do_not:
 
 mount:
   services:
-    - cap.services.auth.services.Bind_email
-    - cap.services.auth.services.Bind_password
-    - cap.services.auth.services.Bind_phone
+    - cap.services.auth.services.BindEmail
+    - cap.services.auth.services.BindPassword
+    - cap.services.auth.services.BindPhone
     - cap.services.auth.services.Login
     - cap.services.token.services.Logout
     - cap.services.token.services.Refresh
@@ -22,15 +22,15 @@ mount:
     - cap.services.verification.services.Send
     - cap.services.verification.services.Verify
   flows:
-    - feature.flows.auth.operations.bind_email.steps.bind
-    - feature.flows.auth.operations.bind_password.steps.bind
-    - feature.flows.auth.operations.bind_phone.steps.bind
+    - feature.flows.auth.operations.bindEmail.steps.bind
+    - feature.flows.auth.operations.bindPassword.steps.bind
+    - feature.flows.auth.operations.bindPhone.steps.bind
     - feature.flows.auth.operations.login.steps.login
     - feature.flows.auth.operations.logout.steps.logout
     - feature.flows.auth.operations.profile.steps.verify
     - feature.flows.auth.operations.refresh.steps.refresh
-    - feature.flows.auth.operations.send_code.steps.send
-    - feature.flows.auth.operations.verify_code.steps.verify
+    - feature.flows.auth.operations.sendCode.steps.send
+    - feature.flows.auth.operations.verifyCode.steps.verify
 
 paths:
   admin:
@@ -96,7 +96,7 @@ paths:
             500:
               - { code: 10007, msg: platform.i18n.base.strings.internal }
           used_by:
-            - feature.flows.auth.operations.send_code.steps.send
+            - feature.flows.auth.operations.sendCode.steps.send
 
       auth/verification/verify:
         post:
@@ -129,7 +129,7 @@ paths:
             500:
               - { code: 10007, msg: platform.i18n.base.strings.internal }
           used_by:
-            - feature.flows.auth.operations.verify_code.steps.verify
+            - feature.flows.auth.operations.verifyCode.steps.verify
 
       auth/refresh:
         post:
@@ -177,20 +177,20 @@ paths:
       auth/bind/password:
         post:
           summary: "创建、修改或启停密码认证绑定"
-          service: cap.services.auth.services.Bind_password
+          service: cap.services.auth.services.BindPassword
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.auth.schemas.BindPasswordInput, to: cap.services.auth.services.Bind_password.params.input }
+            body: { kind: json, type: cap.services.auth.schemas.BindPasswordInput, to: cap.services.auth.services.BindPassword.params.input }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: cap.services.auth.schemas.AuthPwdBinding, from: cap.services.auth.services.Bind_password.returns.binding }
+                data: { kind: json, type: cap.services.auth.schemas.AuthPwdBinding, from: cap.services.auth.services.BindPassword.returns.binding }
             401:
               - { code: 60008, msg: platform.i18n.account.strings.auth.invalid_credentials }
             403:
@@ -205,25 +205,25 @@ paths:
             500:
               - { code: 10007, msg: platform.i18n.base.strings.internal }
           used_by:
-            - feature.flows.auth.operations.bind_password.steps.bind
+            - feature.flows.auth.operations.bindPassword.steps.bind
 
       auth/bind/phone:
         post:
           summary: "创建、换绑或启停手机号认证绑定"
-          service: cap.services.auth.services.Bind_phone
+          service: cap.services.auth.services.BindPhone
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.auth.schemas.BindPhoneInput, to: cap.services.auth.services.Bind_phone.params.input }
+            body: { kind: json, type: cap.services.auth.schemas.BindPhoneInput, to: cap.services.auth.services.BindPhone.params.input }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: cap.services.auth.schemas.AuthContactBinding, from: cap.services.auth.services.Bind_phone.returns.binding }
+                data: { kind: json, type: cap.services.auth.schemas.AuthContactBinding, from: cap.services.auth.services.BindPhone.returns.binding }
             403:
               - { code: 60005, msg: platform.i18n.account.strings.suspended }
             409:
@@ -236,25 +236,25 @@ paths:
             500:
               - { code: 10007, msg: platform.i18n.base.strings.internal }
           used_by:
-            - feature.flows.auth.operations.bind_phone.steps.bind
+            - feature.flows.auth.operations.bindPhone.steps.bind
 
       auth/bind/email:
         post:
           summary: "创建、换绑或启停邮箱认证绑定"
-          service: cap.services.auth.services.Bind_email
+          service: cap.services.auth.services.BindEmail
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.auth.schemas.BindEmailInput, to: cap.services.auth.services.Bind_email.params.input }
+            body: { kind: json, type: cap.services.auth.schemas.BindEmailInput, to: cap.services.auth.services.BindEmail.params.input }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: cap.services.auth.schemas.AuthContactBinding, from: cap.services.auth.services.Bind_email.returns.binding }
+                data: { kind: json, type: cap.services.auth.schemas.AuthContactBinding, from: cap.services.auth.services.BindEmail.returns.binding }
             403:
               - { code: 60005, msg: platform.i18n.account.strings.suspended }
             409:
@@ -267,7 +267,7 @@ paths:
             500:
               - { code: 10007, msg: platform.i18n.base.strings.internal }
           used_by:
-            - feature.flows.auth.operations.bind_email.steps.bind
+            - feature.flows.auth.operations.bindEmail.steps.bind
 
       auth/me:
         get:

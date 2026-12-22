@@ -7,58 +7,72 @@ schema_version: 1
 stability: draft
 do_not: [ ]
 
-enum: data.enums.account.enums.account_status
+enum: data.enums.account.enums.AccountStatus
 states:
-  values: [ pending, active, suspended, deleted ]
-  initial: pending
-  final: [ deleted ]
+  values:
+    - Pending
+    - Active
+    - Suspended
+    - Deleted
+  initial: Pending
+  final:
+    - Deleted
 subjects:
-  - { id: account_status, entity: data.entities.account, field: Status }
+  - { id: accountStatus, entity: data.entities.account, field: Status }
 
 create:
   requires: [ ]
   implemented_by:
-    - cap.services.account.services.Create.steps.create_account
+    - cap.services.account.services.Create.steps.createAccount
 destroy:
   requires: [ ]
   implemented_by:
-    - cap.services.account.services.Delete.steps.soft_delete_account
+    - cap.services.account.services.Delete.steps.softDeleteAccount
 transitions:
   - id: activate
     description: "激活账号"
-    from: [ pending ]
-    to: active
+    from:
+      - Pending
+    to: Active
     requires: [ ]
     implemented_by:
-      - cap.services.account.services.Activate.steps.set_account_status
+      - cap.services.account.services.Activate.steps.setAccountStatus
   - id: suspend
     description: "封禁账号"
-    from: [ active ]
-    to: suspended
+    from:
+      - Active
+    to: Suspended
     requires: [ ]
     implemented_by:
-      - cap.services.account.services.Suspend.steps.set_account_status
+      - cap.services.account.services.Suspend.steps.setAccountStatus
   - id: reactivate
     description: "解封"
-    from: [ suspended ]
-    to: active
+    from:
+      - Suspended
+    to: Active
     requires: [ ]
     implemented_by:
-      - cap.services.account.services.Activate.steps.set_account_status
+      - cap.services.account.services.Activate.steps.setAccountStatus
 
 gates:
-  - id: from_active
+  - id: fromActive
     description: "仅允许当前状态为 active 的账号执行封禁"
-    values: [ active ]
+    values:
+      - Active
     implemented_by:
-      - cap.services.account.services.Suspend.steps.set_account_status
-  - id: from_active_pending_suspended
+      - cap.services.account.services.Suspend.steps.setAccountStatus
+  - id: fromActivePendingSuspended
     description: "仅允许当前状态为 active、pending 或 suspended 的账号执行软删"
-    values: [ active, pending, suspended ]
+    values:
+      - Active
+      - Pending
+      - Suspended
     implemented_by:
-      - cap.services.account.services.Delete.steps.soft_delete_account
-  - id: from_pending_suspended
+      - cap.services.account.services.Delete.steps.softDeleteAccount
+  - id: fromPendingSuspended
     description: "仅允许当前状态为 pending 或 suspended 的账号执行激活或解封"
-    values: [ pending, suspended ]
+    values:
+      - Pending
+      - Suspended
     implemented_by:
-      - cap.services.account.services.Activate.steps.set_account_status
+      - cap.services.account.services.Activate.steps.setAccountStatus

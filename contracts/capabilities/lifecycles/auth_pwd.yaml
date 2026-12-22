@@ -8,66 +8,83 @@ stability: draft
 do_not:
   - "update 只改密码哈希，不改变 auth_pwd_status"
 
-enum: data.enums.account.enums.auth_pwd_status
+enum: data.enums.account.enums.AuthPwdStatus
 states:
-  values: [ verified, disabled ]
-  initial: verified
+  values: [ Verified, Disabled ]
+  initial: Verified
   final: [ ]
 subjects:
-  - { id: auth_pwd_status, entity: data.entities.auth_pwd, field: Status }
+  - { id: authPwdStatus, entity: data.entities.auth_pwd, field: Status }
 
 create:
   requires:
     - lifecycle: cap.lifecycles.account
-      subject: [ account_status ]
-      states: [ pending, active ]
+      subject:
+        - accountStatus
+      states:
+        - Pending
+        - Active
       description: "仅当 account 的 account.status 处于 pending、active 时允许；封禁账号不可变更认证绑定；已删除账号不可变更认证绑定"
-      on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+      on_violation: platform.errors.account.errors.AccountIllegalTransition
   implemented_by:
-    - cap.services.auth.services.Bind_password.steps.create_auth_pwd
+    - cap.services.auth.services.BindPassword.steps.createAuthPwd
 destroy:
   requires:
     - lifecycle: cap.lifecycles.account
-      subject: [ account_status ]
-      states: [ pending, active, suspended ]
+      subject:
+        - accountStatus
+      states:
+        - Pending
+        - Active
+        - Suspended
       description: "仅当 account 的 account.status 处于 pending、active、suspended 时允许；已删除账号不可变更认证绑定"
-      on_violation: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+      on_violation: platform.errors.account.errors.AccountAlreadyDeleted
   implemented_by:
-    - cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
+    - cap.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPwdByAccount
 transitions:
   - id: disable
     description: "停用密码认证"
-    from: [ verified ]
-    to: disabled
+    from:
+      - Verified
+    to: Disabled
     requires:
       - lifecycle: cap.lifecycles.account
-        subject: [ account_status ]
-        states: [ pending, active ]
+        subject:
+          - accountStatus
+        states:
+          - Pending
+          - Active
         description: "仅当 account 的 account.status 处于 pending、active 时允许；封禁账号不可变更认证绑定；已删除账号不可变更认证绑定"
-        on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+        on_violation: platform.errors.account.errors.AccountIllegalTransition
     implemented_by:
-      - cap.services.auth.services.Bind_password.steps.disable_pwd_status
+      - cap.services.auth.services.BindPassword.steps.disablePwdStatus
   - id: enable
     description: "启用密码认证"
-    from: [ disabled ]
-    to: verified
+    from:
+      - Disabled
+    to: Verified
     requires:
       - lifecycle: cap.lifecycles.account
-        subject: [ account_status ]
-        states: [ pending, active ]
+        subject:
+          - accountStatus
+        states:
+          - Pending
+          - Active
         description: "仅当 account 的 account.status 处于 pending、active 时允许；封禁账号不可变更认证绑定；已删除账号不可变更认证绑定"
-        on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+        on_violation: platform.errors.account.errors.AccountIllegalTransition
     implemented_by:
-      - cap.services.auth.services.Bind_password.steps.enable_pwd_status
+      - cap.services.auth.services.BindPassword.steps.enablePwdStatus
 
 gates:
-  - id: from_disabled
+  - id: fromDisabled
     description: "仅允许当前状态为 disabled 的密码认证绑定重新启用"
-    values: [ disabled ]
+    values:
+      - Disabled
     implemented_by:
-      - cap.services.auth.services.Bind_password.steps.enable_pwd_status
-  - id: from_verified
+      - cap.services.auth.services.BindPassword.steps.enablePwdStatus
+  - id: fromVerified
     description: "仅允许当前状态为 verified 的密码认证绑定停用"
-    values: [ verified ]
+    values:
+      - Verified
     implemented_by:
-      - cap.services.auth.services.Bind_password.steps.disable_pwd_status
+      - cap.services.auth.services.BindPassword.steps.disablePwdStatus

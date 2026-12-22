@@ -6,7 +6,7 @@ owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
-  - "不要在契约、日志或请求里写真实 app_key/app_secret；凭据只从环境变量 HUAWEI_SMS_APP_KEY / HUAWEI_SMS_APP_SECRET 注入"
+  - "不要在契约、日志或请求里写真实 appKey/appSecret；凭据只从环境变量 HUAWEI_SMS_APP_KEY / HUAWEI_SMS_APP_SECRET 注入"
   - "本文件是出站外部协议，不是本项目实现的入站 HTTP 接口；不要登记到 cap.routes 或 clients.protocols.http"
   - "不要跳过 templateId/templateParas 校验直接发送；模板必须先在华为云申请并审核通过"
   - "不要在验证码日志里输出完整手机号或验证码原文"
@@ -20,24 +20,24 @@ transport:
   idempotent: false
 
 auth:
-  id: huawei_wsse
+  id: huaweiWsse
   description: "X-WSSE 鉴权：Authorization 固定 WSSE realm=\"SDP\",profile=\"UsernameToken\",type=\"Appkey\"；X-WSSE 携带 Username/PasswordDigest/Nonce/Created。Created 与请求本地时间差不得超过 24 小时；Nonce 为 1-128 位数字或大小写字母。"
   headers:
     - { name: Authorization, value_format: "WSSE realm=\"SDP\",profile=\"UsernameToken\",type=\"Appkey\"", required: true, description: "X-WSSE 鉴权固定头值" }
-    - { name: X-WSSE, value_format: "UsernameToken Username=\"{app_key}\",PasswordDigest=\"{password_digest}\",Nonce=\"{nonce}\",Created=\"{created}\"", required: true, description: "X-WSSE 动态头；Nonce/Created 按 auth.rules 步骤生成" }
+    - { name: X-WSSE, value_format: "UsernameToken Username=\"{appKey}\",PasswordDigest=\"{password_digest}\",Nonce=\"{nonce}\",Created=\"{created}\"", required: true, description: "X-WSSE 动态头；Nonce/Created 按 auth.rules 步骤生成" }
   credentials:
-    - { name: app_key, env: HUAWEI_SMS_APP_KEY, secret: true, description: "华为云短信应用 Application Key；用于 X-WSSE Username" }
-    - { name: app_secret, env: HUAWEI_SMS_APP_SECRET, secret: true, description: "华为云短信应用 Application Secret；仅用于计算 PasswordDigest，不得出网或落日志" }
+    - { name: appKey, env: HUAWEI_SMS_APP_KEY, secret: true, description: "华为云短信应用 Application Key；用于 X-WSSE Username" }
+    - { name: appSecret, env: HUAWEI_SMS_APP_SECRET, secret: true, description: "华为云短信应用 Application Secret；仅用于计算 PasswordDigest，不得出网或落日志" }
     - { name: region, env: HUAWEI_SMS_REGION, secret: false, description: "APP 接入地址所在区域（如 cn-north-4）；用于替换 endpoint 的 {region}" }
   rules:
     - "取当前 UTC 时间格式化为 yyyy-MM-dd'T'HH:mm:ss'Z' 作为 Created，并校验与本地时间差不超过 24 小时"
     - "生成 1-128 位数字或大小写字母的随机 Nonce"
-    - "按 PasswordDigest = Base64(SHA256(Nonce + Created + app_secret)) 计算摘要：直接拼接 Nonce、Created、app_secret 后做 SHA-256 再 Base64，不包含加号或空格"
-    - "按 X-WSSE 模板填入 UsernameToken 的 Username=\"{app_key}\"、PasswordDigest、Nonce、Created 并写入 X-WSSE 请求头"
+    - "按 PasswordDigest = Base64(SHA256(Nonce + Created + appSecret)) 计算摘要：直接拼接 Nonce、Created、appSecret 后做 SHA-256 再 Base64，不包含加号或空格"
+    - "按 X-WSSE 模板填入 UsernameToken 的 Username=\"{appKey}\"、PasswordDigest、Nonce、Created 并写入 X-WSSE 请求头"
     - "Authorization 固定写入 WSSE realm=\"SDP\",profile=\"UsernameToken\",type=\"Appkey\""
 
 operations:
-  - id: send_sms
+  - id: sendSms
     summary: "向单个或多个手机号发送相同内容的短信"
     request:
       body:
@@ -63,23 +63,23 @@ operations:
               - { name: description, type: _types.basics.string, required: true, description: "结果码描述" }
               - { name: result, type: _types.basics.json, required: false, description: "短信结果数组；每项含 smsMsgId、from、originTo、status（000000 表示发送成功）、createTime、countryId（可选）、total（可选）；异常响应不携带" }
     errors:
-      - { code: E000101, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 401, retryable: false, description: "鉴权失败；检查 Authorization 与 X-WSSE" }
-      - { code: E000102, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 401, retryable: false, description: "app_key 无效；检查应用凭据与 APP 接入地址" }
-      - { code: E000104, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 401, retryable: false, description: "app_secret 无效；检查环境变量与签名计算" }
-      - { code: E000105, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 401, retryable: false, description: "PasswordDigest 无效；检查 SHA256/Base64 计算顺序" }
-      - { code: E000110, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 401, retryable: false, description: "鉴权时间超出限制；校准服务器时间与 Created" }
-      - { code: E000040, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 400, retryable: false, description: "Content-Type 必须为 application/x-www-form-urlencoded" }
-      - { code: E000510, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 400, retryable: false, description: "短信发送失败，明细见响应 result[].status；按失败号码修正后重发" }
-      - { code: E000503, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 400, retryable: false, description: "参数格式错误；检查 URL 编码与字段格式" }
-      - { code: E000620, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 403, retryable: false, description: "应用客户端 IP 不在 IP 白名单" }
-      - { code: E000623, platform_error: platform.errors.base.errors.COMMON_INTERNAL, status: 403, retryable: false, description: "SP 短信发送量达到限额" }
+      - { code: E000101, platform_error: platform.errors.base.errors.CommonInternal, status: 401, retryable: false, description: "鉴权失败；检查 Authorization 与 X-WSSE" }
+      - { code: E000102, platform_error: platform.errors.base.errors.CommonInternal, status: 401, retryable: false, description: "appKey 无效；检查应用凭据与 APP 接入地址" }
+      - { code: E000104, platform_error: platform.errors.base.errors.CommonInternal, status: 401, retryable: false, description: "appSecret 无效；检查环境变量与签名计算" }
+      - { code: E000105, platform_error: platform.errors.base.errors.CommonInternal, status: 401, retryable: false, description: "PasswordDigest 无效；检查 SHA256/Base64 计算顺序" }
+      - { code: E000110, platform_error: platform.errors.base.errors.CommonInternal, status: 401, retryable: false, description: "鉴权时间超出限制；校准服务器时间与 Created" }
+      - { code: E000040, platform_error: platform.errors.base.errors.CommonInternal, status: 400, retryable: false, description: "Content-Type 必须为 application/x-www-form-urlencoded" }
+      - { code: E000510, platform_error: platform.errors.base.errors.CommonInternal, status: 400, retryable: false, description: "短信发送失败，明细见响应 result[].status；按失败号码修正后重发" }
+      - { code: E000503, platform_error: platform.errors.base.errors.CommonInternal, status: 400, retryable: false, description: "参数格式错误；检查 URL 编码与字段格式" }
+      - { code: E000620, platform_error: platform.errors.base.errors.CommonInternal, status: 403, retryable: false, description: "应用客户端 IP 不在 IP 白名单" }
+      - { code: E000623, platform_error: platform.errors.base.errors.CommonInternal, status: 403, retryable: false, description: "SP 短信发送量达到限额" }
 
 constraints:
   - "请求 body 为 application/x-www-form-urlencoded，所有字段值必须 URL 编码后再提交；JSONArray 形式的 templateParas 也要作为字符串 URL 编码"
   - "to 必须符合 +{国家码}{地区码}{终端号码}；多个号码英文逗号分隔，每个最长 21 位、最多 500 个；号码中有非数字/+ 字符时整批失败，部分号码不规范时仅逐条返回失败 status"
   - "templateId 必须在华为云申请并审核通过；模板变量个数/长度由模板定义决定，templateParas 传 JSONArray 字符串"
   - "X-WSSE: Authorization 固定 WSSE realm=\"SDP\",profile=\"UsernameToken\",type=\"Appkey\"；X-WSSE 的 Created 为 UTC yyyy-MM-dd'T'HH:mm:ss'Z'，与本地时间差不得超过 24 小时；Nonce 长度 1-128 且只含数字/大小写字母"
-  - "PasswordDigest = Base64(SHA256(Nonce + Created + app_secret))；app_secret 不得出现在请求、日志或错误信息中"
+  - "PasswordDigest = Base64(SHA256(Nonce + Created + appSecret))；appSecret 不得出现在请求、日志或错误信息中"
   - "请求级结果看 HTTP status 与响应 code 两者（HTTP 200 且 code=000000 才是受理成功）；逐条发送结果还要看 result[].status=000000"
   - "statusCallback 是异步状态报告入口；未设置时平台约 1 小时后删除报告；以 result[].smsMsgId 作为发送对账键"
   - "短信发送不是幂等操作；验证码重试必须结合业务验证码有效期与验证码去重，避免重复发送"

@@ -14,11 +14,11 @@ do_not:
   - "不要用 cleanup 代替 verify 的错误返回；cleanup 只处理滞留的终态"
 
 crons:
-  - id: cleanup_stale_uploads
+  - id: cleanupStaleUploads
     summary: "软删超过 24 小时仍停留在 uploading / failure 的附件"
-    service: cap.services.attachment.services.Cleanup_stale_uploads
+    service: cap.services.attachment.services.CleanupStaleUploads
     start_by:
-      - platform.inits.backend.start_cleanup_stale_uploads
+      - platform.inits.backend.startCleanupStaleUploads
     stop_by: [ ]
     schedule: "*/30 * * * *"
     timezone: UTC
@@ -29,11 +29,11 @@ crons:
     lease_ttl: 30m
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
 
-  - id: expire_tokens
+  - id: expireTokens
     summary: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     service: cap.services.token.services.Expire
     start_by:
-      - platform.inits.backend.start_expire_tokens
+      - platform.inits.backend.startExpireTokens
     stop_by: [ ]
     schedule: "0 * * * *"
     timezone: UTC
@@ -44,11 +44,11 @@ crons:
     lease_ttl: 1h
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
 
-  - id: purge_expired
+  - id: purgeExpired
     summary: "清理已过期令牌"
-    service: cap.services.token.services.Purge_expired
+    service: cap.services.token.services.PurgeExpired
     start_by:
-      - platform.inits.backend.start_purge_expired
+      - platform.inits.backend.startPurgeExpired
     stop_by: [ ]
     schedule: "30 3 * * *"
     timezone: UTC
@@ -63,7 +63,7 @@ crons:
     summary: "把过期或尝试超限的验证体置为终态"
     service: cap.services.verification.services.Cleanup
     start_by:
-      - platform.inits.backend.start_cleanup
+      - platform.inits.backend.startCleanup
     stop_by: [ ]
     schedule: "*/15 * * * *"
     timezone: UTC

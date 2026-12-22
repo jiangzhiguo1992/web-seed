@@ -11,97 +11,124 @@ do_not:
   - "验证码不匹配只递增 attempt_count，状态保持 sent；attempts_exceeded 不在 verify 事务内写 revoked"
   - "expired 由 cleanup 按 expire_at 写入；读取方仍应检查 expire_at"
 
-enum: data.enums.account.enums.verification_status
+enum: data.enums.account.enums.VerificationStatus
 states:
-  values: [ pending, sent, consumed, expired, revoked, failed ]
-  initial: pending
-  final: [ consumed, expired, revoked, failed ]
+  values: [ Pending, Sent, Consumed, Expired, Revoked, Failed ]
+  initial: Pending
+  final:
+    - Consumed
+    - Expired
+    - Revoked
+    - Failed
 subjects:
-  - { id: verification_body_status, entity: data.entities.verification_body, field: Status }
+  - { id: verificationBodyStatus, entity: data.entities.verification_body, field: Status }
 
 create:
   requires:
     - lifecycle: cap.lifecycles.account
-      subject: [ account_status ]
-      states: [ pending, active ]
+      subject:
+        - accountStatus
+      states:
+        - Pending
+        - Active
       description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
-      on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
+      on_violation: platform.errors.account.errors.AuthVerificationInvalid
   implemented_by:
     - cap.services.verification.services.Send.steps.create
 transitions:
   - id: send
     description: "验证体创建后标记为已发送"
-    from: [ pending ]
-    to: sent
+    from:
+      - Pending
+    to: Sent
     requires:
       - lifecycle: cap.lifecycles.account
-        subject: [ account_status ]
-        states: [ pending, active ]
+        subject:
+          - accountStatus
+        states:
+          - Pending
+          - Active
         description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
-        on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
+        on_violation: platform.errors.account.errors.AuthVerificationInvalid
     implemented_by:
-      - cap.services.verification.services.Send.steps.mark_sent
+      - cap.services.verification.services.Send.steps.markSent
   - id: consume
     description: "验证码校验成功后消费"
-    from: [ sent ]
-    to: consumed
+    from:
+      - Sent
+    to: Consumed
     requires:
       - lifecycle: cap.lifecycles.account
-        subject: [ account_status ]
-        states: [ pending, active ]
+        subject:
+          - accountStatus
+        states:
+          - Pending
+          - Active
         description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
-        on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
+        on_violation: platform.errors.account.errors.AuthVerificationInvalid
     implemented_by:
       - cap.services.verification.services.Verify.steps.consume
   - id: expire
     description: "超过 expire_at 的 pending/sent 验证体由 cleanup 置为 expired"
-    from: [ pending, sent ]
-    to: expired
+    from:
+      - Pending
+      - Sent
+    to: Expired
     requires: [ ]
     implemented_by:
-      - cap.services.verification.services.Cleanup.steps.expire_stale
+      - cap.services.verification.services.Cleanup.steps.expireStale
   - id: revoke
     description: "重发、换绑、停用或清理时作废"
-    from: [ pending, sent ]
-    to: revoked
+    from:
+      - Pending
+      - Sent
+    to: Revoked
     requires: [ ]
     implemented_by:
-      - cap.services.verification.services.Cleanup.steps.revoke_exhausted
-      - cap.services.verification.services.Revoke_by_account.steps.revoke_active_verifications_by_account
-      - cap.services.verification.services.Revoke_by_auth.steps.revoke_active_verifications_by_auth
-      - cap.services.verification.services.Send.steps.revoke_old
+      - cap.services.verification.services.Cleanup.steps.revokeExhausted
+      - cap.services.verification.services.RevokeByAccount.steps.revokeActiveVerificationsByAccount
+      - cap.services.verification.services.RevokeByAuth.steps.revokeActiveVerificationsByAuth
+      - cap.services.verification.services.Send.steps.revokeOld
   - id: fail
     description: "验证码发送失败"
-    from: [ sent ]
-    to: failed
+    from:
+      - Sent
+    to: Failed
     requires:
       - lifecycle: cap.lifecycles.account
-        subject: [ account_status ]
-        states: [ pending, active ]
+        subject:
+          - accountStatus
+        states:
+          - Pending
+          - Active
         description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
-        on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
+        on_violation: platform.errors.account.errors.AuthVerificationInvalid
     implemented_by:
-      - cap.services.verification.services.Send.steps.mark_failed
+      - cap.services.verification.services.Send.steps.markFailed
 
 gates:
-  - id: from_pending
+  - id: fromPending
     description: "仅允许当前状态为 pending 的验证体标记为已发送"
-    values: [ pending ]
+    values:
+      - Pending
     implemented_by:
-      - cap.services.verification.services.Send.steps.mark_sent
-  - id: from_pending_sent
+      - cap.services.verification.services.Send.steps.markSent
+  - id: fromPendingSent
     description: "仅允许当前状态为 pending 或 sent 的验证体被作废"
-    values: [ pending, sent ]
+    values:
+      - Pending
+      - Sent
     implemented_by:
-      - cap.services.verification.services.Send.steps.revoke_old
-      - cap.services.verification.services.Cleanup.steps.expire_stale
-      - cap.services.verification.services.Cleanup.steps.revoke_exhausted
-      - cap.services.verification.services.Revoke_by_auth.steps.revoke_active_verifications_by_auth
-      - cap.services.verification.services.Revoke_by_account.steps.revoke_active_verifications_by_account
-  - id: from_sent
+      - cap.services.verification.services.Send.steps.revokeOld
+      - cap.services.verification.services.Cleanup.steps.expireStale
+      - cap.services.verification.services.Cleanup.steps.revokeExhausted
+      - cap.services.verification.services.RevokeByAuth.steps.revokeActiveVerificationsByAuth
+      - cap.services.verification.services.RevokeByAccount.steps.revokeActiveVerificationsByAccount
+  - id: fromSent
     description: "仅允许当前状态为 sent 的验证体被消费或标记发送失败"
-    values: [ sent ]
+    values:
+      - Sent
     implemented_by:
-      - cap.services.verification.services.Send.steps.mark_failed
+      - cap.services.verification.services.Send.steps.markFailed
       - cap.services.verification.services.Verify.steps.consume
       - cap.services.verification.services.Verify.steps.increment

@@ -12,7 +12,7 @@ mount:
   handlers:
     - { service: cap.services.unit.services.Get, protocol: "cap.protocols.http.unit.paths.admin.v1.unit/{code}.get" }
     - { service: cap.services.unit.services.List, protocol: cap.protocols.http.unit.paths.admin.v1.unit.get }
-    - { service: cap.services.unit.services.List_children, protocol: "cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get" }
+    - { service: cap.services.unit.services.ListChildren, protocol: "cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get" }
   publics: [ ]
   internals: [ ]
   transactions: [ ]
@@ -48,8 +48,8 @@ services:
         output:
           - { id: unit, type: data.entities.unit, description: "单位", nullable: true }
         errors:
-          - { error: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED, sources: [ data.queries.unit.queries.get_unit_by_code ] }
-        query: { ref: data.queries.unit.queries.get_unit_by_code, tx: none }
+          - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.unit.queries.GetUnitByCode ] }
+        query: { ref: data.queries.unit.queries.GetUnitByCode, tx: none }
         rules: [ ]
         goto: check
       - id: check
@@ -59,9 +59,9 @@ services:
           - { id: unit, value: cap.services.unit.services.Get.steps.load.output.unit, description: "查询到的单位" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.UNIT_NOT_FOUND, sources: [ self ] }
+          - { error: platform.errors.common.errors.UnitNotFound, sources: [ self ] }
         rules:
-          - cap.services.unit.rules.visible_only
+          - cap.services.unit.rules.visibleOnly
         goto: $end
     used_by:
       - cap.protocols.http.unit.paths.admin.v1.unit/{code}.get
@@ -78,7 +78,7 @@ services:
       - { id: page, type: cap.services.unit.schemas.UnitPage, value: cap.services.unit.services.List.steps.paginate.output.page, description: "分页结果" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: list_units
+      - id: listUnits
         summary: "按量纲读取单位列表"
         kind: query
         input:
@@ -88,14 +88,14 @@ services:
         output:
           - { id: units, type: _types.structures.list<data.entities.unit>, description: "单位列表" }
         errors: [ ]
-        query: { ref: data.queries.unit.queries.list_units, tx: none }
+        query: { ref: data.queries.unit.queries.ListUnits, tx: none }
         rules: [ ]
         goto: paginate
       - id: paginate
         summary: "把单位列表包装成分页结果"
         kind: logic
         input:
-          - { id: units, value: cap.services.unit.services.List.steps.list_units.output.units, description: "查询到的单位列表" }
+          - { id: units, value: cap.services.unit.services.List.steps.listUnits.output.units, description: "查询到的单位列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
@@ -106,36 +106,36 @@ services:
     used_by:
       - cap.protocols.http.unit.paths.admin.v1.unit.get
 
-  - id: List_children
+  - id: ListChildren
     summary: "按父单位列出直接子单位"
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: parent_id, type: _types.customs.id, description: "parent_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：parent_id 参数。" }
+      - { id: parentID, type: _types.customs.id, description: "parent_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：parent_id 参数。" }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移", validation: "可为 null；非 null 时必须满足：必须为合法的整数，并满足该字段的类型位宽与取值范围约束。" }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小", validation: "可为 null；非 null 时必须满足：必须为合法的整数，并满足该字段的类型位宽与取值范围约束。" }
     returns:
-      - { id: page, type: cap.services.unit.schemas.UnitPage, value: cap.services.unit.services.List_children.steps.paginate.output.page, description: "分页结果" }
+      - { id: page, type: cap.services.unit.schemas.UnitPage, value: cap.services.unit.services.ListChildren.steps.paginate.output.page, description: "分页结果" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: children
         summary: "按 parent_id 读取直接子单位"
         kind: query
         input:
-          - { id: parent_id, value: params.parent_id, description: "父单位 ID" }
+          - { id: parentID, value: params.parentID, description: "父单位 ID" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
           - { id: units, type: _types.structures.list<data.entities.unit>, description: "直接子单位列表" }
         errors: [ ]
-        query: { ref: data.queries.unit.queries.list_unit_children, tx: none }
+        query: { ref: data.queries.unit.queries.ListUnitChildren, tx: none }
         rules: [ ]
         goto: paginate
       - id: paginate
         summary: "把子单位列表包装成分页结果"
         kind: logic
         input:
-          - { id: units, value: cap.services.unit.services.List_children.steps.children.output.units, description: "查询到的子单位列表" }
+          - { id: units, value: cap.services.unit.services.ListChildren.steps.children.output.units, description: "查询到的子单位列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
@@ -147,7 +147,7 @@ services:
       - cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get
 
 rules:
-  - id: visible_only
+  - id: visibleOnly
     summary: "字典读取只返回未删除记录"
     used_by:
       - cap.services.unit.services.Get.steps.check

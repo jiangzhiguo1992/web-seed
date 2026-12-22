@@ -16,23 +16,23 @@ mount:
     - { service: cap.services.dictionary.services.Create, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post }
     - { service: cap.services.dictionary.services.Delete, protocol: "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete" }
     - { service: cap.services.dictionary.services.Get, protocol: "cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get" }
-    - { service: cap.services.dictionary.services.Get_by_id, protocol: "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get" }
+    - { service: cap.services.dictionary.services.GetByID, protocol: "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get" }
     - { service: cap.services.dictionary.services.Import, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post }
-    - { service: cap.services.dictionary.services.List_children, protocol: "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get" }
-    - { service: cap.services.dictionary.services.List_roots, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.get }
+    - { service: cap.services.dictionary.services.ListChildren, protocol: "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get" }
+    - { service: cap.services.dictionary.services.ListRoots, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.get }
     - { service: cap.services.dictionary.services.Move, protocol: "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post" }
-    - { service: cap.services.dictionary.services.Set_status, protocol: "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post" }
+    - { service: cap.services.dictionary.services.SetStatus, protocol: "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post" }
     - { service: cap.services.dictionary.services.Update, protocol: "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put" }
   publics: [ ]
   internals: [ ]
   transactions:
-    - [ cap.services.dictionary.services.Create.steps.exists_code, cap.services.dictionary.services.Create.steps.create_dictionary ]
-    - [ cap.services.dictionary.services.Create.steps.exists_code, cap.services.dictionary.services.Create.steps.load_parent, cap.services.dictionary.services.Create.steps.create_dictionary ]
-    - [ cap.services.dictionary.services.Delete.steps.get_dictionary, cap.services.dictionary.services.Delete.steps.exists_children, cap.services.dictionary.services.Delete.steps.soft_delete_dictionary ]
-    - [ cap.services.dictionary.services.Move.steps.get_dictionary, cap.services.dictionary.services.Move.steps.load_parent, cap.services.dictionary.services.Move.steps.move_dictionary ]
-    - [ cap.services.dictionary.services.Move.steps.get_dictionary, cap.services.dictionary.services.Move.steps.move_dictionary ]
-    - [ cap.services.dictionary.services.Set_status.steps.get_dictionary, cap.services.dictionary.services.Set_status.steps.set_dictionary_status ]
-    - [ cap.services.dictionary.services.Update.steps.get_dictionary, cap.services.dictionary.services.Update.steps.update_dictionary ]
+    - [ cap.services.dictionary.services.Create.steps.existsCode, cap.services.dictionary.services.Create.steps.createDictionary ]
+    - [ cap.services.dictionary.services.Create.steps.existsCode, cap.services.dictionary.services.Create.steps.loadParent, cap.services.dictionary.services.Create.steps.createDictionary ]
+    - [ cap.services.dictionary.services.Delete.steps.getDictionary, cap.services.dictionary.services.Delete.steps.existsChildren, cap.services.dictionary.services.Delete.steps.softDeleteDictionary ]
+    - [ cap.services.dictionary.services.Move.steps.getDictionary, cap.services.dictionary.services.Move.steps.loadParent, cap.services.dictionary.services.Move.steps.moveDictionary ]
+    - [ cap.services.dictionary.services.Move.steps.getDictionary, cap.services.dictionary.services.Move.steps.moveDictionary ]
+    - [ cap.services.dictionary.services.SetStatus.steps.getDictionary, cap.services.dictionary.services.SetStatus.steps.setDictionaryStatus ]
+    - [ cap.services.dictionary.services.Update.steps.getDictionary, cap.services.dictionary.services.Update.steps.updateDictionary ]
   crons: [ ]
   queues: [ ]
 
@@ -65,7 +65,7 @@ schemas:
   SetDictionaryStatusInput:
     kind: _types.schemas.object
     properties:
-      - { id: status, schema: { type: data.enums.common.enums.dictionary_status }, required: true, description: "目标状态" }
+      - { id: status, schema: { type: data.enums.common.enums.DictionaryStatus }, required: true, description: "目标状态" }
   MoveDictionaryInput:
     kind: _types.schemas.object
     properties:
@@ -95,7 +95,7 @@ schemas:
       - { id: affected_rows, schema: { type: _types.basics.integer.32 }, required: true, description: "成功写入的行数" }
 
 services:
-  - id: List_roots
+  - id: ListRoots
     summary: "分页列出顶级字典节点"
     kind: protocol
     params:
@@ -103,11 +103,11 @@ services:
       - { id: offset, type: _types.customs.page_offset, description: "分页偏移", validation: "不得为 null；必须为非负整数偏移量。" }
       - { id: limit, type: _types.customs.page_limit, description: "分页大小", validation: "不得为 null；必须为不超过分页上限的正整数。" }
     returns:
-      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: cap.services.dictionary.services.List_roots.steps.paginate.output.page, description: "分页结果" }
+      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: cap.services.dictionary.services.ListRoots.steps.paginate.output.page, description: "分页结果" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: list_root_dictionaries
-        summary: "调用 data.queries.dictionary.queries.list_root_dictionaries"
+      - id: listRootDictionaries
+        summary: "调用 data.queries.dictionary.queries.ListRootDictionaries"
         kind: query
         input:
           - { id: offset, value: params.offset, description: "分页偏移" }
@@ -115,62 +115,62 @@ services:
         output:
           - { id: dictionaries, type: _types.structures.list<data.entities.dictionary>, description: "顶级字典节点列表" }
         errors: [ ]
-        query: { ref: data.queries.dictionary.queries.list_root_dictionaries, tx: none }
+        query: { ref: data.queries.dictionary.queries.ListRootDictionaries, tx: none }
         rules: [ ]
         goto: paginate
       - id: paginate
         summary: "把字典列表包装成分页结果"
         kind: logic
         input:
-          - { id: dictionaries, value: cap.services.dictionary.services.List_roots.steps.list_root_dictionaries.output.dictionaries, description: "查询到的字典列表" }
+          - { id: dictionaries, value: cap.services.dictionary.services.ListRoots.steps.listRootDictionaries.output.dictionaries, description: "查询到的字典列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
           - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, description: "字典分页结果" }
         errors: [ ]
         rules:
-          - cap.services.dictionary.rules.visible_only
+          - cap.services.dictionary.rules.visibleOnly
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary.get
 
-  - id: List_children
+  - id: ListChildren
     summary: "按父节点列出子节点"
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: parent_id, type: _types.customs.id, description: "parent_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：parent_id 参数。" }
+      - { id: parentID, type: _types.customs.id, description: "parent_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：parent_id 参数。" }
       - { id: offset, type: _types.customs.page_offset, description: "分页偏移", validation: "不得为 null；必须为非负整数偏移量。" }
       - { id: limit, type: _types.customs.page_limit, description: "分页大小", validation: "不得为 null；必须为不超过分页上限的正整数。" }
     returns:
-      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: cap.services.dictionary.services.List_children.steps.paginate.output.page, description: "分页结果" }
+      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: cap.services.dictionary.services.ListChildren.steps.paginate.output.page, description: "分页结果" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: list_dictionary_children
-        summary: "调用 data.queries.dictionary.queries.list_dictionary_children"
+      - id: listDictionaryChildren
+        summary: "调用 data.queries.dictionary.queries.ListDictionaryChildren"
         kind: query
         input:
-          - { id: parent_id, value: params.parent_id, description: "父节点 ID" }
+          - { id: parentID, value: params.parentID, description: "父节点 ID" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
           - { id: children, type: _types.structures.list<data.entities.dictionary>, description: "子节点列表" }
         errors: [ ]
-        query: { ref: data.queries.dictionary.queries.list_dictionary_children, tx: none }
+        query: { ref: data.queries.dictionary.queries.ListDictionaryChildren, tx: none }
         rules: [ ]
         goto: paginate
       - id: paginate
         summary: "把子节点列表包装成分页结果"
         kind: logic
         input:
-          - { id: children, value: cap.services.dictionary.services.List_children.steps.list_dictionary_children.output.children, description: "查询到的子节点列表" }
+          - { id: children, value: cap.services.dictionary.services.ListChildren.steps.listDictionaryChildren.output.children, description: "查询到的子节点列表" }
           - { id: offset, value: params.offset, description: "分页偏移" }
           - { id: limit, value: params.limit, description: "分页大小" }
         output:
           - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, description: "子节点分页结果" }
         errors: [ ]
         rules:
-          - cap.services.dictionary.rules.visible_only
+          - cap.services.dictionary.rules.visibleOnly
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get
@@ -182,66 +182,66 @@ services:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
       - { id: code, type: _types.basics.string, description: "编码", validation: "不得为 null；必须为非空字符串并满足对应业务格式、长度与字符集约束；校验逻辑：编码。" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.Get.steps.get_dictionary.output.dictionary, nullable: true, description: "dictionary 返回值" }
+      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.Get.steps.getDictionary.output.dictionary, nullable: true, description: "dictionary 返回值" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: get_dictionary
-        summary: "调用 data.queries.dictionary.queries.get_dictionary"
+      - id: getDictionary
+        summary: "调用 data.queries.dictionary.queries.GetDictionary"
         kind: query
         input:
           - { id: code, value: params.code, description: "字典编码" }
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "字典节点；不存在时为 null", nullable: true }
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN, sources: [ data.queries.dictionary.queries.get_dictionary ] }
-        query: { ref: data.queries.dictionary.queries.get_dictionary, tx: none }
+          - { error: platform.errors.common.errors.DictionaryCodeTaken, sources: [ data.queries.dictionary.queries.GetDictionary ] }
+        query: { ref: data.queries.dictionary.queries.GetDictionary, tx: none }
         rules: [ ]
         goto: check
       - id: check
         summary: "软删行按不存在处理"
         kind: logic
         input:
-          - { id: dictionary, value: cap.services.dictionary.services.Get.steps.get_dictionary.output.dictionary, description: "查询到的字典节点" }
+          - { id: dictionary, value: cap.services.dictionary.services.Get.steps.getDictionary.output.dictionary, description: "查询到的字典节点" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_NOT_FOUND, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryNotFound, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.visible_only
+          - cap.services.dictionary.rules.visibleOnly
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
 
-  - id: Get_by_id
+  - id: GetByID
     summary: "按 ID 读取字典节点"
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
       - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.Get_by_id.steps.get_dictionary.output.dictionary, nullable: true, description: "dictionary 返回值" }
+      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.GetByID.steps.getDictionary.output.dictionary, nullable: true, description: "dictionary 返回值" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: get_dictionary
-        summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id"
+      - id: getDictionary
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID"
         kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "字典节点；不存在时为 null", nullable: true }
         errors: [ ]
-        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: none }
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: none }
         rules: [ ]
         goto: check
       - id: check
         summary: "软删行按不存在处理"
         kind: logic
         input:
-          - { id: dictionary, value: cap.services.dictionary.services.Get_by_id.steps.get_dictionary.output.dictionary, description: "查询到的字典节点" }
+          - { id: dictionary, value: cap.services.dictionary.services.GetByID.steps.getDictionary.output.dictionary, description: "查询到的字典节点" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_NOT_FOUND, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryNotFound, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.visible_only
+          - cap.services.dictionary.rules.visibleOnly
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
@@ -253,10 +253,10 @@ services:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
       - { id: input, type: cap.services.dictionary.schemas.CreateDictionaryInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.dictionary.schemas.CreateDictionaryInput（CreateDictionaryInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.Create.steps.create_dictionary.output.dictionary, description: "dictionary 返回值" }
+      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.Create.steps.createDictionary.output.dictionary, description: "dictionary 返回值" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: new_id
+      - id: newId
         summary: "生成新字典 ID"
         kind: logic
         input: [ ]
@@ -264,13 +264,13 @@ services:
           - { id: id, type: _types.customs.id, description: "新字典 ID" }
         errors: [ ]
         rules: [ ]
-        goto: status_enabled
-      - id: status_enabled
+        goto: statusEnabled
+      - id: statusEnabled
         summary: "确定创建后的初始状态 enabled"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.common.enums.dictionary_status, description: "初始状态 enabled" }
+          - { id: status, type: data.enums.common.enums.DictionaryStatus, description: "初始状态 enabled" }
         errors: [ ]
         rules: [ ]
         goto: validate
@@ -283,90 +283,90 @@ services:
           - { id: color, value: params.input.color, description: "展示颜色" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_INVALID, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryInvalid, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.code_format
-          - cap.services.dictionary.rules.color_format
-          - cap.services.dictionary.rules.name_length
-        goto: exists_code
-      - id: exists_code
-        summary: "调用 data.queries.dictionary.queries.exists_dictionary_code"
+          - cap.services.dictionary.rules.codeFormat
+          - cap.services.dictionary.rules.colorFormat
+          - cap.services.dictionary.rules.nameLength
+        goto: existsCode
+      - id: existsCode
+        summary: "调用 data.queries.dictionary.queries.ExistsDictionaryCode"
         kind: query
         input:
           - { id: code, value: params.input.code, description: "待创建字典编码" }
         output:
           - { id: exists, type: _types.basics.boolean }
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN, sources: [ data.queries.dictionary.queries.exists_dictionary_code ] }
-        query: { ref: data.queries.dictionary.queries.exists_dictionary_code, tx: write }
+          - { error: platform.errors.common.errors.DictionaryCodeTaken, sources: [ data.queries.dictionary.queries.ExistsDictionaryCode ] }
+        query: { ref: data.queries.dictionary.queries.ExistsDictionaryCode, tx: write }
         rules: [ ]
-        goto: check_code
-      - id: check_code
+        goto: checkCode
+      - id: checkCode
         summary: "编码已占用时拒绝创建"
         kind: logic
         input:
-          - { id: exists, value: cap.services.dictionary.services.Create.steps.exists_code.output.exists, description: "编码是否已被占用" }
+          - { id: exists, value: cap.services.dictionary.services.Create.steps.existsCode.output.exists, description: "编码是否已被占用" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryCodeTaken, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.code_format
-        goto: parent_branch
-      - id: parent_branch
+          - cap.services.dictionary.rules.codeFormat
+        goto: parentBranch
+      - id: parentBranch
         summary: "无父节点时直接创建；有父节点时先读取"
         kind: when
         input:
-          - { id: parent_id, value: params.input.parent_id, description: "父节点 ID" }
+          - { id: parentID, value: params.input.parent_id, description: "父节点 ID" }
         output: [ ]
         errors: [ ]
         when:
-          - { input: parent_id, description: "未指定父节点（根节点）时走该分支", goto: create_dictionary }
+          - { input: parentID, description: "未指定父节点（根节点）时走该分支", goto: createDictionary }
         rules: [ ]
-        goto: load_parent
-      - id: load_parent
-        summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id"
+        goto: loadParent
+      - id: loadParent
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID"
         kind: query
         input:
           - { id: id, value: params.input.parent_id, description: "父节点 ID" }
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "父节点；不存在时为 null", nullable: true }
         errors: [ ]
-        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: none }
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: none }
         rules: [ ]
-        goto: check_parent
-      - id: check_parent
+        goto: checkParent
+      - id: checkParent
         summary: "父节点不存在或已软删时拒绝创建"
         kind: logic
         input:
-          - { id: parent, value: cap.services.dictionary.services.Create.steps.load_parent.output.dictionary, description: "父节点" }
+          - { id: parent, value: cap.services.dictionary.services.Create.steps.loadParent.output.dictionary, description: "父节点" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryParentInvalid, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.dictionary_input_format
-        goto: create_dictionary
-      - id: create_dictionary
-        summary: "调用 data.queries.dictionary.queries.create_dictionary"
+          - cap.services.dictionary.rules.dictionaryInputFormat
+        goto: createDictionary
+      - id: createDictionary
+        summary: "调用 data.queries.dictionary.queries.CreateDictionary"
         kind: query
         input:
-          - { id: id, value: cap.services.dictionary.services.Create.steps.new_id.output.id, description: "新字典 ID" }
-          - { id: parent_id, value: params.input.parent_id, description: "父节点 ID；顶级为 null" }
+          - { id: id, value: cap.services.dictionary.services.Create.steps.newId.output.id, description: "新字典 ID" }
+          - { id: parentID, value: params.input.parent_id, description: "父节点 ID；顶级为 null" }
           - { id: code, value: params.input.code, description: "字典编码" }
           - { id: name, value: params.input.name, description: "展示名" }
           - { id: color, value: params.input.color, description: "展示颜色" }
           - { id: sort, value: params.input.sort, description: "排序" }
           - { id: remark, value: params.input.remark, description: "备注" }
           - { id: extra, value: params.input.extra, description: "扩展元数据" }
-          - { id: status, value: cap.services.dictionary.services.Create.steps.status_enabled.output.status, description: "初始状态 enabled" }
+          - { id: status, value: cap.services.dictionary.services.Create.steps.statusEnabled.output.status, description: "初始状态 enabled" }
         output:
           - { id: dictionary, type: data.entities.dictionary }
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN, sources: [ data.queries.dictionary.queries.create_dictionary ] }
-          - { error: platform.errors.common.errors.DICTIONARY_INVALID, sources: [ data.queries.dictionary.queries.create_dictionary ] }
-          - { error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID, sources: [ data.queries.dictionary.queries.create_dictionary ] }
+          - { error: platform.errors.common.errors.DictionaryCodeTaken, sources: [ data.queries.dictionary.queries.CreateDictionary ] }
+          - { error: platform.errors.common.errors.DictionaryInvalid, sources: [ data.queries.dictionary.queries.CreateDictionary ] }
+          - { error: platform.errors.common.errors.DictionaryParentInvalid, sources: [ data.queries.dictionary.queries.CreateDictionary ] }
         lifecycles:
           - cap.lifecycles.dictionary.create
-        query: { ref: data.queries.dictionary.queries.create_dictionary, tx: close }
+        query: { ref: data.queries.dictionary.queries.CreateDictionary, tx: close }
         rules: [ ]
         goto: $end
     used_by:
@@ -380,30 +380,30 @@ services:
       - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
       - { id: input, type: cap.services.dictionary.schemas.UpdateDictionaryInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.dictionary.schemas.UpdateDictionaryInput（UpdateDictionaryInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.Update.steps.update_dictionary.output.dictionary, description: "dictionary 返回值" }
+      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.Update.steps.updateDictionary.output.dictionary, description: "dictionary 返回值" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: get_dictionary
-        summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id"
+      - id: getDictionary
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID"
         kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "当前字典；不存在时为 null", nullable: true }
         errors: [ ]
-        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: write }
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: write }
         rules: [ ]
         goto: check
       - id: check
         summary: "不存在或已软删时按不存在处理"
         kind: logic
         input:
-          - { id: dictionary, value: cap.services.dictionary.services.Update.steps.get_dictionary.output.dictionary, description: "当前字典" }
+          - { id: dictionary, value: cap.services.dictionary.services.Update.steps.getDictionary.output.dictionary, description: "当前字典" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_NOT_FOUND, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryNotFound, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.visible_only
+          - cap.services.dictionary.rules.visibleOnly
         goto: validate
       - id: validate
         summary: "校验 name/color"
@@ -413,13 +413,13 @@ services:
           - { id: color, value: params.input.color, description: "展示颜色" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_INVALID, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryInvalid, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.color_format
-          - cap.services.dictionary.rules.name_length
-        goto: update_dictionary
-      - id: update_dictionary
-        summary: "调用 data.queries.dictionary.queries.update_dictionary"
+          - cap.services.dictionary.rules.colorFormat
+          - cap.services.dictionary.rules.nameLength
+        goto: updateDictionary
+      - id: updateDictionary
+        summary: "调用 data.queries.dictionary.queries.UpdateDictionary"
         kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
@@ -431,14 +431,14 @@ services:
         output:
           - { id: dictionary, type: data.entities.dictionary }
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_INVALID, sources: [ data.queries.dictionary.queries.update_dictionary ] }
-        query: { ref: data.queries.dictionary.queries.update_dictionary, tx: close }
+          - { error: platform.errors.common.errors.DictionaryInvalid, sources: [ data.queries.dictionary.queries.UpdateDictionary ] }
+        query: { ref: data.queries.dictionary.queries.UpdateDictionary, tx: close }
         rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put
 
-  - id: Set_status
+  - id: SetStatus
     summary: "启用或停用字典"
     kind: protocol
     params:
@@ -446,30 +446,30 @@ services:
       - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
       - { id: input, type: cap.services.dictionary.schemas.SetDictionaryStatusInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.dictionary.schemas.SetDictionaryStatusInput（SetDictionaryStatusInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.Set_status.steps.set_dictionary_status.output.dictionary, description: "dictionary 返回值" }
+      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.SetStatus.steps.setDictionaryStatus.output.dictionary, description: "dictionary 返回值" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: get_dictionary
-        summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id"
+      - id: getDictionary
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID"
         kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "当前字典；不存在时为 null", nullable: true }
         errors: [ ]
-        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: write }
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: write }
         rules: [ ]
         goto: check
       - id: check
         summary: "不存在或已软删时按不存在处理"
         kind: logic
         input:
-          - { id: dictionary, value: cap.services.dictionary.services.Set_status.steps.get_dictionary.output.dictionary, description: "当前字典" }
+          - { id: dictionary, value: cap.services.dictionary.services.SetStatus.steps.getDictionary.output.dictionary, description: "当前字典" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_NOT_FOUND, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryNotFound, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.visible_only
+          - cap.services.dictionary.rules.visibleOnly
         goto: validate
       - id: validate
         summary: "只允许启停，不允许通过 set_status 软删"
@@ -478,12 +478,12 @@ services:
           - { id: status, value: params.input.status, description: "目标状态" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_ILLEGAL_TRANSITION, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryIllegalTransition, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.status_transition
-        goto: set_dictionary_status
-      - id: set_dictionary_status
-        summary: "调用 data.queries.dictionary.queries.set_dictionary_status"
+          - cap.services.dictionary.rules.statusTransition
+        goto: setDictionaryStatus
+      - id: setDictionaryStatus
+        summary: "调用 data.queries.dictionary.queries.SetDictionaryStatus"
         kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
@@ -491,12 +491,12 @@ services:
         output:
           - { id: dictionary, type: data.entities.dictionary }
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_ILLEGAL_TRANSITION, sources: [ data.queries.dictionary.queries.set_dictionary_status ] }
+          - { error: platform.errors.common.errors.DictionaryIllegalTransition, sources: [ data.queries.dictionary.queries.SetDictionaryStatus ] }
         lifecycles:
           - cap.lifecycles.dictionary.transitions.enable
           - cap.lifecycles.dictionary.transitions.disable
-          - cap.lifecycles.dictionary.gates.from_disabled_enabled
-        query: { ref: data.queries.dictionary.queries.set_dictionary_status, tx: close }
+          - cap.lifecycles.dictionary.gates.fromDisabledEnabled
+        query: { ref: data.queries.dictionary.queries.SetDictionaryStatus, tx: close }
         rules: [ ]
         goto: $end
     used_by:
@@ -511,72 +511,72 @@ services:
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: get_dictionary
-        summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id"
+      - id: getDictionary
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID"
         kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "当前字典；不存在时为 null", nullable: true }
         errors: [ ]
-        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: write }
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: write }
         rules: [ ]
         goto: check
       - id: check
         summary: "不存在或已软删时按不存在处理"
         kind: logic
         input:
-          - { id: dictionary, value: cap.services.dictionary.services.Delete.steps.get_dictionary.output.dictionary, description: "当前字典" }
+          - { id: dictionary, value: cap.services.dictionary.services.Delete.steps.getDictionary.output.dictionary, description: "当前字典" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_NOT_FOUND, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryNotFound, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.visible_only
-        goto: exists_children
-      - id: exists_children
-        summary: "调用 data.queries.dictionary.queries.exists_dictionary_children"
+          - cap.services.dictionary.rules.visibleOnly
+        goto: existsChildren
+      - id: existsChildren
+        summary: "调用 data.queries.dictionary.queries.ExistsDictionaryChildren"
         kind: query
         input:
-          - { id: parent_id, value: params.id, description: "字典 ID" }
+          - { id: parentID, value: params.id, description: "字典 ID" }
         output:
           - { id: exists, type: _types.basics.boolean }
         errors: [ ]
-        query: { ref: data.queries.dictionary.queries.exists_dictionary_children, tx: write }
+        query: { ref: data.queries.dictionary.queries.ExistsDictionaryChildren, tx: write }
         rules: [ ]
-        goto: check_children
-      - id: check_children
+        goto: checkChildren
+      - id: checkChildren
         summary: "存在子节点时拒绝软删"
         kind: logic
         input:
-          - { id: exists, value: cap.services.dictionary.services.Delete.steps.exists_children.output.exists, description: "是否存在子节点" }
+          - { id: exists, value: cap.services.dictionary.services.Delete.steps.existsChildren.output.exists, description: "是否存在子节点" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_HAS_CHILDREN, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryHasChildren, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.delete_has_children
-        goto: status_deleted
-      - id: status_deleted
+          - cap.services.dictionary.rules.deleteHasChildren
+        goto: statusDeleted
+      - id: statusDeleted
         summary: "确定软删后的目标状态 deleted"
         kind: logic
         input: [ ]
         output:
-          - { id: status, type: data.enums.common.enums.dictionary_status, description: "目标状态 deleted" }
+          - { id: status, type: data.enums.common.enums.DictionaryStatus, description: "目标状态 deleted" }
         errors: [ ]
         rules: [ ]
-        goto: soft_delete_dictionary
-      - id: soft_delete_dictionary
-        summary: "调用 data.queries.dictionary.queries.soft_delete_dictionary"
+        goto: softDeleteDictionary
+      - id: softDeleteDictionary
+        summary: "调用 data.queries.dictionary.queries.SoftDeleteDictionary"
         kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
-          - { id: status, value: cap.services.dictionary.services.Delete.steps.status_deleted.output.status, description: "目标状态 deleted" }
+          - { id: status, value: cap.services.dictionary.services.Delete.steps.statusDeleted.output.status, description: "目标状态 deleted" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_HAS_CHILDREN, sources: [ data.queries.dictionary.queries.soft_delete_dictionary ] }
+          - { error: platform.errors.common.errors.DictionaryHasChildren, sources: [ data.queries.dictionary.queries.SoftDeleteDictionary ] }
         lifecycles:
           - cap.lifecycles.dictionary.destroy
-          - cap.lifecycles.dictionary.gates.from_disabled_enabled
-        query: { ref: data.queries.dictionary.queries.soft_delete_dictionary, tx: close }
+          - cap.lifecycles.dictionary.gates.fromDisabledEnabled
+        query: { ref: data.queries.dictionary.queries.SoftDeleteDictionary, tx: close }
         rules: [ ]
         goto: $end
     used_by:
@@ -590,87 +590,87 @@ services:
       - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
       - { id: input, type: cap.services.dictionary.schemas.MoveDictionaryInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.dictionary.schemas.MoveDictionaryInput（MoveDictionaryInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.Move.steps.move_dictionary.output.dictionary, description: "dictionary 返回值" }
+      - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.Move.steps.moveDictionary.output.dictionary, description: "dictionary 返回值" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: get_dictionary
-        summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id"
+      - id: getDictionary
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID"
         kind: query
         input:
           - { id: id, value: params.id, description: "字典 ID" }
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "当前字典；不存在时为 null", nullable: true }
         errors: [ ]
-        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: write }
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: write }
         rules: [ ]
         goto: check
       - id: check
         summary: "不存在或已软删时按不存在处理"
         kind: logic
         input:
-          - { id: dictionary, value: cap.services.dictionary.services.Move.steps.get_dictionary.output.dictionary, description: "当前字典" }
+          - { id: dictionary, value: cap.services.dictionary.services.Move.steps.getDictionary.output.dictionary, description: "当前字典" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_NOT_FOUND, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryNotFound, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.visible_only
-        goto: parent_branch
-      - id: parent_branch
+          - cap.services.dictionary.rules.visibleOnly
+        goto: parentBranch
+      - id: parentBranch
         summary: "无父节点时移到顶级；有父节点时先读取"
         kind: when
         input:
-          - { id: parent_id, value: params.input.parent_id, description: "新父节点 ID；null 表示顶级" }
+          - { id: parentID, value: params.input.parent_id, description: "新父节点 ID；null 表示顶级" }
         output: [ ]
         errors: [ ]
         when:
-          - { input: parent_id, description: "未指定父节点（根节点）时走该分支", goto: move_dictionary }
+          - { input: parentID, description: "未指定父节点（根节点）时走该分支", goto: moveDictionary }
         rules: [ ]
-        goto: load_parent
-      - id: load_parent
-        summary: "调用 data.queries.dictionary.queries.get_dictionary_by_id 读取新父节点"
+        goto: loadParent
+      - id: loadParent
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID 读取新父节点"
         kind: query
         input:
           - { id: id, value: params.input.parent_id, description: "新父节点 ID" }
         output:
           - { id: dictionary, type: data.entities.dictionary, description: "新父节点；不存在时为 null", nullable: true }
         errors: [ ]
-        query: { ref: data.queries.dictionary.queries.get_dictionary_by_id, tx: write }
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: write }
         rules: [ ]
-        goto: check_parent
-      - id: check_parent
+        goto: checkParent
+      - id: checkParent
         summary: "新父节点必须存在且未软删"
         kind: logic
         input:
-          - { id: parent, value: cap.services.dictionary.services.Move.steps.load_parent.output.dictionary, description: "新父节点" }
+          - { id: parent, value: cap.services.dictionary.services.Move.steps.loadParent.output.dictionary, description: "新父节点" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryParentInvalid, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.move_target_format
-        goto: validate_cycle
-      - id: validate_cycle
+          - cap.services.dictionary.rules.moveTargetFormat
+        goto: validateCycle
+      - id: validateCycle
         summary: "拒绝移动到自身或后代，避免环"
         kind: logic
         input:
           - { id: id, value: params.id, description: "待移动节点 ID" }
-          - { id: parent_id, value: params.input.parent_id, description: "新父节点 ID" }
+          - { id: parentID, value: params.input.parent_id, description: "新父节点 ID" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryParentInvalid, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.move_acyclic
-        goto: move_dictionary
-      - id: move_dictionary
-        summary: "调用 data.queries.dictionary.queries.move_dictionary"
+          - cap.services.dictionary.rules.moveAcyclic
+        goto: moveDictionary
+      - id: moveDictionary
+        summary: "调用 data.queries.dictionary.queries.MoveDictionary"
         kind: query
         input:
           - { id: id, value: params.id, description: "待移动节点 ID" }
-          - { id: parent_id, value: params.input.parent_id, description: "新父节点 ID；null 表示顶级" }
+          - { id: parentID, value: params.input.parent_id, description: "新父节点 ID；null 表示顶级" }
         output:
           - { id: dictionary, type: data.entities.dictionary }
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID, sources: [ data.queries.dictionary.queries.move_dictionary ] }
-        query: { ref: data.queries.dictionary.queries.move_dictionary, tx: close }
+          - { error: platform.errors.common.errors.DictionaryParentInvalid, sources: [ data.queries.dictionary.queries.MoveDictionary ] }
+        query: { ref: data.queries.dictionary.queries.MoveDictionary, tx: close }
         rules: [ ]
         goto: $end
     used_by:
@@ -683,39 +683,39 @@ services:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
       - { id: input, type: cap.services.dictionary.schemas.DictionaryImportInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.dictionary.schemas.DictionaryImportInput（DictionaryImportInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
-      - { id: result, type: cap.services.dictionary.schemas.ImportResult, value: cap.services.dictionary.services.Import.steps.build_result.output.result, description: "执行结果" }
+      - { id: result, type: cap.services.dictionary.schemas.ImportResult, value: cap.services.dictionary.services.Import.steps.buildResult.output.result, description: "执行结果" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
-      - id: validate_import
+      - id: validateImport
         summary: "校验 items 是合法的字典项数组"
         kind: logic
         input:
           - { id: items, value: params.input.items, description: "字典项数组" }
         output: [ ]
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_INVALID, sources: [ self ] }
+          - { error: platform.errors.common.errors.DictionaryInvalid, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.import_codes_unique
-        goto: bulk_create_dictionaries
-      - id: bulk_create_dictionaries
-        summary: "调用 data.queries.dictionary.queries.bulk_create_dictionaries"
+          - cap.services.dictionary.rules.importCodesUnique
+        goto: bulkCreateDictionaries
+      - id: bulkCreateDictionaries
+        summary: "调用 data.queries.dictionary.queries.BulkCreateDictionaries"
         kind: query
         input:
           - { id: items, value: params.input.items, description: "字典项数组" }
         output:
-          - { id: affected_rows, type: _types.basics.integer.32 }
+          - { id: affectedRows, type: _types.basics.integer.32 }
         errors:
-          - { error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN, sources: [ data.queries.dictionary.queries.bulk_create_dictionaries ] }
-          - { error: platform.errors.common.errors.DICTIONARY_INVALID, sources: [ data.queries.dictionary.queries.bulk_create_dictionaries ] }
-          - { error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID, sources: [ data.queries.dictionary.queries.bulk_create_dictionaries ] }
-        query: { ref: data.queries.dictionary.queries.bulk_create_dictionaries, tx: none }
+          - { error: platform.errors.common.errors.DictionaryCodeTaken, sources: [ data.queries.dictionary.queries.BulkCreateDictionaries ] }
+          - { error: platform.errors.common.errors.DictionaryInvalid, sources: [ data.queries.dictionary.queries.BulkCreateDictionaries ] }
+          - { error: platform.errors.common.errors.DictionaryParentInvalid, sources: [ data.queries.dictionary.queries.BulkCreateDictionaries ] }
+        query: { ref: data.queries.dictionary.queries.BulkCreateDictionaries, tx: none }
         rules: [ ]
-        goto: build_result
-      - id: build_result
+        goto: buildResult
+      - id: buildResult
         summary: "把写入行数包装成导入结果"
         kind: logic
         input:
-          - { id: affected_rows, value: cap.services.dictionary.services.Import.steps.bulk_create_dictionaries.output.affected_rows, description: "写入行数" }
+          - { id: affectedRows, value: cap.services.dictionary.services.Import.steps.bulkCreateDictionaries.output.affectedRows, description: "写入行数" }
         output:
           - { id: result, type: cap.services.dictionary.schemas.ImportResult, description: "导入结果" }
         errors: [ ]
@@ -725,53 +725,53 @@ services:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post
 
 rules:
-  - id: code_format
+  - id: codeFormat
     summary: "code 只允许小写字母、数字和下划线，且以字母开头"
     used_by:
-      - cap.services.dictionary.services.Create.steps.check_code
+      - cap.services.dictionary.services.Create.steps.checkCode
       - cap.services.dictionary.services.Create.steps.validate
-  - id: color_format
+  - id: colorFormat
     summary: "color 为 #RRGGBB；为空表示使用默认样式"
     used_by:
       - cap.services.dictionary.services.Create.steps.validate
       - cap.services.dictionary.services.Update.steps.validate
-  - id: delete_has_children
+  - id: deleteHasChildren
     summary: "存在子节点的字典不可删除"
     used_by:
-      - cap.services.dictionary.services.Delete.steps.check_children
-  - id: dictionary_input_format
+      - cap.services.dictionary.services.Delete.steps.checkChildren
+  - id: dictionaryInputFormat
     summary: "字典编码、名称、颜色与排序必须合法"
     used_by:
-      - cap.services.dictionary.services.Create.steps.check_parent
-  - id: import_codes_unique
+      - cap.services.dictionary.services.Create.steps.checkParent
+  - id: importCodesUnique
     summary: "批量导入的字典编码不可重复"
     used_by:
-      - cap.services.dictionary.services.Import.steps.validate_import
-  - id: move_acyclic
+      - cap.services.dictionary.services.Import.steps.validateImport
+  - id: moveAcyclic
     summary: "字典不能移动到自身或其后代节点"
     used_by:
-      - cap.services.dictionary.services.Move.steps.validate_cycle
-  - id: move_target_format
+      - cap.services.dictionary.services.Move.steps.validateCycle
+  - id: moveTargetFormat
     summary: "字典 ID 与父节点 ID 必须合法"
     used_by:
-      - cap.services.dictionary.services.Move.steps.check_parent
-  - id: name_length
+      - cap.services.dictionary.services.Move.steps.checkParent
+  - id: nameLength
     summary: "name 长度 1–100"
     used_by:
       - cap.services.dictionary.services.Create.steps.validate
       - cap.services.dictionary.services.Update.steps.validate
-  - id: status_transition
+  - id: statusTransition
     summary: "字典状态必须发生实际变化"
     used_by:
-      - cap.services.dictionary.services.Set_status.steps.validate
-  - id: visible_only
+      - cap.services.dictionary.services.SetStatus.steps.validate
+  - id: visibleOnly
     summary: "字典读取只返回未删除记录"
     used_by:
       - cap.services.dictionary.services.Delete.steps.check
       - cap.services.dictionary.services.Get.steps.check
-      - cap.services.dictionary.services.Get_by_id.steps.check
-      - cap.services.dictionary.services.List_children.steps.paginate
-      - cap.services.dictionary.services.List_roots.steps.paginate
+      - cap.services.dictionary.services.GetByID.steps.check
+      - cap.services.dictionary.services.ListChildren.steps.paginate
+      - cap.services.dictionary.services.ListRoots.steps.paginate
       - cap.services.dictionary.services.Move.steps.check
-      - cap.services.dictionary.services.Set_status.steps.check
+      - cap.services.dictionary.services.SetStatus.steps.check
       - cap.services.dictionary.services.Update.steps.check
