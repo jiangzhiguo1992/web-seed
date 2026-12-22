@@ -50,9 +50,15 @@ export interface OpenApiApiAttachmentResponse {
   msg: string
 }
 
-export interface OpenApiApiAuthBindingResponse {
+export interface OpenApiApiAuthContactBindingResponse {
   code: number
-  data: OpenApiAuthBinding
+  data: OpenApiAuthContactBinding
+  msg: string
+}
+
+export interface OpenApiApiAuthPwdBindingResponse {
+  code: number
+  data: OpenApiAuthPwdBinding
   msg: string
 }
 
@@ -192,12 +198,20 @@ export interface OpenApiAuthAttributes {
   device_id?: string | null
 }
 
-export interface OpenApiAuthBinding {
+export interface OpenApiAuthContactBinding {
   account_id: number
   auth_id: number
   auth_type: "pwd" | "phone" | "email"
   masked_target?: string
-  status: number
+  status: "unverified" | "verified" | "disabled"
+}
+
+export interface OpenApiAuthPwdBinding {
+  account_id: number
+  auth_id: number
+  auth_type: "pwd" | "phone" | "email"
+  masked_target?: string
+  status: "verified" | "disabled"
 }
 
 export interface OpenApiAuthResult {
@@ -572,7 +586,7 @@ export type OperationTypes = {
       domain?: string | null
       username?: string | null
     }
-    response: OpenApiApiAuthBindingResponse
+    response: OpenApiApiAuthContactBindingResponse
   }
   "cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post": {
     request: {
@@ -581,7 +595,7 @@ export type OperationTypes = {
       password?: string | null
       username?: string | null
     }
-    response: OpenApiApiAuthBindingResponse
+    response: OpenApiApiAuthPwdBindingResponse
   }
   "cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post": {
     request: {
@@ -590,7 +604,7 @@ export type OperationTypes = {
       code?: string | null
       number?: string | null
     }
-    response: OpenApiApiAuthBindingResponse
+    response: OpenApiApiAuthContactBindingResponse
   }
   "cap.protocols.http.auth.paths.admin.v1.auth/login.post": {
     request: {

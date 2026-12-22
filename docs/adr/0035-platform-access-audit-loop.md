@@ -83,7 +83,7 @@ limits:
 - P0-1 记录字段来源：`fields` 映射 + `access-audit-fields` 校验（required 全覆盖、来源解析、required 非空校验）。
 - P0-2 覆盖基线：旧 23 个写操作恢复；`access-coverage` 对全部非 GET HTTP operation 做动态覆盖校验。
 - P0-3 存储脱节：`audit_log` 表/实体/查询/writer/上报 protocol 闭环；SDK/DDL/模型/OpenAPI 同步生成。
-- P1-10 writer 不明：现在明确为 `cap.queues.queues.audit_event` → `cap.services.audit.services.record` → `insert_audit_log`；HTTP 上报走 `cap.services.audit.services.report` 同一 query。
+- P1-10 writer 不明：现在明确为 `cap.queues.queues.audit_event` → `cap.services.audit.services.Record` → `insert_audit_log`；HTTP 上报走 `cap.services.audit.services.Report` 同一 query。
 - 0034 的 P1-9（只成功路径）：已完成所有终态都经审计步骤（result 字段可表达失败），但仍无按结果分流的字段级强制。
 
 ## 仍未解决的约束（后续硬化）

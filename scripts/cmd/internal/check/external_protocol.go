@@ -13,6 +13,7 @@ import (
 type externalProtocolField struct {
 	WireName string
 	Type     string
+	To       string
 	Required bool
 }
 
@@ -272,7 +273,8 @@ func (c *Checker) checkExternalWireFields(rel, opID, where string, fields []any)
 			continue
 		}
 		seen[normalized] = wireName
-		out[normalized] = externalProtocolField{WireName: wireName, Type: typ, Required: required}
+		to, _ := field["to"].(string)
+		out[normalized] = externalProtocolField{WireName: wireName, Type: typ, To: to, Required: required}
 	}
 	return out
 }
@@ -312,19 +314,31 @@ func (c *Checker) checkExternalProtocolStep(op externalProtocolOperation, input 
 	}
 	for _, mapping := range op.ParamMappings {
 		where := fmt.Sprintf("request.%s[%s]", mapping.Section, mapping.Name)
-		paramPath, ok := serviceParamPath(mapping.To, serviceID)
-		if !ok {
-			c.rulef("external-protocol-ref", "%s: step %s %s.to must map to service param %s.params.<path>, got %s", rel, stepID, where, serviceID, mapping.To)
+		c.checkExternalParamTarget(rel, stepID, serviceID, target, where, mapping.To, mapping.Type)
+	}
+	for _, field := range op.RequestFields {
+		if field.To == "" {
 			continue
 		}
-		decl, ok := c.serviceParamType(target, paramPath)
-		if !ok {
-			c.rulef("external-protocol-ref", "%s: step %s %s.to references unknown service param %s.params.%s", rel, stepID, where, serviceID, paramPath)
-			continue
-		}
-		if mapping.Type != "" && !c.externalWireParamTypeCompatible(mapping.Type, decl) {
-			c.rulef("external-protocol-ref", "%s: step %s %s type %s differs from service param %s.params.%s (%s)", rel, stepID, where, mapping.Type, serviceID, paramPath, decl)
-		}
+		where := fmt.Sprintf("request.body.fields[%s]", field.WireName)
+		c.checkExternalParamTarget(rel, stepID, serviceID, target, where, field.To, field.Type)
+	}
+}
+
+// checkExternalParamTarget 校验外部协议映射 to 必须指向当前 service 已声明且类型兼容的 params。
+func (c *Checker) checkExternalParamTarget(rel, stepID, serviceID string, target serviceMeta, where, to, typ string) {
+	paramPath, ok := serviceParamPath(to, serviceID)
+	if !ok {
+		c.rulef("external-protocol-ref", "%s: step %s %s.to must map to service param %s.params.<path>, got %s", rel, stepID, where, serviceID, to)
+		return
+	}
+	decl, ok := c.serviceParamType(target, paramPath)
+	if !ok {
+		c.rulef("external-protocol-ref", "%s: step %s %s.to references unknown service param %s.params.%s", rel, stepID, where, serviceID, paramPath)
+		return
+	}
+	if typ != "" && !c.externalWireParamTypeCompatible(typ, decl) {
+		c.rulef("external-protocol-ref", "%s: step %s %s type %s differs from service param %s.params.%s (%s)", rel, stepID, where, typ, serviceID, paramPath, decl)
 	}
 }
 

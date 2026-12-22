@@ -2058,12 +2058,12 @@ func TestEnumUsedByShape(t *testing.T) {
 		t.Fatalf("file-level service ID must not be accepted as used_by: %v", c.errs)
 	}
 	c.errs = nil
-	c.validateValue([]any{"cap.services.verification.services.verify.steps.check"}, usedBy, "enums[].used_by")
+	c.validateValue([]any{"cap.services.verification.services.Verify.steps.check"}, usedBy, "enums[].used_by")
 	if len(c.errs) != 0 {
 		t.Fatalf("specific service step rejected as used_by: %v", c.errs)
 	}
 	c.errs = nil
-	c.validateValue([]any{"cap.services.verification.services.verify"}, usedBy, "enums[].used_by")
+	c.validateValue([]any{"cap.services.verification.services.Verify"}, usedBy, "enums[].used_by")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.pattern]") {
 		t.Fatalf("service item without step must not be accepted as used_by: %v", c.errs)
 	}

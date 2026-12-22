@@ -24,7 +24,7 @@
 ### 1.2 覆盖率豁免收窄（修复可绕过漏洞）
 
 - 复核发现：原 `checkAccessCoverage` 对所有被 `audits.frontend[].protocol` 引用的 POST operation 直接豁免；只要把某个未审计写 operation 伪造成 frontend protocol 即可绕过覆盖基线。
-- **修正**：仅当 operation 的 service 是 `cap.services.audit.services.report` 时才豁免；普通写 operation 即使被写成 frontend protocol 仍会被 `access-coverage` 报错。新增绕过负向测试。
+- **修正**：仅当 operation 的 service 是 `cap.services.audit.services.Report` 时才豁免；普通写 operation 即使被写成 frontend protocol 仍会被 `access-coverage` 报错。新增绕过负向测试。
 - `access-audit` 同时继续要求 frontend.protocol 是 POST operation。
 
 ### 1.3 其他复核发现（未完全修复，记为已知缺口）
@@ -43,7 +43,7 @@
 - **审计失败隔离加固（复核 P1-1）**：`audit-failure-isolation` 现在也拒绝 `prepare_audit`/`emit_audit` 链路上的 errors；同步调用检测增加 `kind=service` 调用图的传递闭包（A→B→audit 也会报错）。
 - **limits 协议覆盖底线（复核 P1-3）**：每个已声明协议必须至少出现在一条 `limits[].protocols` 中；缺失报 `access-limit`。
 - **前端 fields 与实现对齐（复核 P1-5）**：frontend 的 `fields` 改为 `input.<AuditReportInput 字段>`（`actor_id: ctx.actor_id` 除外），checker 解析 `AuditReportInput` schema 并校验 required/nullable 与列类型；access 声明的来源与 `report` 实际读取的 `params.input.*` 一致。
-- **覆盖率豁免**：只在 operation 的 service 是 `cap.services.audit.services.report` 时豁免（复核 P0-1 的绕过已封堵）。
+- **覆盖率豁免**：只在 operation 的 service 是 `cap.services.audit.services.Report` 时豁免（复核 P0-1 的绕过已封堵）。
 
 复核后**未修复**的两个结构性 P0：
 

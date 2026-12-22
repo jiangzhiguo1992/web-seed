@@ -240,3 +240,36 @@ func TestExternalProtocolRequestParamMappings(t *testing.T) {
 		t.Fatalf("incompatible request param type not reported: %s", got)
 	}
 }
+
+func TestExternalProtocolBodyFieldParamMapping(t *testing.T) {
+	serviceID := "cap.services.x.services.Send"
+	target := serviceMeta{id: serviceID, paramDecls: map[string]string{"template_id": "_types.basics.string"}}
+	makeOp := func(to, typ string) externalProtocolOperation {
+		return externalProtocolOperation{
+			RequestFields: map[string]externalProtocolField{
+				"template_id": {WireName: "templateId", Type: typ, To: to},
+			},
+			ResponseFields: map[string]externalProtocolField{},
+		}
+	}
+	step := map[string]any{"output": []any{}}
+	c := &Checker{}
+	c.checkExternalProtocolStep(makeOp(serviceID+".params.template_id", "_types.basics.string"), map[string]any{}, step, "rel", "send", serviceID, target)
+	if len(c.errs) != 0 {
+		t.Fatalf("valid body field to mapping reported: %v", c.errs)
+	}
+	for _, tc := range []struct {
+		name, to, typ, want string
+	}{
+		{"dangling", serviceID + ".params.missing", "_types.basics.string", "references unknown service param"},
+		{"wrong service", "cap.services.other.services.Send.params.template_id", "_types.basics.string", "must map to service param"},
+		{"type mismatch", serviceID + ".params.template_id", "_types.basics.integer.32", "differs from service param"},
+	} {
+		c := &Checker{}
+		c.checkExternalProtocolStep(makeOp(tc.to, tc.typ), map[string]any{}, step, "rel", "send", serviceID, target)
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "[external-protocol-ref]") || !strings.Contains(got, tc.want) {
+			t.Fatalf("%s body field to mapping not reported: %s", tc.name, got)
+		}
+	}
+}

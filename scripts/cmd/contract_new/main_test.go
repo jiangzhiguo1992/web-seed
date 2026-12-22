@@ -245,7 +245,7 @@ func TestScaffoldPassesStructureCheck(t *testing.T) {
 			return contractspec.RenderPage(s, "scaffold_note", "备注页面", "admin")
 		}},
 		{"cap.protocols.http", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderHTTP(s, "scaffold_note", "account", "备注HTTP", "cap.services.account.services.get", "scaffold_note", "get")
+			return contractspec.RenderHTTP(s, "scaffold_note", "account", "备注HTTP", "cap.services.account.services.Get", "scaffold_note", "get")
 		}},
 		{"platform.configs", "configs.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderConfigs(s, "平台配置参数")
@@ -358,7 +358,7 @@ func TestRenderHTTPRejectsPatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := contractspec.RenderHTTP(schema, "scaffold_note", "account", "备注HTTP", "cap.services.account.services.get", "scaffold_note", "patch"); err == nil {
+	if _, err := contractspec.RenderHTTP(schema, "scaffold_note", "account", "备注HTTP", "cap.services.account.services.Get", "scaffold_note", "patch"); err == nil {
 		t.Fatal("RenderHTTP must reject the removed patch method")
 	}
 }
@@ -867,12 +867,12 @@ schemas:
     properties:
       - { id: value, schema: { type: _types.basics.any }, required: true, description: "结果" }
 services:
-  - id: get
+  - id: Get
     summary: "读取脚手架查询"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: input, type: cap.services.scaffold.schemas.GetInput, description: "服务入参" }
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: input, type: cap.services.scaffold.schemas.GetInput, description: "服务入参", validation: "必须按 cap.services.scaffold.schemas.GetInput 的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
       - { id: value, type: cap.services.scaffold.schemas.GetOutput, value: step.wrap.value, description: "执行结果" }
       - { id: err, type: error, value: "*", description: "错误" }
@@ -925,7 +925,7 @@ do_not:
   - "只用于脚手架校验；不要暴露写操作"
 mount:
   services:
-    - cap.services.scaffold.services.get
+    - cap.services.scaffold.services.Get
   flows: [ ]
 paths:
   admin:
@@ -933,13 +933,13 @@ paths:
       scaffold:
         get:
           summary: "读取脚手架查询"
-          service: cap.services.scaffold.services.get
+          service: cap.services.scaffold.services.Get
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌" }
               - { name: Accept, value: application/json, description: "期望响应媒体类型" }
             query:
-              - { name: id, type: _types.customs.id, description: "主键", to: cap.services.scaffold.services.get.params.input.id }
+              - { name: id, type: _types.customs.id, description: "主键", to: cap.services.scaffold.services.Get.params.input.id }
           response:
             200:
               - headers:
@@ -949,7 +949,7 @@ paths:
                 data:
                   kind: json
                   type: cap.services.scaffold.schemas.GetOutput
-                  from: cap.services.scaffold.services.get.returns.value
+                  from: cap.services.scaffold.services.Get.returns.value
           used_by: []
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/capabilities/protocols/http/scaffold.yaml"), []byte(httpContract), 0o644); err != nil {

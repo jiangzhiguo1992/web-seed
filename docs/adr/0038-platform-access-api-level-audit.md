@@ -14,7 +14,7 @@
 - `audits.backend[]` 的 `service` 删除，改为 `protocol`（具体 HTTP operation ID）；`audits.backend[].event` 保留为审计 sink 队列 `cap.queues.queues.audit_event`。
 - backend 审计数量由 24 降为 23：删除没有 HTTP operation 的 `token_issue`（`auth.login` 已覆盖登录动作；内部 token issue 不再是独立用户审计事件）。
 - 每个非 GET HTTP operation（frontend report 除外）必须被一个 backend protocol 精确覆盖；backend protocol 必须为非 GET、唯一、不得同时是 frontend protocol。
-- `audits.frontend[]` 的 `protocol` 必须仍是 POST report operation（`cap.services.audit.services.report`），`event` 为 `feature.topics.broadcasts.*`。
+- `audits.frontend[]` 的 `protocol` 必须仍是 POST report operation（`cap.services.audit.services.Report`），`event` 为 `feature.topics.broadcasts.*`。
 - `access-coverage` 从 service 覆盖改为 protocol 覆盖；`access-audit-storage` 的 `used_by` 去掉 `token_issue`，加入 `account_delete_broadcast`。
 
 ## 2. fields：新增 `module` / `sub_module` 与新来源模型

@@ -333,9 +333,8 @@ func TestNormalizeHTTPDocumentFormBody(t *testing.T) {
 			},
 			"body": map[string]any{
 				"kind": "form",
-				"fields": []any{
-					map[string]any{"name": "username", "type": "_types.basics.string", "description": "name", "to": "cap.services.x.services.post.params.input.username"},
-				},
+				"type": "cap.services.x.schemas.FormInput",
+				"to":   "cap.services.x.services.post.params.input",
 			},
 		},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
@@ -349,12 +348,12 @@ func TestNormalizeHTTPDocumentFormBody(t *testing.T) {
 		t.Fatalf("form body not normalized: %v", op["requestBody"])
 	}
 	schema := asMap(asMap(asMap(body["content"])["application/x-www-form-urlencoded"])["schema"])
-	if required := asList(schema["required"]); len(required) != 1 || required[0] != "username" {
-		t.Fatalf("form field required must default to true: %v", schema)
+	if schema["$ref"] != "#/components/schemas/FormInput" {
+		t.Fatalf("form body must reference named service schema: %v", schema)
 	}
 	params := asMap(op["x-service-params"])
-	if got := asList(params["form"]); len(got) != 1 || asMap(got[0])["to"] != "cap.services.x.services.post.params.input.username" {
-		t.Fatalf("form target not preserved: %v", params)
+	if params["body"] != "cap.services.x.services.post.params.input" || params["form"] != nil {
+		t.Fatalf("form body must map via x-service-params.body only: %v", params)
 	}
 }
 
@@ -423,10 +422,8 @@ func TestNormalizeHTTPDocumentMultipartBody(t *testing.T) {
 			},
 			"body": map[string]any{
 				"kind": "multipart",
-				"fields": []any{
-					map[string]any{"name": "nickname", "type": "_types.basics.string", "required": true, "description": "name", "to": "cap.services.x.services.post.params.input.nickname"},
-					map[string]any{"name": "avatar", "kind": "file", "required": false, "description": "file", "to": "cap.services.x.services.post.params.input.avatar"},
-				},
+				"type": "cap.services.x.schemas.UploadInput",
+				"to":   "cap.services.x.services.post.params.input",
 			},
 		},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
@@ -438,9 +435,8 @@ func TestNormalizeHTTPDocumentMultipartBody(t *testing.T) {
 	body := asMap(op["requestBody"])
 	media := asMap(asMap(body["content"])["multipart/form-data"])
 	schema := asMap(media["schema"])
-	props := asMap(schema["properties"])
-	if asMap(props["avatar"])["format"] != "binary" {
-		t.Fatalf("multipart file field not normalized: %v", props)
+	if schema["$ref"] != "#/components/schemas/UploadInput" {
+		t.Fatalf("multipart body must reference named service schema: %v", schema)
 	}
 }
 
@@ -607,9 +603,8 @@ func TestNormalizeHTTPRequiredDefaults(t *testing.T) {
 			},
 			"body": map[string]any{
 				"kind": "form",
-				"fields": []any{
-					map[string]any{"name": "username", "type": "_types.basics.string", "description": "name", "to": "cap.services.x.services.post.params.input.username"},
-				},
+				"type": "cap.services.x.schemas.FormInput",
+				"to":   "cap.services.x.services.post.params.input",
 			},
 		},
 		"response": map[string]any{
@@ -642,9 +637,8 @@ func TestNormalizeHTTPRequiredDefaults(t *testing.T) {
 	if required, _ := body["required"].(bool); !required {
 		t.Fatalf("body required must default to true: %v", body)
 	}
-	schema := asMap(asMap(asMap(body["content"])["application/x-www-form-urlencoded"])["schema"])
-	if required := asList(schema["required"]); len(required) != 1 || required[0] != "username" {
-		t.Fatalf("form field required must default to true: %v", schema)
+	if asMap(op["x-service-params"])["body"] != "cap.services.x.services.post.params.input" {
+		t.Fatalf("form body to mapping missing: %v", op["x-service-params"])
 	}
 
 	resp := asMap(asMap(op["responses"])["200"])

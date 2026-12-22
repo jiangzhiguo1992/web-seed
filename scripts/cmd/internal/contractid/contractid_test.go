@@ -82,7 +82,7 @@ func TestSplitIDs(t *testing.T) {
 		{"data.entities.account.fields.number", "field", "data.entities.account|number"},
 		{"data.entities.account.validation.v", "validation", "data.entities.account|v"},
 		{"cap.services.account.schemas.CreateAccountInput", "schema", "cap.services.account|CreateAccountInput"},
-		{"cap.services.account.services.get.steps.load", "step", "cap.services.account|get|load"},
+		{"cap.services.account.services.Get.steps.load", "step", "cap.services.account|Get|load"},
 		{"feature.flows.account.rules.number_format", "rule", "feature.flows.account|number_format"},
 		{"feature.flows.account.operations.create", "operation", "feature.flows.account|create"},
 		{"cap.protocols.http.account.paths.admin.v1.account/{id}.get", "http", "cap.protocols.http.account|admin|v1|account/{id}|get"},
@@ -172,7 +172,7 @@ func TestSplitRejectsMalformed(t *testing.T) {
 	for _, ref := range []string{
 		"data.tables.account.columns",
 		"data.tables.account.columns.number.x",
-		"cap.services.account.services.get.steps",
+		"cap.services.account.services.Get.steps",
 		"cap.protocols.http.account.paths.admin.v1.x",
 		"feature.flows.account.rules",
 		"data.storage.tables.postgres",
@@ -180,7 +180,7 @@ func TestSplitRejectsMalformed(t *testing.T) {
 		if _, _, ok := SplitTableColumn(ref); ok && ref == "data.tables.account.columns" {
 			t.Fatalf("malformed column accepted: %s", ref)
 		}
-		if _, _, _, ok := SplitServiceStep(ref); ok && ref == "cap.services.account.services.get.steps" {
+		if _, _, _, ok := SplitServiceStep(ref); ok && ref == "cap.services.account.services.Get.steps" {
 			t.Fatalf("malformed step accepted: %s", ref)
 		}
 		if _, _, _, _, _, ok := SplitHTTPOperation(ref); ok && ref == "cap.protocols.http.account.paths.admin.v1.x" {
@@ -190,8 +190,8 @@ func TestSplitRejectsMalformed(t *testing.T) {
 }
 
 func TestSplitServiceStepValue(t *testing.T) {
-	service, step, path, ok := SplitServiceStepValue("cap.services.token.services.issue.steps.issue_tokens.output.tokens.access_token")
-	if !ok || service != "cap.services.token.services.issue" || step != "issue_tokens" || path != "tokens.access_token" {
+	service, step, path, ok := SplitServiceStepValue("cap.services.token.services.Issue.steps.issue_tokens.output.tokens.access_token")
+	if !ok || service != "cap.services.token.services.Issue" || step != "issue_tokens" || path != "tokens.access_token" {
 		t.Fatalf("full step value = %q %q %q %v", service, step, path, ok)
 	}
 	service, step, path, ok = SplitServiceStepValue("step.load.account")

@@ -2936,8 +2936,8 @@ paths:
           - { name: Content-Type, required: true, value: application/x-www-form-urlencoded, description: "body" }
         body:
           kind: form
-          fields:
-            - { name: username, type: _types.basics.string, required: true, description: "name", to: cap.services.x.services.create.params.input.username }
+          type: cap.services.x.services.schemas.Input
+          to: cap.services.x.services.create.params.input
       response:
         "204": { msg: "OK" }
 `)
@@ -2959,52 +2959,6 @@ paths:
 	got := strings.Join(c.errs, "\n")
 	if strings.Contains(got, "[http-service-params]") || strings.Contains(got, "[http-service-type]") {
 		t.Fatalf("valid form body rejected: %v", c.errs)
-	}
-}
-
-func TestHTTPFormBodyMissingRequiredField(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
-summary: "x"
-schema_version: 1
-stability: draft
-do_not: []
-mount: { path: / }
-paths:
-  /x:
-    post:
-      id: create
-      service: cap.services.x.services.create
-      summary: "x"
-      used_by: [feature.pages.x]
-      request:
-        headers:
-          - { name: Content-Type, required: true, value: application/x-www-form-urlencoded, description: "body" }
-        body:
-          kind: form
-          fields:
-            - { name: username, type: _types.basics.string, required: true, description: "name", to: cap.services.x.services.create.params.input.username }
-      response:
-        "204": { msg: "OK" }
-`)
-	schema := copyMeta(t, root, "cap.protocols.http")
-	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
-	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.create": {
-			id:             "cap.services.x.services.create",
-			kind:           "public",
-			requiredParams: map[string]bool{"input": true},
-			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
-			typeSchemas: map[string]map[string]any{
-				"cap.services.x.services.schemas.Input": {"properties": []any{
-					map[string]any{"id": "username", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
-					map[string]any{"id": "nickname", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
-				}},
-			},
-		},
-	}, map[string]bool{}, map[string]bool{})
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "form field nickname is required") {
-		t.Fatalf("missing required form field not reported: %v", c.errs)
 	}
 }
 
@@ -3469,57 +3423,6 @@ paths:
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "[http-service-params]") || !strings.Contains(got, "integer bits 32") || !strings.Contains(got, "bits 64") {
 		t.Fatalf("query integer width mismatch not reported: %v", c.errs)
-	}
-}
-
-func TestHTTPFormIntegerBits(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
-summary: "x"
-schema_version: 1
-stability: draft
-do_not: []
-mount: { path: / }
-paths:
-  /x:
-    post:
-      id: create
-      service: cap.services.x.services.create
-      summary: "x"
-      used_by: [feature.pages.x]
-      request:
-        headers:
-          - { name: Content-Type, required: true, value: application/x-www-form-urlencoded, description: "body" }
-        body:
-          kind: form
-          fields:
-            - { name: sort, type: _types.basics.integer.64, required: true, description: "sort", to: cap.services.x.services.create.params.input.sort }
-      response:
-        204: { msg: "OK" }
-`)
-	schema := copyMeta(t, root, "cap.protocols.http")
-	c := &Checker{root: root, valueTypes: ValueTypes{
-		TypeFamilies: map[string]ValueTypeFamily{"integer": {}},
-		CustomTypes: map[string]contractspec.CustomValueType{
-			"id": {Type: "_types.basics.integer.64"},
-		},
-	}}
-	c.checkHTTPBindings(schema, map[string]serviceMeta{
-		"cap.services.x.services.create": {
-			id:             "cap.services.x.services.create",
-			kind:           "public",
-			requiredParams: map[string]bool{"input": true},
-			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
-			typeSchemas: map[string]map[string]any{
-				"cap.services.x.services.schemas.Input": {"properties": []any{
-					map[string]any{"id": "sort", "schema": map[string]any{"type": "_types.basics.integer.32"}, "required": true},
-				}},
-			},
-		},
-	}, map[string]bool{}, map[string]bool{})
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[http-service-params]") || !strings.Contains(got, "form field sort integer bits 64") || !strings.Contains(got, "bits 32") {
-		t.Fatalf("form integer width mismatch not reported: %v", c.errs)
 	}
 }
 

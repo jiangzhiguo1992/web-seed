@@ -225,7 +225,7 @@ func TestPlatformInitsParamsIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(body)
-	text = strings.Replace(text, "backend:\n", "backend:\n  - { id: bad_service, summary: \"x\", service: cap.services.token.services.issue }\n  - { id: bad_cron, summary: \"x\", cron: cap.crons.crons.cleanup }\n", 1)
+	text = strings.Replace(text, "backend:\n", "backend:\n  - { id: bad_service, summary: \"x\", service: cap.services.token.services.Issue }\n  - { id: bad_cron, summary: \"x\", cron: cap.crons.crons.cleanup }\n", 1)
 	text = strings.Replace(text, "  admin:\n", "  admin:\n    - { id: bad_flow, summary: \"x\", flow: feature.flows.auth.operations.login }\n", 1)
 	if err := os.WriteFile(initsPath, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
@@ -235,7 +235,7 @@ func TestPlatformInitsParamsIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cronsText := strings.Replace(string(crons), "service: cap.services.verification.services.cleanup", "service: cap.services.token.services.issue", 1)
+	cronsText := strings.Replace(string(crons), "service: cap.services.verification.services.Cleanup", "service: cap.services.token.services.Issue", 1)
 	if err := os.WriteFile(cronsPath, []byte(cronsText), 0o644); err != nil {
 		t.Fatal(err)
 	}

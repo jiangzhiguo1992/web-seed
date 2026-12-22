@@ -326,7 +326,7 @@ paths:
           service: cap.services.x.services.get
       audit/report:
         post:
-          service: cap.services.audit.services.report
+          service: cap.services.audit.services.Report
           request:
             body: { kind: json, type: cap.services.audit.schemas.AuditReportInput }
 `)
@@ -736,7 +736,7 @@ paths:
           service: cap.services.x.services.get
       audit/report:
         post:
-          service: cap.services.audit.services.report
+          service: cap.services.audit.services.Report
           request:
             body: { kind: json, type: cap.services.audit.schemas.AuditReportInput }
 `
@@ -746,7 +746,7 @@ paths:
 	}
 	mustContainRule(t, errs, "access-coverage")
 
-	notReport := strings.Replace(protocol, "service: cap.services.audit.services.report", "service: cap.services.x.services.get", 1)
+	notReport := strings.Replace(protocol, "service: cap.services.audit.services.Report", "service: cap.services.x.services.get", 1)
 	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/protocols/http/x.yaml", notReport)
 	if !strings.Contains(strings.Join(errs, "\n"), "HTTP operation cap.protocols.http.x.paths.admin.v1.audit/report.post service cap.services.x.services.get has no audits.backend coverage") {
 		t.Fatalf("audit report service exemption must be service-bound: %v", errs)
@@ -755,7 +755,7 @@ paths:
 
 	reportPut := strings.Replace(protocol, "      audit/report:\n        post:\n", "      audit/report:\n        put:\n", 1)
 	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/protocols/http/x.yaml", reportPut)
-	if !strings.Contains(strings.Join(errs, "\n"), "HTTP operation cap.protocols.http.x.paths.admin.v1.audit/report.put service cap.services.audit.services.report has no audits.backend coverage") {
+	if !strings.Contains(strings.Join(errs, "\n"), "HTTP operation cap.protocols.http.x.paths.admin.v1.audit/report.put service cap.services.audit.services.Report has no audits.backend coverage") {
 		t.Fatalf("audit report service exemption must be POST-only: %v", errs)
 	}
 	mustContainRule(t, errs, "access-coverage")

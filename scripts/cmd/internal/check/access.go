@@ -18,7 +18,7 @@ const (
 	accessTopicIDPattern       = `^feature\.topics\.broadcasts\.[a-z][a-z0-9_]*$`
 	accessMiddlewareRel        = "contracts/platform/protocol/http/middleware.yaml"
 	accessLimitsReferenceToken = "platform.access.limits"
-	accessAuditReportService   = "cap.services.audit.services.report"
+	accessAuditReportService   = "cap.services.audit.services.Report"
 )
 
 var accessRecordSideOrder = []string{"backend", "frontend"}
@@ -131,14 +131,14 @@ type accessRecordWiringSpec struct {
 var accessRecordWirings = map[string]accessRecordWiringSpec{
 	"backend": {
 		schema:       "AuditEvent",
-		service:      "record",
+		service:      "Record",
 		queryID:      "data.queries.audit.queries.insert_audit_backend_log",
 		localQueryID: "insert_audit_backend_log",
 		valuePrefix:  "params.record.",
 	},
 	"frontend": {
 		schema:         "AuditReportInput",
-		service:        "report",
+		service:        "Report",
 		queryID:        "data.queries.audit.queries.insert_audit_frontend_log",
 		localQueryID:   "insert_audit_frontend_log",
 		valuePrefix:    "params.input.",

@@ -19,7 +19,7 @@
    - `kind: protocol` 的 `protocol` 必须指向已声明的 `cap.protocols.external.<file>.operations.<id>`（未知引用仍走 `service-ref`）；
    - step `input` id 不得出现未声明字段，必须覆盖 operation request 中全部 required 字段；
    - step `output` id 必须来自 operation response.fields 的 snake_case 名，且 type 必须与 response 字段 type 完全一致（允许 output 标注 nullable）。
-3. 将华为云短信协议接入 `cap.services.verification.services.send`：
+3. 将华为云短信协议接入 `cap.services.verification.services.Send`：
    - `build_verification`（logic）统一构造验证返回对象，承接原 `send` 的返回职责；
    - `route_send` 按 `auth_type == 'phone'` 分支；
    - 手机号：`prepare_sms` 生成 `from/to/template_id/template_paras`，`send_sms`（`kind: protocol`，引用 `cap.protocols.external.huawei_sms.operations.send_sms`）输出 `code/description/result`，`interpret_sms_result` 计算 `delivered`，`sms_send_result` 失败跳 `status_failed`；

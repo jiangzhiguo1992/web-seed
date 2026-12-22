@@ -34,7 +34,7 @@
 | cap.lifecycles | lifecycle-gates | lifecycle-gates | 2 | 1 |
 | cap.lifecycles | lifecycle-anchors | lifecycle-anchors | 4 | 1 |
 | cap.protocols.external | external-protocol | external-protocol | 5 | 0 |
-| cap.protocols.external | external-protocol-ref | external-protocol-ref | 5 | 0 |
+| cap.protocols.external | external-protocol-ref | external-protocol-ref | 6 | 0 |
 | cap.protocols.http | http-file | http-file | 1 | 1 |
 | cap.protocols.http | http-status | http-status | 1 | 1 |
 | cap.protocols.http | http-shape | http-shape | 3 | 1 |
@@ -52,7 +52,7 @@
 | cap.protocols.http | http-source-headers | http-source-headers, http-shape, routes-auth-header | 1 | 1 |
 | cap.protocols.http | http-routing | http-routing | 2 | 0 |
 | cap.protocols.http | http-service-type | http-service-type | 7 | 1 |
-| cap.protocols.http | http-service-params | http-service-params | 6 | 1 |
+| cap.protocols.http | http-service-params | http-service-params | 5 | 1 |
 | cap.protocols.http | http-service-return | http-service-return | 3 | 1 |
 | cap.protocols.http | http-errors | http-errors | 2 | 2 |
 | cap.queues | queue-payload-id | queue-payload-id | 3 | 1 |
@@ -70,6 +70,7 @@
 | cap.services | service-used-by | service-used-by | 1 | 1 |
 | cap.services | service-id | service-id | 1 | 1 |
 | cap.services | service-signature | service-signature, service-output-value | 2 | 1 |
+| cap.services | service-param-validation | service-param-validation | 3 | 0 |
 | cap.services | service-schema | service-schema | 1 | 1 |
 | cap.services | service-ref | service-ref, entity-validation-ref | 8 | 1 |
 | cap.services | service-owner-write | service-owner-write | 1 | 1 |
@@ -78,7 +79,7 @@
 | cap.services | service-query-lifecycle | service-query-lifecycle | 4 | 0 |
 | cap.services | service-rule-ref | service-rule-ref | 1 | 0 |
 | cap.services | service-rule-anchor | service-rule-anchor | 1 | 0 |
-| cap.services | service-kind | service-kind | 2 | 2 |
+| cap.services | service-kind | service-kind | 5 | 2 |
 | cap.services | service-page-schema | service-page-schema | 1 | 0 |
 | cap.services | service-step-fields | service-step-fields | 0 | 1 |
 | cap.services | service-step-target | service-step-target | 4 | 1 |

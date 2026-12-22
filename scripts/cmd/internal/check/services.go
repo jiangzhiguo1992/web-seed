@@ -245,11 +245,37 @@ func (c *Checker) checkPageSchemas(types map[string]any, rel string) {
 	}
 }
 
+// placeholderParamValidation 判断 params.validation 是否只是待补充占位文本。
+func placeholderParamValidation(v string) bool {
+	v = strings.ToLower(strings.TrimSpace(v))
+	switch v {
+	case "todo", "tbd", "todo:", "tbd:", "待补充", "待定", "暂无", "无", "占位", "placeholder":
+		return true
+	}
+	return strings.HasPrefix(v, "todo:") || strings.HasPrefix(v, "todo：") || strings.HasPrefix(v, "tbd:") || strings.Contains(v, "待补充")
+}
+
 func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, serviceMeta map[string]serviceMeta, ruleIDs, queueIDs map[string]bool, lifecycleRefs map[string]bool, typeNames map[string]bool) {
-	if kind, _ := doc["kind"].(string); kind == "internal" {
-		name, _ := doc["id"].(string)
-		if name == "" || name[0] < 'a' || name[0] > 'z' {
+	kind, _ := doc["kind"].(string)
+	name, _ := doc["id"].(string)
+	if name != "" {
+		if kind == "internal" && (name[0] < 'a' || name[0] > 'z') {
 			c.rulef("service-kind", "%s: kind=internal service id %q must start with a lowercase letter", rel, name)
+		}
+		if kind != "internal" && (name[0] < 'A' || name[0] > 'Z') {
+			c.rulef("service-kind", "%s: kind=%s service id %q must start with an uppercase letter", rel, kind, name)
+		}
+		for i, rawParam := range asList(doc["params"]) {
+			param, _ := asMap(rawParam)
+			paramID := stringValue(param["id"])
+			validation := strings.TrimSpace(stringValue(param["validation"]))
+			if validation == "" {
+				c.rulef("service-param-validation", "%s: service %s params[%d] (%s) requires non-empty validation text", rel, name, i, paramID)
+				continue
+			}
+			if kind == "protocol" && placeholderParamValidation(validation) {
+				c.rulef("service-param-validation", "%s: service %s params[%d] (%s) validation must describe real checks, got placeholder %q", rel, name, i, paramID, validation)
+			}
 		}
 	}
 	steps := asList(doc["steps"])

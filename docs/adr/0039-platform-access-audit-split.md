@@ -18,7 +18,7 @@
   - `action` 必须存在，且必须是广播该 audit `event` topic 的 `kind=broadcasts` step；同一 action 不得被多条 frontend 审计重复引用（checker 报 `access-audit`）。
   - 统计周期/批量上报属于 `feature.topics` 的后续议题，本轮不在 access 定义。
 - `audits.backend[].protocol` 不得被多条 backend 重复引用；`access-audit` 规则文本同步。
-- `access-coverage` 的豁免按 service + method 判断：`cap.services.audit.services.report` 的 POST operation 豁免，其余非 GET operation 必须被 `audits.backend[].protocol` 覆盖。
+- `access-coverage` 的豁免按 service + method 判断：`cap.services.audit.services.Report` 的 POST operation 豁免，其余非 GET operation 必须被 `audits.backend[].protocol` 覆盖。
 
 ## 2. limits.kind
 
@@ -30,7 +30,7 @@
 - `data.tables.audit_log` 改名为 `data.tables.audit_backend_log`（文件 `contracts/data/tables/audit_backend_log.yaml`），供 `audits.backend[].table` 使用。
 - 新增 `data.tables.audit_frontend_log`（文件 `contracts/data/tables/audit_frontend_log.yaml`），供 `audits.frontend[].table` 使用。
 - 两张表各自新增同名 `data.entities.*` 实体（`auditBackendLog` / `auditFrontendLog`）、`insert_audit_backend_log` / `insert_audit_frontend_log` 写查询（同一 `data.queries.audit` 查询集）、唯一索引 `uq_audit_backend_log_event_request` / `uq_audit_frontend_log_event_request`、`data.storage` 条目、`platform.registry` 与 `contracts/index.yaml` 登记。
-- `cap.services.audit.services.record` 的写入步骤改为 `insert_audit_backend_log`；`report` 的写入步骤改为 `insert_audit_frontend_log`。
+- `cap.services.audit.services.Record` 的写入步骤改为 `insert_audit_backend_log`；`report` 的写入步骤改为 `insert_audit_frontend_log`。
 - `scenario.tables.audit` 拆为 `insert_audit_backend_log` 与 `insert_audit_frontend_log` 两条正向场景；`scenario.protocols.http.audit` 的写表改为 `audit_frontend_log`。
 - `platform.access.storage.tables` 拆成 `audit_backend_log` 与 `audit_frontend_log` 两个条目，`used_by` 分别精确对应 backend / frontend 审计项。
 - checker 要求 `audits.backend[].table` 为 `audit_backend_log`、`audits.frontend[].table` 为 `audit_frontend_log`。
@@ -45,4 +45,4 @@
 - 同一 `frontend.action` 被多条 `audits.frontend` 重复引用时，`access-audit` 报错；`action` 是单值 string，数组和旧的 `actions` 字段都会被拒绝。
 - `action` 必须解析到存在的 page / action / step，且该 step 必须是广播同一 `event` topic 的 `kind=broadcasts` step；只写到 action 不带 step 的引用被拒绝。
 - `audits.backend[].table` 固定为 `audit_backend_log`，`audits.frontend[].table` 固定为 `audit_frontend_log`，跨端复用被 `access-audit` 拒绝；`storage.tables[].used_by` 仍逐项双向对账。
-- `access-coverage` 的豁免收紧为 `cap.services.audit.services.report` 的 **POST** operation；同 service 的其他 method 不豁免，必须被 backend protocol 覆盖。
+- `access-coverage` 的豁免收紧为 `cap.services.audit.services.Report` 的 **POST** operation；同 service 的其他 method 不豁免，必须被 backend protocol 覆盖。

@@ -323,7 +323,7 @@ export const pageMeta = {
       "returns": [
         {
           "id": "binding",
-          "type": "cap.services.auth.schemas.AuthBinding",
+          "type": "cap.services.auth.schemas.AuthContactBinding",
           "value": "feature.pages.account_security.actions.bind_email.steps.call.output.binding",
           "nullable": false
         }
@@ -358,7 +358,7 @@ export const pageMeta = {
           "output": [
             {
               "id": "binding",
-              "type": "cap.services.auth.schemas.AuthBinding",
+              "type": "cap.services.auth.schemas.AuthContactBinding",
               "nullable": false
             }
           ],
@@ -456,7 +456,7 @@ export const pageMeta = {
       "returns": [
         {
           "id": "binding",
-          "type": "cap.services.auth.schemas.AuthBinding",
+          "type": "cap.services.auth.schemas.AuthPwdBinding",
           "value": "feature.pages.account_security.actions.bind_password.steps.call.output.binding",
           "nullable": false
         }
@@ -491,7 +491,7 @@ export const pageMeta = {
           "output": [
             {
               "id": "binding",
-              "type": "cap.services.auth.schemas.AuthBinding",
+              "type": "cap.services.auth.schemas.AuthPwdBinding",
               "nullable": false
             }
           ],
@@ -597,7 +597,7 @@ export const pageMeta = {
       "returns": [
         {
           "id": "binding",
-          "type": "cap.services.auth.schemas.AuthBinding",
+          "type": "cap.services.auth.schemas.AuthContactBinding",
           "value": "feature.pages.account_security.actions.bind_phone.steps.call.output.binding",
           "nullable": false
         }
@@ -632,7 +632,7 @@ export const pageMeta = {
           "output": [
             {
               "id": "binding",
-              "type": "cap.services.auth.schemas.AuthBinding",
+              "type": "cap.services.auth.schemas.AuthContactBinding",
               "nullable": false
             }
           ],

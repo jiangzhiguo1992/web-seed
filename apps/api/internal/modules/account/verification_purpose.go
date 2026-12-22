@@ -12,8 +12,8 @@ var ErrVerificationTargetInvalid = &Error{Code: generated.AuthVerificationTarget
 // verified 允许全部用途；unverified 仅允许 register/bind_phone/bind_email；
 // disabled 及其他未知状态一律拒绝。
 //
-// 对应 cap.services.verification.services.send.steps.resolve_auth_id 与
-// cap.services.verification.services.verify.steps.resolve_auth_id。
+// 对应 cap.services.verification.services.Send.steps.resolve_auth_id 与
+// cap.services.verification.services.Verify.steps.resolve_auth_id。
 func BindingStatusAllowed(purpose model.VerificationPurpose, status model.AuthContactStatus) bool {
 	if status == model.AuthContactStatusVerified {
 		return true

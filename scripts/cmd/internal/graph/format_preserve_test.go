@@ -236,7 +236,7 @@ func TestSyncNestedFieldFlowRendersInlineList(t *testing.T) {
   resources:
     - account
   services:
-    - cap.services.account.services.get
+    - cap.services.account.services.Get
 `
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
@@ -255,7 +255,7 @@ func TestSyncNestedFieldFlowRendersInlineList(t *testing.T) {
 	want := `mount:
   resources: [ account ]
   services:
-    - cap.services.account.services.get
+    - cap.services.account.services.Get
 `
 	if string(got) != want {
 		t.Fatalf("unexpected flow list output:\n%s", got)

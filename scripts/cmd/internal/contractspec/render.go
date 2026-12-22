@@ -1038,6 +1038,7 @@ type methodArgScaffold struct {
 	Nullable    bool   `yaml:"nullable,omitempty"`
 	Default     any    `yaml:"default,omitempty"`
 	Description string `yaml:"description"`
+	Validation  string `yaml:"validation,omitempty"`
 }
 
 type flowFileScaffold struct {
@@ -1088,6 +1089,7 @@ type flowInputScaffold struct {
 	Nullable    bool   `yaml:"nullable,omitempty"`
 	Default     any    `yaml:"default,omitempty"`
 	Description string `yaml:"description"`
+	Validation  string `yaml:"validation,omitempty"`
 }
 
 type flowOutputScaffold struct {
@@ -1291,7 +1293,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 			}
 		}
 		if f, ok := FindField(f.ItemFields, "params"); ok {
-			if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "type": true, "nullable": true, "default": true, "description": true}, "cap.services.params"); err != nil {
+			if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "type": true, "nullable": true, "default": true, "description": true, "validation": true}, "cap.services.params"); err != nil {
 				return nil, err
 			}
 		}
@@ -1337,11 +1339,14 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 			},
 		},
 		Services: []serviceItemScaffold{{
-			ID:      "get",
+			ID:      "Get",
 			Summary: "TODO: 服务说明",
 			Kind:    "protocol",
-			Params:  []methodArgScaffold{{Name: "ctx", Type: "context.Context", Description: "请求上下文"}, {Name: "input", Type: fileID + ".schemas.GetInput", Description: "服务入参"}},
-			Returns: []methodArgScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Value: fileID + ".services.get.steps.load.output.value", Description: "执行结果"}, {Name: "err", Type: "error", Value: "*", Description: "错误"}},
+			Params: []methodArgScaffold{
+				{Name: "ctx", Type: "context.Context", Description: "请求上下文", Validation: "由框架注入请求上下文，无需业务校验。"},
+				{Name: "input", Type: fileID + ".schemas.GetInput", Description: "服务入参", Validation: "必须按 " + fileID + ".schemas.GetInput 的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。"},
+			},
+			Returns: []methodArgScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Value: fileID + ".services.Get.steps.load.output.value", Description: "执行结果"}, {Name: "err", Type: "error", Value: "*", Description: "错误"}},
 			UsedBy:  []string{contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "admin", "v1", name, "get")},
 			Steps: []stepScaffold{
 				{
@@ -1679,7 +1684,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 			Headers: []any{},
 		}},
 	}
-	if strings.HasSuffix(service, ".services.get") {
+	if strings.HasSuffix(service, ".services.Get") {
 		response = map[string][]httpResponseScaffold{
 			"200": {{
 				Code: 0,
@@ -1689,18 +1694,18 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 				},
 				Data: httpResponseBodyScaffold{
 					Kind: "json",
-					Type: strings.TrimSuffix(service, ".services.get") + ".schemas.GetOutput",
+					Type: strings.TrimSuffix(service, ".services.Get") + ".schemas.GetOutput",
 					From: service + ".returns.value",
 				},
 			}},
 		}
 	}
 	requestHeaders := []any{}
-	if strings.HasSuffix(service, ".services.get") {
+	if strings.HasSuffix(service, ".services.Get") {
 		requestHeaders = append(requestHeaders, httpHeaderScaffold{Name: "Accept", Value: "application/json", Description: "期望响应媒体类型"})
 	}
 	request := map[string]any{"headers": requestHeaders}
-	if strings.HasSuffix(service, ".services.get") {
+	if strings.HasSuffix(service, ".services.Get") {
 		request["query"] = []httpQueryScaffold{
 			{Name: "id", Type: "_types.customs.id", Description: "主键", To: service + ".params.input.id"},
 		}

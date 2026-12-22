@@ -884,8 +884,8 @@ paths:
               - { name: Content-Type, required: true, value: application/x-www-form-urlencoded, description: "body" }
             body:
               kind: form
-              fields:
-                - { name: username, type: _types.basics.string, required: true, description: "name", to: cap.services.x.services.create.params.input.username }
+              type: cap.services.x.schemas.Input
+              to: cap.services.x.services.create.params.input
           response:
             "204":
               msg: "OK"
@@ -948,14 +948,18 @@ paths:
               - { name: Content-Type, required: true, value: multipart/form-data, description: "body" }
             body:
               kind: multipart
-              fields:
-                - { name: avatar, kind: file, required: false, description: "file", to: cap.services.x.services.create.params.input.avatar }
+              type: cap.services.x.schemas.UploadInput
+              to: cap.services.x.services.create.params.input
           response:
             "204":
               msg: "OK"
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
-schemas: {}
+schemas:
+  UploadInput:
+    kind: _types.schemas.object
+    properties:
+      - { id: avatar, schema: { type: _types.basics.bytes }, required: false, description: "file" }
 services: []
 `)
 	writeFixture(t, root, "contracts/data/enums/account.yaml", `id: data.enums
@@ -970,7 +974,7 @@ enums: []
 		t.Fatal(err)
 	}
 	out := string(files["openapi/x.yaml"])
-	for _, want := range []string{"multipart/form-data", "avatar", "format: binary"} {
+	for _, want := range []string{"multipart/form-data", "avatar", "format: byte"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("generated multipart spec missing %q:\n%s", want, out)
 		}

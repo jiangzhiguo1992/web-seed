@@ -512,14 +512,12 @@ func normalizeRequest(request map[string]any, where string, resolve TypeResolver
 		serviceParams[section.name] = mappings
 	}
 	bodyRaw := asMap(request["body"])
-	body, form, err := normalizeRequestBody(bodyRaw, contentType, where, resolve, componentByID, strict, bodyTypes)
+	body, err := normalizeRequestBody(bodyRaw, contentType, where, resolve, componentByID, strict, bodyTypes)
 	if err != nil {
 		return nil, nil, nil, false, err
 	}
 	if bodyRaw != nil {
-		if form != nil {
-			serviceParams["form"] = form
-		} else if to, _ := bodyRaw["to"].(string); to != "" {
+		if to, _ := bodyRaw["to"].(string); to != "" {
 			serviceParams["body"] = to
 		}
 	}
@@ -623,100 +621,35 @@ func bodyRequired(body map[string]any) bool {
 	return true
 }
 
-func normalizeRequestBody(body map[string]any, contentType, where string, resolve TypeResolver, componentByID map[string]string, strict bool, bodyTypes map[string]string) (map[string]any, []any, error) {
+func normalizeRequestBody(body map[string]any, contentType, where string, resolve TypeResolver, componentByID map[string]string, strict bool, bodyTypes map[string]string) (map[string]any, error) {
 	if body == nil {
 		if contentType != "" {
-			return nil, nil, fmt.Errorf("%s: Content-Type header declared without request body", where)
+			return nil, fmt.Errorf("%s: Content-Type header declared without request body", where)
 		}
-		return nil, nil, nil
+		return nil, nil
 	}
 	kind, _ := body["kind"].(string)
 	if kind == "" {
-		return nil, nil, fmt.Errorf("%s: request.body.kind required", where)
+		return nil, fmt.Errorf("%s: request.body.kind required", where)
 	}
 	want, ok := bodyTypes[kind]
 	if !ok {
-		return nil, nil, fmt.Errorf("%s: unknown request.body.kind %s", where, kind)
+		return nil, fmt.Errorf("%s: unknown request.body.kind %s", where, kind)
 	}
 	if contentType == "" {
-		return nil, nil, fmt.Errorf("%s: request body requires Content-Type header", where)
+		return nil, fmt.Errorf("%s: request body requires Content-Type header", where)
 	}
 	if contentType != want {
-		return nil, nil, fmt.Errorf("%s: Content-Type %s does not match body.kind %s (%s)", where, contentType, kind, want)
-	}
-	if kind == "form" || kind == "multipart" {
-		fields := asList(body["fields"])
-		if len(fields) == 0 {
-			return nil, nil, fmt.Errorf("%s: %s body requires fields", where, kind)
-		}
-		properties := map[string]any{}
-		required := []any{}
-		mappings := []any{}
-		for i, raw := range fields {
-			field := asMap(raw)
-			if field == nil {
-				return nil, nil, fmt.Errorf("%s: body.fields[%d] must be an object", where, i)
-			}
-			name, _ := field["name"].(string)
-			if name == "" {
-				return nil, nil, fmt.Errorf("%s: body.fields[%d].name required", where, i)
-			}
-			to, _ := field["to"].(string)
-			if to == "" {
-				return nil, nil, fmt.Errorf("%s: body.fields[%d].to required", where, i)
-			}
-			fieldKind, _ := field["kind"].(string)
-			if fieldKind == "" {
-				fieldKind = "text"
-			}
-			if fieldKind == "file" && kind != "multipart" {
-				return nil, nil, fmt.Errorf("%s: body field %s: file kind requires multipart", where, name)
-			}
-			var schema map[string]any
-			if fieldKind == "file" {
-				if field["type"] != nil {
-					return nil, nil, fmt.Errorf("%s: body field %s: file field must not declare type", where, name)
-				}
-				schema = map[string]any{"type": "string", "format": "binary"}
-			} else {
-				if field["type"] == nil {
-					return nil, nil, fmt.Errorf("%s: body field %s: text field requires type", where, name)
-				}
-				var err error
-				schema, err = normalizeHTTPSchema(field["type"], resolve, componentByID, strict)
-				if err != nil {
-					return nil, nil, fmt.Errorf("%s: body field %s: %w", where, name, err)
-				}
-			}
-			properties[name] = schema
-			requiredFlag := true
-			if value, ok := field["required"].(bool); ok {
-				requiredFlag = value
-			}
-			if requiredFlag {
-				required = append(required, name)
-			}
-			// 保留 type 供 HTTP 绑定校验 integer 位宽；x-service-params 不进入生成物。
-			mapping := map[string]any{"from": name, "to": to}
-			if typ := field["type"]; typ != nil {
-				mapping["type"] = typ
-			}
-			mappings = append(mappings, mapping)
-		}
-		schema := map[string]any{"type": "object", "additionalProperties": false, "properties": properties}
-		if len(required) > 0 {
-			schema["required"] = required
-		}
-		return map[string]any{"required": bodyRequired(body), "content": map[string]any{contentType: map[string]any{"schema": schema}}}, mappings, nil
+		return nil, fmt.Errorf("%s: Content-Type %s does not match body.kind %s (%s)", where, contentType, kind, want)
 	}
 	schema, err := normalizeHTTPSchema(body["type"], resolve, componentByID, strict)
 	if err != nil {
-		return nil, nil, fmt.Errorf("%s: request.body.type: %w", where, err)
+		return nil, fmt.Errorf("%s: request.body.type: %w", where, err)
 	}
 	if kind == "binary" {
 		schema["format"] = "binary"
 	}
-	return map[string]any{"required": bodyRequired(body), "content": map[string]any{contentType: map[string]any{"schema": schema}}}, nil, nil
+	return map[string]any{"required": bodyRequired(body), "content": map[string]any{contentType: map[string]any{"schema": schema}}}, nil
 }
 
 func normalizeListedParameter(raw any, in, where string, index int, resolve TypeResolver, componentByID map[string]string, strict bool) (map[string]any, error) {

@@ -328,6 +328,7 @@ var knownRuleIDs = map[string]bool{
 	"service-page-schema":         true,
 	"service-param-default":       true,
 	"service-param-type":          true,
+	"service-param-validation":    true,
 	"service-query-lifecycle":     true,
 	"service-query-module":        true,
 	"service-ref":                 true,

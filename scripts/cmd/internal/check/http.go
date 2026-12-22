@@ -1736,7 +1736,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 	}
 	for key := range params {
 		switch key {
-		case "body", "form", "header", "path", "query":
+		case "body", "header", "path", "query":
 		default:
 			c.rulef("http-service-params", "%s %s %s: unknown x-service-params key %s", rel, method, path, key)
 		}
@@ -1757,8 +1757,8 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 		family := c.httpSchemaFamily(bodySchema, schemas)
 		switch bodyKind {
 		case "json", "form", "multipart":
-			if family != "object" && !strings.HasPrefix(family, "schema:") && !strings.HasPrefix(family, "entity:") {
-				c.rulef("http-service-type", "%s %s %s: %s requestBody must be an object schema, got %s", rel, method, path, bodyKind, family)
+			if !strings.HasPrefix(family, "schema:") {
+				c.rulef("http-service-type", "%s %s %s: %s requestBody must reference a cap.services.*.schemas.* named service schema, got %s", rel, method, path, bodyKind, family)
 			}
 		case "text", "binary":
 			if family != "string" {
@@ -1773,18 +1773,11 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 		}
 	}
 	body, hasBody := params["body"]
-	form, hasForm := params["form"]
-	if hasBody && hasForm {
-		c.rulef("http-service-params", "%s %s %s: x-service-params.body and form are mutually exclusive", rel, method, path)
-	}
 	if hasBody && !hasRB {
 		c.rulef("http-service-type", "%s %s %s: x-service-params.body declared but requestBody is missing", rel, method, path)
 	}
-	if hasForm && !hasRB {
-		c.rulef("http-service-type", "%s %s %s: x-service-params.form declared but requestBody is missing", rel, method, path)
-	}
-	if !hasBody && !hasForm && hasRB {
-		c.rulef("http-service-type", "%s %s %s: requestBody declared but x-service-params.body/form is missing", rel, method, path)
+	if !hasBody && hasRB {
+		c.rulef("http-service-type", "%s %s %s: requestBody declared but x-service-params.body is missing", rel, method, path)
 	}
 	covered := map[string]bool{}
 	if hasBody {
@@ -1824,67 +1817,6 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 							c.rulef("http-service-type", "%s %s %s: requestBody type %s is not the type of %s (%s)", rel, method, path, typeID, paramPath, decl)
 						}
 					}
-				}
-			}
-		}
-	}
-
-	if hasForm {
-		declared := map[string]map[string]bool{}
-		for _, raw := range asList(form) {
-			entry, _ := asMap(raw)
-			from, _ := entry["from"].(string)
-			to, _ := entry["to"].(string)
-			if from == "" || to == "" {
-				c.rulef("http-service-params", "%s %s %s: form field requires from/to", rel, method, path)
-				continue
-			}
-			servicePath, ok := serviceParamPath(to, target.id)
-			if !ok {
-				c.rulef("http-service-params", "%s %s %s: form field %s must map to params.<service parameter path>, got %v", rel, method, path, from, to)
-				continue
-			}
-			if c.isAuthInjectedParam(strings.Split(servicePath, ".")[0]) {
-				c.rulef("http-service-params", "%s %s %s: form field %s must not map to auth-injected service parameter %s", rel, method, path, from, servicePath)
-				continue
-			}
-			top := strings.Split(servicePath, ".")[0]
-			field := strings.Split(strings.TrimPrefix(servicePath, top+"."), ".")[0]
-			if field == "" {
-				c.rulef("http-service-params", "%s %s %s: form field %s must map to params.%s.<field>", rel, method, path, from, top)
-				continue
-			}
-			if declared[top] == nil {
-				declared[top] = map[string]bool{}
-			}
-			declared[top][field] = true
-			covered[top] = true
-			decl, ok := c.serviceParamType(target, servicePath)
-			if !ok {
-				c.rulef("http-service-params", "%s %s %s: form field %s maps to unknown service field params.%s", rel, method, path, from, servicePath)
-				continue
-			}
-			props := schemaPropertyMap(bodySchema["properties"])
-			if prop, _ := asMap(props[from]); prop != nil {
-				httpFamily := c.httpSchemaFamily(prop, schemas)
-				if !familiesCompatible(httpFamily, c.httpServiceFamily(decl)) {
-					c.rulef("http-service-params", "%s %s %s: form field %s type differs from service field params.%s (%s)", rel, method, path, from, servicePath, decl)
-				} else if httpType, _ := entry["type"].(string); httpType != "" {
-					if hb, sb, bad := c.httpIntegerBits(httpType, decl); bad {
-						c.rulef("http-service-params", "%s %s %s: form field %s integer bits %d do not match service field params.%s (%s, bits %d)", rel, method, path, from, hb, servicePath, decl, sb)
-					}
-				}
-			}
-		}
-		for top, fields := range declared {
-			decl := target.paramDecls[top]
-			def := target.typeSchemas[strings.TrimPrefix(decl, "*")]
-			for _, rawProp := range asList(def["properties"]) {
-				prop, _ := asMap(rawProp)
-				name, _ := prop["id"].(string)
-				required, _ := prop["required"].(bool)
-				if required && !fields[name] {
-					c.rulef("http-service-params", "%s %s %s: form field %s is required by service parameter params.%s", rel, method, path, name, top)
 				}
 			}
 		}
