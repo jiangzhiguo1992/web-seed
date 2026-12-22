@@ -50,7 +50,7 @@ fields:
     required: true
     description: "传输层对接方式：协议类型、方法、端点与媒体类型"
     fields:
-      - { name: protocol, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "传输协议标识（如 https_json、https_form、grpc、jsonrpc、tcp）" }
+      - { name: protocol, type: _types.basics.string, required: true, enum: [ http, https, grpc, jsonrpc, tcp ], description: "传输协议类型枚举；http/https 的编码由 content_type 与 request.body.kind 决定" }
       - { name: method, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9_]*$', description: "调用方法：HTTP 谓词（POST/GET）或 RPC 方法名" }
       - { name: endpoint, type: _types.basics.string, required: true, description: "端点 URL 或 RPC 服务地址；URL 中的 {placeholder} 由部署/调用配置注入" }
       - { name: content_type, type: _types.basics.string, required: false, description: "请求 Content-Type；表单/JSON 必须与协议一致" }
@@ -62,9 +62,8 @@ fields:
     required: false
     description: "鉴权与签名方式；凭据只写环境变量/配置占位名，禁止写真实密钥"
     fields:
-      - { name: scheme, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "鉴权方案标识（如 huawei_wsse、huawei_aksk、oauth2、api_key、none）" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "鉴权方案标识（如 huawei_wsse、huawei_aksk、oauth2、api_key、none）" }
       - { name: description, type: _types.basics.string, required: true, description: "鉴权过程、签名公式与时效约束（不写真实密钥）" }
-      - { name: signing, type: _types.basics.string, required: false, description: "签名算法与拼接公式，例如 PasswordDigest = Base64(SHA256(Nonce + Created + app_secret))" }
       - name: headers
         type: _types.structures.list<_types.structures.object>
         required: false
@@ -81,10 +80,11 @@ fields:
         unique_key: name
         description: "凭据登记：只登记名称、环境变量与敏感性，真实值由密钥管理注入"
         item_fields:
-          - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "凭据逻辑名（与 header/signing 模板中的 {name} 对应）" }
+          - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "凭据逻辑名（与 header/auth.rules 模板中的 {name} 对应）" }
           - { name: env, type: _types.basics.string, required: false, pattern: '^[A-Z][A-Z0-9_]*$', description: "环境变量名；运行时从部署注入" }
           - { name: secret, type: _types.basics.boolean, required: false, default: true, description: "是否敏感凭据；true 禁止落入日志与仓库" }
           - { name: description, type: _types.basics.string, required: true, description: "凭据用途与获取位置" }
+      - { name: rules, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, description: "鉴权/签名规则步骤列表；按顺序描述每一步计算或拼接，不是单句摘要" }
 
   - name: operations
     type: _types.structures.list<_types.structures.object>
@@ -99,31 +99,93 @@ fields:
       - name: request
         type: _types.structures.object
         required: true
-        description: "请求形状；按字段的 wire name 传输，不要求与内部 service 参数同名"
+        description: "请求绑定；参考 cap.protocols.http 的 request 结构：headers 独立于 body，按字段的 wire name 传输，不要求与内部 service 参数同名"
         fields:
           - { name: content_type, type: _types.basics.string, required: false, description: "请求 Content-Type 覆盖；省略时使用 transport.content_type" }
-          - name: fields
+          - name: headers
             type: _types.structures.list<_types.structures.object>
-            required: true
+            required: false
             unique_key: name
-            description: "请求字段清单（wire name）；可空列表表示无请求体"
-            item_fields: &message_field
-              - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9_]*$', description: "线上字段名（wire name，保留驼峰原样，不做 snake_case 派生）" }
-              - { name: type, type: _types.basics.string, required: true, pattern: '^(\*?(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?)|_types\.structures\.list<(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?)>)$', description: "字段值类型 ID；允许 _types 标量、自定义类型与 list<标量>" }
-              - { name: required, type: _types.basics.boolean, required: false, default: true, description: "是否必填" }
-              - { name: description, type: _types.basics.string, required: true, description: "字段含义、长度/格式/编码与缺省规则" }
+            description: "出站请求头清单（认证头仍由 auth.headers 统一声明）"
+            item_fields:
+              - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Za-z0-9_-]+$', description: "HTTP header 名" }
+              - { name: required, type: _types.basics.boolean, required: false, default: true, description: "是否必填；省略时默认 true" }
+              - { name: value, type: _types.basics.string, required: false, description: "固定值；与 type 二选一" }
+              - { name: type, type: _types.basics.string, required: false, pattern: '^(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)$', description: "header 值类型 ID；与 value 二选一" }
+              - { name: to, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.params\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "可选：映射到调用方 service 的完整参数 ID（cap.services.<file>.services.<service>.params.<path...>）；只映射 service params，不映射 step input" }
+              - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
+          - name: path
+            type: _types.structures.list<_types.structures.object>
+            required: false
+            unique_key: name
+            description: "路径参数清单"
+            item_fields:
+              - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "path 参数名，必须与端点中的 {name} 一致" }
+              - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)$', description: "参数类型" }
+              - { name: to, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.params\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "映射到调用方 service 的完整参数 ID（cap.services.<file>.services.<service>.params.<path...>）；只映射 service params，不映射 step input" }
+              - { name: description, type: _types.basics.string, required: true, description: "参数含义" }
+          - name: query
+            type: _types.structures.list<_types.structures.object>
+            required: false
+            unique_key: name
+            description: "查询参数清单"
+            item_fields:
+              - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "query 参数名" }
+              - { name: required, type: _types.basics.boolean, required: false, default: true, description: "是否必填；省略时默认 true" }
+              - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)$', description: "参数类型" }
+              - { name: to, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.params\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "映射到调用方 service 的完整参数 ID（cap.services.<file>.services.<service>.params.<path...>）；只映射 service params，不映射 step input" }
+              - { name: description, type: _types.basics.string, required: true, description: "参数含义" }
+          - name: body
+            type: _types.structures.object
+            required: false
+            description: "请求体；kind 决定媒体类型；fields 是 wire 字段清单（可空列表表示无请求体）"
+            fields:
+              - { name: kind, type: _types.basics.string, required: true, enum: [ json, form, multipart, text, binary ], description: "body 编码类型" }
+              - { name: required, type: _types.basics.boolean, required: false, default: true, description: "是否必填；省略时默认 true" }
+              - { name: type, type: _types.basics.string, required: false, pattern: '^((data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?)$', description: "json/text/binary 的请求体类型 ID；form/multipart 不写" }
+              - name: fields
+                type: _types.structures.list<_types.structures.object>
+                required: false
+                unique_key: name
+                description: "请求 wire 字段清单（wire name，保留驼峰原样）；可空列表表示无请求体"
+                item_fields: &message_field
+                  - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9_]*$', description: "线上字段名（wire name，保留驼峰原样，不做 snake_case 派生）" }
+                  - { name: type, type: _types.basics.string, required: true, pattern: '^(\*?(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?)|_types\.structures\.list<(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?)>)$', description: "字段值类型 ID；允许 _types 标量、自定义类型与 list<标量>" }
+                  - { name: required, type: _types.basics.boolean, required: false, default: true, description: "是否必填" }
+                  - { name: description, type: _types.basics.string, required: true, description: "字段含义、长度/格式/编码与缺省规则" }
       - name: response
-        type: _types.structures.object
+        type: _types.structures.map<_types.structures.list<_types.structures.object>>
         required: true
-        description: "响应形状；线上字段名写 name，错误结果另见 errors"
-        fields:
-          - { name: content_type, type: _types.basics.string, required: false, description: "响应 Content-Type 覆盖；省略时使用 transport.response_content_type" }
-          - name: fields
+        key_patterns: [ '^[1-5][0-9]{2}$' ]
+        description: "状态码 → 响应变体列表；参考 cap.protocols.http 的 response 结构，线上字段名写 name，错误结果另见 errors"
+        item_fields:
+          - name: headers
             type: _types.structures.list<_types.structures.object>
-            required: true
+            required: false
             unique_key: name
-            description: "响应字段清单（wire name）；可空列表表示无响应体"
-            item_fields: *message_field
+            description: "响应头清单"
+            item_fields:
+              - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Za-z0-9_-]+$', description: "HTTP header 名" }
+              - { name: required, type: _types.basics.boolean, required: false, default: true, description: "是否必填；省略时默认 true" }
+              - { name: value, type: _types.basics.string, required: false, description: "固定值；与 type 二选一" }
+              - { name: type, type: _types.basics.string, required: false, pattern: '^(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)$', description: "header 值类型 ID；与 value 二选一" }
+              - { name: description, type: _types.basics.string, required: true, description: "header 含义" }
+          - { name: code, type: _types.basics.string, required: false, pattern: '^[A-Za-z0-9_.-]+$', description: "协议响应业务码（非平台码）；可选的变体标识" }
+          - { name: msg, type: _types.basics.string, required: false, description: "响应消息说明" }
+          - name: data
+            type: _types.structures.object
+            required: false
+            description: "响应体；kind 决定媒体类型；fields 是 wire 字段清单（可空列表表示无响应体）"
+            fields:
+              - { name: kind, type: _types.basics.string, required: true, enum: [ json, text, binary ], description: "响应体编码类型" }
+              - { name: content_type, type: _types.basics.string, required: false, description: "响应 Content-Type 覆盖；省略时使用 transport.response_content_type" }
+              - { name: type, type: _types.basics.string, required: false, pattern: '^((data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*|_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?)$', description: "响应体类型 ID" }
+              - name: fields
+                type: _types.structures.list<_types.structures.object>
+                required: false
+                unique_key: name
+                description: "响应 wire 字段清单（wire name）；可空列表表示无响应体"
+                item_fields: *message_field
       - name: errors
         type: _types.structures.list<_types.structures.object>
         required: false
@@ -143,5 +205,5 @@ fields:
     description: "对接时必须遵守的协议规则（编码、长度、号码数量、鉴权时效、频控与回调约束等）"
 
 rules:
-  - { id: external-protocol, text: "文件 id 必须由 targets 派生为 cap.protocols.external.<file> 且文件名 snake_case；transport.protocol/method/endpoint 必填；auth.credentials 的 secret 凭据必须声明 env 且 env 不重复，transport.endpoint 的 {placeholder} 必须在 credentials 中声明；operations 至少一个且 id 唯一；request.fields/response.fields 的 wire name 不重复且归一 snake_case 后仍不重复（保证 service step input/output 名稳定可映射）；字段 type 只允许 _types 标量/自定义类型/list<标量> 且类型必须已声明（由类型词汇校验）；errors.code 唯一且每个 errors[] 必须声明存在的 platform_error；constraints 非空", implemented_by: [ external-protocol ] }
-  - { id: external-protocol-ref, text: "service step kind=protocol 的 protocol 必须引用已声明的 cap.protocols.external.<file>.operations.<id>；step input 名必须是该 operation request.fields[].name 的 snake_case 归一（如 templateId → template_id），不得出现未声明输入且必须覆盖全部 required（默认 true）请求字段；step output 名必须来自 response.fields[].name 的 snake_case 归一且声明类型必须与 response field type 一致；step.errors 必须自动包含该 operation 全部 errors[].platform_error 并标明 source=operation ID", implemented_by: [ external-protocol-ref ] }
+  - { id: external-protocol, text: "文件 id 必须由 targets 派生为 cap.protocols.external.<file> 且文件名 snake_case；transport.protocol 必须是 http/https/grpc/jsonrpc/tcp 枚举；transport.method/endpoint 必填；auth.id 必填，auth.rules 是鉴权步骤字符串列表；auth.credentials 的 secret 凭据必须声明 env 且 env 不重复，transport.endpoint 的 {placeholder} 必须在 credentials 中声明；operations 至少一个且 id 唯一；request 参考 cap.protocols.http：headers/path/query/body（body.kind+fields）；response 是状态码 → 变体列表（headers/code/msg/data）；request.body.fields 与 2xx response.data.fields 的 wire name 不重复且归一 snake_case 后仍不重复（保证 service step input/output 名稳定可映射）；字段 type 只允许 _types 标量/自定义类型/list<标量> 且类型必须已声明（由类型词汇校验）；errors.code 唯一且每个 errors[] 必须声明存在的 platform_error；constraints 非空", implemented_by: [ external-protocol ] }
+  - { id: external-protocol-ref, text: "service step kind=protocol 的 protocol 必须引用已声明的 cap.protocols.external.<file>.operations.<id>；step input 名必须是该 operation request.body.fields[].name 的 snake_case 归一（如 templateId → template_id），不得出现未声明输入且必须覆盖全部 required（默认 true）请求字段；step output 名必须来自 2xx response.<status>[].data.fields[].name 的 snake_case 归一且声明类型必须与 response field type 一致；request.headers[].to / request.path[].to / request.query[].to 必须映射到调用该 operation 的 service 的 params 完整 ID（cap.services.<file>.services.<service>.params.<path...>），服务 ID 必须等于当前 step 所属 service，路径必须存在且类型兼容；不得悬空或漂移；request.headers/query/path 映射到 service params，而不是 step input；step.errors 必须自动包含该 operation 全部 errors[].platform_error 并标明 source=operation ID", implemented_by: [ external-protocol-ref ] }
