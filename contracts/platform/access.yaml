@@ -55,31 +55,31 @@ limits:
 
 audits:
   backend:
-    - { id: accountCreate, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.account.paths.admin.v1.account.post }
-    - { id: accountUpdate, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.put' }
-    - { id: accountDelete, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete' }
-    - { id: accountActivate, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post' }
-    - { id: accountSuspend, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post' }
-    - { id: attachmentCreateUpload, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.post }
-    - { id: attachmentCompleteUpload, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post' }
-    - { id: attachmentDelete, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete' }
-    - { id: attachmentFailUpload, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post' }
-    - { id: authLogin, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/login.post }
-    - { id: verificationSend, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post }
-    - { id: verificationVerify, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post }
-    - { id: tokenRefresh, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/refresh.post }
-    - { id: tokenLogout, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/logout.post }
-    - { id: authBindPassword, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post }
-    - { id: authBindPhone, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post }
-    - { id: authBindEmail, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post }
-    - { id: dictionaryCreate, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post }
-    - { id: dictionaryUpdate, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put' }
-    - { id: dictionaryImport, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post }
-    - { id: dictionaryMove, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post' }
-    - { id: dictionarySetStatus, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post' }
-    - { id: dictionaryDelete, table: audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete' }
+    - { id: accountCreate, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.account.paths.admin.v1.account.post }
+    - { id: accountUpdate, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.put' }
+    - { id: accountDelete, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete' }
+    - { id: accountActivate, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post' }
+    - { id: accountSuspend, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post' }
+    - { id: attachmentCreateUpload, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.post }
+    - { id: attachmentCompleteUpload, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post' }
+    - { id: attachmentDelete, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete' }
+    - { id: attachmentFailUpload, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post' }
+    - { id: authLogin, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/login.post }
+    - { id: verificationSend, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post }
+    - { id: verificationVerify, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post }
+    - { id: tokenRefresh, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/refresh.post }
+    - { id: tokenLogout, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/logout.post }
+    - { id: authBindPassword, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post }
+    - { id: authBindPhone, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post }
+    - { id: authBindEmail, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post }
+    - { id: dictionaryCreate, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post }
+    - { id: dictionaryUpdate, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put' }
+    - { id: dictionaryImport, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post }
+    - { id: dictionaryMove, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post' }
+    - { id: dictionarySetStatus, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post' }
+    - { id: dictionaryDelete, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete' }
   frontend:
-    - { id: accountDeleteBroadcast, table: audit_frontend_log, record: frontend, event: feature.topics.broadcasts.accountDeleted, action: feature.popups.account_delete_confirm.actions.confirm.steps.notify }
+    - { id: accountDeleteBroadcast, table: data.storage.tables.postgres.webseed.audit_frontend_log, record: frontend, event: feature.topics.broadcasts.accountDeleted, action: feature.popups.account_delete_confirm.actions._confirm.steps.notify }
 
 records:
   fields:
@@ -197,7 +197,7 @@ records:
         - "otp"
 
   tables:
-    - table: audit_backend_log
+    - table: data.storage.tables.postgres.webseed.audit_backend_log
       used_by:
         - accountActivate
         - accountCreate
@@ -222,6 +222,6 @@ records:
         - tokenRefresh
         - verificationSend
         - verificationVerify
-    - table: audit_frontend_log
+    - table: data.storage.tables.postgres.webseed.audit_frontend_log
       used_by:
         - accountDeleteBroadcast

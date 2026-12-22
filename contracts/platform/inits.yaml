@@ -10,12 +10,12 @@ do_not:
 
 backend:
   - { id: initLogging, summary: "初始化结构化日志", rule: "初始化结构化日志，加载日志级别与输出配置" }
-  - { id: startCleanupStaleUploads, summary: "启动附件滞留清理任务", cron: cap.crons.crons.cleanupStaleUploads }
-  - { id: startExpireTokens, summary: "启动令牌过期标记任务", cron: cap.crons.crons.expireTokens }
-  - { id: startPurgeExpired, summary: "启动过期令牌清理任务", cron: cap.crons.crons.purgeExpired }
-  - { id: startCleanup, summary: "启动验证体终态清理任务", cron: cap.crons.crons.cleanup }
+  - { id: startCleanupStaleUploads, summary: "启动附件滞留清理任务", cron: cap.crons.crons.CleanupStaleUploads }
+  - { id: startExpireTokens, summary: "启动令牌过期标记任务", cron: cap.crons.crons.ExpireTokens }
+  - { id: startPurgeExpired, summary: "启动过期令牌清理任务", cron: cap.crons.crons.PurgeExpired }
+  - { id: startCleanup, summary: "启动验证体终态清理任务", cron: cap.crons.crons.Cleanup }
 
 frontend:
   admin:
-    - { id: prepare, summary: "初始化本地客户端状态", rule: "初始化本地客户端状态，清理上次会话缓存" }
-    - { id: profile, summary: "调用认证流程恢复当前账号", flow: feature.flows.auth.operations.profile }
+    - { id: _prepare, summary: "初始化本地客户端状态", rule: "初始化本地客户端状态，清理上次会话缓存" }
+    - { id: _profile, summary: "调用认证流程恢复当前账号", flow: feature.flows.auth.operations.profile }
