@@ -45,7 +45,7 @@ fields:
     unique_key: id
     description: "定时任务"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "任务名（lowerCamelCase）；全局唯一" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "任务名（PascalCase）；全局唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*$', description: "同步 handler service" }
       - { name: start_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(platform\.inits\.backend\.[a-z][a-zA-Z0-9]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*)$', description: "启动该 cron 的 platform.inits backend 方法或外部 kind=cron_start service step；至少一项；由 gen-graph 写入" }

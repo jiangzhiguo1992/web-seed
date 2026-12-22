@@ -12,9 +12,9 @@ queues:
     summary: "令牌签发"
     kind: event
     payload:
-      - { id: id, type: _types.customs.id, required: true, description: "消息 ID（复用本次令牌 ID），用于识别重复消息" }
-      - { id: tokenID, type: _types.customs.id, required: true, description: "令牌 ID" }
-      - { id: accountID, type: _types.customs.id, required: true, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, required: true, description: "消息 ID（复用本次令牌 ID），用于识别重复消息" }
+      - { id: tokenID, type: _types.customs.Id, required: true, description: "令牌 ID" }
+      - { id: accountID, type: _types.customs.Id, required: true, description: "账号 ID" }
       - { id: account, type: data.entities.account, required: true, description: "账号实体" }
       - { id: issuedAt, type: _types.basics.timestamp.long, required: true, description: "签发时间" }
     consumers:
@@ -33,8 +33,8 @@ queues:
     kind: command
     timeout: 1h
     payload:
-      - { id: id, type: _types.customs.id, required: true, description: "消息 ID（复用被注销账号 ID），用于识别重复消息" }
-      - { id: accountID, type: _types.customs.id, required: true, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, required: true, description: "消息 ID（复用被注销账号 ID），用于识别重复消息" }
+      - { id: accountID, type: _types.customs.Id, required: true, description: "账号 ID" }
       - { id: deletedAt, type: _types.basics.timestamp.long, required: true, description: "软删时间" }
     consumers:
       - id: notify

@@ -14,7 +14,7 @@ do_not:
   - "不要用 cleanup 代替 verify 的错误返回；cleanup 只处理滞留的终态"
 
 crons:
-  - id: cleanupStaleUploads
+  - id: CleanupStaleUploads
     summary: "软删超过 24 小时仍停留在 uploading / failure 的附件"
     service: cap.services.attachment.services.CleanupStaleUploads
     start_by:
@@ -29,7 +29,7 @@ crons:
     lease_ttl: 30m
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
 
-  - id: expireTokens
+  - id: ExpireTokens
     summary: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     service: cap.services.token.services.Expire
     start_by:
@@ -44,7 +44,7 @@ crons:
     lease_ttl: 1h
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
 
-  - id: purgeExpired
+  - id: PurgeExpired
     summary: "清理已过期令牌"
     service: cap.services.token.services.PurgeExpired
     start_by:
@@ -59,7 +59,7 @@ crons:
     lease_ttl: 1h
     retry: { max_attempts: 3, backoff: exponential, dead_letter: true }
 
-  - id: cleanup
+  - id: Cleanup
     summary: "把过期或尝试超限的验证体置为终态"
     service: cap.services.verification.services.Cleanup
     start_by:
