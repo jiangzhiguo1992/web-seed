@@ -5,81 +5,86 @@ schema_version: 1
 stability: draft
 do_not:
   - "状态筛选的取值必须来自 cap.lifecycles.account.states.values，不要硬编码"
-  - "forbidden 态依赖 platform.rbac.permissions.account_read，不可省略"
+  - "forbidden 态依赖 platform.rbac.permissions.accountRead，不可省略"
 
 info:
-  name: account_list
+  name: AccountListPage
   params:
     default: [ ]
   returns: { }
   routes:
     entry:
-      - { action: feature.pages.account_detail.actions.delete.steps.navigate, value: default }
-      - { action: feature.pages.login.actions.submit.steps.navigate, value: default }
-      - { action: feature.pages.not_found.actions.back_home.steps.navigate, value: default }
+      - { action: feature.pages.account_detail.actions._delete.steps.navigate, value: default }
+      - { action: feature.pages.login.actions._submit.steps.navigate, value: default }
+      - { action: feature.pages.not_found.actions._backHome.steps.navigate, value: default }
       - { action: index }
     exit:
       - { action: index }
     pages:
-      - { action: feature.pages.account_list.actions.create.steps.navigate, target: feature.pages.account_create }
-      - { action: feature.pages.account_list.actions.open_current_account.steps.navigate, target: feature.pages.current_account }
-      - { action: feature.pages.account_list.actions.open_dictionary.steps.navigate, target: feature.pages.dictionary_list }
+      - { action: feature.pages.account_list.actions._create.steps.navigate, target: feature.pages.account_create }
+      - { action: feature.pages.account_list.actions._openCurrentAccount.steps.navigate,
+          target: feature.pages.current_account }
+      - { action: feature.pages.account_list.actions._openDictionary.steps.navigate,
+          target: feature.pages.dictionary_list }
     iframes: [ ]
     popups:
-      - { action: feature.pages.account_list.actions.open_filters_drawer.steps.open, target: feature.popups.account_filter_drawer }
+      - { action: feature.pages.account_list.actions._openFiltersDrawer.steps.open,
+          target: feature.popups.account_filter_drawer }
   exports: [ ]
   topics: [ ]
   inits:
-    - feature.pages.account_list.actions.load_list
-
+    - feature.pages.account_list.actions._loadList
 ui:
   header:
     - id: filters
       summary: "按账号状态筛选列表"
       widget: _widgets.input.filters.variants.default
       bind: [ filters ]
-    - id: filter_drawer_btn
+    - id: filterDrawerBtn
       summary: "筛选（抽屉）"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.account_list.actions.open_filters_drawer, summary: "筛选（抽屉）" }
-    - id: create_btn
+        - { event: click, action: feature.pages.account_list.actions._openFiltersDrawer,
+            summary: "筛选（抽屉）" }
+    - id: createBtn
       summary: "新建账号"
       widget: _widgets.action.button.variants.primary
       triggers:
-        - { event: click, action: feature.pages.account_list.actions.create, summary: "新建账号" }
+        - { event: click, action: feature.pages.account_list.actions._create, summary: "新建账号" }
   footer:
     - id: pager
       summary: "账号列表分页导航"
       widget: _widgets.navigation.pagination.variants.default
       bind: [ list ]
   nav:
-    - id: dictionary_nav
+    - id: dictionaryNav
       summary: "字典管理"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.account_list.actions.open_dictionary, summary: "字典管理" }
-    - id: current_account_nav
+        - { event: click, action: feature.pages.account_list.actions._openDictionary,
+            summary: "字典管理" }
+    - id: currentAccountNav
       summary: "当前账号"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.account_list.actions.open_current_account, summary: "当前账号" }
+        - { event: click, action: feature.pages.account_list.actions._openCurrentAccount,
+            summary: "当前账号" }
   aside: [ ]
   body:
-    - id: account_table
+    - id: accountTable
       summary: "账号列表表格"
       widget: _widgets.display.table.variants.default
       bind: [ list ]
       triggers:
-        - { event: row_click, action: feature.pages.account_list.actions.activate, summary: "激活" }
-        - { event: row_click, action: feature.pages.account_list.actions.delete, summary: "删除" }
-
+        - { event: row_click, action: feature.pages.account_list.actions._activate,
+            summary: "激活" }
+        - { event: row_click, action: feature.pages.account_list.actions._delete, summary: "删除" }
 sources:
   filters:
     schema: { type: _types.structures.object, fields: [ { description: "按账号生命周期状态筛选",
                                                           name: status, type: _types.basics.string, nullable: true, edit: true } ] }
     actions:
-      - { action: feature.pages.account_list.actions.load_list, from: params }
+      - { action: feature.pages.account_list.actions._loadList, from: params }
     widgets:
       - ui.header.filters
   list:
@@ -87,24 +92,26 @@ sources:
                                                                           name: items, type: data.entities.account, nullable: true, edit: false },
       { description: "账号永久编号", name: number, type: _types.basics.string, nullable: true,
         edit: false }, { description: "账号昵称", name: nickname, type: _types.basics.string,
-                         nullable: true, edit: false }, { description: "账号当前状态", name: status, type: data.enums.account.enums.account_status,
+                         nullable: true, edit: false }, { description: "账号当前状态", name: status, type: data.enums.account.enums.AccountStatus,
                                                           nullable: true, edit: false }, { description: "账号创建时间", name: created_at,
                                                                                            type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
     actions:
-      - { action: feature.pages.account_list.actions.load_list, from: returns, field: page }
+      - { action: feature.pages.account_list.actions._loadList, from: returns, field: page }
     widgets:
       - ui.footer.pager
-      - ui.body.account_table
-
+      - ui.body.accountTable
 actions:
-  load_list:
+  _loadList:
     summary: "加载账号列表"
     params:
       - { id: status, type: _types.basics.string, nullable: true, default: null, description: "状态筛选" }
-      - { id: offset, type: _types.customs.page_offset, nullable: false, default: 0, description: "分页偏移" }
-      - { id: limit, type: _types.customs.page_limit, nullable: false, default: 20, description: "分页上限" }
+      - { id: offset, type: _types.customs.PageOffset, nullable: false, default: 0,
+          description: "分页偏移" }
+      - { id: limit, type: _types.customs.PageLimit, nullable: false, default: 20,
+          description: "分页上限" }
     returns:
-      - { id: page, type: cap.services.account.schemas.AccountPage, value: feature.pages.account_list.actions.load_list.steps.load.output.page, nullable: false, description: "动作产出 page" }
+      - { id: page, type: cap.services.account.schemas.AccountPage, value: feature.pages.account_list.actions._loadList.steps.load.output.page,
+          nullable: false, description: "动作产出 page" }
     steps:
       - id: load
         kind: operations
@@ -119,11 +126,10 @@ actions:
         operation: feature.flows.account.operations.browse
         goto: $end
     used_by:
-      - feature.pages.account_list.info.inits.load_list
+      - feature.pages.account_list.info.inits._loadList
       - feature.pages.account_list.sources.filters
       - feature.pages.account_list.sources.list
-
-  open_filters_drawer:
+  _openFiltersDrawer:
     summary: "打开筛选抽屉"
     params: [ ]
     returns: [ ]
@@ -137,8 +143,8 @@ actions:
         views: { kind: popup_in, target: feature.popups.account_filter_drawer }
         goto: $end
     used_by:
-      - feature.pages.account_list.ui.header.filter_drawer_btn
-  create:
+      - feature.pages.account_list.ui.header.filterDrawerBtn
+  _create:
     summary: "新建账号"
     params: [ ]
     returns: [ ]
@@ -152,9 +158,8 @@ actions:
         views: { kind: page_in, target: feature.pages.account_create }
         goto: $end
     used_by:
-      - feature.pages.account_list.ui.header.create_btn
-
-  activate:
+      - feature.pages.account_list.ui.header.createBtn
+  _activate:
     summary: "激活账号"
     params: [ ]
     returns: [ ]
@@ -163,7 +168,8 @@ actions:
         kind: when
         summary: "仅待激活账号执行激活"
         input:
-          - { id: status, value: feature.pages.account_list.actions.load_list.steps.load.output.page.items.status, description: "输入 status" }
+          - { id: status, value: feature.pages.account_list.actions._loadList.steps.load.output.page.items.status,
+              description: "输入 status" }
         output: [ ]
         errors: [ ]
         when:
@@ -173,24 +179,25 @@ actions:
         kind: operations
         summary: "调用激活接口"
         input:
-          - { id: id, value: feature.pages.account_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
+          - { id: id, value: feature.pages.account_list.actions._loadList.steps.load.output.page.items.id,
+              description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             show: toast
             description: "账号已删除"
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.AccountNotFound
             code: 60001
             show: toast
             description: "账号不存在"
@@ -200,9 +207,8 @@ actions:
         operation: feature.flows.account.operations.activate
         goto: $end
     used_by:
-      - feature.pages.account_list.ui.body.account_table
-
-  delete:
+      - feature.pages.account_list.ui.body.accountTable
+  _delete:
     summary: "删除账号"
     params: [ ]
     returns: [ ]
@@ -211,40 +217,41 @@ actions:
         kind: operations
         summary: "调用删除接口"
         input:
-          - { id: id, value: feature.pages.account_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
+          - { id: id, value: feature.pages.account_list.actions._loadList.steps.load.output.page.items.id,
+              description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
+          - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
             show: toast
             description: "账号已删除"
             sources:
               - feature.flows.account.operations.delete.steps.delete
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.account.operations.delete.steps.delete
-          - error: platform.errors.account.errors.ACCOUNT_NOT_FOUND
+          - error: platform.errors.account.errors.AccountNotFound
             code: 60001
             show: toast
             description: "账号不存在"
             sources:
               - feature.flows.account.operations.delete.steps.delete
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             show: alert
             description: "服务端错误"
             sources:
               - feature.flows.account.operations.delete.steps.delete
-          - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+          - error: platform.errors.account.errors.AuthEmailTaken
             code: 60012
             show: field
             description: "邮箱已被绑定"
             sources:
               - feature.flows.account.operations.delete.steps.delete
-          - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+          - error: platform.errors.account.errors.AuthPhoneTaken
             code: 60011
             show: field
             description: "手机号已被绑定"
@@ -253,9 +260,8 @@ actions:
         operation: feature.flows.account.operations.delete
         goto: $end
     used_by:
-      - feature.pages.account_list.ui.body.account_table
-
-  open_dictionary:
+      - feature.pages.account_list.ui.body.accountTable
+  _openDictionary:
     summary: "进入字典管理"
     params: [ ]
     returns: [ ]
@@ -269,9 +275,8 @@ actions:
         views: { kind: page_in, target: feature.pages.dictionary_list }
         goto: $end
     used_by:
-      - feature.pages.account_list.ui.nav.dictionary_nav
-
-  open_current_account:
+      - feature.pages.account_list.ui.nav.dictionaryNav
+  _openCurrentAccount:
     summary: "进入当前账号"
     params: [ ]
     returns: [ ]
@@ -285,4 +290,4 @@ actions:
         views: { kind: page_in, target: feature.pages.current_account }
         goto: $end
     used_by:
-      - feature.pages.account_list.ui.nav.current_account_nav
+      - feature.pages.account_list.ui.nav.currentAccountNav

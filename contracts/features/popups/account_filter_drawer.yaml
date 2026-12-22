@@ -5,50 +5,46 @@ schema_version: 1
 stability: draft
 do_not:
   - "筛选条件必须最终写入 source query，不要只保存在抽屉组件里"
-
 info:
-  name: account_filter_drawer
+  name: AccountFilterDrawerPage
   params:
     default: [ ]
   returns:
     default: [ ]
   routes:
     entry:
-      - { action: feature.pages.account_list.actions.open_filters_drawer.steps.open, value: default }
+      - { action: feature.pages.account_list.actions._openFiltersDrawer.steps.open, value: default }
     exit:
-      - { action: feature.popups.account_filter_drawer.actions.apply.steps.close, value: default }
-      - { action: feature.popups.account_filter_drawer.actions.cancel.steps.close, value: default }
+      - { action: feature.popups.account_filter_drawer.actions._apply.steps.close, value: default }
+      - { action: feature.popups.account_filter_drawer.actions._cancel.steps.close, value: default }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
   exports: [ ]
   topics: [ ]
   inits: [ ]
-
 ui:
-  - id: cancel_btn
+  - id: cancelBtn
     summary: "取消"
     widget: _widgets.action.button.variants.secondary
     triggers:
       - event: click
-        action: feature.popups.account_filter_drawer.actions.cancel
+        action: feature.popups.account_filter_drawer.actions._cancel
         summary: "取消"
-  - id: apply_btn
+  - id: applyBtn
     summary: "应用筛选"
     widget: _widgets.action.button.variants.primary
     triggers:
       - event: click
-        action: feature.popups.account_filter_drawer.actions.apply
+        action: feature.popups.account_filter_drawer.actions._apply
         summary: "应用筛选"
-  - id: title_copy
+  - id: titleCopy
     summary: "筛选抽屉标题"
     widget: _widgets.display.text.variants.body
     bind: [ info ]
-
 sources: { }
-
 actions:
-  cancel:
+  _cancel:
     summary: "取消筛选"
     params: [ ]
     returns: [ ]
@@ -62,9 +58,8 @@ actions:
         views: { kind: popup_out, target: feature.popups.account_filter_drawer }
         goto: $end
     used_by:
-      - feature.popups.account_filter_drawer.ui.cancel_btn
-
-  apply:
+      - feature.popups.account_filter_drawer.ui.cancelBtn
+  _apply:
     summary: "应用筛选"
     params: [ ]
     returns: [ ]
@@ -78,4 +73,4 @@ actions:
         views: { kind: popup_out, target: feature.popups.account_filter_drawer }
         goto: $end
     used_by:
-      - feature.popups.account_filter_drawer.ui.apply_btn
+      - feature.popups.account_filter_drawer.ui.applyBtn

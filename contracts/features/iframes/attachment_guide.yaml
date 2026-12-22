@@ -7,14 +7,14 @@ do_not:
   - "iframe 仅展示只读规范，不承载上传动作或敏感数据"
 
 info:
-  name: attachment_guide
+  name: AttachmentGuidePage
   params: { }
   returns: { }
   routes:
     entry:
-      - { action: feature.pages.attachment_detail.actions.open_guide.steps.open }
+      - { action: feature.pages.attachment_detail.actions._openGuide.steps.open }
     exit:
-      - { action: feature.iframes.attachment_guide.actions.close.steps.close }
+      - { action: feature.iframes.attachment_guide.actions._close.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -23,20 +23,20 @@ info:
   inits: [ ]
 
 ui:
-  - id: guide_text
+  - id: guideText
     summary: "附件上传规范正文"
     widget: _widgets.display.text.variants.body
     bind: [ info ]
-  - id: close_btn
+  - id: closeBtn
     summary: "关闭上传规范"
     widget: _widgets.action.button.variants.secondary
     triggers:
-      - { event: click, action: feature.iframes.attachment_guide.actions.close, summary: "关闭" }
+      - { event: click, action: feature.iframes.attachment_guide.actions._close, summary: "关闭" }
 
 sources: { }
 
 actions:
-  close:
+  _close:
     summary: "关闭上传规范"
     params: [ ]
     returns: [ ]
@@ -50,4 +50,4 @@ actions:
         views: { kind: iframe_out, target: feature.iframes.attachment_guide }
         goto: $end
     used_by:
-      - feature.iframes.attachment_guide.ui.close_btn
+      - feature.iframes.attachment_guide.ui.closeBtn

@@ -5,9 +5,8 @@ schema_version: 1
 stability: draft
 do_not:
   - "不要展示原始路径（可能含敏感参数）"
-
 info:
-  name: not_found
+  name: NotFoundPage
   params:
     default: [ ]
   returns: { }
@@ -15,32 +14,31 @@ info:
     entry:
       - { action: "*" }
     exit:
-      - { action: feature.pages.not_found.actions.back.steps.close }
+      - { action: feature.pages.not_found.actions._back.steps.close }
     pages:
-      - { action: feature.pages.not_found.actions.back_home.steps.navigate, target: feature.pages.account_list }
+      - { action: feature.pages.not_found.actions._backHome.steps.navigate, target: feature.pages.account_list }
     iframes: [ ]
     popups: [ ]
   exports: [ ]
   topics: [ ]
   inits: [ ]
-
 ui:
   header: [ ]
   footer:
-    - id: back_home_btn
+    - id: backHomeBtn
       summary: "返回首页"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.not_found.actions.back_home, summary: "返回首页" }
-    - id: back_btn
+        - { event: click, action: feature.pages.not_found.actions._backHome, summary: "返回首页" }
+    - id: backBtn
       summary: "返回上一页"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.not_found.actions.back, summary: "返回上一页" }
+        - { event: click, action: feature.pages.not_found.actions._back, summary: "返回上一页" }
   nav: [ ]
   aside: [ ]
   body:
-    - id: body_layout
+    - id: bodyLayout
       summary: "404 页面内容容器"
       widget: _widgets.layout.flex.variants.column
       container:
@@ -48,16 +46,15 @@ ui:
         overflow: clip
         stretch: false
         items:
-          - { id: title_copy, layout: "按父级布局排列" }
+          - { id: titleCopy, layout: "按父级布局排列" }
       children:
-        - id: title_copy
+        - id: titleCopy
           summary: "404 提示标题"
           widget: _widgets.display.text.variants.body
           bind: [ info ]
 sources: { }
-
 actions:
-  back_home:
+  _backHome:
     summary: "返回首页"
     params: [ ]
     returns: [ ]
@@ -71,9 +68,8 @@ actions:
         views: { kind: page_in, target: feature.pages.account_list }
         goto: $end
     used_by:
-      - feature.pages.not_found.ui.footer.back_home_btn
-
-  back:
+      - feature.pages.not_found.ui.footer.backHomeBtn
+  _back:
     summary: "返回上一页"
     params: [ ]
     returns: [ ]
@@ -87,4 +83,4 @@ actions:
         views: { kind: page_out, target: feature.pages.not_found }
         goto: $end
     used_by:
-      - feature.pages.not_found.ui.footer.back_btn
+      - feature.pages.not_found.ui.footer.backBtn

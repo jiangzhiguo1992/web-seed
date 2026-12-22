@@ -5,41 +5,42 @@ schema_version: 1
 stability: draft
 do_not:
   - "列表必须限定 owner；不提供全局扫描"
-
 info:
-  name: attachment_list
+  name: AttachmentListPage
   params:
     default:
-      - { id: id, type: _types.customs.id, required: true, description: "所属账号 ID" }
+      - { id: id, type: _types.customs.Id, required: true, description: "所属账号 ID" }
   returns: { }
   routes:
     entry:
-      - { action: feature.pages.account_detail.actions.open_attachments.steps.navigate, value: default }
-      - { action: feature.pages.attachment_detail.actions.delete.steps.navigate, value: default }
+      - { action: feature.pages.account_detail.actions._openAttachments.steps.navigate,
+          value: default }
+      - { action: feature.pages.attachment_detail.actions._delete.steps.navigate, value: default }
     exit:
-      - { action: feature.pages.attachment_list.actions.back.steps.close }
+      - { action: feature.pages.attachment_list.actions._back.steps.close }
     pages:
-      - { action: feature.pages.attachment_list.actions.open_detail.steps.navigate, target: feature.pages.attachment_detail }
-      - { action: feature.pages.attachment_list.actions.open_upload.steps.open, target: feature.pages.attachment_upload }
+      - { action: feature.pages.attachment_list.actions._openDetail.steps.navigate,
+          target: feature.pages.attachment_detail }
+      - { action: feature.pages.attachment_list.actions._openUpload.steps.open, target: feature.pages.attachment_upload }
     iframes: [ ]
     popups: [ ]
   exports: [ ]
   topics: [ ]
   inits:
-    - feature.pages.attachment_list.actions.load_list
-
+    - feature.pages.attachment_list.actions._loadList
 ui:
   header:
-    - id: upload_btn
+    - id: uploadBtn
       summary: "上传附件"
       widget: _widgets.action.button.variants.primary
       triggers:
-        - { event: click, action: feature.pages.attachment_list.actions.open_upload, summary: "上传附件" }
-    - id: back_btn
+        - { event: click, action: feature.pages.attachment_list.actions._openUpload,
+            summary: "上传附件" }
+    - id: backBtn
       summary: "返回账号详情"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.attachment_list.actions.back, summary: "返回账号详情" }
+        - { event: click, action: feature.pages.attachment_list.actions._back, summary: "返回账号详情" }
   footer:
     - id: pager
       summary: "附件列表分页导航"
@@ -48,15 +49,16 @@ ui:
   nav: [ ]
   aside: [ ]
   body:
-    - id: attachment_table
+    - id: attachmentTable
       summary: "附件列表表格"
       widget: _widgets.display.table.variants.default
       bind: [ list ]
-      on_refreshed: feature.pages.attachment_list.actions.load_list
+      on_refreshed: feature.pages.attachment_list.actions._loadList
       triggers:
-        - { event: row_click, action: feature.pages.attachment_list.actions.open_detail, summary: "查看详情" }
-        - { event: row_click, action: feature.pages.attachment_list.actions.delete, summary: "删除" }
-
+        - { event: row_click, action: feature.pages.attachment_list.actions._openDetail,
+            summary: "查看详情" }
+        - { event: row_click, action: feature.pages.attachment_list.actions._delete,
+            summary: "删除" }
 sources:
   list:
     schema: { type: cap.services.attachment.schemas.AttachmentPage, fields: [ { description: "当前页附件记录",
@@ -64,36 +66,40 @@ sources:
       { description: "上传时的原始文件名", name: original_name, type: _types.basics.string,
         nullable: true, edit: false }, { description: "浏览器上报的 MIME 类型", name: content_type,
                                          type: _types.basics.string, nullable: true, edit: false }, { description: "文件字节大小",
-                                                                                                      name: size_bytes, type: _types.customs.byte_size, nullable: true, edit: false },
-      { description: "附件生命周期状态：上传中、可用、失败或已删除", name: status, type: data.enums.common.enums.attachment_status,
+                                                                                                      name: size_bytes, type: _types.customs.ByteSize, nullable: true, edit: false },
+      { description: "附件生命周期状态：上传中、可用、失败或已删除", name: status, type: data.enums.common.enums.AttachmentStatus,
         nullable: true, edit: false }, { description: "附件访问级别：私有或公开", name: visibility,
-                                         type: data.enums.common.enums.attachment_visibility, nullable: true, edit: false },
+                                         type: data.enums.common.enums.AttachmentVisibility, nullable: true, edit: false },
       { description: "附件创建时间", name: created_at, type: _types.basics.timestamp.long,
         nullable: true, edit: false } ] }
     actions:
-      - { action: feature.pages.attachment_list.actions.load_list, from: returns, field: page }
+      - { action: feature.pages.attachment_list.actions._loadList, from: returns, field: page }
     widgets:
       - ui.footer.pager
-      - ui.body.attachment_table
-
+      - ui.body.attachmentTable
 actions:
-  load_list:
+  _loadList:
     summary: "加载附件列表"
     params:
-      - { id: id, type: _types.customs.id, nullable: false, description: "页面参数 id" }
-      - { id: owner_table_name, type: _types.basics.string, nullable: false, default: account, description: "所属业务表" }
+      - { id: id, type: _types.customs.Id, nullable: false, description: "页面参数 id" }
+      - { id: ownerTableName, type: _types.basics.string, nullable: false, default: account,
+          description: "所属业务表" }
       - { id: purpose, type: _types.basics.string, nullable: true, default: null, description: "附件用途" }
-      - { id: offset, type: _types.customs.page_offset, nullable: false, default: 0, description: "分页偏移" }
-      - { id: limit, type: _types.customs.page_limit, nullable: false, default: 20, description: "分页上限" }
+      - { id: offset, type: _types.customs.PageOffset, nullable: false, default: 0,
+          description: "分页偏移" }
+      - { id: limit, type: _types.customs.PageLimit, nullable: false, default: 20,
+          description: "分页上限" }
     returns:
-      - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: feature.pages.attachment_list.actions.load_list.steps.load.output.page, nullable: false, description: "动作产出 page" }
+      - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: feature.pages.attachment_list.actions._loadList.steps.load.output.page,
+          nullable: false, description: "动作产出 page" }
     steps:
       - id: load
         kind: operations
         summary: "加载附件列表"
         input:
-          - { id: owner_table_name, value: params.owner_table_name, description: "输入 owner_table_name", default: account }
-          - { id: owner_id, value: params.id, description: "输入 owner_id" }
+          - { id: ownerTableName, value: params.ownerTableName, description: "输入 owner_table_name",
+              default: account }
+          - { id: ownerID, value: params.id, description: "输入 owner_id" }
           - { id: purpose, value: params.purpose, description: "输入 purpose" }
           - { id: offset, value: params.offset, description: "输入 offset", default: 0 }
           - { id: limit, value: params.limit, description: "输入 limit", default: 20 }
@@ -103,11 +109,10 @@ actions:
         operation: feature.flows.attachment.operations.list
         goto: $end
     used_by:
-      - feature.pages.attachment_list.info.inits.load_list
+      - feature.pages.attachment_list.info.inits._loadList
       - feature.pages.attachment_list.sources.list
-      - feature.pages.attachment_list.ui.body.attachment_table
-
-  open_upload:
+      - feature.pages.attachment_list.ui.body.attachmentTable
+  _openUpload:
     summary: "上传附件"
     params: [ ]
     returns: [ ]
@@ -121,9 +126,8 @@ actions:
         views: { kind: page_in, target: feature.pages.attachment_upload }
         goto: $end
     used_by:
-      - feature.pages.attachment_list.ui.header.upload_btn
-
-  delete:
+      - feature.pages.attachment_list.ui.header.uploadBtn
+  _delete:
     summary: "删除附件"
     params: [ ]
     returns: [ ]
@@ -132,16 +136,17 @@ actions:
         kind: operations
         summary: "调用删除接口"
         input:
-          - { id: id, value: feature.pages.attachment_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
+          - { id: id, value: feature.pages.attachment_list.actions._loadList.steps.load.output.page.items.id,
+              description: "输入 id" }
         output: [ ]
         errors:
-          - error: platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
+          - error: platform.errors.common.errors.AttachmentIllegalTransition
             code: 30011
             show: toast
             description: "当前状态不允许该操作"
             sources:
               - feature.flows.attachment.operations.delete.steps.delete
-          - error: platform.errors.common.errors.ATTACHMENT_NOT_FOUND
+          - error: platform.errors.common.errors.AttachmentNotFound
             code: 30007
             show: toast
             description: "附件不存在"
@@ -155,12 +160,11 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: feature.pages.attachment_list.ui.body.attachment_table }
+        views: { kind: refresh, target: feature.pages.attachment_list.ui.body.attachmentTable }
         goto: $end
     used_by:
-      - feature.pages.attachment_list.ui.body.attachment_table
-
-  open_detail:
+      - feature.pages.attachment_list.ui.body.attachmentTable
+  _openDetail:
     summary: "查看附件详情"
     params: [ ]
     returns: [ ]
@@ -169,15 +173,15 @@ actions:
         kind: views
         summary: "进入附件详情"
         input:
-          - { id: id, value: feature.pages.attachment_list.actions.load_list.steps.load.output.page.items.id, description: "输入 id" }
+          - { id: id, value: feature.pages.attachment_list.actions._loadList.steps.load.output.page.items.id,
+              description: "输入 id" }
         output: [ ]
         errors: [ ]
         views: { kind: page_in, target: feature.pages.attachment_detail }
         goto: $end
     used_by:
-      - feature.pages.attachment_list.ui.body.attachment_table
-
-  back:
+      - feature.pages.attachment_list.ui.body.attachmentTable
+  _back:
     summary: "返回账号详情"
     params: [ ]
     returns: [ ]
@@ -191,4 +195,4 @@ actions:
         views: { kind: page_out, target: feature.pages.attachment_list }
         goto: $end
     used_by:
-      - feature.pages.attachment_list.ui.header.back_btn
+      - feature.pages.attachment_list.ui.header.backBtn

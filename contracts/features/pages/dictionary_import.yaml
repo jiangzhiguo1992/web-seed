@@ -5,53 +5,49 @@ schema_version: 1
 stability: draft
 do_not:
   - "导入整批提交；页面不得逐条提交"
-
 info:
-  name: dictionary_import
+  name: DictionaryImportPage
   params:
     default: [ ]
   returns:
     default: [ ]
   routes:
     entry:
-      - { action: feature.pages.dictionary_list.actions.open_import.steps.open, value: default }
+      - { action: feature.pages.dictionary_list.actions._openImport.steps.open, value: default }
     exit:
-      - { action: feature.pages.dictionary_import.actions.submit.steps.close, value: default }
+      - { action: feature.pages.dictionary_import.actions._submit.steps.close, value: default }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
   exports: [ ]
   topics: [ ]
   inits: [ ]
-
 ui:
   header: [ ]
   footer: [ ]
   nav: [ ]
   aside: [ ]
   body:
-    - id: import_form
+    - id: importForm
       summary: "批量导入字典"
       widget: _widgets.input.form.variants.default
       bind: [ form ]
       triggers:
-        - { event: click, action: feature.pages.dictionary_import.actions.submit, summary: "批量导入字典" }
-
+        - { event: click, action: feature.pages.dictionary_import.actions._submit, summary: "批量导入字典" }
 sources:
   form:
     schema: { type: _types.structures.object, fields: [ { description: "导入内容", name: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, edit: true } ] }
     actions:
-      - { action: feature.pages.dictionary_import.actions.submit, from: params }
+      - { action: feature.pages.dictionary_import.actions._submit, from: params }
     widgets:
-      - ui.body.import_form
-
+      - ui.body.importForm
 actions:
-  submit:
+  _submit:
     summary: "批量导入字典"
     params:
       - { id: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, description: "表单字段 input" }
     returns:
-      - { id: result, type: cap.services.dictionary.schemas.ImportResult, value: feature.pages.dictionary_import.actions.submit.steps.call.output.result, nullable: false, description: "动作产出 result" }
+      - { id: result, type: cap.services.dictionary.schemas.ImportResult, value: feature.pages.dictionary_import.actions._submit.steps.call.output.result, nullable: false, description: "动作产出 result" }
     steps:
       - id: call
         kind: operations
@@ -61,20 +57,20 @@ actions:
         output:
           - { id: result, type: cap.services.dictionary.schemas.ImportResult, nullable: false, description: "导入结果" }
         errors:
-          - error: platform.errors.common.errors.DICTIONARY_CODE_TAKEN
+          - error: platform.errors.common.errors.DictionaryCodeTaken
             code: 30002
             show: inline
             description: "字典编码已被使用"
             sources:
               - feature.flows.dictionary.operations.import.steps.import
-          - error: platform.errors.common.errors.DICTIONARY_INVALID
+          - error: platform.errors.common.errors.DictionaryInvalid
             code: 30003
             show: inline
             description: "字典字段不合法"
             sources:
               - feature.flows.dictionary.operations.import.steps.validateImportInput
               - feature.flows.dictionary.operations.import.steps.import
-          - error: platform.errors.common.errors.DICTIONARY_PARENT_INVALID
+          - error: platform.errors.common.errors.DictionaryParentInvalid
             code: 30004
             show: inline
             description: "父节点不存在或不可用"
@@ -92,4 +88,4 @@ actions:
         goto: $end
     used_by:
       - feature.pages.dictionary_import.sources.form
-      - feature.pages.dictionary_import.ui.body.import_form
+      - feature.pages.dictionary_import.ui.body.importForm

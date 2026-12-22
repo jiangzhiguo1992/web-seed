@@ -5,112 +5,108 @@ schema_version: 1
 stability: draft
 do_not:
   - "错误提示必须统一，避免枚举账号是否存在"
-
 info:
-  name: login
+  name: LoginPage
   params:
     default: [ ]
   returns: { }
   routes:
     entry:
-      - { action: feature.pages.current_account.actions.back_to_login.steps.navigate, value: default }
-      - { action: feature.pages.current_account.actions.logout.steps.navigate, value: default }
+      - { action: feature.pages.current_account.actions._backToLogin.steps.navigate, value: default }
+      - { action: feature.pages.current_account.actions._logout.steps.navigate, value: default }
     exit:
-      - { action: feature.pages.login.actions.back.steps.close }
+      - { action: feature.pages.login.actions._back.steps.close }
     pages:
-      - { action: feature.pages.login.actions.submit.steps.navigate, target: feature.pages.account_list }
+      - { action: feature.pages.login.actions._submit.steps.navigate, target: feature.pages.account_list }
     iframes: [ ]
     popups: [ ]
   exports: [ ]
   topics: [ ]
   inits: [ ]
-
 ui:
   header: [ ]
   footer:
-    - id: back_btn
+    - id: backBtn
       summary: "返回上一页"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.login.actions.back, summary: "返回上一页" }
+        - { event: click, action: feature.pages.login.actions._back, summary: "返回上一页" }
   nav: [ ]
   aside: [ ]
   body:
-    - id: password_form
+    - id: passwordForm
       summary: "登录"
       widget: _widgets.input.form.variants.default
       bind: [ form ]
       triggers:
-        - { event: click, action: feature.pages.login.actions.submit, summary: "登录" }
-    - id: code_form
+        - { event: click, action: feature.pages.login.actions._submit, summary: "登录" }
+    - id: codeForm
       summary: "校验验证码"
       widget: _widgets.input.form.variants.default
       bind: [ verify_code_form ]
       triggers:
-        - { event: click, action: feature.pages.login.actions.verify_code, summary: "校验验证码" }
-    - id: send_code_btn
+        - { event: click, action: feature.pages.login.actions._verifyCode, summary: "校验验证码" }
+    - id: sendCodeBtn
       summary: "发送验证码按钮"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.login.actions.send_code, summary: "发送验证码" }
-
+        - { event: click, action: feature.pages.login.actions._sendCode, summary: "发送验证码" }
 sources:
   form:
-    schema: { type: _types.structures.object, fields: [ { description: "认证方式", name: auth_type, type: data.enums.account.enums.auth_type, nullable: false, edit: true }, { description: "账号标识", name: identifier, type: _types.customs.auth_identifier, nullable: false, edit: true, autocomplete: username }, { description: "密码", name: password, type: _types.basics.string, nullable: false, edit: true, autocomplete: current-password, secret: true } ] }
+    schema: { type: _types.structures.object, fields: [ { description: "认证方式", name: authType, type: data.enums.account.enums.AuthType, nullable: false, edit: true }, { description: "账号标识", name: identifier, type: _types.customs.AuthIdentifier, nullable: false, edit: true, autocomplete: username }, { description: "密码", name: password, type: _types.basics.string, nullable: false, edit: true, autocomplete: current-password, secret: true } ] }
     actions:
-      - { action: feature.pages.login.actions.submit, from: params }
+      - { action: feature.pages.login.actions._submit, from: params }
     widgets:
-      - ui.body.password_form
+      - ui.body.passwordForm
   verify_code_form:
-    schema: { type: _types.structures.object, fields: [ { description: "认证方式", name: auth_type, type: data.enums.account.enums.auth_type, nullable: false, edit: true }, { description: "账号标识", name: identifier, type: _types.customs.verification_target, nullable: false, edit: true, autocomplete: username }, { description: "验证用途", name: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, edit: true }, { description: "账号 ID", name: account_id, type: _types.customs.id, nullable: true, edit: true }, { description: "验证码", name: code, type: _types.customs.verification_code, nullable: false, edit: true, autocomplete: one-time-code, secret: true } ] }
+    schema: { type: _types.structures.object, fields: [ { description: "认证方式", name: authType, type: data.enums.account.enums.AuthType, nullable: false, edit: true }, { description: "账号标识", name: identifier, type: _types.customs.VerificationTarget, nullable: false, edit: true, autocomplete: username }, { description: "验证用途", name: purpose, type: data.enums.account.enums.VerificationPurpose, nullable: false, edit: true }, { description: "账号 ID", name: accountID, type: _types.customs.Id, nullable: true, edit: true }, { description: "验证码", name: code, type: _types.customs.VerificationCode, nullable: false, edit: true, autocomplete: one-time-code, secret: true } ] }
     actions:
-      - { action: feature.pages.login.actions.verify_code, from: params }
+      - { action: feature.pages.login.actions._verifyCode, from: params }
     widgets:
-      - ui.body.code_form
-
+      - ui.body.codeForm
 actions:
-  submit:
+  _submit:
     summary: "登录"
     params:
-      - { id: auth_type, type: data.enums.account.enums.auth_type, nullable: false, description: "表单字段 auth_type" }
-      - { id: identifier, type: _types.customs.auth_identifier, nullable: false, description: "表单字段 identifier" }
+      - { id: authType, type: data.enums.account.enums.AuthType, nullable: false, description: "表单字段 auth_type" }
+      - { id: identifier, type: _types.customs.AuthIdentifier, nullable: false, description: "表单字段 identifier" }
       - { id: password, type: _types.basics.string, nullable: false, description: "表单字段 password" }
     returns:
-      - { id: result, type: cap.services.auth.schemas.AuthResult, value: feature.pages.login.actions.submit.steps.call.output.result, nullable: false, description: "动作产出 result" }
+      - { id: result, type: cap.services.auth.schemas.AuthResult, value: feature.pages.login.actions._submit.steps.call.output.result, nullable: false, description: "动作产出 result" }
     steps:
-      - id: read_device
+      - id: readDevice
         kind: providers
         summary: "读取当前设备标识"
         input: [ ]
         output:
-          - { id: device_id, type: _types.basics.string, nullable: false }
+          - { id: deviceID, type: _types.basics.string, nullable: false }
         errors: [ ]
         goto: call
       - id: call
         kind: operations
         summary: "调用登录接口"
         input:
-          - { id: auth_type, value: params.auth_type, description: "输入 auth_type" }
+          - { id: authType, value: params.authType, description: "输入 auth_type" }
           - { id: identifier, value: params.identifier, description: "输入 identifier" }
           - { id: password, value: params.password, description: "输入 password" }
-          - { id: device_id, value: feature.pages.login.actions.submit.steps.read_device.output.device_id, description: "输入 device_id" }
+          - { id: deviceID, value: feature.pages.login.actions._submit.steps.readDevice.output.deviceID, description: "输入 device_id" }
         output:
           - { id: result, type: cap.services.auth.schemas.AuthResult, nullable: false, description: "登录结果" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_SUSPENDED
+          - error: platform.errors.account.errors.AccountSuspended
             code: 60005
             show: inline
             description: "账号已被封禁"
             sources:
               - feature.flows.auth.operations.login.steps.validate
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.account.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.account.errors.AuthEmailInvalid
             code: 60014
             show: field
             description: "邮箱格式不合法"
             sources:
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.account.errors.AUTH_INVALID_CREDENTIALS
+          - error: platform.errors.account.errors.AuthInvalidCredentials
             code: 60008
             show: inline
             description: "账号标识或凭据不正确"
@@ -118,38 +114,38 @@ actions:
               - feature.flows.auth.operations.login.steps.validateLoginForm
               - feature.flows.auth.operations.login.steps.validate
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.account.errors.AUTH_LOCKED
+          - error: platform.errors.account.errors.AuthLocked
             code: 60009
             show: inline
             description: "认证已锁定，请稍后再试"
             sources:
               - feature.flows.auth.operations.login.steps.validate
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             show: alert
             description: "服务端错误"
             sources:
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.account.errors.AUTH_TOKEN_INVALID
+          - error: platform.errors.account.errors.AuthTokenInvalid
             code: 60020
             show: inline
             description: "令牌无效"
             sources:
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+          - error: platform.errors.account.errors.AuthEmailTaken
             code: 60012
             show: field
             description: "邮箱已被绑定"
             sources:
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+          - error: platform.errors.account.errors.AuthPhoneTaken
             code: 60011
             show: field
             description: "手机号已被绑定"
             sources:
               - feature.flows.auth.operations.login.steps.login
-          - error: platform.errors.account.errors.AUTH_USERNAME_TAKEN
+          - error: platform.errors.account.errors.AuthUsernameTaken
             code: 60010
             show: field
             description: "登录名已被使用"
@@ -167,182 +163,179 @@ actions:
         goto: $end
     used_by:
       - feature.pages.login.sources.form
-      - feature.pages.login.ui.body.password_form
-
-  send_code:
+      - feature.pages.login.ui.body.passwordForm
+  _sendCode:
     summary: "发送验证码"
     params:
-      - { id: auth_type, type: data.enums.account.enums.auth_type, nullable: false, description: "表单字段 auth_type" }
-      - { id: identifier, type: _types.customs.verification_target, nullable: false, description: "表单字段 identifier" }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, description: "表单字段 purpose" }
-      - { id: account_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 account_id" }
+      - { id: authType, type: data.enums.account.enums.AuthType, nullable: false, description: "表单字段 auth_type" }
+      - { id: identifier, type: _types.customs.VerificationTarget, nullable: false, description: "表单字段 identifier" }
+      - { id: purpose, type: data.enums.account.enums.VerificationPurpose, nullable: false, description: "表单字段 purpose" }
+      - { id: accountID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段 account_id" }
     returns:
-      - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: feature.pages.login.actions.send_code.steps.call.output.verification, nullable: false, description: "动作产出 verification" }
+      - { id: verification, type: cap.services.verification.schemas.VerificationSent, value: feature.pages.login.actions._sendCode.steps.call.output.verification, nullable: false, description: "动作产出 verification" }
     steps:
       - id: call
         kind: operations
         summary: "调用发送验证码接口"
         input:
-          - { id: auth_type, value: params.auth_type, description: "输入 auth_type" }
+          - { id: authType, value: params.authType, description: "输入 auth_type" }
           - { id: target, value: params.identifier, description: "输入 target" }
           - { id: purpose, value: params.purpose, description: "输入 purpose" }
-          - { id: account_id, value: params.account_id, description: "输入 account_id" }
+          - { id: accountID, value: params.accountID, description: "输入 account_id" }
         output:
           - { id: verification, type: cap.services.verification.schemas.VerificationSent, nullable: false, description: "验证码票据" }
         errors:
-          - error: platform.errors.account.errors.AUTH_EMAIL_INVALID
+          - error: platform.errors.account.errors.AuthEmailInvalid
             code: 60014
             show: field
             description: "邮箱格式不合法"
             sources:
-              - feature.flows.auth.operations.send_code.steps.validateTarget
-              - feature.flows.auth.operations.send_code.steps.normalize
-              - feature.flows.auth.operations.send_code.steps.send
-          - error: platform.errors.account.errors.AUTH_PHONE_INVALID
+              - feature.flows.auth.operations.sendCode.steps.validateTarget
+              - feature.flows.auth.operations.sendCode.steps.normalize
+              - feature.flows.auth.operations.sendCode.steps.send
+          - error: platform.errors.account.errors.AuthPhoneInvalid
             code: 60013
             show: field
             description: "手机号格式不合法"
             sources:
-              - feature.flows.auth.operations.send_code.steps.validateTarget
-              - feature.flows.auth.operations.send_code.steps.normalize
-              - feature.flows.auth.operations.send_code.steps.send
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+              - feature.flows.auth.operations.sendCode.steps.validateTarget
+              - feature.flows.auth.operations.sendCode.steps.normalize
+              - feature.flows.auth.operations.sendCode.steps.send
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             show: alert
             description: "服务端错误"
             sources:
-              - feature.flows.auth.operations.send_code.steps.validate
-              - feature.flows.auth.operations.send_code.steps.send
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
+              - feature.flows.auth.operations.sendCode.steps.validate
+              - feature.flows.auth.operations.sendCode.steps.send
+          - error: platform.errors.account.errors.AuthVerificationInvalid
             code: 60016
             show: inline
             description: "验证码不正确"
             sources:
-              - feature.flows.auth.operations.send_code.steps.validate
-              - feature.flows.auth.operations.send_code.steps.send
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+              - feature.flows.auth.operations.sendCode.steps.validate
+              - feature.flows.auth.operations.sendCode.steps.send
+          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
             code: 60019
             show: field
             description: "验证目标格式不合法"
             sources:
-              - feature.flows.auth.operations.send_code.steps.validateTarget
-              - feature.flows.auth.operations.send_code.steps.normalize
-              - feature.flows.auth.operations.send_code.steps.validate
-              - feature.flows.auth.operations.send_code.steps.send
-          - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+              - feature.flows.auth.operations.sendCode.steps.validateTarget
+              - feature.flows.auth.operations.sendCode.steps.normalize
+              - feature.flows.auth.operations.sendCode.steps.validate
+              - feature.flows.auth.operations.sendCode.steps.send
+          - error: platform.errors.account.errors.AuthEmailTaken
             code: 60012
             show: field
             description: "邮箱已被绑定"
             sources:
-              - feature.flows.auth.operations.send_code.steps.send
-          - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+              - feature.flows.auth.operations.sendCode.steps.send
+          - error: platform.errors.account.errors.AuthPhoneTaken
             code: 60011
             show: field
             description: "手机号已被绑定"
             sources:
-              - feature.flows.auth.operations.send_code.steps.send
-        operation: feature.flows.auth.operations.send_code
+              - feature.flows.auth.operations.sendCode.steps.send
+        operation: feature.flows.auth.operations.sendCode
         goto: $end
     used_by:
-      - feature.pages.login.ui.body.send_code_btn
-
-  verify_code:
+      - feature.pages.login.ui.body.sendCodeBtn
+  _verifyCode:
     summary: "校验验证码"
     params:
-      - { id: auth_type, type: data.enums.account.enums.auth_type, nullable: false, description: "表单字段 auth_type" }
-      - { id: identifier, type: _types.customs.verification_target, nullable: false, description: "表单字段 identifier" }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose, nullable: false, description: "表单字段 purpose" }
-      - { id: code, type: _types.customs.verification_code, nullable: false, description: "表单字段 code" }
-      - { id: account_id, type: _types.customs.id, nullable: true, default: null, description: "表单字段 account_id" }
+      - { id: authType, type: data.enums.account.enums.AuthType, nullable: false, description: "表单字段 auth_type" }
+      - { id: identifier, type: _types.customs.VerificationTarget, nullable: false, description: "表单字段 identifier" }
+      - { id: purpose, type: data.enums.account.enums.VerificationPurpose, nullable: false, description: "表单字段 purpose" }
+      - { id: code, type: _types.customs.VerificationCode, nullable: false, description: "表单字段 code" }
+      - { id: accountID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段 account_id" }
     returns:
-      - { id: result, type: cap.services.verification.schemas.VerificationResult, value: feature.pages.login.actions.verify_code.steps.call.output.result, nullable: false, description: "动作产出 result" }
+      - { id: result, type: cap.services.verification.schemas.VerificationResult, value: feature.pages.login.actions._verifyCode.steps.call.output.result, nullable: false, description: "动作产出 result" }
     steps:
       - id: call
         kind: operations
         summary: "调用校验验证码接口"
         input:
-          - { id: auth_type, value: params.auth_type, description: "输入 auth_type" }
+          - { id: authType, value: params.authType, description: "输入 auth_type" }
           - { id: target, value: params.identifier, description: "输入 target" }
           - { id: purpose, value: params.purpose, description: "输入 purpose" }
           - { id: code, value: params.code, description: "输入 code" }
-          - { id: account_id, value: params.account_id, description: "输入 account_id" }
+          - { id: accountID, value: params.accountID, description: "输入 account_id" }
         output:
           - { id: result, type: cap.services.verification.schemas.VerificationResult, nullable: false, description: "校验结果" }
         errors:
-          - error: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+          - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
             show: toast
             description: "当前状态不允许该操作"
             sources:
-              - feature.flows.auth.operations.verify_code.steps.validate
-              - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.account.errors.AUTH_EMAIL_INVALID
+              - feature.flows.auth.operations.verifyCode.steps.validate
+              - feature.flows.auth.operations.verifyCode.steps.verify
+          - error: platform.errors.account.errors.AuthEmailInvalid
             code: 60014
             show: field
             description: "邮箱格式不合法"
             sources:
-              - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.account.errors.AUTH_PHONE_INVALID
+              - feature.flows.auth.operations.verifyCode.steps.verify
+          - error: platform.errors.account.errors.AuthPhoneInvalid
             code: 60013
             show: field
             description: "手机号格式不合法"
             sources:
-              - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.base.errors.COMMON_INTERNAL
+              - feature.flows.auth.operations.verifyCode.steps.verify
+          - error: platform.errors.base.errors.CommonInternal
             code: 10007
             show: alert
             description: "服务端错误"
             sources:
-              - feature.flows.auth.operations.verify_code.steps.validate
-              - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_ATTEMPTS_EXCEEDED
+              - feature.flows.auth.operations.verifyCode.steps.validate
+              - feature.flows.auth.operations.verifyCode.steps.verify
+          - error: platform.errors.account.errors.AuthVerificationAttemptsExceeded
             code: 60018
             show: inline
             description: "验证码尝试次数过多"
             sources:
-              - feature.flows.auth.operations.verify_code.steps.validate
-              - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_EXPIRED
+              - feature.flows.auth.operations.verifyCode.steps.validate
+              - feature.flows.auth.operations.verifyCode.steps.verify
+          - error: platform.errors.account.errors.AuthVerificationExpired
             code: 60017
             show: inline
             description: "验证码已过期"
             sources:
-              - feature.flows.auth.operations.verify_code.steps.validate
-              - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
+              - feature.flows.auth.operations.verifyCode.steps.validate
+              - feature.flows.auth.operations.verifyCode.steps.verify
+          - error: platform.errors.account.errors.AuthVerificationInvalid
             code: 60016
             show: inline
             description: "验证码不正确"
             sources:
-              - feature.flows.auth.operations.verify_code.steps.validateCode
-              - feature.flows.auth.operations.verify_code.steps.validate
-              - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
+              - feature.flows.auth.operations.verifyCode.steps.validateCode
+              - feature.flows.auth.operations.verifyCode.steps.validate
+              - feature.flows.auth.operations.verifyCode.steps.verify
+          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
             code: 60019
             show: field
             description: "验证目标格式不合法"
             sources:
-              - feature.flows.auth.operations.verify_code.steps.validate
-              - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.account.errors.AUTH_EMAIL_TAKEN
+              - feature.flows.auth.operations.verifyCode.steps.validate
+              - feature.flows.auth.operations.verifyCode.steps.verify
+          - error: platform.errors.account.errors.AuthEmailTaken
             code: 60012
             show: field
             description: "邮箱已被绑定"
             sources:
-              - feature.flows.auth.operations.verify_code.steps.verify
-          - error: platform.errors.account.errors.AUTH_PHONE_TAKEN
+              - feature.flows.auth.operations.verifyCode.steps.verify
+          - error: platform.errors.account.errors.AuthPhoneTaken
             code: 60011
             show: field
             description: "手机号已被绑定"
             sources:
-              - feature.flows.auth.operations.verify_code.steps.verify
-        operation: feature.flows.auth.operations.verify_code
+              - feature.flows.auth.operations.verifyCode.steps.verify
+        operation: feature.flows.auth.operations.verifyCode
         goto: $end
     used_by:
       - feature.pages.login.sources.verify_code_form
-      - feature.pages.login.ui.body.code_form
-
-  back:
+      - feature.pages.login.ui.body.codeForm
+  _back:
     summary: "返回上一页"
     params: [ ]
     returns: [ ]
@@ -356,4 +349,4 @@ actions:
         views: { kind: page_out, target: feature.pages.login }
         goto: $end
     used_by:
-      - feature.pages.login.ui.footer.back_btn
+      - feature.pages.login.ui.footer.backBtn
