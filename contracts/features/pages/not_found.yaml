@@ -5,6 +5,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "不要展示原始路径（可能含敏感参数）"
+
 info:
   name: NotFoundPage
   params:
@@ -22,6 +23,7 @@ info:
   exports: [ ]
   topics: [ ]
   inits: [ ]
+
 ui:
   header: [ ]
   footer:
@@ -52,7 +54,9 @@ ui:
           summary: "404 提示标题"
           widget: _widgets.display.text.variants.body
           bind: [ info ]
+
 sources: { }
+
 actions:
   _backHome:
     summary: "返回首页"
@@ -69,6 +73,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.not_found.ui.footer.backHomeBtn
+
   _back:
     summary: "返回上一页"
     params: [ ]

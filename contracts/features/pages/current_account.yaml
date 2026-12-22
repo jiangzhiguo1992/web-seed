@@ -5,6 +5,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "认证状态只能通过 feature.flows.auth.operations.profile 获取，不解析 JWT"
+
 info:
   name: CurrentAccountPage
   params:
@@ -12,13 +13,11 @@ info:
   returns: { }
   routes:
     entry:
-      - { action: feature.pages.account_list.actions._openCurrentAccount.steps.navigate,
-          value: default }
+      - { action: feature.pages.account_list.actions._openCurrentAccount.steps.navigate, value: default }
     exit:
       - { action: feature.pages.current_account.actions._back.steps.close }
     pages:
-      - { action: feature.pages.current_account.actions._backToLogin.steps.navigate,
-          target: feature.pages.login }
+      - { action: feature.pages.current_account.actions._backToLogin.steps.navigate, target: feature.pages.login }
       - { action: feature.pages.current_account.actions._logout.steps.navigate, target: feature.pages.login }
     iframes: [ ]
     popups: [ ]
@@ -26,6 +25,7 @@ info:
   topics: [ ]
   inits:
     - feature.pages.current_account.actions._loadCurrent
+
 ui:
   header: [ ]
   footer:
@@ -33,8 +33,7 @@ ui:
       summary: "刷新 JWT"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.current_account.actions._refresh, summary: "刷新
-            JWT" }
+        - { event: click, action: feature.pages.current_account.actions._refresh, summary: "刷新 JWT" }
     - id: backBtn
       summary: "返回上一页"
       widget: _widgets.action.button.variants.secondary
@@ -49,8 +48,7 @@ ui:
       summary: "返回登录"
       widget: _widgets.action.button.variants.ghost
       triggers:
-        - { event: click, action: feature.pages.current_account.actions._backToLogin,
-            summary: "返回登录" }
+        - { event: click, action: feature.pages.current_account.actions._backToLogin, summary: "返回登录" }
   nav: [ ]
   aside: [ ]
   body:
@@ -60,24 +58,21 @@ ui:
       bind: [ current ]
     - { id: accountSince, summary: "账号创建日期", widget: _widgets.input.date_picker.variants.default }
     - { id: profileProgress, summary: "账号资料完善度", widget: _widgets.feedback.progress.variants.default }
+
 sources:
   current:
-    schema: { type: data.entities.account, fields: [ { description: "当前账号的永久编号", name: number,
-                                                       type: _types.basics.string, nullable: true, edit: false }, { description: "当前账号生命周期状态",
-                                                                                                                    name: status, type: data.enums.account.enums.AccountStatus, nullable: true,
-                                                                                                                    edit: false } ] }
+    schema: { type: data.entities.account, fields: [ { description: "当前账号的永久编号", name: number, type: _types.basics.string, nullable: true, edit: false }, { description: "当前账号生命周期状态", name: status, type: data.enums.account.enums.AccountStatus, nullable: true, edit: false } ] }
     actions:
-      - { action: feature.pages.current_account.actions._loadCurrent, from: returns,
-          field: account }
+      - { action: feature.pages.current_account.actions._loadCurrent, from: returns, field: account }
     widgets:
       - ui.body.accountInfo
+
 actions:
   _loadCurrent:
     summary: "加载当前账号"
     params: [ ]
     returns:
-      - { id: account, type: data.entities.account, value: feature.pages.current_account.actions._loadCurrent.steps.load.output.account,
-          nullable: false, description: "动作产出 account" }
+      - { id: account, type: data.entities.account, value: feature.pages.current_account.actions._loadCurrent.steps.load.output.account, nullable: false, description: "动作产出 account" }
     steps:
       - id: load
         kind: operations
@@ -109,12 +104,12 @@ actions:
     used_by:
       - feature.pages.current_account.info.inits._loadCurrent
       - feature.pages.current_account.sources.current
+
   _refresh:
     summary: "刷新 JWT"
     params: [ ]
     returns:
-      - { id: result, type: cap.services.token.schemas.RefreshResult, value: feature.pages.current_account.actions._refresh.steps.call.output.result,
-          nullable: false, description: "动作产出 result" }
+      - { id: result, type: cap.services.token.schemas.RefreshResult, value: feature.pages.current_account.actions._refresh.steps.call.output.result, nullable: false, description: "动作产出 result" }
     steps:
       - id: readSession
         kind: providers
@@ -128,11 +123,9 @@ actions:
         kind: operations
         summary: "调用刷新令牌接口"
         input:
-          - { id: refreshToken, value: feature.pages.current_account.actions._refresh.steps.readSession.output.refreshToken,
-              description: "输入 refresh_token" }
+          - { id: refreshToken, value: feature.pages.current_account.actions._refresh.steps.readSession.output.refreshToken, description: "输入 refresh_token" }
         output:
-          - { id: result, type: cap.services.token.schemas.RefreshResult, nullable: false,
-              description: "刷新后的令牌" }
+          - { id: result, type: cap.services.token.schemas.RefreshResult, nullable: false, description: "刷新后的令牌" }
         errors:
           - error: platform.errors.base.errors.CommonInternal
             code: 10007
@@ -157,6 +150,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.current_account.ui.footer.refreshBtn
+
   _logout:
     summary: "退出登录"
     params: [ ]
@@ -174,8 +168,7 @@ actions:
         kind: operations
         summary: "调用退出接口"
         input:
-          - { id: refreshToken, value: feature.pages.current_account.actions._logout.steps.readSession.output.refreshToken,
-              description: "输入 refresh_token" }
+          - { id: refreshToken, value: feature.pages.current_account.actions._logout.steps.readSession.output.refreshToken, description: "输入 refresh_token" }
         output: [ ]
         errors:
           - error: platform.errors.account.errors.AuthTokenInvalid
@@ -202,6 +195,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.current_account.ui.footer.logoutBtn
+
   _backToLogin:
     summary: "返回登录"
     params: [ ]
@@ -217,6 +211,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.current_account.ui.footer.loginBtn
+
   _back:
     summary: "返回上一页"
     params: [ ]

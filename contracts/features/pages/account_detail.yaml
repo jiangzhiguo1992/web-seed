@@ -6,6 +6,7 @@ stability: draft
 do_not:
   - "不要在前端判断状态合法性，使用 cap.lifecycles.account 的动作表"
   - "认证信息只能通过认证接口获取，不要在本页拼装"
+
 info:
   name: AccountDetailPage
   params:
@@ -19,19 +20,17 @@ info:
       - { action: feature.pages.account_detail.actions._back.steps.close }
     pages:
       - { action: feature.pages.account_detail.actions._delete.steps.navigate, target: feature.pages.account_list }
-      - { action: feature.pages.account_detail.actions._openSecurity.steps.navigate,
-          target: feature.pages.account_security }
-      - { action: feature.pages.account_detail.actions._openAttachments.steps.navigate,
-          target: feature.pages.attachment_list }
+      - { action: feature.pages.account_detail.actions._openSecurity.steps.navigate, target: feature.pages.account_security }
+      - { action: feature.pages.account_detail.actions._openAttachments.steps.navigate, target: feature.pages.attachment_list }
     iframes: [ ]
     popups:
-      - { action: feature.pages.account_detail.actions._openDeleteConfirm.steps.open,
-          target: feature.popups.account_delete_confirm }
+      - { action: feature.pages.account_detail.actions._openDeleteConfirm.steps.open, target: feature.popups.account_delete_confirm }
   exports: [ ]
   topics:
     - { id: accountDeleted, consumer: feature.pages.account_detail.actions._refreshAfterDelete }
   inits:
     - feature.pages.account_detail.actions._loadDetail
+
 ui:
   header:
     - id: numberTitle
@@ -46,14 +45,12 @@ ui:
       summary: "账号安全"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.account_detail.actions._openSecurity,
-            summary: "账号安全" }
+        - { event: click, action: feature.pages.account_detail.actions._openSecurity, summary: "账号安全" }
     - id: attachmentsBtn
       summary: "附件"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.account_detail.actions._openAttachments,
-            summary: "附件" }
+        - { event: click, action: feature.pages.account_detail.actions._openAttachments, summary: "附件" }
     - id: backBtn
       summary: "返回账号列表"
       widget: _widgets.action.button.variants.secondary
@@ -74,8 +71,7 @@ ui:
       summary: "删除（弹窗确认）"
       widget: _widgets.action.button.variants.danger
       triggers:
-        - { event: click, action: feature.pages.account_detail.actions._openDeleteConfirm,
-            summary: "删除（弹窗确认）" }
+        - { event: click, action: feature.pages.account_detail.actions._openDeleteConfirm, summary: "删除（弹窗确认）" }
   nav: [ ]
   aside: [ ]
   body:
@@ -107,17 +103,10 @@ ui:
       bind: [ form ]
       triggers:
         - { event: click, action: feature.pages.account_detail.actions._suspend, summary: "封禁账号" }
+
 sources:
   detail:
-    schema: { type: data.entities.account, fields: [ { description: "账号的永久业务编号，用于检索与审计",
-                                                       name: number, type: _types.basics.string, nullable: true, edit: false },
-      { description: "账号当前生命周期状态：待激活、正常、封禁或已删除", name: status, type: data.enums.account.enums.AccountStatus,
-        nullable: true, edit: false }, { description: "账号对外展示的昵称", name: nickname,
-                                         type: _types.customs.AccountNickname, nullable: false, edit: true }, { description: "账号关联的用户标识",
-                                                                                                                 name: user_id, type: _types.customs.Id, nullable: true, edit: false }, {
-        description: "账号创建时间", name: created_at, type: _types.basics.timestamp.long,
-        nullable: true, edit: false }, { description: "账号资料最近更新时间", name: updated_at,
-                                         type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
+    schema: { type: data.entities.account, fields: [ { description: "账号的永久业务编号，用于检索与审计", name: number, type: _types.basics.string, nullable: true, edit: false }, { description: "账号当前生命周期状态：待激活、正常、封禁或已删除", name: status, type: data.enums.account.enums.AccountStatus, nullable: true, edit: false }, { description: "账号对外展示的昵称", name: nickname, type: _types.customs.AccountNickname, nullable: false, edit: true }, { description: "账号关联的用户标识", name: user_id, type: _types.customs.Id, nullable: true, edit: false }, { description: "账号创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }, { description: "账号资料最近更新时间", name: updated_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
     actions:
       - { action: feature.pages.account_detail.actions._loadDetail, from: returns, field: account }
     widgets:
@@ -126,21 +115,19 @@ sources:
       - ui.body.detailFields
       - ui.body.editForm
   form:
-    schema: { type: _types.structures.object, fields: [ { description: "封禁账号的业务原因，便于审计追溯",
-                                                          name: reason, type: _types.customs.AccountSuspendReason, nullable: false,
-                                                          edit: true } ] }
+    schema: { type: _types.structures.object, fields: [ { description: "封禁账号的业务原因，便于审计追溯", name: reason, type: _types.customs.AccountSuspendReason, nullable: false, edit: true } ] }
     actions:
       - { action: feature.pages.account_detail.actions._suspend, from: params }
     widgets:
       - ui.body.suspendForm
+
 actions:
   _loadDetail:
     summary: "加载账号详情"
     params:
       - { id: id, type: _types.customs.Id, nullable: false, description: "页面参数 id" }
     returns:
-      - { id: account, type: data.entities.account, value: feature.pages.account_detail.actions._loadDetail.steps.load.output.account,
-          nullable: false, description: "动作产出 account" }
+      - { id: account, type: data.entities.account, value: feature.pages.account_detail.actions._loadDetail.steps.load.output.account, nullable: false, description: "动作产出 account" }
     steps:
       - id: load
         kind: operations
@@ -170,21 +157,19 @@ actions:
       - feature.pages.account_detail.info.inits._loadDetail
       - feature.pages.account_detail.sources.detail
       - feature.pages.account_detail.ui.body.detailFields
+
   _edit:
     summary: "保存账号资料"
     params:
-      - { id: nickname, type: _types.customs.AccountNickname, nullable: false, description: "表单字段
-          nickname" }
+      - { id: nickname, type: _types.customs.AccountNickname, nullable: false, description: "表单字段 nickname" }
     returns:
-      - { id: account, type: data.entities.account, value: feature.pages.account_detail.actions._edit.steps.call.output.account,
-          nullable: false, description: "动作产出 account" }
+      - { id: account, type: data.entities.account, value: feature.pages.account_detail.actions._edit.steps.call.output.account, nullable: false, description: "动作产出 account" }
     steps:
       - id: call
         kind: operations
         summary: "调用更新接口"
         input:
-          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入
-              id" }
+          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入 id" }
           - { id: nickname, value: params.nickname, description: "输入 nickname" }
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "更新后的账号" }
@@ -226,19 +211,18 @@ actions:
         goto: $end
     used_by:
       - feature.pages.account_detail.ui.body.editForm
+
   _activate:
     summary: "激活账号"
     params: [ ]
     returns:
-      - { id: account, type: data.entities.account, value: feature.pages.account_detail.actions._activate.steps.call.output.account,
-          nullable: false, description: "动作产出 account" }
+      - { id: account, type: data.entities.account, value: feature.pages.account_detail.actions._activate.steps.call.output.account, nullable: false, description: "动作产出 account" }
     steps:
       - id: call
         kind: operations
         summary: "调用激活接口"
         input:
-          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入
-              id" }
+          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入 id" }
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "激活后的账号" }
         errors:
@@ -267,21 +251,19 @@ actions:
         goto: $end
     used_by:
       - feature.pages.account_detail.ui.footer.activateBtn
+
   _suspend:
     summary: "封禁账号"
     params:
-      - { id: reason, type: _types.customs.AccountSuspendReason, nullable: false,
-          description: "表单字段 reason" }
+      - { id: reason, type: _types.customs.AccountSuspendReason, nullable: false, description: "表单字段 reason" }
     returns:
-      - { id: account, type: data.entities.account, value: feature.pages.account_detail.actions._suspend.steps.call.output.account,
-          nullable: false, description: "动作产出 account" }
+      - { id: account, type: data.entities.account, value: feature.pages.account_detail.actions._suspend.steps.call.output.account, nullable: false, description: "动作产出 account" }
     steps:
       - id: call
         kind: operations
         summary: "调用封禁接口"
         input:
-          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入
-              id" }
+          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入 id" }
           - { id: reason, value: params.reason, description: "输入 reason" }
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "封禁后的账号" }
@@ -312,6 +294,7 @@ actions:
     used_by:
       - feature.pages.account_detail.sources.form
       - feature.pages.account_detail.ui.body.suspendForm
+
   _refreshAfterDelete:
     summary: "删除后重新加载详情"
     params:
@@ -341,6 +324,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.account_detail.info.topics.accountDeleted
+
   _openDeleteConfirm:
     summary: "打开删除确认弹窗"
     params: [ ]
@@ -350,14 +334,14 @@ actions:
         kind: views
         summary: "打开删除确认弹窗"
         input:
-          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入
-              id" }
+          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
         views: { kind: popup_in, target: feature.popups.account_delete_confirm }
         goto: $end
     used_by:
       - feature.pages.account_detail.ui.footer.deleteConfirmBtn
+
   _delete:
     summary: "删除账号"
     params: [ ]
@@ -367,8 +351,7 @@ actions:
         kind: operations
         summary: "调用删除接口"
         input:
-          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入
-              id" }
+          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors:
           - error: platform.errors.account.errors.AccountAlreadyDeleted
@@ -419,6 +402,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.account_detail.ui.footer.deleteBtn
+
   _lifecycleCreated:
     summary: "详情创建后刷新 detail"
     params: [ ]
@@ -434,6 +418,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.account_detail.ui.body.detailFields
+
   _lifecycleDestroyed:
     summary: "详情销毁前刷新 detail"
     params: [ ]
@@ -449,6 +434,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.account_detail.ui.body.detailFields
+
   _openSecurity:
     summary: "进入账号安全"
     params: [ ]
@@ -458,14 +444,14 @@ actions:
         kind: views
         summary: "进入账号安全"
         input:
-          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入
-              id" }
+          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
         views: { kind: page_in, target: feature.pages.account_security }
         goto: $end
     used_by:
       - feature.pages.account_detail.ui.header.securityBtn
+
   _openAttachments:
     summary: "进入附件列表"
     params: [ ]
@@ -475,14 +461,14 @@ actions:
         kind: views
         summary: "进入附件列表"
         input:
-          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入
-              id" }
+          - { id: id, value: feature.pages.account_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
         views: { kind: page_in, target: feature.pages.attachment_list }
         goto: $end
     used_by:
       - feature.pages.account_detail.ui.header.attachmentsBtn
+
   _back:
     summary: "返回账号列表"
     params: [ ]

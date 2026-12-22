@@ -5,6 +5,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "筛选条件必须最终写入 source query，不要只保存在抽屉组件里"
+
 info:
   name: AccountFilterDrawerPage
   params:
@@ -23,6 +24,7 @@ info:
   exports: [ ]
   topics: [ ]
   inits: [ ]
+
 ui:
   - id: cancelBtn
     summary: "取消"
@@ -42,7 +44,9 @@ ui:
     summary: "筛选抽屉标题"
     widget: _widgets.display.text.variants.body
     bind: [ info ]
+
 sources: { }
+
 actions:
   _cancel:
     summary: "取消筛选"
@@ -59,6 +63,7 @@ actions:
         goto: $end
     used_by:
       - feature.popups.account_filter_drawer.ui.cancelBtn
+
   _apply:
     summary: "应用筛选"
     params: [ ]

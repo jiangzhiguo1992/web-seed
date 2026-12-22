@@ -56,7 +56,9 @@ ui:
   - id: dialogForbidden
     summary: "无权限删除提示"
     widget: _widgets.feedback.alert.variants.forbidden
+
 sources: { }
+
 actions:
   _cancel:
     summary: "取消删除"
@@ -73,6 +75,7 @@ actions:
         goto: $end
     used_by:
       - feature.popups.account_delete_confirm.ui.cancelBtn
+
   _confirm:
     summary: "确认删除账号"
     params: [ ]

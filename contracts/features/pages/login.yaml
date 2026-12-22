@@ -5,6 +5,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "错误提示必须统一，避免枚举账号是否存在"
+
 info:
   name: LoginPage
   params:
@@ -23,6 +24,7 @@ info:
   exports: [ ]
   topics: [ ]
   inits: [ ]
+
 ui:
   header: [ ]
   footer:
@@ -51,6 +53,7 @@ ui:
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.login.actions._sendCode, summary: "发送验证码" }
+
 sources:
   form:
     schema: { type: _types.structures.object, fields: [ { description: "认证方式", name: authType, type: data.enums.account.enums.AuthType, nullable: false, edit: true }, { description: "账号标识", name: identifier, type: _types.customs.AuthIdentifier, nullable: false, edit: true, autocomplete: username }, { description: "密码", name: password, type: _types.basics.string, nullable: false, edit: true, autocomplete: current-password, secret: true } ] }
@@ -64,6 +67,7 @@ sources:
       - { action: feature.pages.login.actions._verifyCode, from: params }
     widgets:
       - ui.body.codeForm
+
 actions:
   _submit:
     summary: "登录"
@@ -164,6 +168,7 @@ actions:
     used_by:
       - feature.pages.login.sources.form
       - feature.pages.login.ui.body.passwordForm
+
   _sendCode:
     summary: "发送验证码"
     params:
@@ -240,6 +245,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.login.ui.body.sendCodeBtn
+
   _verifyCode:
     summary: "校验验证码"
     params:
@@ -335,6 +341,7 @@ actions:
     used_by:
       - feature.pages.login.sources.verify_code_form
       - feature.pages.login.ui.body.codeForm
+
   _back:
     summary: "返回上一页"
     params: [ ]

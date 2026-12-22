@@ -1,6 +1,13 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
+# macOS + SourceTree：Go 生成工具临时二进制会被打上 com.apple.quarantine，Gatekeeper 阻止执行。
+# 通过 -exec 在启动前清理属性，覆盖 go run / go test 与 hooks 调用的所有 Go 命令。
+ifeq ($(shell uname -s),Darwin)
+GOFLAGS += -exec='$(CURDIR)/scripts/go-exec-unquarantine.sh'
+export GOFLAGS
+endif
+
 APP_API := apps/api
 COMPOSE_FILE := deploys/compose.yaml
 

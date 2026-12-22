@@ -84,15 +84,9 @@ operations:
           - { id: target, value: params.target, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AuthPhoneInvalid
-            sources:
-              - feature.flows.auth.rules.verification_target_format
-          - error: platform.errors.account.errors.AuthEmailInvalid
-            sources:
-              - feature.flows.auth.rules.verification_target_format
-          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
-            sources:
-              - feature.flows.auth.rules.verification_target_format
+          - { error: platform.errors.account.errors.AuthPhoneInvalid, sources: [ feature.flows.auth.rules.verification_target_format ] }
+          - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ feature.flows.auth.rules.verification_target_format ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, sources: [ feature.flows.auth.rules.verification_target_format ] }
         rules:
           - feature.flows.auth.rules.verification_target_format
         goto: normalize
@@ -105,18 +99,9 @@ operations:
         output:
           - { id: target, type: _types.customs.VerificationTarget, nullable: false, description: "归一化后的目标" }
         errors:
-          - error: platform.errors.account.errors.AuthEmailInvalid
-            code: 60014
-            sources:
-              - self
-          - error: platform.errors.account.errors.AuthPhoneInvalid
-            code: 60013
-            sources:
-              - self
-          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
-            code: 60019
-            sources:
-              - self
+          - { error: platform.errors.account.errors.AuthEmailInvalid, code: 60014, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthPhoneInvalid, code: 60013, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, code: 60019, sources: [ self ] }
         rules:
           - feature.flows.auth.rules.verification_target_normalization
         goto: validate
@@ -130,18 +115,9 @@ operations:
           - { id: purpose, value: params.purpose, description: "验证用途" }
         output: [ ]
         errors:
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            sources:
-              - self
-          - error: platform.errors.account.errors.AuthVerificationInvalid
-            code: 60016
-            sources:
-              - self
-          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
-            code: 60019
-            sources:
-              - self
+          - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, code: 60016, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, code: 60019, sources: [ self ] }
         rules:
           - feature.flows.auth.rules.verification_no_enumeration
           - feature.flows.auth.rules.verification_register_account
@@ -161,34 +137,13 @@ operations:
         output:
           - { id: verification, type: cap.services.verification.schemas.VerificationSent, nullable: false, description: "验证体发送结果" }
         errors:
-          - error: platform.errors.account.errors.AuthEmailInvalid
-            code: 60014
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
-          - error: platform.errors.account.errors.AuthPhoneInvalid
-            code: 60013
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.500
-          - error: platform.errors.account.errors.AuthVerificationInvalid
-            code: 60016
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
-          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
-            code: 60019
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422
-          - error: platform.errors.account.errors.AuthPhoneTaken
-            code: 60011
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.409
-          - error: platform.errors.account.errors.AuthEmailTaken
-            code: 60012
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.409
+          - { error: platform.errors.account.errors.AuthEmailInvalid, code: 60014, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422 ] }
+          - { error: platform.errors.account.errors.AuthPhoneInvalid, code: 60013, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422 ] }
+          - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.500 ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, code: 60016, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422 ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, code: 60019, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.422 ] }
+          - { error: platform.errors.account.errors.AuthPhoneTaken, code: 60011, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.409 ] }
+          - { error: platform.errors.account.errors.AuthEmailTaken, code: 60012, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post.response.409 ] }
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post
         rules:
           - feature.flows.auth.rules.verification_target_normalization
@@ -216,9 +171,7 @@ operations:
           - { id: code, value: params.code, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AuthVerificationInvalid
-            sources:
-              - feature.flows.auth.rules.verification_code_format
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, sources: [ feature.flows.auth.rules.verification_code_format ] }
         rules:
           - feature.flows.auth.rules.verification_code_format
         goto: validate
@@ -233,30 +186,12 @@ operations:
           - { id: code, value: params.code, description: "验证码" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AccountIllegalTransition
-            code: 60006
-            sources:
-              - self
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            sources:
-              - self
-          - error: platform.errors.account.errors.AuthVerificationAttemptsExceeded
-            code: 60018
-            sources:
-              - self
-          - error: platform.errors.account.errors.AuthVerificationExpired
-            code: 60017
-            sources:
-              - self
-          - error: platform.errors.account.errors.AuthVerificationInvalid
-            code: 60016
-            sources:
-              - self
-          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
-            code: 60019
-            sources:
-              - self
+          - { error: platform.errors.account.errors.AccountIllegalTransition, code: 60006, sources: [ self ] }
+          - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationAttemptsExceeded, code: 60018, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationExpired, code: 60017, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, code: 60016, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, code: 60019, sources: [ self ] }
         rules:
           - feature.flows.auth.rules.auth_binding_rejects_suspended_account
           - feature.flows.auth.rules.auth_binding_rejects_deleted_account
@@ -282,46 +217,16 @@ operations:
         output:
           - { id: result, type: cap.services.verification.schemas.VerificationResult, nullable: false, description: "校验结果" }
         errors:
-          - error: platform.errors.account.errors.AccountIllegalTransition
-            code: 60006
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.409
-          - error: platform.errors.account.errors.AuthEmailInvalid
-            code: 60014
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
-          - error: platform.errors.account.errors.AuthPhoneInvalid
-            code: 60013
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.500
-          - error: platform.errors.account.errors.AuthVerificationAttemptsExceeded
-            code: 60018
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.423
-          - error: platform.errors.account.errors.AuthVerificationExpired
-            code: 60017
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
-          - error: platform.errors.account.errors.AuthVerificationInvalid
-            code: 60016
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
-          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
-            code: 60019
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422
-          - error: platform.errors.account.errors.AuthPhoneTaken
-            code: 60011
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.409
-          - error: platform.errors.account.errors.AuthEmailTaken
-            code: 60012
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.409
+          - { error: platform.errors.account.errors.AccountIllegalTransition, code: 60006, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.409 ] }
+          - { error: platform.errors.account.errors.AuthEmailInvalid, code: 60014, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422 ] }
+          - { error: platform.errors.account.errors.AuthPhoneInvalid, code: 60013, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422 ] }
+          - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.500 ] }
+          - { error: platform.errors.account.errors.AuthVerificationAttemptsExceeded, code: 60018, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.423 ] }
+          - { error: platform.errors.account.errors.AuthVerificationExpired, code: 60017, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422 ] }
+          - { error: platform.errors.account.errors.AuthVerificationInvalid, code: 60016, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422 ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, code: 60019, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.422 ] }
+          - { error: platform.errors.account.errors.AuthPhoneTaken, code: 60011, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.409 ] }
+          - { error: platform.errors.account.errors.AuthEmailTaken, code: 60012, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post.response.409 ] }
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post
         rules:
           - feature.flows.auth.rules.verification_success_sets_verified
@@ -355,9 +260,7 @@ operations:
           - { id: code, value: params.code, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AuthInvalidCredentials
-            sources:
-              - feature.flows.auth.rules.login_form_required
+          - { error: platform.errors.account.errors.AuthInvalidCredentials, sources: [ feature.flows.auth.rules.login_form_required ] }
         rules:
           - feature.flows.auth.rules.login_form_required
         goto: validate
@@ -372,18 +275,9 @@ operations:
           - { id: deviceID, value: params.deviceID, description: "设备标识" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AccountSuspended
-            code: 60005
-            sources:
-              - self
-          - error: platform.errors.account.errors.AuthInvalidCredentials
-            code: 60008
-            sources:
-              - self
-          - error: platform.errors.account.errors.AuthLocked
-            code: 60009
-            sources:
-              - self
+          - { error: platform.errors.account.errors.AccountSuspended, code: 60005, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthInvalidCredentials, code: 60008, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthLocked, code: 60009, sources: [ self ] }
         rules:
           - feature.flows.auth.rules.auth_login_requires_verified
           - feature.flows.auth.rules.auth_login_rejects_pending_account
@@ -403,42 +297,15 @@ operations:
         output:
           - { id: result, type: cap.services.auth.schemas.AuthResult, nullable: false, description: "登录结果" }
         errors:
-          - error: platform.errors.account.errors.AccountSuspended
-            code: 60005
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.403
-          - error: platform.errors.account.errors.AuthEmailInvalid
-            code: 60014
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.422
-          - error: platform.errors.account.errors.AuthInvalidCredentials
-            code: 60008
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.401
-          - error: platform.errors.account.errors.AuthLocked
-            code: 60009
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.423
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.500
-          - error: platform.errors.account.errors.AuthTokenInvalid
-            code: 60020
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.401
-          - error: platform.errors.account.errors.AuthEmailTaken
-            code: 60012
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.409
-          - error: platform.errors.account.errors.AuthUsernameTaken
-            code: 60010
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.409
-          - error: platform.errors.account.errors.AuthPhoneTaken
-            code: 60011
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.409
+          - { error: platform.errors.account.errors.AccountSuspended, code: 60005, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.403 ] }
+          - { error: platform.errors.account.errors.AuthEmailInvalid, code: 60014, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.422 ] }
+          - { error: platform.errors.account.errors.AuthInvalidCredentials, code: 60008, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.401 ] }
+          - { error: platform.errors.account.errors.AuthLocked, code: 60009, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.423 ] }
+          - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.500 ] }
+          - { error: platform.errors.account.errors.AuthTokenInvalid, code: 60020, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.401 ] }
+          - { error: platform.errors.account.errors.AuthEmailTaken, code: 60012, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.409 ] }
+          - { error: platform.errors.account.errors.AuthUsernameTaken, code: 60010, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.409 ] }
+          - { error: platform.errors.account.errors.AuthPhoneTaken, code: 60011, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/login.post.response.409 ] }
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/login.post
         rules:
           - feature.flows.auth.rules.auth_token_requires_active_account
@@ -473,18 +340,9 @@ operations:
         output:
           - { id: account, type: data.entities.account, nullable: false, description: "当前账号" }
         errors:
-          - error: platform.errors.account.errors.AuthTokenExpired
-            code: 60021
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/me.get.response.401
-          - error: platform.errors.account.errors.AuthTokenInvalid
-            code: 60020
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/me.get.response.401
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/me.get.response.500
+          - { error: platform.errors.account.errors.AuthTokenExpired, code: 60021, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/me.get.response.401 ] }
+          - { error: platform.errors.account.errors.AuthTokenInvalid, code: 60020, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/me.get.response.401 ] }
+          - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/me.get.response.500 ] }
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/me.get
         rules:
           - feature.flows.auth.rules.auth_token_requires_active_account
@@ -508,10 +366,7 @@ operations:
           - { id: refreshToken, value: params.refreshToken, description: "刷新令牌" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AuthTokenInvalid
-            code: 60020
-            sources:
-              - self
+          - { error: platform.errors.account.errors.AuthTokenInvalid, code: 60020, sources: [ self ] }
         rules:
           - feature.flows.auth.rules.auth_token_requires_active_account
         goto: refresh
@@ -523,18 +378,9 @@ operations:
         output:
           - { id: result, type: cap.services.token.schemas.RefreshResult, nullable: false, description: "新令牌对" }
         errors:
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/refresh.post.response.500
-          - error: platform.errors.account.errors.AuthTokenExpired
-            code: 60021
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/refresh.post.response.401
-          - error: platform.errors.account.errors.AuthTokenInvalid
-            code: 60020
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/refresh.post.response.401
+          - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/refresh.post.response.500 ] }
+          - { error: platform.errors.account.errors.AuthTokenExpired, code: 60021, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/refresh.post.response.401 ] }
+          - { error: platform.errors.account.errors.AuthTokenInvalid, code: 60020, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/refresh.post.response.401 ] }
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/refresh.post
         rules:
           - feature.flows.auth.rules.refresh_reuse_detection
@@ -562,12 +408,8 @@ operations:
           - { id: password, value: params.password, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AuthInvalidCredentials
-            sources:
-              - feature.flows.auth.rules.password_strength
-          - error: platform.errors.account.errors.AuthWeakPassword
-            sources:
-              - feature.flows.auth.rules.password_strength
+          - { error: platform.errors.account.errors.AuthInvalidCredentials, sources: [ feature.flows.auth.rules.password_strength ] }
+          - { error: platform.errors.account.errors.AuthWeakPassword, sources: [ feature.flows.auth.rules.password_strength ] }
         rules:
           - feature.flows.auth.rules.password_strength
         goto: validate
@@ -581,18 +423,9 @@ operations:
           - { id: password, value: params.password, description: "新密码" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AccountAlreadyDeleted
-            code: 60007
-            sources:
-              - self
-          - error: platform.errors.account.errors.AccountSuspended
-            code: 60005
-            sources:
-              - self
-          - error: platform.errors.account.errors.AuthWeakPassword
-            code: 60015
-            sources:
-              - self
+          - { error: platform.errors.account.errors.AccountAlreadyDeleted, code: 60007, sources: [ self ] }
+          - { error: platform.errors.account.errors.AccountSuspended, code: 60005, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthWeakPassword, code: 60015, sources: [ self ] }
         rules:
           - feature.flows.auth.rules.password_strength
           - feature.flows.auth.rules.auth_binding_rejects_suspended_account
@@ -609,38 +442,14 @@ operations:
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthPwdBinding, nullable: false, description: "密码绑定结果" }
         errors:
-          - error: platform.errors.account.errors.AccountAlreadyDeleted
-            code: 60007
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.409
-          - error: platform.errors.account.errors.AccountIllegalTransition
-            code: 60006
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.409
-          - error: platform.errors.account.errors.AccountSuspended
-            code: 60005
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.403
-          - error: platform.errors.account.errors.AuthInvalidCredentials
-            code: 60008
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.401
-          - error: platform.errors.account.errors.AuthUsernameTaken
-            code: 60010
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.409
-          - error: platform.errors.account.errors.AuthWeakPassword
-            code: 60015
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.422
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.500
-          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
-            code: 60019
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.422
+          - { error: platform.errors.account.errors.AccountAlreadyDeleted, code: 60007, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.409 ] }
+          - { error: platform.errors.account.errors.AccountIllegalTransition, code: 60006, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.409 ] }
+          - { error: platform.errors.account.errors.AccountSuspended, code: 60005, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.403 ] }
+          - { error: platform.errors.account.errors.AuthInvalidCredentials, code: 60008, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.401 ] }
+          - { error: platform.errors.account.errors.AuthUsernameTaken, code: 60010, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.409 ] }
+          - { error: platform.errors.account.errors.AuthWeakPassword, code: 60015, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.422 ] }
+          - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.500 ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, code: 60019, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post.response.422 ] }
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post
         rules:
           - feature.flows.auth.rules.verification_auth_change
@@ -668,9 +477,7 @@ operations:
           - { id: number, value: params.number, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AuthPhoneInvalid
-            sources:
-              - feature.flows.auth.rules.phone_format
+          - { error: platform.errors.account.errors.AuthPhoneInvalid, sources: [ feature.flows.auth.rules.phone_format ] }
         rules:
           - feature.flows.auth.rules.phone_format
         goto: validate
@@ -684,22 +491,10 @@ operations:
           - { id: number, value: params.number, description: "手机号" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AccountAlreadyDeleted
-            code: 60007
-            sources:
-              - self
-          - error: platform.errors.account.errors.AccountSuspended
-            code: 60005
-            sources:
-              - self
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            sources:
-              - self
-          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
-            code: 60019
-            sources:
-              - self
+          - { error: platform.errors.account.errors.AccountAlreadyDeleted, code: 60007, sources: [ self ] }
+          - { error: platform.errors.account.errors.AccountSuspended, code: 60005, sources: [ self ] }
+          - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, code: 60019, sources: [ self ] }
         rules:
           - feature.flows.auth.rules.auth_binding_rejects_suspended_account
           - feature.flows.auth.rules.auth_binding_rejects_deleted_account
@@ -716,34 +511,13 @@ operations:
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, nullable: false, description: "手机号绑定结果" }
         errors:
-          - error: platform.errors.account.errors.AccountAlreadyDeleted
-            code: 60007
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.409
-          - error: platform.errors.account.errors.AccountIllegalTransition
-            code: 60006
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.409
-          - error: platform.errors.account.errors.AccountSuspended
-            code: 60005
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.403
-          - error: platform.errors.account.errors.AuthPhoneInvalid
-            code: 60013
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.422
-          - error: platform.errors.account.errors.AuthPhoneTaken
-            code: 60011
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.409
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.500
-          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
-            code: 60019
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.422
+          - { error: platform.errors.account.errors.AccountAlreadyDeleted, code: 60007, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.409 ] }
+          - { error: platform.errors.account.errors.AccountIllegalTransition, code: 60006, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.409 ] }
+          - { error: platform.errors.account.errors.AccountSuspended, code: 60005, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.403 ] }
+          - { error: platform.errors.account.errors.AuthPhoneInvalid, code: 60013, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.422 ] }
+          - { error: platform.errors.account.errors.AuthPhoneTaken, code: 60011, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.409 ] }
+          - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.500 ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, code: 60019, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post.response.422 ] }
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post
         rules:
           - feature.flows.auth.rules.auth_binding_rejects_suspended_account
@@ -772,9 +546,7 @@ operations:
           - { id: domain, value: params.domain, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AuthEmailInvalid
-            sources:
-              - feature.flows.auth.rules.email_format
+          - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ feature.flows.auth.rules.email_format ] }
         rules:
           - feature.flows.auth.rules.email_format
         goto: validate
@@ -788,22 +560,10 @@ operations:
           - { id: domain, value: params.domain, description: "邮箱域名" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AccountAlreadyDeleted
-            code: 60007
-            sources:
-              - self
-          - error: platform.errors.account.errors.AccountSuspended
-            code: 60005
-            sources:
-              - self
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            sources:
-              - self
-          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
-            code: 60019
-            sources:
-              - self
+          - { error: platform.errors.account.errors.AccountAlreadyDeleted, code: 60007, sources: [ self ] }
+          - { error: platform.errors.account.errors.AccountSuspended, code: 60005, sources: [ self ] }
+          - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ self ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, code: 60019, sources: [ self ] }
         rules:
           - feature.flows.auth.rules.auth_binding_rejects_suspended_account
           - feature.flows.auth.rules.auth_binding_rejects_deleted_account
@@ -820,34 +580,13 @@ operations:
         output:
           - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, nullable: false, description: "邮箱绑定结果" }
         errors:
-          - error: platform.errors.account.errors.AccountAlreadyDeleted
-            code: 60007
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.409
-          - error: platform.errors.account.errors.AccountIllegalTransition
-            code: 60006
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.409
-          - error: platform.errors.account.errors.AccountSuspended
-            code: 60005
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.403
-          - error: platform.errors.account.errors.AuthEmailInvalid
-            code: 60014
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.422
-          - error: platform.errors.account.errors.AuthEmailTaken
-            code: 60012
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.409
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.500
-          - error: platform.errors.account.errors.AuthVerificationTargetInvalid
-            code: 60019
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.422
+          - { error: platform.errors.account.errors.AccountAlreadyDeleted, code: 60007, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.409 ] }
+          - { error: platform.errors.account.errors.AccountIllegalTransition, code: 60006, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.409 ] }
+          - { error: platform.errors.account.errors.AccountSuspended, code: 60005, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.403 ] }
+          - { error: platform.errors.account.errors.AuthEmailInvalid, code: 60014, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.422 ] }
+          - { error: platform.errors.account.errors.AuthEmailTaken, code: 60012, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.409 ] }
+          - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.500 ] }
+          - { error: platform.errors.account.errors.AuthVerificationTargetInvalid, code: 60019, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post.response.422 ] }
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post
         rules:
           - feature.flows.auth.rules.auth_binding_rejects_suspended_account
@@ -870,14 +609,8 @@ operations:
           - { id: refreshToken, value: params.refreshToken, description: "刷新令牌" }
         output: [ ]
         errors:
-          - error: platform.errors.account.errors.AuthTokenInvalid
-            code: 60020
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/logout.post.response.401
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            sources:
-              - cap.protocols.http.auth.paths.admin.v1.auth/logout.post.response.500
+          - { error: platform.errors.account.errors.AuthTokenInvalid, code: 60020, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/logout.post.response.401 ] }
+          - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ cap.protocols.http.auth.paths.admin.v1.auth/logout.post.response.500 ] }
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/logout.post
         rules:
           - feature.flows.auth.rules.logout_revokes_refresh

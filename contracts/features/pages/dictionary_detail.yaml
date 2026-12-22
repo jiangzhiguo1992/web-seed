@@ -5,6 +5,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "详情页不提供编码输入；移动目标选择器必须排除自身与后代"
+
 info:
   name: DictionaryDetailPage
   params:
@@ -13,8 +14,7 @@ info:
   returns: { }
   routes:
     entry:
-      - { action: feature.pages.dictionary_list.actions._openDetail.steps.navigate,
-          value: default }
+      - { action: feature.pages.dictionary_list.actions._openDetail.steps.navigate, value: default }
     exit:
       - { action: feature.pages.dictionary_detail.actions._back.steps.close }
     pages:
@@ -26,6 +26,7 @@ info:
   inits:
     - feature.pages.dictionary_detail.actions._loadDetail
     - feature.pages.dictionary_detail.actions._loadChildren
+
 ui:
   header: [ ]
   footer:
@@ -73,57 +74,39 @@ ui:
       widget: _widgets.input.form.variants.default
       bind: [ detail ]
       triggers:
-        - { event: click, action: feature.pages.dictionary_detail.actions._setStatus,
-            summary: "切换字典状态" }
+        - { event: click, action: feature.pages.dictionary_detail.actions._setStatus, summary: "切换字典状态" }
+
 sources:
   detail:
-    schema: { type: data.entities.dictionary, fields: [ { description: "字典节点唯一编码", name: code,
-                                                          type: _types.basics.string, nullable: true, edit: false }, { description: "字典节点展示名称",
-                                                                                                                       name: name, type: _types.basics.string, nullable: false, edit: true }, {
-      description: "字典节点启停状态", name: status, type: data.enums.common.enums.DictionaryStatus,
-      nullable: false, edit: true }, { description: "字典节点展示颜色", name: color, type: _types.basics.string,
-                                       nullable: true, edit: true }, { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32,
-                                                                       nullable: false, edit: true }, { description: "字典节点业务备注", name: remark, type: _types.basics.string,
-                                                                                                        nullable: true, edit: true }, { description: "父节点标识，空表示根节点", name: parent_id,
-                                                                                                                                        type: _types.customs.Id, nullable: true, edit: true }, { description: "字典节点创建时间",
-                                                                                                                                                                                                 name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
+    schema: { type: data.entities.dictionary, fields: [ { description: "字典节点唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }, { description: "字典节点展示名称", name: name, type: _types.basics.string, nullable: false, edit: true }, { description: "字典节点启停状态", name: status, type: data.enums.common.enums.DictionaryStatus, nullable: false, edit: true }, { description: "字典节点展示颜色", name: color, type: _types.basics.string, nullable: true, edit: true }, { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32, nullable: false, edit: true }, { description: "字典节点业务备注", name: remark, type: _types.basics.string, nullable: true, edit: true }, { description: "父节点标识，空表示根节点", name: parent_id, type: _types.customs.Id, nullable: true, edit: true }, { description: "字典节点创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
     actions:
-      - { action: feature.pages.dictionary_detail.actions._loadDetail, from: returns,
-          field: dictionary }
+      - { action: feature.pages.dictionary_detail.actions._loadDetail, from: returns, field: dictionary }
     widgets:
       - ui.body.detailWidget
       - ui.body.updateForm
       - ui.body.moveForm
       - ui.body.statusForm
   children:
-    schema: { type: cap.services.dictionary.schemas.DictionaryPage, fields: [ { description: "当前页子节点",
-                                                                                name: items, type: data.entities.dictionary, nullable: true, edit: false },
-      { description: "字典节点唯一编码", name: code, type: _types.basics.string, nullable: true,
-        edit: false }, { description: "字典节点展示名称", name: name, type: _types.basics.string,
-                         nullable: false, edit: false }, { description: "字典节点启停状态", name: status, type: data.enums.common.enums.DictionaryStatus,
-                                                           nullable: true, edit: false }, { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32,
-                                                                                            nullable: true, edit: false } ] }
+    schema: { type: cap.services.dictionary.schemas.DictionaryPage, fields: [ { description: "当前页子节点", name: items, type: data.entities.dictionary, nullable: true, edit: false }, { description: "字典节点唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }, { description: "字典节点展示名称", name: name, type: _types.basics.string, nullable: false, edit: false }, { description: "字典节点启停状态", name: status, type: data.enums.common.enums.DictionaryStatus, nullable: true, edit: false }, { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32, nullable: true, edit: false } ] }
     actions:
-      - { action: feature.pages.dictionary_detail.actions._loadChildren, from: returns,
-          field: page }
+      - { action: feature.pages.dictionary_detail.actions._loadChildren, from: returns, field: page }
     widgets:
       - ui.footer.childrenPager
       - ui.body.childrenTable
   form:
-    schema: { type: _types.basics.json, fields: [ { description: "扩展元数据", name: extra,
-                                                    type: _types.basics.json, nullable: true, edit: true } ] }
+    schema: { type: _types.basics.json, fields: [ { description: "扩展元数据", name: extra, type: _types.basics.json, nullable: true, edit: true } ] }
     actions:
       - { action: feature.pages.dictionary_detail.actions._update, from: params, field: extra }
     widgets:
       - ui.body.updateForm
+
 actions:
   _loadDetail:
     summary: "加载字典详情"
     params:
       - { id: id, type: _types.customs.Id, nullable: false, description: "页面参数 id" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_detail.actions._loadDetail.steps.load.output.dictionary,
-          nullable: false, description: "动作产出 dictionary" }
+      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_detail.actions._loadDetail.steps.load.output.dictionary, nullable: false, description: "动作产出 dictionary" }
     steps:
       - id: load
         kind: operations
@@ -145,17 +128,15 @@ actions:
       - feature.pages.dictionary_detail.info.inits._loadDetail
       - feature.pages.dictionary_detail.sources.detail
       - feature.pages.dictionary_detail.ui.body.detailWidget
+
   _loadChildren:
     summary: "加载子节点"
     params:
       - { id: id, type: _types.customs.Id, nullable: false, description: "页面参数 id" }
-      - { id: offset, type: _types.customs.PageOffset, nullable: false, default: 0,
-          description: "分页偏移" }
-      - { id: limit, type: _types.customs.PageLimit, nullable: false, default: 20,
-          description: "分页上限" }
+      - { id: offset, type: _types.customs.PageOffset, nullable: false, default: 0, description: "分页偏移" }
+      - { id: limit, type: _types.customs.PageLimit, nullable: false, default: 20, description: "分页上限" }
     returns:
-      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: feature.pages.dictionary_detail.actions._loadChildren.steps.load.output.page,
-          nullable: false, description: "动作产出 page" }
+      - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: feature.pages.dictionary_detail.actions._loadChildren.steps.load.output.page, nullable: false, description: "动作产出 page" }
     steps:
       - id: load
         kind: operations
@@ -173,29 +154,23 @@ actions:
       - feature.pages.dictionary_detail.info.inits._loadChildren
       - feature.pages.dictionary_detail.sources.children
       - feature.pages.dictionary_detail.ui.body.childrenTable
+
   _update:
     summary: "更新字典节点"
     params:
-      - { id: name, type: _types.basics.string, nullable: false, description: "表单字段
-          name" }
-      - { id: color, type: _types.basics.string, nullable: true, default: null, description: "表单字段
-          color" }
-      - { id: sort, type: _types.basics.integer.32, nullable: false, description: "表单字段
-          sort" }
-      - { id: remark, type: _types.basics.string, nullable: true, default: null, description: "表单字段
-          remark" }
-      - { id: extra, type: _types.basics.json, nullable: true, default: null, description: "表单字段
-          extra" }
+      - { id: name, type: _types.basics.string, nullable: false, description: "表单字段 name" }
+      - { id: color, type: _types.basics.string, nullable: true, default: null, description: "表单字段 color" }
+      - { id: sort, type: _types.basics.integer.32, nullable: false, description: "表单字段 sort" }
+      - { id: remark, type: _types.basics.string, nullable: true, default: null, description: "表单字段 remark" }
+      - { id: extra, type: _types.basics.json, nullable: true, default: null, description: "表单字段 extra" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_detail.actions._update.steps.call.output.dictionary,
-          nullable: false, description: "动作产出 dictionary" }
+      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_detail.actions._update.steps.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
     steps:
       - id: call
         kind: operations
         summary: "调用更新接口"
         input:
-          - { id: id, value: feature.pages.dictionary_detail.info.params.default.id,
-              description: "输入 id" }
+          - { id: id, value: feature.pages.dictionary_detail.info.params.default.id, description: "输入 id" }
           - { id: name, value: params.name, description: "输入 name" }
           - { id: color, value: params.color, description: "输入 color" }
           - { id: sort, value: params.sort, description: "输入 sort" }
@@ -239,21 +214,19 @@ actions:
     used_by:
       - feature.pages.dictionary_detail.sources.form
       - feature.pages.dictionary_detail.ui.body.updateForm
+
   _move:
     summary: "移动字典节点"
     params:
-      - { id: parentID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段
-          parent_id" }
+      - { id: parentID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段 parent_id" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_detail.actions._move.steps.call.output.dictionary,
-          nullable: false, description: "动作产出 dictionary" }
+      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_detail.actions._move.steps.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
     steps:
       - id: call
         kind: operations
         summary: "调用移动接口"
         input:
-          - { id: id, value: feature.pages.dictionary_detail.info.params.default.id,
-              description: "输入 id" }
+          - { id: id, value: feature.pages.dictionary_detail.info.params.default.id, description: "输入 id" }
           - { id: parentID, value: params.parentID, description: "输入 parent_id" }
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "移动后的字典节点" }
@@ -290,21 +263,19 @@ actions:
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.ui.body.moveForm
+
   _setStatus:
     summary: "切换字典状态"
     params:
-      - { id: status, type: data.enums.common.enums.DictionaryStatus, nullable: false,
-          description: "表单字段 status" }
+      - { id: status, type: data.enums.common.enums.DictionaryStatus, nullable: false, description: "表单字段 status" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_detail.actions._setStatus.steps.call.output.dictionary,
-          nullable: false, description: "动作产出 dictionary" }
+      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_detail.actions._setStatus.steps.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
     steps:
       - id: call
         kind: operations
         summary: "调用状态切换接口"
         input:
-          - { id: id, value: feature.pages.dictionary_detail.info.params.default.id,
-              description: "输入 id" }
+          - { id: id, value: feature.pages.dictionary_detail.info.params.default.id, description: "输入 id" }
           - { id: status, value: params.status, description: "输入 status" }
         output:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "切换状态后的字典节点" }
@@ -341,6 +312,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.ui.body.statusForm
+
   _delete:
     summary: "删除字典节点"
     params: [ ]
@@ -350,8 +322,7 @@ actions:
         kind: operations
         summary: "调用删除接口"
         input:
-          - { id: id, value: feature.pages.dictionary_detail.info.params.default.id,
-              description: "输入 id" }
+          - { id: id, value: feature.pages.dictionary_detail.info.params.default.id, description: "输入 id" }
         output: [ ]
         errors:
           - error: platform.errors.common.errors.DictionaryHasChildren
@@ -378,6 +349,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.ui.footer.deleteBtn
+
   _back:
     summary: "返回字典列表"
     params: [ ]

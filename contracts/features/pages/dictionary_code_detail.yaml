@@ -5,6 +5,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "按 code 查询只返回单个节点，不展开子节点"
+
 info:
   name: DictionaryCodeDetailPage
   params:
@@ -23,6 +24,7 @@ info:
   topics: [ ]
   inits:
     - feature.pages.dictionary_code_detail.actions._loadDetail
+
 ui:
   header: [ ]
   footer:
@@ -30,8 +32,7 @@ ui:
       summary: "返回字典列表"
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.dictionary_code_detail.actions._back,
-            summary: "返回字典列表" }
+        - { event: click, action: feature.pages.dictionary_code_detail.actions._back, summary: "返回字典列表" }
   nav: [ ]
   aside: [ ]
   body:
@@ -39,31 +40,22 @@ ui:
       summary: "字典项详情"
       widget: _widgets.display.detail.variants.default
       bind: [ detail ]
+
 sources:
   detail:
-    schema: { type: data.entities.dictionary, fields: [ { description: "字典项唯一编码", name: code,
-                                                          type: _types.basics.string, nullable: true, edit: false }, { description: "字典项展示名称",
-                                                                                                                       name: name, type: _types.basics.string, nullable: true, edit: false }, {
-      description: "字典项启停状态", name: status, type: data.enums.common.enums.DictionaryStatus,
-      nullable: true, edit: false }, { description: "字典项展示颜色", name: color, type: _types.basics.string,
-                                       nullable: true, edit: false }, { description: "同级字典项排序值", name: sort, type: _types.basics.integer.32,
-                                                                        nullable: true, edit: false }, { description: "字典项业务备注", name: remark, type: _types.basics.string,
-                                                                                                         nullable: true, edit: false }, { description: "字典项创建时间", name: created_at,
-                                                                                                                                          type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
+    schema: { type: data.entities.dictionary, fields: [ { description: "字典项唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }, { description: "字典项展示名称", name: name, type: _types.basics.string, nullable: true, edit: false }, { description: "字典项启停状态", name: status, type: data.enums.common.enums.DictionaryStatus, nullable: true, edit: false }, { description: "字典项展示颜色", name: color, type: _types.basics.string, nullable: true, edit: false }, { description: "同级字典项排序值", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }, { description: "字典项业务备注", name: remark, type: _types.basics.string, nullable: true, edit: false }, { description: "字典项创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
     actions:
-      - { action: feature.pages.dictionary_code_detail.actions._loadDetail, from: returns,
-          field: dictionary }
+      - { action: feature.pages.dictionary_code_detail.actions._loadDetail, from: returns, field: dictionary }
     widgets:
       - ui.body.detailWidget
+
 actions:
   _loadDetail:
     summary: "加载字典详情"
     params:
-      - { id: code, type: _types.basics.string, nullable: false, description: "页面参数
-          code" }
+      - { id: code, type: _types.basics.string, nullable: false, description: "页面参数 code" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_code_detail.actions._loadDetail.steps.load.output.dictionary,
-          nullable: false, description: "动作产出 dictionary" }
+      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_code_detail.actions._loadDetail.steps.load.output.dictionary, nullable: false, description: "动作产出 dictionary" }
     steps:
       - id: load
         kind: operations
@@ -90,6 +82,7 @@ actions:
     used_by:
       - feature.pages.dictionary_code_detail.info.inits._loadDetail
       - feature.pages.dictionary_code_detail.sources.detail
+
   _back:
     summary: "返回字典列表"
     params: [ ]

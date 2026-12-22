@@ -120,6 +120,7 @@ actions:
     used_by:
       - feature.pages.account_create.sources.form
       - feature.pages.account_create.ui.body.createForm
+
   _back:
     summary: "返回账号列表"
     params: [ ]

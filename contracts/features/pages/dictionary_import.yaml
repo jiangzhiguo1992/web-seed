@@ -5,6 +5,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "导入整批提交；页面不得逐条提交"
+
 info:
   name: DictionaryImportPage
   params:
@@ -22,6 +23,7 @@ info:
   exports: [ ]
   topics: [ ]
   inits: [ ]
+
 ui:
   header: [ ]
   footer: [ ]
@@ -34,6 +36,7 @@ ui:
       bind: [ form ]
       triggers:
         - { event: click, action: feature.pages.dictionary_import.actions._submit, summary: "批量导入字典" }
+
 sources:
   form:
     schema: { type: _types.structures.object, fields: [ { description: "导入内容", name: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, edit: true } ] }
@@ -41,6 +44,7 @@ sources:
       - { action: feature.pages.dictionary_import.actions._submit, from: params }
     widgets:
       - ui.body.importForm
+
 actions:
   _submit:
     summary: "批量导入字典"

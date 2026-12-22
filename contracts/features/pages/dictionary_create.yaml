@@ -5,6 +5,7 @@ schema_version: 1
 stability: draft
 do_not:
   - "父节点只能从现有字典中选择；不要手填任意号段"
+
 info:
   name: DictionaryCreatePage
   params:
@@ -24,6 +25,7 @@ info:
   exports: [ ]
   topics: [ ]
   inits: [ ]
+
 ui:
   header: [ ]
   footer: [ ]
@@ -36,6 +38,7 @@ ui:
       bind: [ form ]
       triggers:
         - { event: click, action: feature.pages.dictionary_create.actions._submit, summary: "创建字典" }
+
 sources:
   form:
     schema: { type: _types.structures.object, fields: [ { description: "父节点 ID", name: parentID, type: _types.customs.Id, nullable: true, edit: true }, { description: "字典编码", name: code, type: _types.basics.string, nullable: false, edit: true }, { description: "展示名", name: name, type: _types.basics.string, nullable: false, edit: true }, { description: "展示颜色", name: color, type: _types.basics.string, nullable: true, edit: true }, { description: "排序", name: sort, type: _types.basics.integer.32, nullable: false, edit: true }, { description: "备注", name: remark, type: _types.basics.string, nullable: true, edit: true }, { description: "扩展元数据", name: extra, type: _types.basics.json, nullable: true, edit: true } ] }
@@ -43,6 +46,7 @@ sources:
       - { action: feature.pages.dictionary_create.actions._submit, from: params }
     widgets:
       - ui.body.createForm
+
 actions:
   _submit:
     summary: "创建字典"

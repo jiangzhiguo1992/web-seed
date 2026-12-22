@@ -125,10 +125,7 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "附件详情" }
         errors:
-          - error: platform.errors.common.errors.AttachmentNotFound
-            code: 30007
-            sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get.response.404
+          - { error: platform.errors.common.errors.AttachmentNotFound, code: 30007, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get.response.404' ] }
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get
         rules:
           - feature.flows.attachment.rules.visible_only
@@ -167,9 +164,7 @@ operations:
           - { id: sha256, value: params.sha256, description: "本地校验输入" }
         output: [ ]
         errors:
-          - error: platform.errors.common.errors.AttachmentInvalid
-            sources:
-              - feature.flows.attachment.rules.upload_metadata_format
+          - { error: platform.errors.common.errors.AttachmentInvalid, sources: [ feature.flows.attachment.rules.upload_metadata_format ] }
         rules:
           - feature.flows.attachment.rules.upload_metadata_format
         goto: validate
@@ -183,14 +178,8 @@ operations:
           - { id: sha256, value: params.sha256, description: "内容哈希" }
         output: [ ]
         errors:
-          - error: platform.errors.common.errors.AttachmentInvalid
-            code: 30010
-            sources:
-              - self
-          - error: platform.errors.common.errors.AttachmentObjectKeyTaken
-            code: 30008
-            sources:
-              - self
+          - { error: platform.errors.common.errors.AttachmentInvalid, code: 30010, sources: [ self ] }
+          - { error: platform.errors.common.errors.AttachmentObjectKeyTaken, code: 30008, sources: [ self ] }
         rules:
           - feature.flows.attachment.rules.owner_table_format
           - feature.flows.attachment.rules.purpose_format
@@ -214,18 +203,9 @@ operations:
         output:
           - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, nullable: false, description: "上传票据" }
         errors:
-          - error: platform.errors.common.errors.AttachmentInvalid
-            code: 30010
-            sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422
-          - error: platform.errors.common.errors.AttachmentObjectKeyTaken
-            code: 30008
-            sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.409
-          - error: platform.errors.common.errors.AttachmentOwnerInvalid
-            code: 30009
-            sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422
+          - { error: platform.errors.common.errors.AttachmentInvalid, code: 30010, sources: [ cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422 ] }
+          - { error: platform.errors.common.errors.AttachmentObjectKeyTaken, code: 30008, sources: [ cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.409 ] }
+          - { error: platform.errors.common.errors.AttachmentOwnerInvalid, code: 30009, sources: [ cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422 ] }
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.post
         rules:
           - feature.flows.attachment.rules.owner_table_format
@@ -259,9 +239,7 @@ operations:
           - { id: id, value: params.id, description: "附件 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.common.errors.AttachmentNotFound
-            sources:
-              - feature.flows.attachment.operations.get.steps.get
+          - { error: platform.errors.common.errors.AttachmentNotFound, sources: [ feature.flows.attachment.operations.get.steps.get ] }
         operation: feature.flows.attachment.operations.get
         rules:
           - feature.flows.attachment.rules.attachment_id_format
@@ -275,18 +253,9 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "完成后的附件" }
         errors:
-          - error: platform.errors.common.errors.AttachmentIllegalTransition
-            code: 30011
-            sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.409
-          - error: platform.errors.common.errors.AttachmentInvalid
-            code: 30010
-            sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.422
-          - error: platform.errors.common.errors.AttachmentNotFound
-            code: 30007
-            sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.404
+          - { error: platform.errors.common.errors.AttachmentIllegalTransition, code: 30011, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.409' ] }
+          - { error: platform.errors.common.errors.AttachmentInvalid, code: 30010, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.422' ] }
+          - { error: platform.errors.common.errors.AttachmentNotFound, code: 30007, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.404' ] }
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post
         rules:
           - feature.flows.attachment.rules.complete_requires_uploading
@@ -322,14 +291,8 @@ operations:
         output:
           - { id: signed, type: cap.services.attachment.schemas.SignedURL, nullable: false, description: "下载签名" }
         errors:
-          - error: platform.errors.common.errors.AttachmentIllegalTransition
-            code: 30011
-            sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get.response.409
-          - error: platform.errors.common.errors.AttachmentNotFound
-            code: 30007
-            sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get.response.404
+          - { error: platform.errors.common.errors.AttachmentIllegalTransition, code: 30011, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get.response.409' ] }
+          - { error: platform.errors.common.errors.AttachmentNotFound, code: 30007, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get.response.404' ] }
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get
         rules:
           - feature.flows.attachment.rules.download_requires_available
@@ -363,14 +326,8 @@ operations:
           - { id: id, value: params.id, description: "附件 ID" }
         output: [ ]
         errors:
-          - error: platform.errors.common.errors.AttachmentIllegalTransition
-            code: 30011
-            sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete.response.409
-          - error: platform.errors.common.errors.AttachmentNotFound
-            code: 30007
-            sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete.response.404
+          - { error: platform.errors.common.errors.AttachmentIllegalTransition, code: 30011, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete.response.409' ] }
+          - { error: platform.errors.common.errors.AttachmentNotFound, code: 30007, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete.response.404' ] }
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete
         rules:
           - feature.flows.attachment.rules.visible_only
@@ -406,14 +363,8 @@ operations:
         output:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "失败后的附件" }
         errors:
-          - error: platform.errors.common.errors.AttachmentIllegalTransition
-            code: 30011
-            sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post.response.409
-          - error: platform.errors.common.errors.AttachmentNotFound
-            code: 30007
-            sources:
-              - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post.response.404
+          - { error: platform.errors.common.errors.AttachmentIllegalTransition, code: 30011, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post.response.409' ] }
+          - { error: platform.errors.common.errors.AttachmentNotFound, code: 30007, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post.response.404' ] }
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post
         rules:
           - feature.flows.attachment.rules.fail_requires_uploading

@@ -6,6 +6,7 @@ stability: draft
 do_not:
   - "认证绑定只走 auth 的 bind_* operation；页面不直连 auth_* 表"
   - "密码/验证码输入必须标记 secret，不得写入页面状态或日志"
+
 info:
   name: AccountSecurityPage
   params:
@@ -14,8 +15,7 @@ info:
   returns: { }
   routes:
     entry:
-      - { action: feature.pages.account_detail.actions._openSecurity.steps.navigate,
-          value: default }
+      - { action: feature.pages.account_detail.actions._openSecurity.steps.navigate, value: default }
     exit:
       - { action: feature.pages.account_security.actions._back.steps.close }
     pages: [ ]
@@ -25,6 +25,7 @@ info:
   topics: [ ]
   inits:
     - feature.pages.account_security.actions._loadAccount
+
 ui:
   header:
     - id: accountInfo
@@ -45,71 +46,53 @@ ui:
       widget: _widgets.input.form.variants.default
       bind: [ form ]
       triggers:
-        - { event: click, action: feature.pages.account_security.actions._bindPassword,
-            summary: "设置密码" }
+        - { event: click, action: feature.pages.account_security.actions._bindPassword, summary: "设置密码" }
     - id: phoneForm
       summary: "绑定手机号"
       widget: _widgets.input.form.variants.default
       bind: [ bind_phone_form ]
       triggers:
-        - { event: click, action: feature.pages.account_security.actions._bindPhone,
-            summary: "绑定手机号" }
+        - { event: click, action: feature.pages.account_security.actions._bindPhone, summary: "绑定手机号" }
     - id: emailForm
       summary: "绑定邮箱"
       widget: _widgets.input.form.variants.default
       bind: [ bind_email_form ]
       triggers:
-        - { event: click, action: feature.pages.account_security.actions._bindEmail,
-            summary: "绑定邮箱" }
+        - { event: click, action: feature.pages.account_security.actions._bindEmail, summary: "绑定邮箱" }
+
 sources:
   account:
-    schema: { type: data.entities.account, fields: [ { description: "账号永久编号", name: number,
-                                                       type: _types.basics.string, nullable: true, edit: false }, { description: "账号当前生命周期状态",
-                                                                                                                    name: status, type: data.enums.account.enums.AccountStatus, nullable: true,
-                                                                                                                    edit: false } ] }
+    schema: { type: data.entities.account, fields: [ { description: "账号永久编号", name: number, type: _types.basics.string, nullable: true, edit: false }, { description: "账号当前生命周期状态", name: status, type: data.enums.account.enums.AccountStatus, nullable: true, edit: false } ] }
     actions:
-      - { action: feature.pages.account_security.actions._loadAccount, from: returns,
-          field: account }
+      - { action: feature.pages.account_security.actions._loadAccount, from: returns, field: account }
     widgets:
       - ui.header.accountInfo
   form:
-    schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用",
-                                                          name: action, type: data.enums.account.enums.AuthPasswordAction, nullable: false,
-                                                          edit: true }, { description: "登录用户名", name: username, type: _types.customs.AuthUsername,
-                                                                          nullable: true, edit: true }, { description: "新的登录密码", name: password, type: _types.basics.string,
-                                                                                                          nullable: true, edit: true, autocomplete: new-password, secret: true } ] }
+    schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.AuthPasswordAction, nullable: false, edit: true }, { description: "登录用户名", name: username, type: _types.customs.AuthUsername, nullable: true, edit: true }, { description: "新的登录密码", name: password, type: _types.basics.string, nullable: true, edit: true, autocomplete: new-password, secret: true } ] }
     actions:
       - { action: feature.pages.account_security.actions._bindPassword, from: params }
     widgets:
       - ui.body.passwordForm
   bind_phone_form:
-    schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用",
-                                                          name: action, type: data.enums.account.enums.AuthBindAction, nullable: false,
-                                                          edit: true }, { description: "收到的短信验证码", name: code, type: _types.customs.PhoneCode,
-                                                                          nullable: true, edit: true, autocomplete: one-time-code }, { description: "待绑定的手机号",
-                                                                                                                                       name: phone, type: _types.customs.PhoneNumber, nullable: true, edit: true } ] }
+    schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.AuthBindAction, nullable: false, edit: true }, { description: "收到的短信验证码", name: code, type: _types.customs.PhoneCode, nullable: true, edit: true, autocomplete: one-time-code }, { description: "待绑定的手机号", name: phone, type: _types.customs.PhoneNumber, nullable: true, edit: true } ] }
     actions:
       - { action: feature.pages.account_security.actions._bindPhone, from: params }
     widgets:
       - ui.body.phoneForm
   bind_email_form:
-    schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用",
-                                                          name: action, type: data.enums.account.enums.AuthBindAction, nullable: false,
-                                                          edit: true }, { description: "登录用户名", name: username, type: _types.customs.EmailUsername,
-                                                                          nullable: true, edit: true }, { description: "待绑定的邮箱地址", name: email, type: _types.customs.EmailDomain,
-                                                                                                          nullable: true, edit: true } ] }
+    schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.AuthBindAction, nullable: false, edit: true }, { description: "登录用户名", name: username, type: _types.customs.EmailUsername, nullable: true, edit: true }, { description: "待绑定的邮箱地址", name: email, type: _types.customs.EmailDomain, nullable: true, edit: true } ] }
     actions:
       - { action: feature.pages.account_security.actions._bindEmail, from: params }
     widgets:
       - ui.body.emailForm
+
 actions:
   _loadAccount:
     summary: "加载账号"
     params:
       - { id: id, type: _types.customs.Id, nullable: false, description: "页面参数 id" }
     returns:
-      - { id: account, type: data.entities.account, value: feature.pages.account_security.actions._loadAccount.steps.load.output.account,
-          nullable: false, description: "动作产出 account" }
+      - { id: account, type: data.entities.account, value: feature.pages.account_security.actions._loadAccount.steps.load.output.account, nullable: false, description: "动作产出 account" }
     steps:
       - id: load
         kind: operations
@@ -138,31 +121,26 @@ actions:
     used_by:
       - feature.pages.account_security.info.inits._loadAccount
       - feature.pages.account_security.sources.account
+
   _bindPassword:
     summary: "设置密码"
     params:
-      - { id: action, type: data.enums.account.enums.AuthPasswordAction, nullable: false,
-          description: "表单字段 action" }
-      - { id: username, type: _types.customs.AuthUsername, nullable: true, default: null,
-          description: "表单字段 username" }
-      - { id: password, type: _types.basics.string, nullable: true, default: null,
-          description: "表单字段 password" }
+      - { id: action, type: data.enums.account.enums.AuthPasswordAction, nullable: false, description: "表单字段 action" }
+      - { id: username, type: _types.customs.AuthUsername, nullable: true, default: null, description: "表单字段 username" }
+      - { id: password, type: _types.basics.string, nullable: true, default: null, description: "表单字段 password" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthPwdBinding, value: feature.pages.account_security.actions._bindPassword.steps.call.output.binding,
-          nullable: false, description: "动作产出 binding" }
+      - { id: binding, type: cap.services.auth.schemas.AuthPwdBinding, value: feature.pages.account_security.actions._bindPassword.steps.call.output.binding, nullable: false, description: "动作产出 binding" }
     steps:
       - id: call
         kind: operations
         summary: "调用密码绑定接口"
         input:
-          - { id: accountID, value: feature.pages.account_security.info.params.default.id,
-              description: "输入 account_id" }
+          - { id: accountID, value: feature.pages.account_security.info.params.default.id, description: "输入 account_id" }
           - { id: action, value: params.action, description: "输入 action" }
           - { id: username, value: params.username, description: "输入 username" }
           - { id: password, value: params.password, description: "输入 password" }
         output:
-          - { id: binding, type: cap.services.auth.schemas.AuthPwdBinding, nullable: false,
-              description: "绑定结果" }
+          - { id: binding, type: cap.services.auth.schemas.AuthPwdBinding, nullable: false, description: "绑定结果" }
         errors:
           - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
@@ -222,31 +200,26 @@ actions:
     used_by:
       - feature.pages.account_security.sources.form
       - feature.pages.account_security.ui.body.passwordForm
+
   _bindPhone:
     summary: "绑定手机号"
     params:
-      - { id: action, type: data.enums.account.enums.AuthBindAction, nullable: false,
-          description: "表单字段 action" }
-      - { id: code, type: _types.customs.PhoneCode, nullable: true, default: null,
-          description: "表单字段 code" }
-      - { id: phone, type: _types.customs.PhoneNumber, nullable: true, default: null,
-          description: "表单字段 phone" }
+      - { id: action, type: data.enums.account.enums.AuthBindAction, nullable: false, description: "表单字段 action" }
+      - { id: code, type: _types.customs.PhoneCode, nullable: true, default: null, description: "表单字段 code" }
+      - { id: phone, type: _types.customs.PhoneNumber, nullable: true, default: null, description: "表单字段 phone" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: feature.pages.account_security.actions._bindPhone.steps.call.output.binding,
-          nullable: false, description: "动作产出 binding" }
+      - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: feature.pages.account_security.actions._bindPhone.steps.call.output.binding, nullable: false, description: "动作产出 binding" }
     steps:
       - id: call
         kind: operations
         summary: "调用手机号绑定接口"
         input:
-          - { id: accountID, value: feature.pages.account_security.info.params.default.id,
-              description: "输入 account_id" }
+          - { id: accountID, value: feature.pages.account_security.info.params.default.id, description: "输入 account_id" }
           - { id: action, value: params.action, description: "输入 action" }
           - { id: code, value: params.code, description: "输入 code" }
           - { id: number, value: params.phone, description: "输入 number" }
         output:
-          - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, nullable: false,
-              description: "绑定结果" }
+          - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, nullable: false, description: "绑定结果" }
         errors:
           - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
@@ -300,31 +273,26 @@ actions:
     used_by:
       - feature.pages.account_security.sources.bind_phone_form
       - feature.pages.account_security.ui.body.phoneForm
+
   _bindEmail:
     summary: "绑定邮箱"
     params:
-      - { id: action, type: data.enums.account.enums.AuthBindAction, nullable: false,
-          description: "表单字段 action" }
-      - { id: username, type: _types.customs.EmailUsername, nullable: true, default: null,
-          description: "表单字段 username" }
-      - { id: email, type: _types.customs.EmailDomain, nullable: true, default: null,
-          description: "表单字段 email" }
+      - { id: action, type: data.enums.account.enums.AuthBindAction, nullable: false, description: "表单字段 action" }
+      - { id: username, type: _types.customs.EmailUsername, nullable: true, default: null, description: "表单字段 username" }
+      - { id: email, type: _types.customs.EmailDomain, nullable: true, default: null, description: "表单字段 email" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: feature.pages.account_security.actions._bindEmail.steps.call.output.binding,
-          nullable: false, description: "动作产出 binding" }
+      - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: feature.pages.account_security.actions._bindEmail.steps.call.output.binding, nullable: false, description: "动作产出 binding" }
     steps:
       - id: call
         kind: operations
         summary: "调用邮箱绑定接口"
         input:
-          - { id: accountID, value: feature.pages.account_security.info.params.default.id,
-              description: "输入 account_id" }
+          - { id: accountID, value: feature.pages.account_security.info.params.default.id, description: "输入 account_id" }
           - { id: action, value: params.action, description: "输入 action" }
           - { id: username, value: params.username, description: "输入 username" }
           - { id: domain, value: params.email, description: "输入 domain" }
         output:
-          - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, nullable: false,
-              description: "绑定结果" }
+          - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, nullable: false, description: "绑定结果" }
         errors:
           - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
@@ -378,6 +346,7 @@ actions:
     used_by:
       - feature.pages.account_security.sources.bind_email_form
       - feature.pages.account_security.ui.body.emailForm
+
   _back:
     summary: "返回账号详情"
     params: [ ]
