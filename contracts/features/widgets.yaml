@@ -30,7 +30,7 @@ widgets:
       default: [ ]
       row: [ ]
       column:
-        - feature.pages.not_found.ui.body.body_layout
+        - feature.pages.not_found.ui.body.bodyLayout
       col: [ ]
       wrap: [ ]
       between: [ ]
@@ -68,7 +68,7 @@ widgets:
       default:
         - feature.pages.account_list.ui.footer.pager
         - feature.pages.attachment_list.ui.footer.pager
-        - feature.pages.dictionary_detail.ui.footer.children_pager
+        - feature.pages.dictionary_detail.ui.footer.childrenPager
         - feature.pages.dictionary_list.ui.footer.pager
     steps:
       default: [ ]
@@ -84,26 +84,26 @@ widgets:
   input:
     form:
       default:
-        - feature.pages.account_create.ui.body.create_form
-        - feature.pages.account_detail.ui.body.edit_form
-        - feature.pages.account_detail.ui.body.suspend_form
-        - feature.pages.account_security.ui.body.email_form
-        - feature.pages.account_security.ui.body.password_form
-        - feature.pages.account_security.ui.body.phone_form
-        - feature.pages.attachment_upload.ui.body.upload_form
-        - feature.pages.dictionary_create.ui.body.create_form
-        - feature.pages.dictionary_detail.ui.body.move_form
-        - feature.pages.dictionary_detail.ui.body.status_form
-        - feature.pages.dictionary_detail.ui.body.update_form
-        - feature.pages.dictionary_import.ui.body.import_form
-        - feature.pages.login.ui.body.code_form
-        - feature.pages.login.ui.body.password_form
+        - feature.pages.account_create.ui.body.createForm
+        - feature.pages.account_detail.ui.body.editForm
+        - feature.pages.account_detail.ui.body.suspendForm
+        - feature.pages.account_security.ui.body.emailForm
+        - feature.pages.account_security.ui.body.passwordForm
+        - feature.pages.account_security.ui.body.phoneForm
+        - feature.pages.attachment_upload.ui.body.uploadForm
+        - feature.pages.dictionary_create.ui.body.createForm
+        - feature.pages.dictionary_detail.ui.body.moveForm
+        - feature.pages.dictionary_detail.ui.body.statusForm
+        - feature.pages.dictionary_detail.ui.body.updateForm
+        - feature.pages.dictionary_import.ui.body.importForm
+        - feature.pages.login.ui.body.codeForm
+        - feature.pages.login.ui.body.passwordForm
       inline: [ ]
       dialog: [ ]
     field:
       default:
-        - feature.pages.account_detail.ui.header.number_title
-        - feature.pages.account_detail.ui.header.status_badge
+        - feature.pages.account_detail.ui.header.numberTitle
+        - feature.pages.account_detail.ui.header.statusBadge
       inline: [ ]
     filters:
       default:
@@ -112,7 +112,7 @@ widgets:
       default: [ ]
     date_picker:
       default:
-        - feature.pages.current_account.ui.body.account_since
+        - feature.pages.current_account.ui.body.accountSince
       calendar: [ ]
       range: [ ]
     input: { }
@@ -131,10 +131,10 @@ widgets:
   display:
     table:
       default:
-        - feature.pages.account_list.ui.body.account_table
-        - feature.pages.attachment_list.ui.body.attachment_table
-        - feature.pages.dictionary_detail.ui.body.children_table
-        - feature.pages.dictionary_list.ui.body.dictionary_table
+        - feature.pages.account_list.ui.body.accountTable
+        - feature.pages.attachment_list.ui.body.attachmentTable
+        - feature.pages.dictionary_detail.ui.body.childrenTable
+        - feature.pages.dictionary_list.ui.body.dictionaryTable
       compact: [ ]
       list: [ ]
       tree: [ ]
@@ -143,13 +143,13 @@ widgets:
       alternate: [ ]
     detail:
       default:
-        - feature.pages.account_detail.ui.body.detail_fields
-        - feature.pages.account_security.ui.header.account_info
-        - feature.pages.attachment_detail.ui.body.detail_widget
-        - feature.pages.attachment_detail.ui.body.download_widget
-        - feature.pages.current_account.ui.body.account_info
-        - feature.pages.dictionary_code_detail.ui.body.detail_widget
-        - feature.pages.dictionary_detail.ui.body.detail_widget
+        - feature.pages.account_detail.ui.body.detailFields
+        - feature.pages.account_security.ui.header.accountInfo
+        - feature.pages.attachment_detail.ui.body.detailWidget
+        - feature.pages.attachment_detail.ui.body.downloadWidget
+        - feature.pages.current_account.ui.body.accountInfo
+        - feature.pages.dictionary_code_detail.ui.body.detailWidget
+        - feature.pages.dictionary_detail.ui.body.detailWidget
       card: [ ]
       stat: [ ]
     chart:
@@ -169,11 +169,11 @@ widgets:
     text:
       default: [ ]
       body:
-        - feature.iframes.attachment_guide.ui.guide_text
-        - feature.pages.not_found.ui.body.body_layout.children.title_copy
-        - feature.popups.account_delete_confirm.ui.description_copy
-        - feature.popups.account_delete_confirm.ui.title_copy
-        - feature.popups.account_filter_drawer.ui.title_copy
+        - feature.iframes.attachment_guide.ui.guideText
+        - feature.pages.not_found.ui.body.bodyLayout.children.titleCopy
+        - feature.popups.account_delete_confirm.ui.descriptionCopy
+        - feature.popups.account_delete_confirm.ui.titleCopy
+        - feature.popups.account_filter_drawer.ui.titleCopy
       body_muted: [ ]
     badge:
       default: [ ]
@@ -194,11 +194,11 @@ widgets:
       success: [ ]
       warning: [ ]
       error:
-        - feature.pages.account_detail.ui.body.detail_error
-        - feature.popups.account_delete_confirm.ui.dialog_error
+        - feature.pages.account_detail.ui.body.detailError
+        - feature.popups.account_delete_confirm.ui.dialogError
       forbidden:
-        - feature.pages.account_detail.ui.body.detail_forbidden
-        - feature.popups.account_delete_confirm.ui.dialog_forbidden
+        - feature.pages.account_detail.ui.body.detailForbidden
+        - feature.popups.account_delete_confirm.ui.dialogForbidden
     toast:
       default: [ ]
       info: [ ]
@@ -207,7 +207,7 @@ widgets:
       error: [ ]
     progress:
       default:
-        - feature.pages.current_account.ui.body.profile_progress
+        - feature.pages.current_account.ui.body.profileProgress
       success: [ ]
       danger: [ ]
     spinner:
@@ -216,7 +216,7 @@ widgets:
       default: [ ]
       table: [ ]
       detail:
-        - feature.pages.account_detail.ui.body.loading_skeleton
+        - feature.pages.account_detail.ui.body.loadingSkeleton
       button: [ ]
     empty_state:
       default: [ ]
@@ -246,49 +246,49 @@ widgets:
     button:
       default: [ ]
       primary:
-        - feature.pages.account_list.ui.header.create_btn
-        - feature.pages.attachment_detail.ui.footer.complete_btn
-        - feature.pages.attachment_list.ui.header.upload_btn
-        - feature.pages.dictionary_list.ui.header.create_btn
-        - feature.popups.account_filter_drawer.ui.apply_btn
+        - feature.pages.account_list.ui.header.createBtn
+        - feature.pages.attachment_detail.ui.footer.completeBtn
+        - feature.pages.attachment_list.ui.header.uploadBtn
+        - feature.pages.dictionary_list.ui.header.createBtn
+        - feature.popups.account_filter_drawer.ui.applyBtn
       secondary:
-        - feature.iframes.attachment_guide.ui.close_btn
-        - feature.pages.account_create.ui.footer.back_btn
-        - feature.pages.account_detail.ui.footer.activate_btn
-        - feature.pages.account_detail.ui.header.attachments_btn
-        - feature.pages.account_detail.ui.header.back_btn
-        - feature.pages.account_detail.ui.header.security_btn
-        - feature.pages.account_list.ui.header.filter_drawer_btn
-        - feature.pages.account_list.ui.nav.current_account_nav
-        - feature.pages.account_list.ui.nav.dictionary_nav
-        - feature.pages.account_security.ui.footer.back_btn
-        - feature.pages.attachment_detail.ui.body.guide_btn
-        - feature.pages.attachment_detail.ui.footer.back_btn
-        - feature.pages.attachment_detail.ui.footer.fail_btn
-        - feature.pages.attachment_list.ui.header.back_btn
-        - feature.pages.current_account.ui.footer.back_btn
-        - feature.pages.current_account.ui.footer.refresh_btn
-        - feature.pages.dictionary_code_detail.ui.footer.back_btn
-        - feature.pages.dictionary_detail.ui.footer.back_btn
-        - feature.pages.dictionary_list.ui.header.back_btn
-        - feature.pages.dictionary_list.ui.header.import_btn
-        - feature.pages.login.ui.body.send_code_btn
-        - feature.pages.login.ui.footer.back_btn
-        - feature.pages.not_found.ui.footer.back_btn
-        - feature.pages.not_found.ui.footer.back_home_btn
-        - feature.popups.account_delete_confirm.ui.cancel_btn
-        - feature.popups.account_filter_drawer.ui.cancel_btn
+        - feature.iframes.attachment_guide.ui.closeBtn
+        - feature.pages.account_create.ui.footer.backBtn
+        - feature.pages.account_detail.ui.footer.activateBtn
+        - feature.pages.account_detail.ui.header.attachmentsBtn
+        - feature.pages.account_detail.ui.header.backBtn
+        - feature.pages.account_detail.ui.header.securityBtn
+        - feature.pages.account_list.ui.header.filterDrawerBtn
+        - feature.pages.account_list.ui.nav.currentAccountNav
+        - feature.pages.account_list.ui.nav.dictionaryNav
+        - feature.pages.account_security.ui.footer.backBtn
+        - feature.pages.attachment_detail.ui.body.guideBtn
+        - feature.pages.attachment_detail.ui.footer.backBtn
+        - feature.pages.attachment_detail.ui.footer.failBtn
+        - feature.pages.attachment_list.ui.header.backBtn
+        - feature.pages.current_account.ui.footer.backBtn
+        - feature.pages.current_account.ui.footer.refreshBtn
+        - feature.pages.dictionary_code_detail.ui.footer.backBtn
+        - feature.pages.dictionary_detail.ui.footer.backBtn
+        - feature.pages.dictionary_list.ui.header.backBtn
+        - feature.pages.dictionary_list.ui.header.importBtn
+        - feature.pages.login.ui.body.sendCodeBtn
+        - feature.pages.login.ui.footer.backBtn
+        - feature.pages.not_found.ui.footer.backBtn
+        - feature.pages.not_found.ui.footer.backHomeBtn
+        - feature.popups.account_delete_confirm.ui.cancelBtn
+        - feature.popups.account_filter_drawer.ui.cancelBtn
       support: [ ]
       accent: [ ]
       danger:
-        - feature.pages.account_detail.ui.footer.delete_btn
-        - feature.pages.account_detail.ui.footer.delete_confirm_btn
-        - feature.pages.attachment_detail.ui.footer.delete_btn
-        - feature.pages.current_account.ui.footer.logout_btn
-        - feature.pages.dictionary_detail.ui.footer.delete_btn
-        - feature.popups.account_delete_confirm.ui.confirm_btn
+        - feature.pages.account_detail.ui.footer.deleteBtn
+        - feature.pages.account_detail.ui.footer.deleteConfirmBtn
+        - feature.pages.attachment_detail.ui.footer.deleteBtn
+        - feature.pages.current_account.ui.footer.logoutBtn
+        - feature.pages.dictionary_detail.ui.footer.deleteBtn
+        - feature.popups.account_delete_confirm.ui.confirmBtn
       ghost:
-        - feature.pages.current_account.ui.footer.login_btn
+        - feature.pages.current_account.ui.footer.loginBtn
       link: [ ]
       icon: [ ]
       block: [ ]

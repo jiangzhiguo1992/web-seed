@@ -5,11 +5,11 @@ stability: draft
 do_not: [ "topic 只在本文件注册；页面通过 broadcasts/info.topics 声明本地事实，不在这里维护第二份" ]
 
 broadcasts:
-  - id: account_deleted
+  - id: accountDeleted
     summary: "账号软删后通知相关页面刷新"
     payload:
-      - { id: id, type: _types.customs.id, required: true, description: "被软删账号的标识" }
+      - { id: id, type: _types.customs.Id, required: true, description: "被软删账号的标识" }
     publishers:
-      - feature.popups.account_delete_confirm.actions.confirm.steps.notify
+      - feature.popups.account_delete_confirm.actions._confirm.steps.notify
     subscribers:
-      - feature.pages.account_detail.actions.refresh_after_delete
+      - feature.pages.account_detail.actions._refreshAfterDelete
