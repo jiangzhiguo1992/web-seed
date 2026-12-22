@@ -1,6 +1,7 @@
 package graph
 
 import (
+	"fmt"
 	"os"
 	"sort"
 	"strings"
@@ -19,7 +20,7 @@ func sortedMountKeys(m map[string]serviceplan.Mount) []string {
 
 // renderServiceMount 生成挂载摘要块。简单列表非空时用 block、空时用 [ ]，
 // 事务链每条用 flow list，保持可读且便于精确定位漂移。
-func renderServiceMount(mount serviceplan.Mount) []string {
+func renderServiceMount(mount serviceplan.Mount, protocols map[string]string) ([]string, error) {
 	lines := []string{"mount:"}
 	appendList := func(name string, items []string) {
 		if len(items) == 0 {
@@ -31,7 +32,18 @@ func renderServiceMount(mount serviceplan.Mount) []string {
 			lines = append(lines, "    - "+item)
 		}
 	}
-	appendList("handlers", mount.Handlers)
+	if len(mount.Handlers) == 0 {
+		lines = append(lines, "  handlers: [ ]")
+	} else {
+		lines = append(lines, "  handlers:")
+		for _, service := range mount.Handlers {
+			protocol := protocols[service]
+			if protocol == "" {
+				return nil, fmt.Errorf("service %s has no http operation binding for mount.handlers", service)
+			}
+			lines = append(lines, fmt.Sprintf("    - { service: %s, protocol: %s }", service, yamlScalar(protocol)))
+		}
+	}
 	appendList("publics", mount.Publics)
 	appendList("internals", mount.Internals)
 	if len(mount.Transactions) == 0 {
@@ -44,11 +56,11 @@ func renderServiceMount(mount serviceplan.Mount) []string {
 	}
 	appendList("crons", mount.Crons)
 	appendList("queues", mount.Queues)
-	return lines
+	return lines, nil
 }
 
 // syncServiceMount 在 cap.services 文件的 do_not 之后、schemas 之前写回 mount。
-func syncServiceMount(path string, mount serviceplan.Mount) (bool, error) {
+func syncServiceMount(path string, mount serviceplan.Mount, protocols map[string]string) (bool, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return false, err
@@ -96,7 +108,11 @@ func syncServiceMount(path string, mount serviceplan.Mount) (bool, error) {
 	if insert < 0 {
 		insert = len(lines)
 	}
-	block := append(renderServiceMount(mount), "")
+	rendered, err := renderServiceMount(mount, protocols)
+	if err != nil {
+		return false, err
+	}
+	block := append(rendered, "")
 	lines = append(lines[:insert], append(block, lines[insert:]...)...)
 	out := strings.Join(lines, "\n") + "\n"
 	if out == original {

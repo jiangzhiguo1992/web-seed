@@ -15,17 +15,27 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/serviceplan"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/stepclosure"
 )
 
-// operationRuleAnchor 是 flow operation 规则的一个 generated 锚点。
-type operationRuleAnchor struct {
-	Operation     string
-	Step          string
-	Rule          string
-	ImplementedBy []string
+// httpOperationAnchor 定位一个 HTTP operation，供 gen-graph 写回 used_by。
+type httpOperationAnchor struct {
+	File     string
+	Client   string
+	Version  string
+	Business string
+	Method   string
+	ID       string
+}
+
+// lifecycleSubjectValue 是生命周期 subjects 的生成项。
+type lifecycleSubjectValue struct {
+	ID     string
+	Entity string
+	Field  string
 }
 
 // lifecycleFileAction 是生命周期文件里的一个动作，供 Write/Check 定位。
@@ -37,7 +47,6 @@ type lifecycleFileAction struct {
 
 // Anchors 保存 service step 对 rules / lifecycles / queues / crons 的反向索引。
 type Anchors struct {
-	Rules          map[string][]string
 	LifecycleSteps map[string][]string
 	Messages       map[string][]string
 	CronStarts     map[string][]string
@@ -46,26 +55,30 @@ type Anchors struct {
 	ServiceMounts  map[string]serviceplan.Mount
 
 	FlowRuleUsedBy      map[string][]string
+	ServiceRuleUsedBy   map[string][]string
 	FlowOperationUsedBy map[string][]string
 	ErrorUsedBy         map[string][]i18nusage.Ref
 	MountServices       map[string][]string
-	MountResources      map[string][]string
+	MountFlows          map[string][]string
+	MountProtocols      map[string]string
+	HTTPOperationUsedBy map[string][]string
+	HTTPOperations      []httpOperationAnchor
+	LifecycleStates     map[string][]string
+	LifecycleSubjects   map[string][]lifecycleSubjectValue
 
-	RuleFiles          map[string][]string
-	OperationFiles     map[string][]string
-	OperationRuleFiles map[string][]operationRuleAnchor
-	LifecycleFiles     map[string][]lifecycleFileAction
-	LifecycleGates     map[string][]string
-	QueueFiles         map[string][]string
-	CronFiles          map[string][]string
-	ErrorFiles         map[string][]string
-	ProtocolFiles      []string
-	StepClosure        *stepclosure.Model
+	RuleFiles      map[string][]string
+	OperationFiles map[string][]string
+	LifecycleFiles map[string][]lifecycleFileAction
+	LifecycleGates map[string][]string
+	QueueFiles     map[string][]string
+	CronFiles      map[string][]string
+	ErrorFiles     map[string][]string
+	ProtocolFiles  []string
+	StepClosure    *stepclosure.Model
 }
 
 func newAnchors() *Anchors {
 	return &Anchors{
-		Rules:               map[string][]string{},
 		LifecycleSteps:      map[string][]string{},
 		Messages:            map[string][]string{},
 		CronStarts:          map[string][]string{},
@@ -73,34 +86,24 @@ func newAnchors() *Anchors {
 		ServiceUsedBy:       map[string][]string{},
 		ServiceMounts:       map[string]serviceplan.Mount{},
 		FlowRuleUsedBy:      map[string][]string{},
+		ServiceRuleUsedBy:   map[string][]string{},
 		FlowOperationUsedBy: map[string][]string{},
 		ErrorUsedBy:         map[string][]i18nusage.Ref{},
 		MountServices:       map[string][]string{},
-		MountResources:      map[string][]string{},
+		MountFlows:          map[string][]string{},
+		MountProtocols:      map[string]string{},
+		HTTPOperationUsedBy: map[string][]string{},
+		HTTPOperations:      []httpOperationAnchor{},
+		LifecycleStates:     map[string][]string{},
+		LifecycleSubjects:   map[string][]lifecycleSubjectValue{},
 		RuleFiles:           map[string][]string{},
 		OperationFiles:      map[string][]string{},
-		OperationRuleFiles:  map[string][]operationRuleAnchor{},
 		LifecycleFiles:      map[string][]lifecycleFileAction{},
 		LifecycleGates:      map[string][]string{},
 		QueueFiles:          map[string][]string{},
 		CronFiles:           map[string][]string{},
 		ErrorFiles:          map[string][]string{},
 	}
-}
-
-func (a *Anchors) addRule(ruleID, stepID string) {
-	if ruleID == "" || contains(a.Rules[ruleID], stepID) {
-		return
-	}
-	a.Rules[ruleID] = append(a.Rules[ruleID], stepID)
-}
-
-// serviceIDFromStep 从 cap.services.<file>.services.<id>.steps.<step> 取回 service ID。
-func serviceIDFromStep(stepID string) string {
-	if idx := strings.Index(stepID, ".steps."); idx >= 0 {
-		return stepID[:idx]
-	}
-	return ""
 }
 
 func (a *Anchors) addLifecycleStep(actionID, stepID string) {
@@ -171,8 +174,6 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 		return nil, err
 	}
 	a.StepClosure = model
-	serviceCalls := map[string][]string{}
-	httpService := map[string]string{}
 	var serviceDocs []serviceplan.Document
 	for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
 		doc, err := loadYAML(f)
@@ -195,9 +196,6 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				step, _ := asMap(rawStep)
 				stepID, _ := step["id"].(string)
 				fullStepID := contractid.PathID(serviceID, "steps", stepID)
-				if ref, _ := step["service"].(string); ref != "" {
-					serviceCalls[serviceID] = append(serviceCalls[serviceID], ref)
-				}
 				for _, lc := range parseStepLifecycleRefs(step["lifecycles"]) {
 					if strings.Contains(lc, ".gates.") {
 						a.addLifecycleGate(lc, fullStepID)
@@ -205,11 +203,9 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					}
 					a.addLifecycleStep(lc, fullStepID)
 				}
-				for _, rawRule := range asList(step["rules"]) {
-					rm, _ := asMap(rawRule)
-					ruleID, _ := rm["rule"].(string)
-					if ruleID != "" && hasSelfSource(sourceList(rm["source"])) {
-						a.addRule(ruleID, fullStepID)
+				for _, ruleID := range stringList(step["rules"]) {
+					if ruleID != "" {
+						a.ServiceRuleUsedBy[ruleID] = append(a.ServiceRuleUsedBy[ruleID], fullStepID)
 					}
 				}
 				switch kind, _ := step["kind"].(string); kind {
@@ -259,10 +255,30 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				}
 			}
 		}
-		for actionID, rules := range a.StepClosure.ActionRules() {
-			for rule := range rules {
-				for _, stepID := range a.LifecycleSteps[actionID] {
-					a.addRule(rule, stepID)
+	}
+	flowProtocolSteps := map[string][]string{}
+	if flowTarget, err := resolveTarget(root, "feature.flows"); err == nil {
+		for _, f := range glob(root, filepath.Join(flowTarget.dir, flowTarget.glob)) {
+			doc, err := loadYAML(f)
+			if err != nil {
+				return nil, err
+			}
+			flowID, _ := doc["id"].(string)
+			for _, rawOp := range asList(doc["operations"]) {
+				operation, _ := asMap(rawOp)
+				opID, _ := operation["id"].(string)
+				if flowID == "" || opID == "" {
+					continue
+				}
+				for _, rawStep := range asList(operation["steps"]) {
+					step, _ := asMap(rawStep)
+					protocol := stringValue(step["protocol"])
+					stepID := stringValue(step["id"])
+					if protocol == "" || stepID == "" {
+						continue
+					}
+					fullStepID := flowID + ".operations." + opID + ".steps." + stepID
+					flowProtocolSteps[protocol] = append(flowProtocolSteps[protocol], fullStepID)
 				}
 			}
 		}
@@ -280,7 +296,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 			relFile := rel(root, f)
 			mountServices := map[string]bool{}
-			mountResources := map[string]bool{}
+			mountFlows := map[string]bool{}
 			paths, _ := asMap(doc["paths"])
 			contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
 				svc, _ := op["service"].(string)
@@ -289,13 +305,16 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					svc, _ = contract["service"].(string)
 					cid, _ = contract["id"].(string)
 				}
-				if first := strings.SplitN(business, "/", 2)[0]; first != "" {
-					mountResources[first] = true
-				}
 				if svc != "" && cid != "" {
 					a.ServiceUsedBy[svc] = append(a.ServiceUsedBy[svc], cid)
-					httpService[cid] = svc
+					a.MountProtocols[svc] = cid
 					mountServices[svc] = true
+					usedBy := uniqueSorted(flowProtocolSteps[cid])
+					a.HTTPOperationUsedBy[cid] = usedBy
+					for _, stepID := range usedBy {
+						mountFlows[stepID] = true
+					}
+					a.HTTPOperations = append(a.HTTPOperations, httpOperationAnchor{File: relFile, Client: client, Version: version, Business: business, Method: method, ID: cid})
 				}
 			})
 			services := make([]string, 0, len(mountServices))
@@ -304,12 +323,12 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 			sort.Strings(services)
 			a.MountServices[relFile] = services
-			resources := make([]string, 0, len(mountResources))
-			for resource := range mountResources {
-				resources = append(resources, resource)
+			flows := make([]string, 0, len(mountFlows))
+			for stepID := range mountFlows {
+				flows = append(flows, stepID)
 			}
-			sort.Strings(resources)
-			a.MountResources[relFile] = resources
+			sort.Strings(flows)
+			a.MountFlows[relFile] = flows
 		}
 	}
 	if queuesTarget, err := resolveSingletonTarget(root, "cap.queues"); err == nil {
@@ -347,9 +366,6 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				a.CronFiles[relFile] = append(a.CronFiles[relFile], id)
 			}
 		}
-	}
-	for id := range a.Rules {
-		a.Rules[id] = uniqueSorted(a.Rules[id])
 	}
 	for id := range a.LifecycleSteps {
 		a.LifecycleSteps[id] = uniqueSorted(a.LifecycleSteps[id])
@@ -404,60 +420,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 
 	pageOperationPages := pageOperationConsumers(root)
 
-	type anchorFlowStep struct {
-		ID        string
-		Kind      string
-		Protocol  string
-		Operation string
-		Rules     []string
-	}
-	flowOps := map[string][]anchorFlowStep{}
-	flowOpOrder := map[string][]string{}
-	flowRulesByStep := map[string]map[string][]string{}
-	if flowTarget, err := resolveTarget(root, "feature.flows"); err == nil {
-		for _, f := range glob(root, filepath.Join(flowTarget.dir, flowTarget.glob)) {
-			doc, err := loadYAML(f)
-			if err != nil {
-				return nil, err
-			}
-			flowID, _ := doc["id"].(string)
-			for _, raw := range asList(doc["operations"]) {
-				operation, _ := asMap(raw)
-				operationID, _ := operation["id"].(string)
-				if flowID == "" || operationID == "" {
-					continue
-				}
-				opID := flowID + ".operations." + operationID
-				flowOpOrder[opID] = append(flowOpOrder[opID], operationID)
-				for _, rawStep := range asList(operation["steps"]) {
-					step, _ := asMap(rawStep)
-					stepID, _ := step["id"].(string)
-					fullStepID := opID + ".steps." + stepID
-					for _, lc := range parseStepLifecycleRefs(step["lifecycles"]) {
-						if strings.Contains(lc, ".gates.") {
-							a.addLifecycleGate(lc, fullStepID)
-							continue
-						}
-						a.addLifecycleStep(lc, fullStepID)
-					}
-					entry := anchorFlowStep{ID: stepID, Kind: stringValue(step["kind"]), Protocol: stringValue(step["protocol"]), Operation: stringValue(step["operation"])}
-					for _, rawRule := range asList(step["rules"]) {
-						rule, _ := asMap(rawRule)
-						if ruleID := stringValue(rule["rule"]); ruleID != "" {
-							entry.Rules = append(entry.Rules, ruleID)
-							if flowRulesByStep[opID] == nil {
-								flowRulesByStep[opID] = map[string][]string{}
-							}
-							flowRulesByStep[opID][ruleID] = append(flowRulesByStep[opID][ruleID], opID+".steps."+stepID)
-						}
-					}
-					flowOps[opID] = append(flowOps[opID], entry)
-				}
-			}
-		}
-	}
-
-	// 登记文件归属，供 Write 定位。
+	// 登记 flow 规则/operation 文件归属与引用反向索引。
 	ruleTarget, err := resolveTarget(root, "feature.flows")
 	if err == nil {
 		for _, f := range glob(root, filepath.Join(ruleTarget.dir, ruleTarget.glob)) {
@@ -483,63 +446,24 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				fullOperationID := flowID + ".operations." + operationID
 				a.OperationFiles[relFile] = append(a.OperationFiles[relFile], operationID)
 				a.FlowOperationUsedBy[fullOperationID] = append(a.FlowOperationUsedBy[fullOperationID], pageOperationPages[fullOperationID]...)
-				roots := map[string]bool{}
-				for _, step := range flowOps[fullOperationID] {
-					if opID := step.Protocol; opID != "" {
-						if svc := httpService[opID]; svc != "" {
-							roots[svc] = true
-						}
-					}
-				}
-				closure := map[string]bool{}
-				var visit func(string)
-				visit = func(service string) {
-					if service == "" || closure[service] {
-						return
-					}
-					closure[service] = true
-					for _, callee := range serviceCalls[service] {
-						visit(callee)
-					}
-				}
-				for svc := range roots {
-					visit(svc)
-				}
 				for _, rawStep := range asList(operation["steps"]) {
 					step, _ := asMap(rawStep)
 					stepID, _ := step["id"].(string)
-					kind, _ := step["kind"].(string)
-					for _, rawRule := range asList(step["rules"]) {
-						item, _ := asMap(rawRule)
-						ruleID, _ := item["rule"].(string)
-						if ruleID == "" {
+					if stepID == "" {
+						continue
+					}
+					fullStepID := fullOperationID + ".steps." + stepID
+					for _, lc := range parseStepLifecycleRefs(step["lifecycles"]) {
+						if strings.Contains(lc, ".gates.") {
+							a.addLifecycleGate(lc, fullStepID)
 							continue
 						}
-						flowStepID := fullOperationID + ".steps." + stepID
-						a.FlowRuleUsedBy[ruleID] = append(a.FlowRuleUsedBy[ruleID], flowStepID)
-						impl := []string{"self"}
-						if kind == "backend" {
-							impl = []string{}
-							for _, candidate := range a.Rules[ruleID] {
-								if closure[serviceIDFromStep(candidate)] {
-									impl = append(impl, candidate)
-									a.FlowRuleUsedBy[ruleID] = append(a.FlowRuleUsedBy[ruleID], candidate)
-								}
-							}
-							sort.Strings(impl)
+						a.addLifecycleStep(lc, fullStepID)
+					}
+					for _, ruleID := range stringList(step["rules"]) {
+						if ruleID != "" {
+							a.FlowRuleUsedBy[ruleID] = append(a.FlowRuleUsedBy[ruleID], fullStepID)
 						}
-						if kind == "frontend" && stringValue(step["operation"]) != "" {
-							impl = flowRuleImplSteps(stringValue(step["operation"]), ruleID, flowRulesByStep, map[string]bool{})
-							for _, item := range impl {
-								a.FlowRuleUsedBy[ruleID] = append(a.FlowRuleUsedBy[ruleID], item)
-							}
-						}
-						a.OperationRuleFiles[relFile] = append(a.OperationRuleFiles[relFile], operationRuleAnchor{
-							Operation:     operationID,
-							Step:          stepID,
-							Rule:          ruleID,
-							ImplementedBy: impl,
-						})
 					}
 				}
 			}
@@ -623,8 +547,107 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 		}
 	}
+	if enumTarget, err := resolveTarget(root, "data.enums"); err == nil {
+		enumValues := map[string][]string{}
+		for _, f := range glob(root, filepath.Join(enumTarget.dir, enumTarget.glob)) {
+			doc, err := loadYAML(f)
+			if err != nil {
+				return nil, err
+			}
+			fileID, _ := doc["id"].(string)
+			for _, raw := range asList(doc["enums"]) {
+				item, _ := asMap(raw)
+				id := stringValue(item["id"])
+				if id == "" {
+					continue
+				}
+				type codeValue struct {
+					code  int64
+					value string
+				}
+				vals := []codeValue{}
+				for _, rawV := range asList(item["values"]) {
+					v, _ := asMap(rawV)
+					value := stringValue(v["value"])
+					if value == "" {
+						continue
+					}
+					code := int64(0)
+					switch n := v["code"].(type) {
+					case int:
+						code = int64(n)
+					case int64:
+						code = n
+					case float64:
+						code = int64(n)
+					}
+					vals = append(vals, codeValue{code: code, value: value})
+				}
+				sort.SliceStable(vals, func(i, j int) bool { return vals[i].code < vals[j].code })
+				list := make([]string, 0, len(vals))
+				for _, v := range vals {
+					list = append(list, v.value)
+				}
+				enumValues[fileID+".enums."+id] = list
+			}
+		}
+		enumSubjects := map[string][]lifecycleSubjectValue{}
+		if entityTarget, err := resolveTarget(root, "data.entities"); err == nil {
+			for _, f := range glob(root, filepath.Join(entityTarget.dir, entityTarget.glob)) {
+				if filepath.Base(f) == "_base.yaml" {
+					continue
+				}
+				doc, err := loadYAML(f)
+				if err != nil {
+					return nil, err
+				}
+				entityID, _ := doc["id"].(string)
+				if entityID == "" {
+					continue
+				}
+				short := strings.TrimPrefix(entityID, "data.entities.")
+				for _, raw := range asList(doc["fields"]) {
+					field, _ := asMap(raw)
+					fieldID := stringValue(field["id"])
+					enumID := strings.TrimPrefix(stringValue(field["type"]), "*")
+					if fieldID == "" || !strings.HasPrefix(enumID, "data.enums.") {
+						continue
+					}
+					enumSubjects[enumID] = append(enumSubjects[enumID], lifecycleSubjectValue{
+						ID:     short + "_" + contractspec.SnakeCase(fieldID),
+						Entity: entityID,
+						Field:  fieldID,
+					})
+				}
+			}
+		}
+		for file := range a.LifecycleFiles {
+			doc, err := loadYAML(filepath.Join(root, file))
+			if err != nil {
+				return nil, err
+			}
+			enumID := stringValue(doc["enum"])
+			if enumID != "" {
+				a.LifecycleStates[file] = enumValues[enumID]
+			}
+			subs := enumSubjects[enumID]
+			sort.SliceStable(subs, func(i, j int) bool {
+				if subs[i].Entity == subs[j].Entity {
+					return false
+				}
+				return subs[i].Entity < subs[j].Entity
+			})
+			a.LifecycleSubjects[file] = subs
+		}
+	}
 	for id := range a.FlowRuleUsedBy {
 		a.FlowRuleUsedBy[id] = uniqueSorted(a.FlowRuleUsedBy[id])
+	}
+	for id := range a.ServiceRuleUsedBy {
+		a.ServiceRuleUsedBy[id] = uniqueSorted(a.ServiceRuleUsedBy[id])
+	}
+	for id := range a.HTTPOperationUsedBy {
+		a.HTTPOperationUsedBy[id] = uniqueSorted(a.HTTPOperationUsedBy[id])
 	}
 	for id := range a.FlowOperationUsedBy {
 		a.FlowOperationUsedBy[id] = uniqueSorted(a.FlowOperationUsedBy[id])
@@ -890,9 +913,9 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			}
 		}
 	}
-	for _, file := range sortedOperationRuleKeys(a.OperationRuleFiles) {
-		for _, anchor := range a.OperationRuleFiles[file] {
-			ok, err := syncStepRuleField(filepath.Join(root, file), anchor.Operation, anchor.Step, anchor.Rule, anchor.ImplementedBy)
+	for _, file := range sortedLifecycleFileKeys(a.LifecycleFiles) {
+		if values, ok := a.LifecycleStates[file]; ok {
+			ok, err := syncNestedFieldFlow(filepath.Join(root, file), "states", "values", values)
 			if err != nil {
 				return changed, err
 			}
@@ -900,8 +923,15 @@ func (a *Anchors) Write(root string) ([]string, error) {
 				changed = append(changed, file)
 			}
 		}
-	}
-	for _, file := range sortedLifecycleFileKeys(a.LifecycleFiles) {
+		if subjects, ok := a.LifecycleSubjects[file]; ok {
+			ok, err := syncTopLevelFieldLines(filepath.Join(root, file), "subjects", renderLifecycleSubjectLines(subjects))
+			if err != nil {
+				return changed, err
+			}
+			if ok {
+				changed = append(changed, file)
+			}
+		}
 		for _, item := range a.LifecycleFiles[file] {
 			if item.kind == "gate" {
 				ok, err := syncItemFieldBlock(filepath.Join(root, file), "gates", "id", item.name, "implemented_by", a.LifecycleGates[item.id])
@@ -972,8 +1002,8 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			changed = append(changed, file)
 		}
 	}
-	for _, file := range sortedStringKeys(a.MountResources) {
-		ok, err := syncNestedFieldFlow(filepath.Join(root, file), "mount", "resources", a.MountResources[file])
+	for _, file := range sortedStringKeys(a.MountFlows) {
+		ok, err := syncNestedField(filepath.Join(root, file), "mount", "flows", a.MountFlows[file])
 		if err != nil {
 			return changed, err
 		}
@@ -981,8 +1011,17 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			changed = append(changed, file)
 		}
 	}
+	for _, anchor := range a.HTTPOperations {
+		ok, err := syncHTTPOperationUsedBy(filepath.Join(root, anchor.File), anchor, a.HTTPOperationUsedBy[anchor.ID])
+		if err != nil {
+			return changed, err
+		}
+		if ok {
+			changed = append(changed, anchor.File)
+		}
+	}
 	for _, file := range sortedMountKeys(a.ServiceMounts) {
-		ok, err := syncServiceMount(filepath.Join(root, file), a.ServiceMounts[file])
+		ok, err := syncServiceMount(filepath.Join(root, file), a.ServiceMounts[file], a.MountProtocols)
 		if err != nil {
 			return changed, err
 		}
@@ -998,6 +1037,20 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			}
 			relFile := rel(root, f)
 			fileID, _ := doc["id"].(string)
+			for _, raw := range asList(doc["rules"]) {
+				rule, _ := asMap(raw)
+				ruleID, _ := rule["id"].(string)
+				if ruleID == "" {
+					continue
+				}
+				ok, err := syncItemFieldBlock(filepath.Join(root, relFile), "rules", "id", ruleID, "used_by", a.ServiceRuleUsedBy[fileID+".rules."+ruleID])
+				if err != nil {
+					return changed, err
+				}
+				if ok {
+					changed = append(changed, relFile)
+				}
+			}
 			for _, raw := range asList(doc["services"]) {
 				item, _ := asMap(raw)
 				name, _ := item["id"].(string)
@@ -1014,21 +1067,13 @@ func (a *Anchors) Write(root string) ([]string, error) {
 				if a.StepClosure == nil {
 					continue
 				}
-				serviceID := contractid.ServiceID(fileID, name)
 				for _, rawStep := range asList(item["steps"]) {
 					step, _ := asMap(rawStep)
 					stepID, _ := step["id"].(string)
 					if stepID == "" {
 						continue
 					}
-					ok, err = syncStepObjectList(filepath.Join(root, relFile), name, stepID, "rules", renderRules(a.StepClosure.MergedRules(serviceID, stepID)))
-					if err != nil {
-						return changed, err
-					}
-					if ok {
-						changed = append(changed, relFile)
-					}
-					ok, err = syncStepObjectList(filepath.Join(root, relFile), name, stepID, "errors", renderErrors(a.StepClosure.MergedErrors(serviceID, stepID)))
+					ok, err = syncStepObjectList(filepath.Join(root, relFile), name, stepID, "errors", renderErrors(a.StepClosure.MergedErrors(contractid.ServiceID(fileID, name), stepID)))
 					if err != nil {
 						return changed, err
 					}
@@ -1103,51 +1148,22 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			}
 		}
 	}
-	for _, file := range sortedOperationRuleKeys(a.OperationRuleFiles) {
-		doc, err := loadYAML(filepath.Join(root, file))
-		if err != nil {
-			return nil, err
-		}
-		operations := map[string]map[string]any{}
-		for _, raw := range asList(doc["operations"]) {
-			operation, _ := asMap(raw)
-			if id, _ := operation["id"].(string); id != "" {
-				operations[id] = operation
-			}
-		}
-		for _, anchor := range a.OperationRuleFiles[file] {
-			operation := operations[anchor.Operation]
-			if operation == nil {
-				drift = append(drift, fmt.Sprintf("%s: operation %s not found", file, anchor.Operation))
-				continue
-			}
-			var step map[string]any
-			for _, rawStep := range asList(operation["steps"]) {
-				candidate, _ := asMap(rawStep)
-				if id, _ := candidate["id"].(string); id == anchor.Step {
-					step = candidate
-					break
-				}
-			}
-			if step == nil {
-				drift = append(drift, fmt.Sprintf("%s: operation %s step %s not found", file, anchor.Operation, anchor.Step))
-				continue
-			}
-			for _, rawRule := range asList(step["rules"]) {
-				item, _ := asMap(rawRule)
-				if ruleID, _ := item["rule"].(string); ruleID != anchor.Rule {
-					continue
-				}
-				if got := sourceList(item["implemented_by"]); !sameSet(got, anchor.ImplementedBy) {
-					drift = append(drift, fmt.Sprintf("%s: %s.steps.%s.rules.%s.implemented_by must be %v, got %v", file, anchor.Operation, anchor.Step, anchor.Rule, anchor.ImplementedBy, got))
-				}
-			}
-		}
-	}
 	for _, file := range sortedLifecycleFileKeys(a.LifecycleFiles) {
 		doc, err := loadYAML(filepath.Join(root, file))
 		if err != nil {
 			return nil, err
+		}
+		if want, ok := a.LifecycleStates[file]; ok {
+			states, _ := asMap(doc["states"])
+			if got := stringList(states["values"]); !sameOrderedStrings(got, want) {
+				drift = append(drift, fmt.Sprintf("%s: states.values must be %v, got %v", file, want, got))
+			}
+		}
+		if want, ok := a.LifecycleSubjects[file]; ok {
+			got := lifecycleSubjectsFromDoc(doc["subjects"])
+			if !sameLifecycleSubjectValues(got, want) {
+				drift = append(drift, fmt.Sprintf("%s: subjects must be generated from data.entities lifecycle fields: want %v, got %v", file, want, got))
+			}
 		}
 		fileID, _ := doc["id"].(string)
 		for _, item := range a.LifecycleFiles[file] {
@@ -1242,10 +1258,34 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		if !sameSet(got, a.MountServices[file]) {
 			drift = append(drift, fmt.Sprintf("%s: mount.services must be %v, got %v", file, a.MountServices[file], got))
 		}
+	}
+	for _, file := range sortedStringKeys(a.MountFlows) {
+		doc, err := loadYAML(filepath.Join(root, file))
+		if err != nil {
+			return nil, err
+		}
+		mount, _ := asMap(doc["mount"])
+		got := []string{}
 		if mount != nil {
-			if got := stringList(mount["resources"]); !sameSet(got, a.MountResources[file]) {
-				drift = append(drift, fmt.Sprintf("%s: mount.resources must be %v, got %v", file, a.MountResources[file], got))
-			}
+			got = stringList(mount["flows"])
+		}
+		if !sameSet(got, a.MountFlows[file]) {
+			drift = append(drift, fmt.Sprintf("%s: mount.flows must be %v, got %v", file, a.MountFlows[file], got))
+		}
+	}
+	for _, anchor := range a.HTTPOperations {
+		doc, err := loadYAML(filepath.Join(root, anchor.File))
+		if err != nil {
+			return nil, err
+		}
+		op := httpOperationFromDoc(doc, anchor)
+		got := []string{}
+		if op != nil {
+			got = stringList(op["used_by"])
+		}
+		want := a.HTTPOperationUsedBy[anchor.ID]
+		if !sameSet(got, want) {
+			drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", anchor.File, anchor.ID, want, got))
 		}
 	}
 	for _, file := range sortedMountKeys(a.ServiceMounts) {
@@ -1255,8 +1295,12 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		}
 		mount, _ := asMap(doc["mount"])
 		got := serviceplan.Mount{}
+		gotHandlers := []string{}
 		if mount != nil {
-			got.Handlers = stringList(mount["handlers"])
+			for _, raw := range asList(mount["handlers"]) {
+				item, _ := asMap(raw)
+				gotHandlers = append(gotHandlers, stringValue(item["service"])+"\x00"+stringValue(item["protocol"]))
+			}
 			got.Publics = stringList(mount["publics"])
 			got.Internals = stringList(mount["internals"])
 			got.Crons = stringList(mount["crons"])
@@ -1266,12 +1310,18 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			}
 		}
 		want := a.ServiceMounts[file]
+		wantHandlers := []string{}
+		for _, handler := range want.Handlers {
+			wantHandlers = append(wantHandlers, handler+"\x00"+a.MountProtocols[handler])
+		}
+		if !sameSet(gotHandlers, wantHandlers) {
+			drift = append(drift, fmt.Sprintf("%s: mount.handlers must be %v, got %v", file, wantHandlers, gotHandlers))
+		}
 		for _, item := range []struct {
 			field string
 			got   []string
 			want  []string
 		}{
-			{"handlers", got.Handlers, want.Handlers},
 			{"publics", got.Publics, want.Publics},
 			{"internals", got.Internals, want.Internals},
 			{"crons", got.Crons, want.Crons},
@@ -1293,6 +1343,18 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			}
 			relFile := rel(root, f)
 			fileID, _ := doc["id"].(string)
+			for _, raw := range asList(doc["rules"]) {
+				rule, _ := asMap(raw)
+				ruleID, _ := rule["id"].(string)
+				if ruleID == "" {
+					continue
+				}
+				got := stringList(rule["used_by"])
+				want := a.ServiceRuleUsedBy[fileID+".rules."+ruleID]
+				if !sameSet(got, want) {
+					drift = append(drift, fmt.Sprintf("%s: %s.used_by must be %v, got %v", relFile, fileID+".rules."+ruleID, want, got))
+				}
+			}
 			for _, raw := range asList(doc["services"]) {
 				item, _ := asMap(raw)
 				name, _ := item["id"].(string)
@@ -1314,9 +1376,6 @@ func (a *Anchors) Check(root string) ([]string, error) {
 					if stepID == "" {
 						continue
 					}
-					if got, want := ruleLines(step["rules"]), renderRules(a.StepClosure.MergedRules(serviceID, stepID)); !sameLines(got, want) {
-						drift = append(drift, fmt.Sprintf("%s: %s.steps.%s.rules must be %v, got %v", relFile, serviceID, stepID, want, got))
-					}
 					if got, want := errorLines(step["errors"]), renderErrors(a.StepClosure.MergedErrors(serviceID, stepID)); !sameLines(got, want) {
 						drift = append(drift, fmt.Sprintf("%s: %s.steps.%s.errors must be %v, got %v", relFile, serviceID, stepID, want, got))
 					}
@@ -1325,16 +1384,6 @@ func (a *Anchors) Check(root string) ([]string, error) {
 		}
 	}
 	return drift, nil
-}
-
-// sortedOperationRuleKeys 返回 operation rule 锚点的文件键。
-func sortedOperationRuleKeys(m map[string][]operationRuleAnchor) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
 }
 
 func sortedStringKeys(m map[string][]string) []string {
@@ -1949,127 +1998,6 @@ func yamlScalar(value string) string {
 	return value
 }
 
-// syncStepRuleField 写回 operations[].steps[].rules[] 的 implemented_by 列表。
-func syncStepRuleField(path, operationID, stepID, ruleID string, implementedBy []string) (bool, error) {
-	yamlPath := path
-	b, err := os.ReadFile(yamlPath)
-	if err != nil {
-		return false, err
-	}
-	lines := strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
-	opStart := -1
-	for i, line := range lines {
-		if line != "operations:" {
-			continue
-		}
-		for j := i + 1; j < len(lines); j++ {
-			if strings.HasPrefix(lines[j], "  - id: ") && strings.TrimSpace(strings.TrimPrefix(lines[j], "  - id: ")) == operationID {
-				opStart = j
-				break
-			}
-			if strings.TrimSpace(lines[j]) != "" && !strings.HasPrefix(lines[j], " ") {
-				break
-			}
-		}
-		break
-	}
-	if opStart < 0 {
-		return false, fmt.Errorf("%s: operation %s not found", path, operationID)
-	}
-	opEnd := len(lines)
-	for j := opStart + 1; j < len(lines); j++ {
-		if strings.HasPrefix(lines[j], "  - id: ") || (strings.TrimSpace(lines[j]) != "" && !strings.HasPrefix(lines[j], " ")) {
-			opEnd = j
-			break
-		}
-	}
-	stepStart := -1
-	for j := opStart + 1; j < opEnd; j++ {
-		if strings.HasPrefix(lines[j], "      - id: ") && strings.TrimSpace(strings.TrimPrefix(lines[j], "      - id: ")) == stepID {
-			stepStart = j
-			break
-		}
-	}
-	if stepStart < 0 {
-		return false, fmt.Errorf("%s: operation %s step %s not found", path, operationID, stepID)
-	}
-	stepEnd := opEnd
-	for j := stepStart + 1; j < opEnd; j++ {
-		if strings.HasPrefix(lines[j], "      - ") || (strings.TrimSpace(lines[j]) != "" && len(lines[j])-len(strings.TrimLeft(lines[j], " ")) <= 6) {
-			stepEnd = j
-			break
-		}
-	}
-	for j := stepStart + 1; j < stepEnd; j++ {
-		trimmed := strings.TrimSpace(lines[j])
-		if !isFlowItemStart(lines[j]) && strings.HasPrefix(trimmed, "- rule: ") && strings.TrimSpace(strings.TrimPrefix(trimmed, "- rule: ")) == ruleID {
-			indent := lines[j][:len(lines[j])-len(strings.TrimLeft(lines[j], " "))]
-			end := j + 1
-			for end < stepEnd && (strings.TrimSpace(lines[end]) == "" || len(lines[end])-len(strings.TrimLeft(lines[end], " ")) > len(indent)) {
-				end++
-			}
-			rendered := indent + "- { rule: " + ruleID + ", implemented_by: " + renderFlowList(implementedBy) + " }"
-			lines = append(lines[:j], append([]string{rendered}, lines[end:]...)...)
-			out := strings.Join(lines, "\n") + "\n"
-			if out == string(b) {
-				return false, nil
-			}
-			return true, os.WriteFile(path, []byte(out), 0o644)
-		}
-		if !isFlowItemStart(lines[j]) {
-			continue
-		}
-		joined := lines[j]
-		end := j
-		open := strings.Index(joined, "{")
-		for flowClose(joined, open) < 0 && end+1 < stepEnd {
-			end++
-			joined += "\n" + lines[end]
-		}
-		close := flowClose(joined, open)
-		if close < 0 {
-			continue
-		}
-		matched := false
-		for _, e := range flowEntries(joined[open+1 : close]) {
-			if flowScalar(e.key) == "rule" && flowScalar(e.value) == ruleID {
-				matched = true
-				break
-			}
-		}
-		if !matched {
-			j = end
-			continue
-		}
-		newText, _, err := syncFlowRaw(joined, "rule", ruleID, "implemented_by", renderFlowList(implementedBy))
-		if err != nil {
-			return false, err
-		}
-		if newText == joined {
-			return false, nil
-		}
-		replaced := strings.Split(newText, "\n")
-		lines = append(lines[:j], append(replaced, lines[end+1:]...)...)
-		out := strings.Join(lines, "\n") + "\n"
-		if out == string(b) {
-			return false, nil
-		}
-		return true, os.WriteFile(path, []byte(out), 0o644)
-	}
-	return false, fmt.Errorf("%s: step %s rule %s not found", path, stepID, ruleID)
-}
-
-// flowRuleImplSteps 返回被调用 operation 中携带指定规则的 step，递归穿透 operation 调用。
-func flowRuleImplSteps(operationID, ruleID string, rulesByStep map[string]map[string][]string, seen map[string]bool) []string {
-	if seen[operationID] {
-		return nil
-	}
-	seen[operationID] = true
-	out := append([]string(nil), rulesByStep[operationID][ruleID]...)
-	sort.Strings(out)
-	return out
-}
-
 // pageErrorUsedBy 返回错误 → 引用它的页面契约文件与次数。
 func pageErrorUsedBy(root string) map[string]map[string]int {
 	dir, pattern := "contracts/features/pages", "*.yaml"
@@ -2203,4 +2131,161 @@ func pageOperationConsumers(root string) map[string][]string {
 		}
 	}
 	return out
+}
+
+// renderLifecycleSubjectLines 渲染生命周期 subjects 块（由 data.entities 字段生成）。
+func renderLifecycleSubjectLines(subjects []lifecycleSubjectValue) []string {
+	lines := []string{"subjects:"}
+	for _, subj := range subjects {
+		lines = append(lines, fmt.Sprintf("  - { id: %s, entity: %s, field: %s }", subj.ID, subj.Entity, subj.Field))
+	}
+	return lines
+}
+
+func lifecycleSubjectsFromDoc(raw any) []lifecycleSubjectValue {
+	var out []lifecycleSubjectValue
+	for _, item := range asList(raw) {
+		m, _ := asMap(item)
+		out = append(out, lifecycleSubjectValue{ID: stringValue(m["id"]), Entity: stringValue(m["entity"]), Field: stringValue(m["field"])})
+	}
+	return out
+}
+
+func sameLifecycleSubjectValues(a, b []lifecycleSubjectValue) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func sameOrderedStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func httpOperationFromDoc(doc map[string]any, anchor httpOperationAnchor) map[string]any {
+	paths, _ := asMap(doc["paths"])
+	rawClient, _ := asMap(paths[anchor.Client])
+	rawVersion, _ := asMap(rawClient[anchor.Version])
+	rawBusiness, _ := asMap(rawVersion[anchor.Business])
+	op, _ := asMap(rawBusiness[anchor.Method])
+	return op
+}
+
+// syncTopLevelFieldLines 替换顶层字段（如 subjects）的完整块。
+func syncTopLevelFieldLines(path, field string, rendered []string) (bool, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return false, err
+	}
+	lines := strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
+	start := -1
+	for i, line := range lines {
+		if strings.HasPrefix(line, field+":") {
+			start = i
+			break
+		}
+	}
+	if start < 0 {
+		if len(lines) > 0 && lines[len(lines)-1] != "" {
+			lines = append(lines, "")
+		}
+		lines = append(lines, rendered...)
+	} else {
+		end := fieldBlockEnd(lines, start+1, len(lines), 0)
+		lines = append(lines[:start], append(rendered, lines[end:]...)...)
+	}
+	out := strings.Join(lines, "\n") + "\n"
+	if out == string(b) {
+		return false, nil
+	}
+	return true, os.WriteFile(path, []byte(out), 0o644)
+}
+
+// syncHTTPOperationUsedBy 写回 paths.<client>.<version>.<business>.<method>.used_by。
+func syncHTTPOperationUsedBy(path string, anchor httpOperationAnchor, values []string) (bool, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return false, err
+	}
+	lines := strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
+	findChild := func(start, end, indent int, key string) int {
+		prefix := strings.Repeat(" ", indent) + key + ":"
+		for i := start; i < end; i++ {
+			if lines[i] == prefix || strings.HasPrefix(lines[i], prefix+" ") {
+				return i
+			}
+		}
+		return -1
+	}
+	blockEnd := func(start, indent int) int {
+		j := start
+		for j < len(lines) {
+			if strings.TrimSpace(lines[j]) != "" && lineIndent(lines[j]) <= indent {
+				break
+			}
+			j++
+		}
+		return j
+	}
+	pathsLine := -1
+	for i, line := range lines {
+		if line == "paths:" {
+			pathsLine = i
+			break
+		}
+	}
+	if pathsLine < 0 {
+		return false, fmt.Errorf("%s: paths not found", path)
+	}
+	pathsEnd := blockEnd(pathsLine+1, 0)
+	clientLine := findChild(pathsLine+1, pathsEnd, 2, anchor.Client)
+	if clientLine < 0 {
+		return false, fmt.Errorf("%s: path client %s not found", path, anchor.Client)
+	}
+	versionLine := findChild(clientLine+1, blockEnd(clientLine+1, 2), 4, anchor.Version)
+	if versionLine < 0 {
+		return false, fmt.Errorf("%s: path version %s not found", path, anchor.Version)
+	}
+	businessLine := findChild(versionLine+1, blockEnd(versionLine+1, 4), 6, anchor.Business)
+	if businessLine < 0 {
+		return false, fmt.Errorf("%s: path business %s not found", path, anchor.Business)
+	}
+	methodLine := findChild(businessLine+1, blockEnd(businessLine+1, 6), 8, anchor.Method)
+	if methodLine < 0 {
+		return false, fmt.Errorf("%s: path method %s not found", path, anchor.Method)
+	}
+	opEnd := blockEnd(methodLine+1, 8)
+	rendered := renderListBlock("          ", "used_by", values)
+	fieldLine := findChild(methodLine+1, opEnd, 10, "used_by")
+	if fieldLine < 0 {
+		insert := opEnd
+		for insert > methodLine+1 && strings.TrimSpace(lines[insert-1]) == "" {
+			insert--
+		}
+		lines = append(lines[:insert], append(rendered, lines[insert:]...)...)
+	} else {
+		fieldEnd := fieldBlockEnd(lines, fieldLine+1, opEnd, 10)
+		if sameLines(lines[fieldLine:fieldEnd], rendered) {
+			return false, nil
+		}
+		lines = append(lines[:fieldLine], append(rendered, lines[fieldEnd:]...)...)
+	}
+	out := strings.Join(lines, "\n") + "\n"
+	if out == string(b) {
+		return false, nil
+	}
+	return true, os.WriteFile(path, []byte(out), 0o644)
 }

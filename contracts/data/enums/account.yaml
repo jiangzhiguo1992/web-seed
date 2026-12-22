@@ -28,39 +28,40 @@ enums:
       - feature.flows.account.operations.browse.steps.list
       - feature.flows.account.operations.browse.steps.validateFilters
 
-  - id: auth_status
-    description: "认证记录状态"
+  - id: auth_contact_status
+    description: "手机号/邮箱认证绑定状态"
     lifecycles:
       - cap.lifecycles.auth_contact
-      - cap.lifecycles.auth_pwd
     values:
       - { value: unverified, code: 0, description: "未认证" }
       - { value: verified, code: 1, description: "已认证" }
       - { value: disabled, code: 2, description: "已停用" }
     used_by:
-      - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post
-      - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post
-      - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post
       - cap.services.auth.services.bind_email.steps.create_status
       - cap.services.auth.services.bind_email.steps.disable_status
       - cap.services.auth.services.bind_email.steps.enable_status
       - cap.services.auth.services.bind_email.steps.replace_status
-      - cap.services.auth.services.bind_email.steps.to_binding
-      - cap.services.auth.services.bind_password.steps.create_status
-      - cap.services.auth.services.bind_password.steps.disable_status
-      - cap.services.auth.services.bind_password.steps.enable_status
-      - cap.services.auth.services.bind_password.steps.to_binding
       - cap.services.auth.services.bind_phone.steps.create_status
       - cap.services.auth.services.bind_phone.steps.disable_status
       - cap.services.auth.services.bind_phone.steps.enable_status
       - cap.services.auth.services.bind_phone.steps.replace_status
-      - cap.services.auth.services.bind_phone.steps.to_binding
-      - cap.services.auth.services.login.steps.load
       - cap.services.verification.services.send.steps.resolve_target
       - cap.services.verification.services.verify.steps.resolve_target
       - cap.services.verification.services.verify.steps.status_verified
       - data.entities.auth_email
       - data.entities.auth_phone
+
+  - id: auth_pwd_status
+    description: "密码认证绑定状态"
+    lifecycles:
+      - cap.lifecycles.auth_pwd
+    values:
+      - { value: verified, code: 1, description: "已认证" }
+      - { value: disabled, code: 2, description: "已停用" }
+    used_by:
+      - cap.services.auth.services.bind_password.steps.create_status
+      - cap.services.auth.services.bind_password.steps.disable_status
+      - cap.services.auth.services.bind_password.steps.enable_status
       - data.entities.auth_pwd
 
   - id: token_status

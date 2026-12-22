@@ -169,6 +169,7 @@ func TestHTTPDeprecatedOperation(t *testing.T) {
 
 func TestHTTPRequestHeaderMappingValidation(t *testing.T) {
 	target := serviceMeta{
+		id:             "cap.services.x.services.get",
 		paramDecls:     map[string]string{"tenant": "_types.basics.string"},
 		requiredParams: map[string]bool{"tenant": true},
 	}
@@ -178,7 +179,7 @@ func TestHTTPRequestHeaderMappingValidation(t *testing.T) {
 			"schema": map[string]any{"type": "string"},
 		}},
 		"x-service-params": map[string]any{"header": []any{map[string]any{
-			"from": "X-Tenant", "to": "params.tenant", "type": "_types.basics.string",
+			"from": "X-Tenant", "to": "cap.services.x.services.get.params.tenant", "type": "_types.basics.string",
 		}}},
 	}
 	c := &Checker{}

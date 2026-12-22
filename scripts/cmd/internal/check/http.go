@@ -375,10 +375,12 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		fileStability, _ := doc["stability"].(string)
 		rawOps := rawHTTPOps(doc, policy, fileStability, c.httpAuthRequired(doc))
 		rawByID := map[string]rawHTTPOperation{}
-		resources := map[string]bool{}
+		expectedFlows := map[string]bool{}
 		for _, op := range rawOps {
 			rawByID[op.ID] = op
-			resources[strings.SplitN(op.Business, "/", 2)[0]] = true
+			for _, used := range opMeta[op.ID].UsedBy {
+				expectedFlows[used] = true
+			}
 		}
 		if err := openapispec.NormalizeHTTPDocument(doc, c.httpTypeResolver, c.strictHTTP, openapispec.HTTPNormalizeOptions{TransportHeaders: policy.TransportHeaders, BodyTypes: policy.BodyTypes, ResponseNames: policy.ResponseNames(), Version: c.httpRouteVersion, AuthRequired: c.httpAuthRequired(doc)}); err != nil {
 			for _, op := range rawOps {
@@ -605,7 +607,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		}
 		if c.strictHTTP {
 			c.checkHTTPMountServices(rel, mount, fileModule, serviceMeta, referencedServices)
-			c.checkHTTPMountResources(rel, mount, fileModule, resources)
+			c.checkHTTPMountFlows(rel, mount, expectedFlows)
 		}
 	}
 	if c.strictHTTP {
@@ -1444,35 +1446,24 @@ func (c *Checker) checkHTTPPaths(rel string, doc map[string]any, clients map[str
 	}
 }
 
-// checkHTTPMountResources 校验 mount.resources 与 paths 业务路径首段双向一致，
-// 且每个资源都是 owner_module 下已登记的 cap.services。
-func (c *Checker) checkHTTPMountResources(rel string, mount openapispec.HTTPMount, module string, computed map[string]bool) {
+// checkHTTPMountFlows 校验 mount.flows 与全部 operation.used_by 的并集双向一致。
+func (c *Checker) checkHTTPMountFlows(rel string, mount openapispec.HTTPMount, expected map[string]bool) {
 	declared := map[string]bool{}
-	for _, resource := range mount.Resources {
-		if declared[resource] {
-			c.rulef("http-mount", "%s: mount.resources repeats %s", rel, resource)
+	for _, step := range mount.Flows {
+		if declared[step] {
+			c.rulef("http-mount", "%s: mount.flows repeats %s", rel, step)
 			continue
 		}
-		declared[resource] = true
-		owner, ok := c.serviceOwner["cap.services."+resource]
-		if !ok {
-			if len(c.serviceOwner) > 0 {
-				c.rulef("http-mount", "%s: mount.resources references unknown service set cap.services.%s", rel, resource)
-			}
-			continue
-		}
-		if module != "" && owner != module {
-			c.rulef("http-mount", "%s: mount.resources %s belongs to %s, but the HTTP file belongs to %s", rel, resource, owner, module)
+		declared[step] = true
+	}
+	for step := range expected {
+		if !declared[step] {
+			c.rulef("http-mount", "%s: mount.flows is missing %s", rel, step)
 		}
 	}
-	for resource := range computed {
-		if !declared[resource] {
-			c.rulef("http-mount", "%s: mount.resources is missing %s", rel, resource)
-		}
-	}
-	for resource := range declared {
-		if !computed[resource] {
-			c.rulef("http-mount", "%s: mount.resources contains unused resource %s", rel, resource)
+	for step := range declared {
+		if !expected[step] {
+			c.rulef("http-mount", "%s: mount.flows contains unused flow step %s", rel, step)
 		}
 	}
 }
@@ -1797,7 +1788,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 	}
 	covered := map[string]bool{}
 	if hasBody {
-		paramPath, ok := serviceParamPath(body)
+		paramPath, ok := serviceParamPath(body, target.id)
 		if !ok {
 			c.rulef("http-service-type", "%s %s %s: x-service-params.body must be params.<service parameter path>, got %v", rel, method, path, body)
 		} else if hasRB {
@@ -1848,7 +1839,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 				c.rulef("http-service-params", "%s %s %s: form field requires from/to", rel, method, path)
 				continue
 			}
-			servicePath, ok := serviceParamPath(to)
+			servicePath, ok := serviceParamPath(to, target.id)
 			if !ok {
 				c.rulef("http-service-params", "%s %s %s: form field %s must map to params.<service parameter path>, got %v", rel, method, path, from, to)
 				continue
@@ -1939,7 +1930,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 				continue
 			}
 			mapped[location+"\x00"+from] = true
-			servicePath, ok := serviceParamPath(to)
+			servicePath, ok := serviceParamPath(to, target.id)
 			if !ok {
 				c.rulef("http-service-params", "%s %s %s: %s parameter %s to must map to params.<service parameter path>, got %v", rel, method, path, location, from, to)
 				continue
@@ -2007,7 +1998,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 			c.rulef("http-service-params", "%s %s %s: header mapping %s is not a declared header parameter", rel, method, path, from)
 			continue
 		}
-		servicePath, ok := serviceParamPath(to)
+		servicePath, ok := serviceParamPath(to, target.id)
 		if !ok {
 			c.rulef("http-service-params", "%s %s %s: header %s to must map to params.<service parameter path>, got %v", rel, method, path, from, to)
 			continue
@@ -2069,11 +2060,15 @@ func securityDeclares(op map[string]any, scheme string) bool {
 	return false
 }
 
-// serviceParamPath 解析 request 参数 to 的 params.<name>[.<field>] 表达式。
-func serviceParamPath(raw any) (string, bool) {
+// serviceParamPath 解析 request 参数 to 的完整 service 参数 ID：
+// cap.services.<file>.services.<service>.params.<name>[.<field>]。
+func serviceParamPath(raw any, serviceID string) (string, bool) {
 	value, _ := raw.(string)
-	path := strings.TrimPrefix(value, "params.")
-	if path == value || path == "" {
+	if serviceID == "" {
+		return "", false
+	}
+	path, ok := strings.CutPrefix(value, serviceID+".params.")
+	if !ok || path == "" {
 		return "", false
 	}
 	if !match(`^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$`, path) {

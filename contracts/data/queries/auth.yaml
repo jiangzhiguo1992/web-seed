@@ -193,7 +193,7 @@ queries:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
       - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: status, type: data.enums.account.enums.auth_status, description: "状态" }
+      - { id: status, type: data.enums.account.enums.auth_pwd_status, description: "状态" }
       - { id: username, type: _types.basics.string, description: "用户名或邮箱本地部分" }
       - { id: password_hash, type: _types.basics.string, description: "口令哈希" }
     returns:
@@ -293,7 +293,7 @@ queries:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
       - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: status, type: data.enums.account.enums.auth_status, description: "状态" }
+      - { id: status, type: data.enums.account.enums.auth_contact_status, description: "状态" }
       - { id: code, type: _types.basics.string, description: "编码或区号" }
       - { id: number, type: _types.basics.string, description: "账号编号或手机号" }
       - { id: operator, type: _types.basics.string, nullable: true, description: "运营商" }
@@ -329,7 +329,7 @@ queries:
     returns:
       - { id: auth_id, kind: scalar, type: _types.customs.id, description: "解析得到的认证记录 ID" }
       - { id: account_id, kind: scalar, type: _types.customs.id, description: "解析得到的账号 ID" }
-      - { id: status, kind: scalar, type: data.enums.account.enums.auth_status, description: "解析得到的绑定状态" }
+      - { id: status, kind: scalar, type: data.enums.account.enums.auth_contact_status, description: "解析得到的绑定状态" }
       - { id: err, kind: error, description: "错误" }
     errors:
       - platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
@@ -371,7 +371,7 @@ queries:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
       - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: status, type: data.enums.account.enums.auth_status, description: "状态" }
+      - { id: status, type: data.enums.account.enums.auth_contact_status, description: "状态" }
       - { id: username, type: _types.basics.string, description: "用户名或邮箱本地部分" }
       - { id: domain, type: _types.basics.string, description: "邮箱域名" }
       - { id: entity, type: _types.basics.string, nullable: true, description: "邮箱服务商" }
@@ -518,7 +518,7 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: status, type: data.enums.account.enums.auth_status, description: "状态" }
+      - { id: status, type: data.enums.account.enums.auth_contact_status, description: "状态" }
     returns:
       - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
@@ -541,7 +541,7 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: status, type: data.enums.account.enums.auth_status, description: "状态" }
+      - { id: status, type: data.enums.account.enums.auth_contact_status, description: "状态" }
     returns:
       - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
@@ -564,7 +564,7 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: status, type: data.enums.account.enums.auth_status, description: "状态" }
+      - { id: status, type: data.enums.account.enums.auth_pwd_status, description: "状态" }
     returns:
       - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }

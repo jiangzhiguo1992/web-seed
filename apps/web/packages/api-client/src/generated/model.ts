@@ -18,6 +18,14 @@ export const AuthBindAction = {
 
 export type AuthBindAction = (typeof AuthBindAction)[keyof typeof AuthBindAction]
 
+export const AuthContactStatus = {
+  Unverified: "unverified",
+  Verified: "verified",
+  Disabled: "disabled",
+} as const
+
+export type AuthContactStatus = (typeof AuthContactStatus)[keyof typeof AuthContactStatus]
+
 export const AuthPasswordAction = {
   Create: "create",
   Update: "update",
@@ -27,13 +35,12 @@ export const AuthPasswordAction = {
 
 export type AuthPasswordAction = (typeof AuthPasswordAction)[keyof typeof AuthPasswordAction]
 
-export const AuthStatus = {
-  Unverified: "unverified",
+export const AuthPwdStatus = {
   Verified: "verified",
   Disabled: "disabled",
 } as const
 
-export type AuthStatus = (typeof AuthStatus)[keyof typeof AuthStatus]
+export type AuthPwdStatus = (typeof AuthPwdStatus)[keyof typeof AuthPwdStatus]
 
 export const AuthType = {
   Pwd: "pwd",

@@ -344,7 +344,7 @@ paths:
 		t.Fatal(err)
 	}
 	got := string(b)
-	if !strings.Contains(got, "mount:\n  services:\n    - cap.services.x.services.consume\n    - cap.services.x.services.create\n  resources: [ a, b ]\n\npaths:") {
+	if !strings.Contains(got, "mount:\n  services:\n    - cap.services.x.services.consume\n    - cap.services.x.services.create\n  flows: [ ]\n\npaths:") {
 		t.Fatalf("mount.services was not inserted before the block separator:\n%s", got)
 	}
 	if drift, err := a.Check(root); err != nil {
@@ -393,7 +393,7 @@ services:
     steps:
       - id: create
         kind: logic
-        rules: [ { rule: feature.flows.x.rules.r1 } ]
+        rules: [ cap.services.x.rules.r1 ]
         lifecycles: [ cap.lifecycles.x.create ]
       - id: emit_created
         kind: queue
@@ -402,7 +402,7 @@ services:
     steps:
       - id: transition
         kind: logic
-        rules: [ { rule: feature.flows.x.rules.r1 } ]
+        rules: [ cap.services.x.rules.r1 ]
         lifecycles:
           - cap.lifecycles.x.transitions.activate
           - cap.lifecycles.x.gates.from_pending
@@ -420,6 +420,10 @@ services:
     steps:
       - id: handle
         kind: logic
+rules:
+  - id: r1
+    summary: "服务端规则"
+    used_by: []
 `)
 	writeFixture(t, root, "contracts/features/flows/x.yaml", `id: feature.flows.x
 operations:
@@ -427,9 +431,7 @@ operations:
     steps:
       - id: create
         kind: backend
-        rules:
-          - rule: feature.flows.x.rules.r1
-            implemented_by: []
+        rules: [ feature.flows.x.rules.r1 ]
 rules:
   - id: r1
     used_by: []
@@ -664,35 +666,6 @@ gates:
 		if strings.Contains(text, stale) {
 			t.Fatalf("lifecycle still contains %q:\n%s", stale, text)
 		}
-	}
-}
-
-func TestSyncStepRuleFieldInlineRules(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "flow.yaml")
-	body := `operations:
-  - id: op
-    steps:
-      - id: step
-        rules:
-          - { rule: feature.flows.x.rules.r1 }
-`
-	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	changed, err := syncStepRuleField(path, "op", "step", "feature.flows.x.rules.r1", []string{"cap.services.x.services.create"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !changed {
-		t.Fatal("expected write")
-	}
-	b, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	text := string(b)
-	if !strings.Contains(text, "          - { rule: feature.flows.x.rules.r1, implemented_by: [ cap.services.x.services.create ] }") {
-		t.Fatalf("inline rule not updated:\n%s", text)
 	}
 }
 

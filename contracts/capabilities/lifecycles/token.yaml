@@ -16,14 +16,14 @@ states:
   initial: active
   final: [ revoked, expired ]
 subjects:
-  - { entity: data.entities.token, field: status }
+  - { id: token_status, entity: data.entities.token, field: Status }
 
 create:
   requires:
     - lifecycle: cap.lifecycles.account
-      subject: { entity: data.entities.account, field: status }
+      subject: [ account_status ]
       states: [ active ]
-      rules: [ feature.flows.auth.rules.auth_token_requires_active_account ]
+      description: "仅当 account 的 account.status 处于 active 时允许；非 active 账号不可签发、刷新或使用 JWT"
       on_violation: platform.errors.account.errors.AUTH_TOKEN_INVALID
   implemented_by:
     - cap.services.token.services.issue.steps.create_token

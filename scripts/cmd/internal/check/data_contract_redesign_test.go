@@ -9,14 +9,18 @@ func TestLifecycleStateOrderFollowsEnumCode(t *testing.T) {
 	c := &Checker{enumValueOrder: map[string][]string{
 		"data.enums.x.enums.state": {"first", "second", "third"},
 	}}
-	c.checkLifecycleStateOrder("f", "data.enums.x.enums.state", []string{"first", "third"})
+	c.checkLifecycleStateOrder("f", "data.enums.x.enums.state", []string{"first", "second", "third"})
 	if len(c.errs) != 0 {
-		t.Fatalf("code-ordered subset reported: %v", c.errs)
+		t.Fatalf("code-ordered full set reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.checkLifecycleStateOrder("f", "data.enums.x.enums.state", []string{"second", "first"})
-	mustContainRule(t, c.errs, "lifecycle-state-order")
+	c.checkLifecycleStateOrder("f", "data.enums.x.enums.state", []string{"first", "third"})
+	mustContainRule(t, c.errs, "lifecycle-generated")
+
+	c.errs = nil
+	c.checkLifecycleStateOrder("f", "data.enums.x.enums.state", []string{"second", "first", "third"})
+	mustContainRule(t, c.errs, "lifecycle-generated")
 }
 
 func TestQueryConstraintCoverage(t *testing.T) {

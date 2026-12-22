@@ -79,7 +79,7 @@ queues / crons ──service──> services
 | service step → external protocol | `cap.protocols.external.<file>.operations.<id>` | `kind: protocol` + `protocol` |
 | service → query | `services/**` 的 step | `kind: query` + `query` |
 | service → service | `services/**` 的 step | `kind: service` + `service` |
-| service → rule | `services/**` 的 step | `rules[].rule` + `rules[].source`（任意 kind） |
+| service → rule | `services/**` 的 step | `rules[]`（`list<string>`，`cap.services.<file>.rules.<id>`，仅当前 step 自身规则；`used_by` 生成） |
 | service → error | `services/**` 的 step | `errors[].error` + `errors[].source`（任意 kind） |
 | service → lifecycle | `services/**` 的 step | `lifecycles[]` 里的 lifecycle ID 字符串 |
 | service → queues | `services/**` 的 step | `kind: queue` + 单值 `queue` |
@@ -142,13 +142,14 @@ queues / crons ──service──> services
 
 - 状态机属于能力层（`cap.lifecycles`），业务规则属于 `features/flows`；features 下不再建状态机。
 - 一文件 = 一个状态机；`subjects[]` 可列出共享同一状态机的多个 `{entity, field}`，必须同枚举、同 `owner_module`；同一 `(entity, field)` 只能被一份契约声明。`[强制: lifecycle-subject]` `[强制: lifecycle-dimension]`
-- `cap.lifecycles` 只能用 `enum` 表达状态枚举。`data.entities.fields` 中的 `data.enums.*` 可以是状态枚举，也可以是类型枚举，不要求都关联生命周期；被生命周期用作状态轴时，`states.values` 必须按该枚举 `values[].code` 升序排列（可只取子集，不能乱序）。`[强制: lifecycle-state-order]`
+- `cap.services` 顶层 `rules` 与 `feature.flows.rules` 分别承载后端与前端规则，命名空间分别为 `cap.services.<file>.rules.<id>` / `feature.flows.<file>.rules.<id>`；各自 `used_by` 只包含本命名空间引用方。`cap.services.schemas` 不再声明 `validation`；`when` 分支用 `description` 软约束描述。`[强制: service-rule-ref]` `[强制: service-rule-anchor]`
+- `cap.lifecycles` 只能用 `enum` 表达状态枚举。`data.entities.fields` 中的 `data.enums.*` 可以是状态枚举，也可以是类型枚举；状态枚举字段的 type 指向该生命周期枚举。`states.values` 与 `subjects` 由 gen-graph 从 `data.enums` / `data.entities` 中 type 等于该枚举的字段生成并与源双向对账，`states.values` 必须精确等于枚举按 `values[].code` 升序的取值列表。`[强制: lifecycle-generated]`
 - 所有状态必须从 `initial` 可达；`final` 必填（没有终态写 `[]`）；`destroy` 可从任意非终态销毁。`[强制: lifecycle-structure]` `[强制: lifecycle-exhaustive]`
 - 幂等转换用 `from` 自环表达，不单独维护幂等列表。
 - 跨维度前置写 `requires`（目标 lifecycle + subject + 状态集合 + 解释规则 + `on_violation`），subject 必须是被引用 lifecycle 的已声明 `(entity, field)`；列表内 AND，requires 图不得有环；实现该动作的 service 必须自行校验。`[强制: lifecycle-requires]`
-- 声明了动作就必须有实现：`create/destroy/transitions[].implemented_by` 不得为空，由 `step.lifecycles` 反推写入。`[强制: lifecycle-anchors]`
+- 声明了动作就必须有实现：`create/destroy/transitions[].implemented_by` 不得为空，由 `step.lifecycles` 反推写入。`states.values`、`subjects` 由 gen-graph 从 `data.enums`、`data.entities` 生成并双向对账；`requires[]` 为 `{lifecycle, description, subject, states, on_violation}`，`subject` 是目标 lifecycle `subjects[].id` 的 `list<string>`，不含 `rules`。`[强制: lifecycle-anchors]` `[强制: lifecycle-generated]` `[强制: lifecycle-requires]`
 - 前置检查由必填的 `gates[]` 声明：`id` 后紧跟必填的 `description` 说明检查意图；`values` 是该检查允许的条件值，与 create/destroy/transitions 无关，step 可单独引用 gate 或与任意动作并存；`implemented_by` 由 `step.lifecycles` 中以 `.gates.` 结尾的引用反推；未被引用的 gate 不创建。`[强制: lifecycle-gates]` `[强制: lifecycle-anchors]`
-- 每个 step 的 `errors` 必须覆盖 query、子 service、lifecycle requires、validation、queue 全部消费者的错误闭包、cron handler 的错误闭包与 external protocol operation 的 `platform_error` 带来的全部错误，`source` 指向直接来源；这些派生错误由 `gen-graph` 自动补齐，业务自生错误才写 `self`。`rules` 同理覆盖 lifecycle requires 与子 service 规则。`[强制: service-errors]` `[强制: service-rule-closure]`
+- 每个 step 的 `errors` 必须覆盖 query、子 service、lifecycle requires、validation、queue 全部消费者的错误闭包、cron handler 的错误闭包与 external protocol operation 的 `platform_error` 带来的全部错误，`source` 指向直接来源；这些派生错误由 `gen-graph` 自动补齐，业务自生错误才写 `self`。`rules` 是 `list<string>`，只引用 `cap.services.<file>.rules.<id>` 中当前 step 自身的规则，不再带入子 service/lifecycle 的规则闭包；规则 `used_by` 由 gen-graph 双向对账。`[强制: service-errors]` `[强制: service-rule-ref]` `[强制: service-rule-anchor]`
 - 调用 query 时，只要该 query 的任一 `kind!=read` 表项写入了受生命周期管理的列，调用步骤就必须在 `lifecycles` 中声明该列所属生命周期的正确载体：`create` 对应 `.create`，`delete` 对应 `.destroy`，`update` 至少对应一条 `.transitions.*` 或 `.gates.*`；混合写入多个生命周期时逐一满足。`[强制: service-query-lifecycle]`
 
 ### 4.3 queues / crons：两种触发源，不要混用
@@ -175,10 +176,10 @@ queues / crons ──service──> services
 
 ### 4.4 protocols：只写协议差异
 
-`protocols/external/` 是**出站**外部协议：`cap.protocols.external.<file>` 声明 `transport`（protocol/method/endpoint/content_type）、可选 `auth`（scheme/签名/header 模板/凭据占位）、`operations`（wire 字段的 request/response、错误码）与 `constraints`（编码、长度、频控、时效、回调等对接规则）；它不是本项目要实现的入站接口，不写 `owner_client`、不登记 `cap.routes`、不进 OpenAPI。每个 `operations[].errors[]` 必须写 `platform_error` 映射到存在的平台错误，service step 的 `errors` 自动继承所有这些平台错误并标注 source=operation ID。service step `kind: protocol` 必须引用 `cap.protocols.external.<file>.operations.<id>` 且该 operation 必须存在；step input 名必须是 operation request 字段 wire name 的 snake_case 归一（如 `templateId` → `template_id`）并覆盖全部 required 字段，step output 名与类型必须来自 response.fields 且类型一致。当前实例 `contracts/capabilities/protocols/external/huawei_sms.yaml` 定义华为云短信 `POST /sms/batchSendSms/v1`（X-WSSE / PasswordDigest、表单字段、结果码与回调规则）。
+`protocols/external/` 是**出站**外部协议：`cap.protocols.external.<file>` 声明 `transport`（protocol 枚举/method/endpoint/content_type）、可选 `auth`（id/description/headers/credentials/rules 鉴权步骤）、`operations`（参考 HTTP 模板的 request: headers/path/query/body 与 response: 状态码→变体列表、错误码）与 `constraints`（编码、长度、频控、时效、回调等对接规则）；它不是本项目要实现的入站接口，不写 `owner_client`、不登记 `cap.routes`、不进 OpenAPI。每个 `operations[].errors[]` 必须写 `platform_error` 映射到存在的平台错误，service step 的 `errors` 自动继承所有这些平台错误并标注 source=operation ID。service step `kind: protocol` 必须引用 `cap.protocols.external.<file>.operations.<id>` 且该 operation 必须存在；request.headers/path/query 的 `to` 必须映射到调用该 operation 的 service 的 params 完整 ID（`cap.services.<file>.services.<service>.params.<path...>`；headers 可选、path/query 必填），checker 校验 service 归属、路径存在与类型一致，不得悬空；request.body.fields 的 wire name 按 snake_case 归一映射到 step.input（如 `templateId` → `template_id`）并覆盖全部 required 字段；step output 名与类型必须来自 2xx response.*[].data.fields 且类型一致。当前实例 `contracts/capabilities/protocols/external/huawei_sms.yaml` 定义华为云短信 `POST /sms/batchSendSms/v1`（X-WSSE / PasswordDigest、表单字段、结果码与回调规则）。
 
 - 每个 operation 必须绑定 `service`，且目标只能是 `kind=protocol`、未被异步任务引用的同步 service。`[强制: http-operation]` `[强制: service-kind]`
-- 文件级 `mount` 只承载 `services` 与业务路径首段集合 `resources`；两者都由 `gen-graph` 写回，`mount.services` 精确等于 paths 中全部 service，`mount.resources` 精确等于业务路径首段且每项必须是同 `owner_module` 的 `cap.services.<name>`。`paths` 是 `client → version → 业务路径 → method`，业务路径不带前导 `/`；`auth`、`deprecated` 与 route_policy.permissions 在 `cap.routes.http` 声明并与 `platform.rbac.requirements.protocols` 及 operation 有效弃用状态双向对账，protocol 文件的 `request.headers` 必须在 `auth=Bearer` 时声明 `Authorization`、`auth=None` 时不得声明，由脚本双向对账。`[强制: http-mount]` `[强制: http-version]` `[强制: routes-access]` `[强制: routes-auth-header]` `[强制: routes-deprecated]`
+- 文件级 `mount` 只承载 `services` 与 `flows`；两者都由 `gen-graph` 写回，`mount.services` 精确等于 paths 中全部 service，`mount.flows` 精确等于全部 `operation.used_by` 的并集（不设 `min_items`）并与 flow step.protocol 双向对账；`paths.*.*.*.used_by` 也由 gen-graph 生成。`paths` 是 `client → version → 业务路径 → method`，业务路径不带前导 `/`；`auth`、`deprecated` 与 route_policy.permissions 在 `cap.routes.http` 声明并与 `platform.rbac.requirements.protocols` 及 operation 有效弃用状态双向对账，protocol 文件的 `request.headers` 必须在 `auth=Bearer` 时声明 `Authorization`、`auth=None` 时不得声明，由脚本双向对账；HTTP 请求参数的 `to` 必须写绑定 service 的完整参数 ID `cap.services.<file>.services.<service>.params.<path...>`。`[强制: http-mount]` `[强制: http-consumer]` `[强制: http-service-params]` `[强制: http-version]` `[强制: routes-access]` `[强制: routes-auth-header]` `[强制: routes-deprecated]`
 - 文件头 `owner_client` 是唯一 client 归属，`paths` 的 client key 必须且只能等于它；app 的 `client` 必须等于其 include 的每个文件的 `owner_client`。`[强制: http-client]` `[强制: owner-client]`
 - paths 中的 service 必须与 HTTP 文件同 `owner_module`；跨模块能力只能通过模块内 service 间接编排。`[强制: http-module]`
 - 只写协议差异：请求 / 响应形状与 header；权限、审计、限流、事务不在这里；信封、平台 header、基线状态由 `platform/protocol/http/*.yaml` 定义、生成器注入。

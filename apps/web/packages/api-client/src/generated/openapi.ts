@@ -197,7 +197,7 @@ export interface OpenApiAuthBinding {
   auth_id: number
   auth_type: "pwd" | "phone" | "email"
   masked_target?: string
-  status: "unverified" | "verified" | "disabled"
+  status: number
 }
 
 export interface OpenApiAuthResult {

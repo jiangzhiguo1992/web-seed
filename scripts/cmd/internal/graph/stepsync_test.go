@@ -34,16 +34,14 @@ services:
         errors: [ ]
       - id: own
         kind: logic
-        rules:
-          - { rule: feature.flows.x.rules.r2, source: [ self ] }
+        rules: [ ]
         errors: [ ]
   - id: parent
     steps:
       - id: call
         kind: service
         service: cap.services.x.services.child
-        rules:
-          - { rule: feature.flows.x.rules.r2, source: [ cap.services.x.services.child.steps.own ] }
+        rules: [ ]
         errors: [ ]
 `)
 	writeFixture(t, root, "contracts/data/queries/x.yaml", `id: data.queries.x
@@ -55,7 +53,10 @@ states:
   values: [ pending, active ]
 create:
   requires:
-    - rules: [ feature.flows.x.rules.r1 ]
+    - lifecycle: cap.lifecycles.other
+      description: "前置条件说明"
+      subject: [ other_status ]
+      states: [ pending ]
       on_violation: platform.errors.COMMON_INTERNAL
 `)
 	target, err := resolveTarget(root, "cap.services")
@@ -68,9 +69,6 @@ create:
 	}
 	if a.StepClosure == nil {
 		t.Fatal("step closure not loaded")
-	}
-	if got := a.Rules["feature.flows.x.rules.r2"]; len(got) != 1 || got[0] != "cap.services.x.services.child.steps.own" {
-		t.Fatalf("rules = %v", got)
 	}
 	if _, err := a.Write(root); err != nil {
 		t.Fatal(err)
@@ -88,10 +86,8 @@ create:
 	}
 	text := string(b)
 	for _, want := range []string{
-		`- { rule: feature.flows.x.rules.r1, source: [ cap.lifecycles.x.create ] }`,
 		`- { error: platform.errors.COMMON_INTERNAL, sources: [ cap.lifecycles.x.create ] }`,
 		`- { error: platform.errors.QUERY, sources: [ data.queries.x.queries.get ] }`,
-		`- { rule: feature.flows.x.rules.r1, source: [ cap.services.x.services.child.steps.load ] }`,
 		`- { error: platform.errors.COMMON_INTERNAL, sources: [ cap.services.x.services.child.steps.load ] }`,
 		`- { error: platform.errors.QUERY, sources: [ cap.services.x.services.child.steps.load ] }`,
 	} {

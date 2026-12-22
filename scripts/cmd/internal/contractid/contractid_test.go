@@ -70,23 +70,6 @@ func TestNormalizeQueuesDocQualifiesID(t *testing.T) {
 	}
 }
 
-func TestNormalizeFlowRules(t *testing.T) {
-	doc := map[string]any{
-		"rules": []any{
-			map[string]any{"id": "number_format"},
-			map[string]any{"id": "self_only"},
-		},
-	}
-	NormalizeFlowRules(doc, "account")
-	rules := doc["rules"].([]any)
-	if got := rules[0].(map[string]any)["id"]; got != "feature.flows.account.rules.number_format" {
-		t.Fatalf("rule[0] = %v", got)
-	}
-	if got := rules[1].(map[string]any)["id"]; got != "feature.flows.account.rules.self_only" {
-		t.Fatalf("rule[1] = %v", got)
-	}
-}
-
 func TestSplitIDs(t *testing.T) {
 	cases := []struct {
 		ref  string

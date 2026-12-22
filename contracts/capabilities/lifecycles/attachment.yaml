@@ -16,7 +16,7 @@ states:
   initial: uploading
   final: [ deleted ]
 subjects:
-  - { entity: data.entities.attachment, field: status }
+  - { id: attachment_status, entity: data.entities.attachment, field: Status }
 
 create:
   requires: [ ]

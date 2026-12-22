@@ -13,11 +13,6 @@ type stepErrorRef struct {
 	Sources []string
 }
 
-type stepRuleRef struct {
-	Rule    string
-	Sources []string
-}
-
 type stepLifecycleRef struct {
 	Ref  string
 	Kind string
@@ -40,21 +35,9 @@ func stepErrors(raw any) []stepErrorRef {
 	return out
 }
 
-// stepRules 读取 [{rule, source}]；source 是来源 ID 列表。
-func stepRules(raw any) []stepRuleRef {
-	var out []stepRuleRef
-	for _, item := range asList(raw) {
-		m, ok := asMap(item)
-		if !ok {
-			continue
-		}
-		rule, _ := m["rule"].(string)
-		if rule == "" {
-			continue
-		}
-		out = append(out, stepRuleRef{Rule: rule, Sources: sourceList(m["source"])})
-	}
-	return out
+// stepRuleIDs 读取 step.rules 的字符串规则 ID 列表。
+func stepRuleIDs(raw any) []string {
+	return stringList(raw)
 }
 
 // sourceList 读取 source ID 列表；空项忽略。

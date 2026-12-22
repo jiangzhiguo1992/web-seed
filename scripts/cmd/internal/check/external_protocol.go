@@ -2,8 +2,10 @@
 package check
 
 import (
+	"fmt"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -14,10 +16,20 @@ type externalProtocolField struct {
 	Required bool
 }
 
+// externalProtocolParamMapping 是 request.headers/path/query 到调用方 service params 的映射。
+type externalProtocolParamMapping struct {
+	Section  string
+	Name     string
+	To       string
+	Type     string
+	Required bool
+}
+
 // externalProtocolOperation 是 service step kind=protocol 可引用的外部 operation 元数据。
 type externalProtocolOperation struct {
 	RequestFields  map[string]externalProtocolField // snake_case(wire name) -> field
 	ResponseFields map[string]externalProtocolField // snake_case(wire name) -> field
+	ParamMappings  []externalProtocolParamMapping   // request.headers/path/query → service params
 	PlatformErrors map[string]bool                  // errors[].platform_error
 }
 
@@ -71,8 +83,9 @@ func (c *Checker) checkExternalProtocols(schema *Schema) {
 				continue
 			}
 			op := externalProtocolOperation{
-				RequestFields:  c.checkExternalProtocolFields(rel, fullID, "request", item),
-				ResponseFields: c.checkExternalProtocolFields(rel, fullID, "response", item),
+				RequestFields:  c.checkExternalRequestFields(rel, fullID, item),
+				ResponseFields: c.checkExternalResponseFields(rel, fullID, item),
+				ParamMappings:  c.checkExternalProtocolParamMappings(rel, fullID, item),
 				PlatformErrors: c.externalProtocolPlatformErrors(rel, fullID, item),
 			}
 			c.externalProtocolOps[fullID] = op
@@ -153,12 +166,88 @@ func (c *Checker) checkExternalProtocolAuth(rel string, doc map[string]any) {
 	}
 }
 
-// checkExternalProtocolFields 校验 request/response 的 wire 字段：归一后的 snake_case 名在同一列表内唯一、
-// required 默认 true，并返回 step 引用校验所需的元数据。
-func (c *Checker) checkExternalProtocolFields(rel, opID, direction string, op map[string]any) map[string]externalProtocolField {
+// checkExternalProtocolParamMappings 收集 request.headers/path/query 到 service params 的映射。
+func (c *Checker) checkExternalProtocolParamMappings(rel, opID string, op map[string]any) []externalProtocolParamMapping {
+	request, _ := asMap(op["request"])
+	var out []externalProtocolParamMapping
+	for _, section := range []string{"headers", "path", "query"} {
+		for i, raw := range asList(request[section]) {
+			item, _ := asMap(raw)
+			if item == nil {
+				continue
+			}
+			name := stringValue(item["name"])
+			to := stringValue(item["to"])
+			if section == "headers" && to == "" {
+				continue // 协议级 header 不要求映射到 service param
+			}
+			if section != "headers" && to == "" {
+				c.rulef("external-protocol-ref", "%s: %s request.%s[%d] %s requires to mapping to a service param", rel, opID, section, i, name)
+				continue
+			}
+			required := true
+			if rawRequired, present := item["required"]; present {
+				if value, ok := rawRequired.(bool); ok {
+					required = value
+				}
+			}
+			out = append(out, externalProtocolParamMapping{
+				Section: section, Name: name, To: to,
+				Type: stringValue(item["type"]), Required: required,
+			})
+		}
+	}
+	return out
+}
+
+// checkExternalRequestFields 校验 request.body.fields 的 wire 字段并返回 step input 映射索引。
+func (c *Checker) checkExternalRequestFields(rel, opID string, op map[string]any) map[string]externalProtocolField {
+	section, _ := asMap(op["request"])
+	body, _ := asMap(section["body"])
+	fields := asList(body["fields"])
+	return c.checkExternalWireFields(rel, opID, "request.body.fields", fields)
+}
+
+// checkExternalResponseFields 校验 2xx response.<status>[].data.fields 的 wire 字段并返回 step output 映射索引。
+func (c *Checker) checkExternalResponseFields(rel, opID string, op map[string]any) map[string]externalProtocolField {
+	response, _ := asMap(op["response"])
 	out := map[string]externalProtocolField{}
-	section, _ := asMap(op[direction])
-	fields := asList(section["fields"])
+	seen := map[string]string{}
+	hasSuccess := false
+	statuses := make([]string, 0, len(response))
+	for status := range response {
+		statuses = append(statuses, status)
+	}
+	sort.Strings(statuses)
+	for _, status := range statuses {
+		if status == "" || status[0] != '2' {
+			continue
+		}
+		hasSuccess = true
+		for _, rawVariant := range asList(response[status]) {
+			variant, _ := asMap(rawVariant)
+			data, _ := asMap(variant["data"])
+			fields := c.checkExternalWireFields(rel, opID, "response."+status+".data.fields", asList(data["fields"]))
+			for name, field := range fields {
+				if prev, dup := seen[name]; dup {
+					c.rulef("external-protocol", "%s: %s response wire field %q conflicts with %q after snake_case normalization", rel, opID, field.WireName, prev)
+					continue
+				}
+				seen[name] = field.WireName
+				out[name] = field
+			}
+		}
+	}
+	if !hasSuccess {
+		c.rulef("external-protocol", "%s: %s response requires at least one 2xx variant", rel, opID)
+	}
+	return out
+}
+
+// checkExternalWireFields 校验一组 wire 字段：归一后的 snake_case 名在同一列表内唯一、
+// required 默认 true，并返回 step 引用校验所需的元数据。
+func (c *Checker) checkExternalWireFields(rel, opID, where string, fields []any) map[string]externalProtocolField {
+	out := map[string]externalProtocolField{}
 	seen := map[string]string{}
 	for i, raw := range fields {
 		field, _ := asMap(raw)
@@ -175,11 +264,11 @@ func (c *Checker) checkExternalProtocolFields(rel, opID, direction string, op ma
 		}
 		normalized := snakeCase(wireName)
 		if normalized == "" || strings.HasPrefix(normalized, "_") || strings.HasPrefix(normalized, "1") {
-			c.rulef("external-protocol", "%s: %s.fields[%d] wire name %q cannot be converted to a snake_case step field", rel, opID, i, wireName)
+			c.rulef("external-protocol", "%s: %s.%s[%d] wire name %q cannot be converted to a snake_case step field", rel, opID, where, i, wireName)
 			continue
 		}
 		if prev, dup := seen[normalized]; dup {
-			c.rulef("external-protocol", "%s: %s.fields wire names %q and %q both normalize to %q", rel, opID, prev, wireName, normalized)
+			c.rulef("external-protocol", "%s: %s.%s wire names %q and %q both normalize to %q", rel, opID, where, prev, wireName, normalized)
 			continue
 		}
 		seen[normalized] = wireName
@@ -190,10 +279,10 @@ func (c *Checker) checkExternalProtocolFields(rel, opID, direction string, op ma
 
 // checkExternalProtocolStep 校验 service step kind=protocol 与外部 operation 的 wire 映射：
 // input 名必须是 request 字段的 snake_case 名且覆盖全部 required 字段；output 名必须来自 response 字段且类型一致。
-func (c *Checker) checkExternalProtocolStep(op externalProtocolOperation, input map[string]any, step map[string]any, rel, stepID string) {
+func (c *Checker) checkExternalProtocolStep(op externalProtocolOperation, input map[string]any, step map[string]any, rel, stepID, serviceID string, target serviceMeta) {
 	for name := range input {
 		if _, ok := op.RequestFields[name]; !ok {
-			c.rulef("external-protocol-ref", "%s: step %s protocol input %q is not declared in operation request.fields", rel, stepID, name)
+			c.rulef("external-protocol-ref", "%s: step %s protocol input %q is not declared in operation request.body.fields", rel, stepID, name)
 		}
 	}
 	for name, field := range op.RequestFields {
@@ -213,7 +302,7 @@ func (c *Checker) checkExternalProtocolStep(op externalProtocolOperation, input 
 		}
 		field, ok := op.ResponseFields[id]
 		if !ok {
-			c.rulef("external-protocol-ref", "%s: step %s protocol output %q is not declared in operation response.fields", rel, stepID, id)
+			c.rulef("external-protocol-ref", "%s: step %s protocol output %q is not declared in operation response 2xx data.fields", rel, stepID, id)
 			continue
 		}
 		if typ != "" && typ != field.Type {
@@ -221,4 +310,35 @@ func (c *Checker) checkExternalProtocolStep(op externalProtocolOperation, input 
 		}
 		_ = i
 	}
+	for _, mapping := range op.ParamMappings {
+		where := fmt.Sprintf("request.%s[%s]", mapping.Section, mapping.Name)
+		paramPath, ok := serviceParamPath(mapping.To, serviceID)
+		if !ok {
+			c.rulef("external-protocol-ref", "%s: step %s %s.to must map to service param %s.params.<path>, got %s", rel, stepID, where, serviceID, mapping.To)
+			continue
+		}
+		decl, ok := c.serviceParamType(target, paramPath)
+		if !ok {
+			c.rulef("external-protocol-ref", "%s: step %s %s.to references unknown service param %s.params.%s", rel, stepID, where, serviceID, paramPath)
+			continue
+		}
+		if mapping.Type != "" && !c.externalWireParamTypeCompatible(mapping.Type, decl) {
+			c.rulef("external-protocol-ref", "%s: step %s %s type %s differs from service param %s.params.%s (%s)", rel, stepID, where, mapping.Type, serviceID, paramPath, decl)
+		}
+	}
+}
+
+// externalWireParamTypeCompatible 判断外部 wire 字段类型能否映射为 service 参数类型。
+func (c *Checker) externalWireParamTypeCompatible(wireType, serviceType string) bool {
+	if wireType == "" || serviceType == "" {
+		return true
+	}
+	if c.serviceTypesCompatible(wireType, serviceType) {
+		return true
+	}
+	// enum 在 JSON wire 上以整数码传输
+	if strings.HasPrefix(serviceType, "data.enums.") && c.httpServiceFamily(wireType) == "integer" {
+		return true
+	}
+	return false
 }

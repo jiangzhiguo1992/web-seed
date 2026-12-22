@@ -84,8 +84,8 @@ func TestSchemaNodeOrderUsesKind(t *testing.T) {
 		},
 		{
 			name: "map value keys",
-			body: "schemas:\n  X:\n    kind: _types.schemas.map\n    values:\n      validation: [ ]\n      type: _types.basics.string\n",
-			want: "field type must come before validation",
+			body: "schemas:\n  X:\n    kind: _types.schemas.map\n    min_items: 1\n    values:\n      type: _types.basics.string\n",
+			want: "field values must come before min_items",
 		},
 		{
 			name: "property keys",
@@ -94,8 +94,8 @@ func TestSchemaNodeOrderUsesKind(t *testing.T) {
 		},
 		{
 			name: "nested property schema keys",
-			body: "schemas:\n  X:\n    kind: _types.schemas.object\n    properties:\n      - name: a\n        schema:\n          validation: [ ]\n          type: _types.basics.string\n        description: \"a\"\n",
-			want: "field type must come before validation",
+			body: "schemas:\n  X:\n    kind: _types.schemas.object\n    properties:\n      - id: a\n        schema:\n          properties: [ ]\n          kind: _types.schemas.object\n        description: \"a\"\n",
+			want: "field kind must come before properties",
 		},
 	}
 	for _, tc := range cases {

@@ -21,7 +21,6 @@ type rawFlowOp struct {
 	ReturnNullable map[string]bool
 	Steps          []flowStep
 	ErrorSteps     map[string]map[string]bool
-	RuleSteps      map[string]map[string]bool
 }
 
 // rawFlowOps 读取全部 flow operation；结构错误由主流程校验，这里只建索引。
@@ -57,7 +56,6 @@ func (c *Checker) rawFlowOps() map[string]*rawFlowOp {
 				Returns:        map[string]string{},
 				ReturnNullable: map[string]bool{},
 				ErrorSteps:     map[string]map[string]bool{},
-				RuleSteps:      map[string]map[string]bool{},
 			}
 			for _, rawParam := range asList(item["params"]) {
 				param, _ := asMap(rawParam)
@@ -115,18 +113,7 @@ func (c *Checker) rawFlowOps() map[string]*rawFlowOp {
 					}
 					op.ErrorSteps[code][op.ID+".steps."+stepID] = true
 				}
-				for _, rawRule := range asList(stepDoc["rules"]) {
-					rule, _ := asMap(rawRule)
-					ruleID := stringValue(rule["rule"])
-					if ruleID == "" {
-						continue
-					}
-					if op.RuleSteps[ruleID] == nil {
-						op.RuleSteps[ruleID] = map[string]bool{}
-					}
-					op.RuleSteps[ruleID][op.ID+".steps."+stepID] = true
-					step.Rules = append(step.Rules, flowOperationRule{Rule: ruleID, ImplementedBy: sourceList(rule["implemented_by"])})
-				}
+				step.Rules = append(step.Rules, stringList(stepDoc["rules"])...)
 				op.Steps = append(op.Steps, step)
 			}
 			out[op.ID] = op
@@ -366,29 +353,7 @@ func (c *Checker) checkFrontendOperationStep(where string, op *rawFlowOp, step f
 			c.rulef("flow-step-operation", "%s: missing error %s from %s", where, code, callee.ID)
 		}
 	}
-	// 被调用 operation 的全部 rules 必须带入，implemented_by 指向 callee step。
-	declaredRules := map[string]flowOperationRule{}
-	for _, rule := range step.Rules {
-		declaredRules[rule.Rule] = rule
-	}
-	for ruleID, steps := range callee.RuleSteps {
-		rule, ok := declaredRules[ruleID]
-		if !ok {
-			c.rulef("flow-step-operation", "%s: missing rule %s from %s", where, ruleID, callee.ID)
-			continue
-		}
-		want := map[string]bool{}
-		for stepID := range steps {
-			want[stepID] = true
-		}
-		got := map[string]bool{}
-		for _, item := range rule.ImplementedBy {
-			got[item] = true
-		}
-		if !sameSet(got, want) {
-			c.rulef("flow-step-operation", "%s: rule %s implemented_by %v must equal callee steps %v", where, ruleID, rule.ImplementedBy, sortedSetKeys(want))
-		}
-	}
+
 }
 
 // flowStepSourceType 解析 flow step input 的来源类型。

@@ -13,7 +13,7 @@
 | `widgets.yaml` | `group → widget → variant → [完整 widget 路径]` 使用注册表（由 `gen-widget-usage` 生成） |
 | `flows/*.yaml` | 业务 `operations`（params/returns/steps）、`info`（三类容器引用/协议/导出/pipeline）、`rules` |
 
-`feature.*` 之间不再使用旧的平面 routes / 内联 `props` / page `kind=perm` 模型。规则内嵌在 flow 的 `rules:` 中（`id/summary/used_by`）；每个 flow step 必须显式通过 `rules` 引用实现载体（`implemented_by` 由 gen-graph 写回）。operation 通过 `export: true` 对外导出，并由 `info.exports` 精确登记。
+`feature.*` 之间不再使用旧的平面 routes / 内联 `props` / page `kind=perm` 模型。规则内嵌在 flow 的 `rules:` 中（`id/summary/used_by`），只承载前端流程规则；每个 flow step 的 `rules` 是 `list<string>`，只写当前 step 自身引用的 `feature.flows.<file>.rules.<id>`，不再有 `implemented_by`，也不再带入 service/lifecycle 底层规则；`rules[].used_by` 由 gen-graph 与 flow step.rules 双向对账。operation 通过 `export: true` 对外导出，并由 `info.exports` 精确登记。
 
 ## 2. 关联关系
 
@@ -114,7 +114,7 @@ actions:
 - `steps[].kind` 只能是 `operations | actions | broadcasts | providers | views | when`；每步必须声明 `input/output/errors` 与 `goto`，`goto` 只能指向后续 step 或 `$end`。
 - `steps[].views.kind` 只能是：`page_in | page_out | iframe_in | iframe_out | popup_in | popup_out | refresh | animation`。`*_in` 的 target 是对应容器的完整 ID 且 input 命中目标 params 签名；`*_out` 必须 target 当前容器且 output 命中本容器 returns 签名；`refresh` / `animation` 的 target 是本容器内 widget 全路径，refresh 目标必须声明 `on_refreshed`。
 - `async` = `{open: bool, goto?: string}`：`open: true` 时同步流程仍按 `goto` 继续；异步完成转 `async.goto`（省略或 `$end` 表示结束），`async.goto` 必须指向后续 step 或 `$end`。
-- `when` 分支为 `{input,expr,goto}`，表达式只引用本步 `input.<name>`。
+- `when` 分支为 `{input,expr,goto}`，表达式只引用本步 `input.<name>`（仅 feature.flows；cap.services 的 when 使用 `input/description/goto` 软约束描述）。
 - 页面动作不再支持 `kind=perm` 或 `permissions`；权限由 flow step 的 `permissions` 与 `platform.rbac.requirements.flows` 双向对齐。
 - `steps[].errors` 为 `{error, show, description, sources}`；`show` ∈ `inline|toast|field|alert|page`；`sources` 必须指向实际产生该错误的 flow step（字符串 stepRef），错误码必须已声明；operations 的错误覆盖 operation 的错误闭包。
 - 每个 action 必须被 trigger、init、topic、生命周期等引用，且 binding 与 `used_by` 由 checker/gen-graph 精确对账。
@@ -151,7 +151,7 @@ operations:
         output: []
         errors: []
         rules:
-          - { rule: feature.flows.account.rules.example, implemented_by: [self] }
+          - feature.flows.account.rules.example
         goto: $end
     used_by: [feature.pages.account_create.actions.submit.steps.call]
 rules:
@@ -160,7 +160,7 @@ rules:
 
 - `operations[].export` 控制是否可被容器 `kind=operations` 调用；调用方生成 `used_by`，`info.exports` 精确列出全部导出 operation。
 - `operations[].params/returns` 允许为空；除 `err` 外 return 的 `value` 必须引用前序 step output；最后一项必须是 `{id: err, type: error, value: "*"}`。
-- flow step 的 `kind` 为 `frontend | backend | when`；每个 step 至少一条 `rules`；`rules[].implemented_by` 由 gen-graph 从 service/operation 闭包计算，frontend 本地实现为 `[self]`。
+- flow step 的 `kind` 为 `frontend | backend | when`；每个 step 至少一条 `rules`，元素为 `feature.flows` 规则 ID；不再声明 `implemented_by`，不继承后端 service/lifecycle 规则。
 - flow `steps[].errors[].sources` 的每项是对象 `{code?, err}`：`code` 是协议声明的业务码，`err` 是 `platform.i18n.*` 字符串 ID，由 checker 与 protocol/错误码表逐项对账；不再接受旧的协议路径字符串。
 - flow `info.pages/iframes/popups/protocols/exports` 都是生成字段，需与全部容器调用和 step 集合精确一致；`pipelines` 可跨流程引用，不得成环。
 - flow 的 `info.protocols` 可以为空（纯 frontend flow）；非空时必须等于全部 step.protocol 的并集。

@@ -7,21 +7,21 @@ schema_version: 1
 stability: draft
 do_not: [ ]
 
-enum: data.enums.account.enums.auth_status
+enum: data.enums.account.enums.auth_contact_status
 states:
   values: [ unverified, verified, disabled ]
   initial: unverified
   final: [ ]
 subjects:
-  - { entity: data.entities.auth_phone, field: status }
-  - { entity: data.entities.auth_email, field: status }
+  - { id: auth_email_status, entity: data.entities.auth_email, field: Status }
+  - { id: auth_phone_status, entity: data.entities.auth_phone, field: Status }
 
 create:
   requires:
     - lifecycle: cap.lifecycles.account
-      subject: { entity: data.entities.account, field: status }
+      subject: [ account_status ]
       states: [ pending, active ]
-      rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
+      description: "仅当 account 的 account.status 处于 pending、active 时允许；封禁账号不可变更认证绑定；已删除账号不可变更认证绑定"
       on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
   implemented_by:
     - cap.services.auth.services.bind_email.steps.create_auth_email
@@ -31,9 +31,9 @@ create:
 destroy:
   requires:
     - lifecycle: cap.lifecycles.account
-      subject: { entity: data.entities.account, field: status }
+      subject: [ account_status ]
       states: [ pending, active, suspended ]
-      rules: [ feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
+      description: "仅当 account 的 account.status 处于 pending、active、suspended 时允许；已删除账号不可变更认证绑定"
       on_violation: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
   implemented_by:
     - cap.services.auth.services.bind_email.steps.replace_soft_delete
@@ -47,9 +47,9 @@ transitions:
     to: verified
     requires:
       - lifecycle: cap.lifecycles.account
-        subject: { entity: data.entities.account, field: status }
+        subject: [ account_status ]
         states: [ pending, active ]
-        rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
+        description: "仅当 account 的 account.status 处于 pending、active 时允许；封禁账号不可变更认证绑定；已删除账号不可变更认证绑定"
         on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
       - cap.services.verification.services.verify.steps.apply_email_verified
@@ -60,9 +60,9 @@ transitions:
     to: disabled
     requires:
       - lifecycle: cap.lifecycles.account
-        subject: { entity: data.entities.account, field: status }
+        subject: [ account_status ]
         states: [ pending, active ]
-        rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
+        description: "仅当 account 的 account.status 处于 pending、active 时允许；封禁账号不可变更认证绑定；已删除账号不可变更认证绑定"
         on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
       - cap.services.auth.services.bind_email.steps.disable_email_status
@@ -73,9 +73,9 @@ transitions:
     to: verified
     requires:
       - lifecycle: cap.lifecycles.account
-        subject: { entity: data.entities.account, field: status }
+        subject: [ account_status ]
         states: [ pending, active ]
-        rules: [ feature.flows.auth.rules.auth_binding_rejects_suspended_account, feature.flows.auth.rules.auth_binding_rejects_deleted_account ]
+        description: "仅当 account 的 account.status 处于 pending、active 时允许；封禁账号不可变更认证绑定；已删除账号不可变更认证绑定"
         on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
       - cap.services.auth.services.bind_email.steps.enable_email_status

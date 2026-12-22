@@ -34,8 +34,7 @@ operations:
         input: []
         output: []
         errors: []
-        rules:
-          - { rule: feature.flows.x.rules.r1, implemented_by: [self] }
+        rules: [ feature.flows.x.rules.r1 ]
         goto: $end
     used_by: [feature.pages.x.actions.submit.steps.call]
 rules:

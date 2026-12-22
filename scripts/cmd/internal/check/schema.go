@@ -85,247 +85,15 @@ func (c *Checker) validateObjectNode(m map[string]any, path string) {
 	if !ok {
 		return // validateValue 的 list<object> 会报 must be list
 	}
-	names := map[string]bool{}
-	propSchemas := map[string]map[string]any{}
 	for i, item := range props {
 		pm, ok := asMap(item)
 		if !ok {
 			continue // validateValue 的 list<object> 会报 must be object
 		}
-		if name, _ := pm["id"].(string); name != "" {
-			names[name] = true
-			if schema, ok := asMap(pm["schema"]); ok {
-				propSchemas[name] = schema
-			}
-		}
 		c.validatePropertyExtras(pm, fmt.Sprintf("%s.properties[%d]", path, i))
 	}
-	c.validateNodeRules(m, "object", path, names)
-	c.validateObjectRuleLiterals(m, path, propSchemas)
 }
 
-// validateObjectRuleLiterals 校验 object 级 validation 中 input.<属性> 与字面量的比较：
-// 枚举字面量必须属于枚举；实体/对象/容器只能与 null 比较；可判定的标量类型必须匹配。
-// 这样 AI 在 schema.validation 里写错枚举值或类型时会在 contract-check 阶段失败。
-func (c *Checker) validateObjectRuleLiterals(m map[string]any, path string, props map[string]map[string]any) {
-	raw, ok := m["validation"]
-	if !ok {
-		return
-	}
-	list, ok := asList2(raw)
-	if !ok {
-		return
-	}
-	for i, item := range list {
-		vm, ok := asMap(item)
-		if !ok {
-			continue
-		}
-		rule, _ := vm["rule"].(string)
-		if strings.TrimSpace(rule) == "" {
-			continue
-		}
-		node, err := parseWhen(rule)
-		if err != nil {
-			continue // 语法错误已由 validateNodeRules 报出
-		}
-		where := fmt.Sprintf("%s.validation[%d]", path, i)
-		walkWhenCompares(node, func(cmp *whenNode) {
-			field, lit := cmp.left, cmp.right
-			if field.kind != "field" && lit.kind == "field" {
-				field, lit = lit, field
-			}
-			if field.kind != "field" || lit.kind != "literal" {
-				return
-			}
-			raw, _ := field.value.(string)
-			if !strings.HasPrefix(raw, "input.") {
-				return
-			}
-			name := strings.TrimPrefix(raw, "input.")
-			schema := props[name]
-			if schema == nil {
-				return // 未知属性已由 validateNodeRules 报出
-			}
-			c.checkObjectLiteral(schema, lit.value, where+"."+name)
-		})
-	}
-}
-
-// checkObjectLiteral 校验单个 schema 属性与字面量的兼容性。
-func (c *Checker) checkObjectLiteral(schema map[string]any, lit any, where string) {
-	if lit == nil {
-		return // null 比较不检查；可空性由业务规则决定
-	}
-	if kind, _ := schema["kind"].(string); kind != "" {
-		c.rulef("schema.validation", "%s: %s must be compared with null only", where, kind)
-		return
-	}
-	typ, _ := schema["type"].(string)
-	if typ == "" {
-		return
-	}
-	if strings.HasPrefix(typ, "data.entities.") || (strings.HasPrefix(typ, "cap.services.") && strings.Contains(typ, ".schemas.")) {
-		c.rulef("schema.validation", "%s: %s must be compared with null only", where, typ)
-		return
-	}
-	c.checkLiteral(typ, lit, where)
-}
-
-// checkLiteral 校验字面量与具体类型（含枚举、自定义类型）的兼容性。
-func (c *Checker) checkLiteral(typ string, lit any, where string) {
-	if lit == nil {
-		return
-	}
-	if strings.HasPrefix(typ, "data.enums.") {
-		value, ok := lit.(string)
-		if !ok {
-			c.rulef("schema.validation", "%s: enum %s requires a string literal, got %v", where, typ, lit)
-			return
-		}
-		if values := c.enumValues[typ]; values != nil && !values[value] {
-			c.rulef("schema.validation", "%s: %q is not a value of %s", where, value, typ)
-		}
-		return
-	}
-	if strings.HasPrefix(typ, "data.entities.") || (strings.HasPrefix(typ, "cap.services.") && strings.Contains(typ, ".schemas.")) {
-		c.rulef("schema.validation", "%s: %s must be compared with null only", where, typ)
-		return
-	}
-	expr, err := c.parseTypeExpr(typ)
-	if err != nil {
-		return // 类型语法错误由 schema.type 报出
-	}
-	if custom, ok := c.valueTypes.CustomTypes[expr.Base]; ok {
-		if family, _, ok := custom.Basics(); ok {
-			expr.Base = family
-		}
-	}
-	switch expr.Base {
-	case "list", "set", "array", "map", "object":
-		c.rulef("schema.validation", "%s: %s must be compared with null only", where, typ)
-		return
-	case "string":
-		if _, ok := lit.(string); !ok {
-			c.rulef("schema.validation", "%s: literal %v is not a string for %s", where, lit, typ)
-		}
-	case "integer":
-		if _, ok := toInt(lit); !ok {
-			c.rulef("schema.validation", "%s: literal %v is not an integer for %s", where, lit, typ)
-		}
-	case "float", "number", "decimal":
-		if _, ok := toFloat(lit); !ok {
-			c.rulef("schema.validation", "%s: literal %v is not a number for %s", where, lit, typ)
-		}
-	case "boolean":
-		if _, ok := lit.(bool); !ok {
-			c.rulef("schema.validation", "%s: literal %v is not a boolean for %s", where, lit, typ)
-		}
-	case "timestamp", "datetime", "bytes":
-		if _, ok := lit.(string); !ok {
-			c.rulef("schema.validation", "%s: literal %v is not a string for %s", where, lit, typ)
-		}
-	}
-}
-
-// validateNodeRules 校验节点级 validation：rule 可解析，字段引用符合 kind。
-// object 引用 input.<属性名>；scalar/array/map 引用 value；ref 引用 value 或 value.<path>。
-func (c *Checker) validateNodeRules(m map[string]any, kind, path string, names map[string]bool) {
-	raw, ok := m["validation"]
-	if !ok {
-		return
-	}
-	list, ok := asList2(raw)
-	if !ok {
-		return // validateValue 的 list<object> 会报 must be list
-	}
-	for i, item := range list {
-		where := fmt.Sprintf("%s.validation[%d]", path, i)
-		vm, ok := asMap(item)
-		if !ok {
-			continue
-		}
-		rule, _ := vm["rule"].(string)
-		if strings.TrimSpace(rule) == "" {
-			continue // validateDoc 会报 required
-		}
-		node, err := parseWhen(rule)
-		if err != nil {
-			c.rulef("schema.validation", "%s.rule: %v", where, err)
-			continue
-		}
-		var refPaths map[string]*entityFieldInfo
-		if kind == "ref" {
-			refPaths = map[string]*entityFieldInfo{}
-		}
-		for _, field := range whenFields(node, "") {
-			if strings.HasPrefix(field, "input.") {
-				if kind != "object" {
-					c.rulef("schema.validation", "%s.rule: only object rules may reference %s", where, field)
-					continue
-				}
-				prop := strings.TrimPrefix(field, "input.")
-				if !names[prop] {
-					c.rulef("schema.validation", "%s.rule: unknown property %s", where, prop)
-				}
-				continue
-			}
-			if field == "value" || strings.HasPrefix(field, "value.") {
-				if kind == "object" {
-					c.rulef("schema.validation", "%s.rule: object rules must reference input.<property>, not %s", where, field)
-					continue
-				}
-				if kind != "ref" && field != "value" {
-					c.rulef("schema.validation", "%s.rule: %s nodes may only reference value", where, kind)
-					continue
-				}
-				if kind == "ref" && strings.HasPrefix(field, "value.") {
-					rest := strings.TrimPrefix(field, "value.")
-					if _, ok := refPaths[rest]; !ok {
-						refPaths[rest] = c.resolveRefValuePath(m, rest, where)
-					}
-				}
-				continue
-			}
-			c.rulef("schema.validation", "%s.rule: unknown field %s", where, field)
-		}
-		if kind == "ref" {
-			c.checkRefEnumRules(node, refPaths, where)
-		}
-		if kind != "object" {
-			c.checkValueRuleLiterals(m, kind, node, where)
-		}
-	}
-}
-
-// checkValueRuleLiterals 校验非 object 节点 validation 中 value 与字面量的比较：
-// scalar 按 type 校验；array/map/ref 的 value 只能与 null 比较。
-func (c *Checker) checkValueRuleLiterals(m map[string]any, kind string, node *whenNode, where string) {
-	walkWhenCompares(node, func(cmp *whenNode) {
-		field, lit := cmp.left, cmp.right
-		if field.kind != "field" && lit.kind == "field" {
-			field, lit = lit, field
-		}
-		if field.kind != "field" || lit.kind != "literal" {
-			return
-		}
-		if field.value != "value" {
-			return
-		}
-		switch kind {
-		case "scalar":
-			typ, _ := m["type"].(string)
-			c.checkLiteral(typ, lit.value, where)
-		case "array", "map", "ref":
-			if lit.value != nil {
-				c.rulef("schema.validation", "%s: %s must be compared with null only", where, kind)
-			}
-		}
-	})
-}
-
-// validatePropertyExtras 校验 properties 条目的额外不变量；通用字段规则由
-// properties.item_fields 负责，这里不重复。
 func (c *Checker) validatePropertyExtras(m map[string]any, path string) {
 	if raw, ok := m["description"]; ok {
 		if s, _ := raw.(string); strings.TrimSpace(s) == "" {
@@ -364,94 +132,7 @@ func (c *Checker) validatePropertyExtras(m map[string]any, path string) {
 
 // resolveRefValuePath 解析 ref 节点的 value.<path> 到目标 entity 字段。
 // 只展开 data.entities.*；多级路径按 relation 的 type 递归进入目标 entity。
-func (c *Checker) resolveRefValuePath(m map[string]any, rest, where string) *entityFieldInfo {
-	ref, _ := m["type"].(string)
-	cur := c.entities[ref]
-	if cur == nil {
-		return nil
-	}
-	segs := strings.Split(rest, ".")
-	for i, seg := range segs {
-		f := findEntityField(cur, seg)
-		if f == nil {
-			// 规则通常写 JSON 名（snake_case），findEntityField 只匹配 Go 名。
-			for j := range cur.Fields {
-				if cur.Fields[j].JSONName == seg {
-					f = &cur.Fields[j]
-					break
-				}
-			}
-		}
-		if f == nil {
-			c.rulef("schema.validation", "%s.rule: unknown entity field %s", where, seg)
-			return nil
-		}
-		if i == len(segs)-1 {
-			return f
-		}
-		typ := normalizeContractType(f.Type)
-		typ = strings.TrimPrefix(typ, "*")
-		if strings.HasPrefix(typ, "List<") && strings.HasSuffix(typ, ">") {
-			typ = strings.TrimSuffix(strings.TrimPrefix(typ, "List<"), ">")
-		}
-		next := c.entities[typ]
-		if next == nil {
-			c.rulef("schema.validation", "%s.rule: %s is not an entity; cannot traverse", where, seg)
-			return nil
-		}
-		cur = next
-	}
-	return nil
-}
 
-// checkRefEnumRules 校验 ref 规则的比较字面量：
-// 枚举字段的值必须来自枚举，relation/entity 字段只能与 null 比较。
-func (c *Checker) checkRefEnumRules(node *whenNode, paths map[string]*entityFieldInfo, where string) {
-	walkWhenCompares(node, func(cmp *whenNode) {
-		field, lit := cmp.left, cmp.right
-		if field.kind != "field" && lit.kind == "field" {
-			field, lit = lit, field
-		}
-		if field.kind != "field" || lit.kind != "literal" {
-			return
-		}
-		path, _ := field.value.(string)
-		if !strings.HasPrefix(path, "value.") {
-			return
-		}
-		f := paths[strings.TrimPrefix(path, "value.")]
-		if f == nil {
-			return
-		}
-		if f.IsRelation || strings.HasPrefix(f.Type, "data.entities.") {
-			if lit.value != nil {
-				c.rulef("schema.validation", "%s.rule: %s is an entity; compare with null only", where, path)
-			}
-			return
-		}
-		s, ok := lit.value.(string)
-		if !ok || !strings.HasPrefix(f.Type, "data.enums.") {
-			return
-		}
-		if values := c.enumValues[f.Type]; values != nil && !values[s] {
-			c.rulef("schema.validation", "%s.rule: %q is not a value of %s", where, s, f.Type)
-		}
-	})
-}
-
-// walkWhenCompares 深度优先遍历比较节点。
-func walkWhenCompares(n *whenNode, fn func(*whenNode)) {
-	if n == nil {
-		return
-	}
-	if n.kind == "compare" {
-		fn(n)
-	}
-	walkWhenCompares(n.left, fn)
-	walkWhenCompares(n.right, fn)
-}
-
-// propertyKeySet 返回槽位键集合，用于区分「节点上放错位置的槽位键」与真正未知的键。
 func (c *Checker) propertyKeySet() map[string]bool {
 	set := make(map[string]bool, len(c.propertyKeys))
 	for _, key := range c.propertyKeys {
@@ -465,7 +146,6 @@ func (c *Checker) validateArrayNode(m map[string]any, path string) {
 		c.rulef("schema.required", "%s: array node requires items", path)
 	}
 	c.checkNodeSeqBounds(m, path)
-	c.validateNodeRules(m, "array", path, nil)
 }
 
 // checkNodeSeqBounds 校验 schema 节点 min_items/max_items 的取值与关系，array/map 共用。
@@ -483,7 +163,7 @@ func (c *Checker) checkNodeSeqBounds(m map[string]any, path string) {
 	}
 }
 
-// validateMapNode 校验映射节点：键固定 string，values 必填；min/max 约束键数，key_patterns 约束键名，validation 校验映射级规则。
+// validateMapNode 校验映射节点：键固定 string，values 必填；min/max 约束键数，key_patterns 约束键名。
 func (c *Checker) validateMapNode(m map[string]any, path string) {
 	if _, present := m["values"]; !present {
 		c.rulef("schema.required", "%s: map node requires values", path)
@@ -502,7 +182,6 @@ func (c *Checker) validateMapNode(m map[string]any, path string) {
 			c.rulef("schema.pattern", "%s.key_patterns[%d]: must be anchored with ^...$: %q", path, i, pattern)
 		}
 	}
-	c.validateNodeRules(m, "map", path, nil)
 }
 
 func (c *Checker) validateScalarNode(m map[string]any, path string) {
@@ -522,7 +201,6 @@ func (c *Checker) validateScalarNode(m map[string]any, path string) {
 	if c.valueType(typ) == "" {
 		c.rulef("schema.type", "%s.type: unknown value type %q", path, typ)
 	}
-	c.validateNodeRules(m, "scalar", path, nil)
 }
 
 func (c *Checker) validateRefNode(m map[string]any, path string) {
@@ -547,7 +225,6 @@ func (c *Checker) validateRefNode(m map[string]any, path string) {
 			c.rulef("service-ref", "%s.type: unknown schema %s", path, ref)
 		}
 	}
-	c.validateNodeRules(m, "ref", path, nil)
 }
 
 // validateSchemaKeyValues 按 Field 规范校验键值类型；types 与 type: schema

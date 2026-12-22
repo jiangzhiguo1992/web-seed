@@ -441,7 +441,7 @@ paths:
           type:
             $ref: "#/components/schemas/WrongInput"
           required: true
-          to: "params.input"
+          to: "cap.services.x.services.create.params.input"
       response:
         "204":
           msg: "OK"
@@ -454,6 +454,7 @@ shared:
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
+			id:             "cap.services.x.services.create",
 			kind:           "public",
 			params:         map[string]bool{"input": true},
 			requiredParams: map[string]bool{"input": true},
@@ -489,7 +490,7 @@ paths:
           type:
             $ref: "#/components/schemas/WrongInput"
           required: true
-          to: "params.input"
+          to: "cap.services.x.services.create.params.input"
       response:
         "204":
           msg: "OK"
@@ -502,6 +503,7 @@ shared:
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
+			id:             "cap.services.x.services.create",
 			kind:           "public",
 			params:         map[string]bool{"input": true},
 			requiredParams: map[string]bool{"input": true},
@@ -543,7 +545,7 @@ paths:
               id:
                 type: "integer"
           required: true
-          to: params.input
+          to: cap.services.x.services.create.params.input
       response:
         "204":
           msg: "OK"
@@ -552,6 +554,7 @@ paths:
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
+			id:             "cap.services.x.services.create",
 			kind:           "public",
 			params:         map[string]bool{"id": true},
 			requiredParams: map[string]bool{"id": true},
@@ -627,7 +630,7 @@ states:
   initial: pending
   final: [deleted]
 subjects:
-  - { entity: data.entities.x, field: status }
+  - { id: x_status, entity: data.entities.x, field: Status }
 create:
   requires: [ ]
   implemented_by: [cap.services.x.services.create.steps.create]
@@ -698,7 +701,7 @@ states:
   initial: active
   final: [active]
 subjects:
-  - { entity: data.entities.x, field: status }
+  - { id: x_status, entity: data.entities.x, field: Status }
 create:
   requires: []
   implemented_by: []
@@ -761,24 +764,6 @@ func TestServiceLifecycleGate(t *testing.T) {
 
 }
 
-func TestServiceRuleClosure(t *testing.T) {
-	rule := "feature.flows.x.rules.r1"
-	action := "cap.lifecycles.x.transitions.activate"
-	c := &Checker{
-		lifecycleStates:        map[string]map[string]bool{"cap.lifecycles.x": {"pending": true}},
-		lifecycleActionStates:  map[string]map[string]map[string]bool{action: {"cap.lifecycles.x": {"pending": true}}},
-		lifecycleActionRules:   map[string]map[string]bool{action: {rule: true}},
-		lifecycleRefs:          map[string]bool{action: true},
-		lifecycleGateLifecycle: map[string]string{},
-	}
-	doc := serviceGateDoc([]any{action}, []any{
-		map[string]any{"rule": rule, "source": "cap.services.x.services.other.steps.nope"},
-	})
-	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
-		map[string]serviceMeta{}, map[string]bool{rule: true}, map[string]bool{}, c.lifecycleRefs, map[string]bool{})
-	mustContainRule(t, c.errs, "service-rule-closure")
-}
-
 func TestServiceCycleMultiple(t *testing.T) {
 	c := &Checker{}
 	c.checkServiceCycles(map[string][]string{
@@ -811,6 +796,7 @@ shared:
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {
+			id:         "cap.services.x.services.get",
 			kind:       "public",
 			paramTypes: map[string]bool{},
 			typeSchemas: map[string]map[string]any{
@@ -881,7 +867,7 @@ paths:
             type: { type: integer }
             required: false
             description: "id"
-            to: params.missing
+            to: cap.services.x.services.get.params.missing
       response:
         "204":
           msg: "OK"
@@ -1028,6 +1014,7 @@ paths:
 	c := &Checker{root: root, httpRouteVersion: "v1", httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true}}, httpRoutes: map[string]httpRoutePolicy{routeEntryKey("admin", "v1", "x", "post"): {Auth: "Bearer"}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.post": {
+			id:             "cap.services.x.services.post",
 			kind:           "public",
 			requiredParams: map[string]bool{"account_id": true},
 			paramDecls:     map[string]string{"account_id": "_types.basics.integer"},
@@ -1054,7 +1041,7 @@ paths:
         service: "cap.services.x.services.get"
       request:
         query:
-          - { name: account_id, type: { type: integer }, required: true, description: "account", to: params.account_id }
+          - { name: account_id, type: { type: integer }, required: true, description: "account", to: cap.services.x.services.get.params.account_id }
       response:
         "204": { msg: "OK" }
 `)
@@ -1062,6 +1049,7 @@ paths:
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {
+			id:             "cap.services.x.services.get",
 			kind:           "public",
 			requiredParams: map[string]bool{"account_id": true},
 			paramDecls:     map[string]string{"account_id": "_types.basics.integer"},
@@ -1160,7 +1148,7 @@ states:
   initial: pending
   final: [deleted]
 subjects:
-  - { entity: data.entities.x, field: status }
+  - { id: x_status, entity: data.entities.x, field: Status }
 create:
   requires: [ ]
   implemented_by: [cap.services.x.services.create.steps.create]
@@ -1207,7 +1195,7 @@ transitions:
 		},
 		{
 			name: "unknown subject field",
-			body: strings.Replace(valid, "field: status", "field: missing", 1),
+			body: strings.Replace(valid, "field: Status", "field: Missing", 1),
 			want: "[lifecycle-subject]",
 		},
 	}
@@ -1254,7 +1242,7 @@ states:
   initial: pending
   final: [ ]
 subjects:
-  - { entity: data.entities.x, field: status }
+  - { id: x_status, entity: data.entities.x, field: Status }
 create:
   requires: [ ]
   implemented_by: [cap.services.x.services.create.steps.create]
@@ -1263,7 +1251,7 @@ transitions:
     description: "a"
     from: [pending]
     to: active
-    requires: [ { lifecycle: cap.lifecycles.y, subject: { entity: data.entities.x, field: status }, states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL } ]
+    requires: [ { lifecycle: cap.lifecycles.y, description: "前置状态必须为 active", subject: [ x_status ], states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL } ]
     implemented_by: [cap.services.x.services.activate.steps.transition]
 `
 	check := func(body string) string {
@@ -1278,6 +1266,9 @@ transitions:
 			enumValues: map[string]map[string]bool{"data.enums.x.enums.x_status": {"pending": true, "active": true}},
 			lifecycleSubjectDims: map[string]map[string]bool{
 				"cap.lifecycles.y": {"data.entities.x\x00status": true},
+			},
+			lifecycleSubjectIDs: map[string]map[string]bool{
+				"cap.lifecycles.y": {"x_status": true},
 			},
 			entities: map[string]*entityInfo{"data.entities.x": {OwnerModule: "platform.registry.modules.x", Primary: "data.tables.x", Fields: []entityFieldInfo{{
 				Name: "Status", JSONName: "status", Type: "data.enums.x.enums.x_status", SourceColumnRef: "data.tables.x.columns.status",
@@ -1302,14 +1293,15 @@ transitions:
 	if got := check(strings.Replace(valid, "cap.lifecycles.y", "cap.lifecycles.x", 1)); !strings.Contains(got, "requires itself") {
 		t.Fatalf("self requires not reported: %s", got)
 	}
-	if got := check(strings.Replace(valid, "subject: { entity: data.entities.x, field: status }", "subject: { entity: data.entities.missing, field: status }", 1)); !strings.Contains(got, "not declared by cap.lifecycles.y") {
+	if got := check(strings.Replace(valid, "subject: [ x_status ]", "subject: [ missing_status ]", 1)); !strings.Contains(got, "not declared by cap.lifecycles.y") {
 		t.Fatalf("requires subject not declared by target lifecycle not reported: %s", got)
 	}
-	if got := check(strings.Replace(valid, "subject: { entity: data.entities.x, field: status }, ", "", 1)); !strings.Contains(got, "requires subject") {
+	if got := check(strings.Replace(valid, "subject: [ x_status ], ", "", 1)); !strings.Contains(got, "requires subject") {
 		t.Fatalf("missing requires subject not reported: %s", got)
 	}
-	repeat := strings.Replace(valid, "requires: [ { lifecycle: cap.lifecycles.y, subject: { entity: data.entities.x, field: status }, states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL } ]",
-		"requires: [ { lifecycle: cap.lifecycles.y, subject: { entity: data.entities.x, field: status }, states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL }, { lifecycle: cap.lifecycles.y, subject: { entity: data.entities.x, field: status }, states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL } ]", 1)
+	repeatReq := `requires: [ { lifecycle: cap.lifecycles.y, description: "前置状态必须为 active", subject: [ x_status ], states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL } ]`
+	repeat := strings.Replace(valid, repeatReq,
+		`requires: [ { lifecycle: cap.lifecycles.y, description: "前置状态必须为 active", subject: [ x_status ], states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL }, { lifecycle: cap.lifecycles.y, description: "前置状态必须为 active", subject: [ x_status ], states: [active], on_violation: platform.errors.base.errors.COMMON_INTERNAL } ]`, 1)
 	if got := check(repeat); !strings.Contains(got, "repeats lifecycle") {
 		t.Fatalf("repeated requires lifecycle not reported: %s", got)
 	}
@@ -1333,7 +1325,7 @@ states:
   initial: active
   final: [active]
 subjects:
-  - { entity: data.entities.x, field: status }
+  - { id: x_status, entity: data.entities.x, field: Status }
 create:
   requires: [ ]
   implemented_by: [cap.services.x.services.create.steps.create]
@@ -1362,37 +1354,6 @@ gates: []
 	wrong := strings.Replace(body, "cap.services.x.services.create.steps.create", "cap.services.x.services.create.steps.other", 1)
 	if got := check(wrong); !strings.Contains(got, "[lifecycle-anchors]") {
 		t.Fatalf("unknown implemented_by step not reported: %s", got)
-	}
-}
-
-func TestCheckWhenLiteralInteger(t *testing.T) {
-	c := &Checker{}
-	c.checkWhenLiteral("integer", float64(1), "rel", "step", "field")
-	if len(c.errs) != 0 {
-		t.Fatalf("integral float literal reported: %v", c.errs)
-	}
-	c.errs = nil
-	c.checkWhenLiteral("integer", float64(1.5), "rel", "step", "field")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[service-when-types]") {
-		t.Fatalf("non-integral float literal not reported: %v", c.errs)
-	}
-}
-
-func TestCheckWhenLiteralCustomID(t *testing.T) {
-	c := &Checker{valueTypes: ValueTypes{
-		TypeFamilies: map[string]ValueTypeFamily{"integer": {}},
-		CustomTypes: map[string]contractspec.CustomValueType{
-			"id": {Type: "_types.basics.integer.64"},
-		},
-	}}
-	c.checkWhenLiteral("id", float64(1), "rel", "step", "field")
-	if len(c.errs) != 0 {
-		t.Fatalf("integral id literal reported: %v", c.errs)
-	}
-	c.errs = nil
-	c.checkWhenLiteral("id", "one", "rel", "step", "field")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[service-when-types]") {
-		t.Fatalf("string id literal not reported: %v", c.errs)
 	}
 }
 
@@ -1638,11 +1599,13 @@ queues:
 	services := map[string]serviceMeta{
 		"cap.services.x.services.emit": {},
 		"cap.services.x.services.get": {
+			id:             "cap.services.x.services.get",
 			params:         map[string]bool{"ctx": true, "id": true},
 			requiredParams: map[string]bool{"id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer"},
 		},
 		"cap.services.x.services.get2": {
+			id:             "cap.services.x.services.get2",
 			params:         map[string]bool{"ctx": true, "id": true},
 			requiredParams: map[string]bool{"id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer"},
@@ -1695,6 +1658,7 @@ queues:
 	services := map[string]serviceMeta{
 		"cap.services.x.services.emit": {},
 		"cap.services.x.services.get": {
+			id:             "cap.services.x.services.get",
 			params:         map[string]bool{"ctx": true, "id": true, "account": true},
 			requiredParams: map[string]bool{"id": true, "account": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer.64", "account": "data.entities.account"},
@@ -1735,6 +1699,7 @@ queues:
 	writeCapFile(t, root, rel, valid)
 	services := map[string]serviceMeta{
 		"cap.services.x.services.send": {
+			id:             "cap.services.x.services.send",
 			params:         map[string]bool{"ctx": true, "id": true, "order_id": true},
 			requiredParams: map[string]bool{"id": true, "order_id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer.64", "order_id": "_types.basics.integer"},
@@ -2131,7 +2096,7 @@ func TestLogicRulesValidated(t *testing.T) {
 		"steps": []any{map[string]any{
 			"id": "t", "kind": "logic", "summary": "x",
 			"lifecycles": []any{"cap.lifecycles.x.transitions.t"},
-			"rules":      []any{map[string]any{"rule": "feature.flows.x.rules.missing"}},
+			"rules":      []any{"cap.services.x.rules.missing"},
 			"output":     []any{},
 			"errors":     []any{},
 		}},
@@ -2139,7 +2104,7 @@ func TestLogicRulesValidated(t *testing.T) {
 	c.checkServiceItem(doc, "contracts/capabilities/services/x.yaml", "cap.services.x.services.get", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{},
 		map[string]bool{"cap.lifecycles.x.transitions.t": true}, map[string]bool{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown rule feature.flows.x.rules.missing") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown service rule cap.services.x.rules.missing") {
 		t.Fatalf("logic rule not validated: %v", c.errs)
 	}
 }
@@ -2523,172 +2488,6 @@ func TestValidateFieldTypesSchemaKinds(t *testing.T) {
 		}
 		if !tc.valid && err == nil {
 			t.Fatalf("%s: expected error", tc.name)
-		}
-	}
-}
-
-func TestObjectValidation(t *testing.T) {
-	propertyKeys := []contractspec.Field{
-		{Name: "id", Type: "_types.basics.string", Required: true},
-		{Name: "schema", Types: []string{"object", "array", "scalar", "ref"}, Required: true},
-		{Name: "description", Type: "_types.basics.string", Required: true},
-	}
-	c := &Checker{
-		nodeKinds: map[string]SchemaKind{
-			"object": {Keys: []contractspec.Field{
-				{Name: "kind", Type: "_types.basics.string"},
-				{Name: "properties", Type: "_types.structures.list<_types.structures.object>", ItemFields: propertyKeys},
-				{Name: "validation", Type: "_types.structures.list<_types.structures.object>", ItemFields: []contractspec.Field{
-					{Name: "rule", Type: "_types.basics.string", Required: true},
-					{Name: "message", Type: "_types.basics.string", Required: true},
-				}},
-			}},
-			"scalar": {Keys: []contractspec.Field{{Name: "type", Type: "_types.basics.string"}}},
-		},
-		propertyKeys: propertyKeys,
-	}
-	c.validateSchemaNode(map[string]any{
-		"kind": "_types.schemas.object",
-		"properties": []any{
-			map[string]any{"id": "status", "schema": map[string]any{"type": "_types.basics.string"}, "description": "状态"},
-			map[string]any{"id": "own_type", "schema": map[string]any{"type": "_types.basics.string"}, "description": "归属"},
-		},
-		"validation": []any{
-			map[string]any{"rule": "input.status != null || input.own_type != null", "message": "至少一个条件"},
-			map[string]any{"rule": "input.missing == 1", "message": "未知属性"},
-			map[string]any{"rule": "input.status ==", "message": "语法错误"},
-		},
-	}, "x")
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{
-		"x.validation[1].rule: unknown property missing",
-		"x.validation[2].rule: missing right operand",
-	} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q: %v", want, c.errs)
-		}
-	}
-	if strings.Contains(got, "x.validation[0]") {
-		t.Fatalf("valid rule rejected: %v", c.errs)
-	}
-}
-
-func TestNodeValidationKinds(t *testing.T) {
-	ruleKeys := []contractspec.Field{
-		{Name: "rule", Type: "_types.basics.string", Required: true},
-		{Name: "message", Type: "_types.basics.string", Required: true},
-	}
-	propertyKeys := []contractspec.Field{
-		{Name: "name", Type: "_types.basics.string", Required: true},
-		{Name: "schema", Types: []string{"scalar", "object", "array", "ref"}, Required: true},
-		{Name: "description", Type: "_types.basics.string", Required: true},
-	}
-	c := &Checker{
-		nodeKinds: map[string]SchemaKind{
-			"object": {Keys: []contractspec.Field{
-				{Name: "kind", Type: "_types.basics.string"},
-				{Name: "properties", Type: "_types.structures.list<_types.structures.object>", UniqueKey: "name", ItemFields: propertyKeys},
-				{Name: "validation", Type: "_types.structures.list<_types.structures.object>", ItemFields: ruleKeys},
-			}},
-			"array": {Keys: []contractspec.Field{
-				{Name: "kind", Type: "_types.basics.string"},
-				{Name: "items", Types: []string{"scalar"}},
-				{Name: "validation", Type: "_types.structures.list<_types.structures.object>", ItemFields: ruleKeys},
-			}},
-			"scalar": {Keys: []contractspec.Field{
-				{Name: "type", Type: "_types.basics.string"},
-				{Name: "validation", Type: "_types.structures.list<_types.structures.object>", ItemFields: ruleKeys},
-			}},
-			"ref": {Keys: []contractspec.Field{
-				{Name: "type", Type: "_types.basics.string"},
-				{Name: "validation", Type: "_types.structures.list<_types.structures.object>", ItemFields: ruleKeys},
-			}},
-		},
-		propertyKeys:   propertyKeys,
-		methodTypeDefs: map[string]map[string]any{"cap.services.x.services.schemas.X": {"kind": "_types.schemas.object"}},
-		valueTypes: contractspec.ValueTypes{
-			TypeFamilies: map[string]contractspec.ValueTypeFamily{"string": {Description: "string"}},
-		},
-	}
-	c.validateSchemaNode(map[string]any{"type": "_types.basics.string", "validation": []any{
-		map[string]any{"rule": "value != null", "message": "ok"},
-	}}, "scalar_ok")
-	c.validateSchemaNode(map[string]any{"type": "_types.basics.string", "validation": []any{
-		map[string]any{"rule": "value.x != null", "message": "bad"},
-	}}, "scalar_bad")
-	c.validateSchemaNode(map[string]any{"type": "cap.services.x.services.schemas.X", "validation": []any{
-		map[string]any{"rule": "value.status != null", "message": "ok"},
-	}}, "ref_ok")
-	c.validateSchemaNode(map[string]any{"kind": "_types.schemas.array", "items": map[string]any{"type": "_types.basics.string"}, "validation": []any{
-		map[string]any{"rule": "value.x != null", "message": "bad"},
-	}}, "array_bad")
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{
-		"scalar_bad.validation[0].rule: scalar nodes may only reference value",
-		"array_bad.validation[0].rule: array nodes may only reference value",
-	} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q: %v", want, c.errs)
-		}
-	}
-	if strings.Contains(got, "scalar_ok") || strings.Contains(got, "ref_ok") {
-		t.Fatalf("valid rules rejected: %v", c.errs)
-	}
-}
-
-func TestRefValidationEntityPath(t *testing.T) {
-	ruleKeys := []contractspec.Field{
-		{Name: "rule", Type: "_types.basics.string"},
-		{Name: "message", Type: "_types.basics.string"},
-	}
-	c := &Checker{
-		nodeKinds: map[string]SchemaKind{
-			"ref": {Keys: []contractspec.Field{
-				{Name: "type", Type: "_types.basics.string"},
-				{Name: "validation", Type: "_types.structures.list<_types.structures.object>", ItemFields: ruleKeys},
-			}},
-		},
-		entities: map[string]*entityInfo{
-			"data.entities.account": {Fields: []entityFieldInfo{
-				{Name: "Status", JSONName: "status", Type: "data.enums.account.enums.account_status"},
-				{Name: "Own", JSONName: "own", Type: "data.entities.own"},
-			}},
-			"data.entities.own": {Fields: []entityFieldInfo{
-				{Name: "Kind", JSONName: "kind"},
-			}},
-		},
-		enumValues: map[string]map[string]bool{
-			"data.enums.account.enums.account_status": {"pending": true, "active": true},
-		},
-	}
-	c.validateSchemaNode(map[string]any{
-		"type": "data.entities.account",
-		"validation": []any{
-			map[string]any{"rule": "value.status != \"active\"", "message": "ok enum"},
-			map[string]any{"rule": "value.own.kind == 1", "message": "ok nested"},
-			map[string]any{"rule": "value.own.missing == 1", "message": "bad nested"},
-			map[string]any{"rule": "value.missing == 1", "message": "bad"},
-			map[string]any{"rule": "value.status.x == 1", "message": "bad traverse"},
-			map[string]any{"rule": "value.status == \"deleted\"", "message": "bad enum"},
-			map[string]any{"rule": "value.own == \"x\"", "message": "bad entity compare"},
-			map[string]any{"rule": "value.own == null", "message": "ok null"},
-		},
-	}, "x")
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{
-		"x.validation[2].rule: unknown entity field missing",
-		"x.validation[3].rule: unknown entity field missing",
-		"x.validation[4].rule: status is not an entity; cannot traverse",
-		`x.validation[5].rule: "deleted" is not a value of data.enums.account.enums.account_status`,
-		"x.validation[6].rule: value.own is an entity; compare with null only",
-	} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q: %v", want, c.errs)
-		}
-	}
-	for _, idx := range []string{"x.validation[0]", "x.validation[1]", "x.validation[7]"} {
-		if strings.Contains(got, idx) {
-			t.Fatalf("valid rule rejected (%s): %v", idx, c.errs)
 		}
 	}
 }
@@ -3138,7 +2937,7 @@ paths:
         body:
           kind: form
           fields:
-            - { name: username, type: _types.basics.string, required: true, description: "name", to: params.input.username }
+            - { name: username, type: _types.basics.string, required: true, description: "name", to: cap.services.x.services.create.params.input.username }
       response:
         "204": { msg: "OK" }
 `)
@@ -3146,6 +2945,7 @@ paths:
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
+			id:             "cap.services.x.services.create",
 			kind:           "public",
 			requiredParams: map[string]bool{"input": true},
 			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
@@ -3183,7 +2983,7 @@ paths:
         body:
           kind: form
           fields:
-            - { name: username, type: _types.basics.string, required: true, description: "name", to: params.input.username }
+            - { name: username, type: _types.basics.string, required: true, description: "name", to: cap.services.x.services.create.params.input.username }
       response:
         "204": { msg: "OK" }
 `)
@@ -3191,6 +2991,7 @@ paths:
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
+			id:             "cap.services.x.services.create",
 			kind:           "public",
 			requiredParams: map[string]bool{"input": true},
 			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
@@ -3227,7 +3028,7 @@ paths:
         body:
           kind: text
           type: _types.basics.string
-          to: params.input
+          to: cap.services.x.services.post.params.input
       response:
         "204": { msg: "OK" }
 `)
@@ -3235,6 +3036,7 @@ paths:
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.post": {
+			id:             "cap.services.x.services.post",
 			kind:           "public",
 			requiredParams: map[string]bool{"input": true},
 			paramDecls:     map[string]string{"input": "_types.basics.string"},
@@ -3274,6 +3076,7 @@ paths:
 	c := &Checker{root: root, valueTypes: ValueTypes{TypeFamilies: map[string]ValueTypeFamily{"string": {}}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {
+			id:      "cap.services.x.services.get",
 			kind:    "public",
 			returns: map[string]returnType{"data": {typ: "_types.basics.string"}},
 		},
@@ -3305,7 +3108,7 @@ paths:
           kind: json
           type: cap.services.x.services.schemas.Input
           required: false
-          to: "params.input"
+          to: "cap.services.x.services.create.params.input"
       response:
         "204": { msg: "OK" }
 `)
@@ -3313,6 +3116,7 @@ paths:
 	c := &Checker{root: root}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
+			id:             "cap.services.x.services.create",
 			kind:           "public",
 			requiredParams: map[string]bool{"input": true},
 			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
@@ -3643,7 +3447,7 @@ paths:
       service: cap.services.x.services.get
       request:
         query:
-          - { name: id, type: _types.basics.integer.32, required: true, description: "id", to: params.id }
+          - { name: id, type: _types.basics.integer.32, required: true, description: "id", to: cap.services.x.services.get.params.id }
       response:
         204: { msg: "OK" }
 `)
@@ -3656,6 +3460,7 @@ paths:
 	}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.get": {
+			id:             "cap.services.x.services.get",
 			kind:           "public",
 			requiredParams: map[string]bool{"id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer.64"},
@@ -3688,7 +3493,7 @@ paths:
         body:
           kind: form
           fields:
-            - { name: sort, type: _types.basics.integer.64, required: true, description: "sort", to: params.input.sort }
+            - { name: sort, type: _types.basics.integer.64, required: true, description: "sort", to: cap.services.x.services.create.params.input.sort }
       response:
         204: { msg: "OK" }
 `)
@@ -3701,6 +3506,7 @@ paths:
 	}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.create": {
+			id:             "cap.services.x.services.create",
 			kind:           "public",
 			requiredParams: map[string]bool{"input": true},
 			paramDecls:     map[string]string{"input": "cap.services.x.services.schemas.Input"},
@@ -4059,6 +3865,7 @@ queues:
 	}
 	services := map[string]serviceMeta{
 		"cap.services.x.services.handle": {
+			id:             "cap.services.x.services.handle",
 			params:         map[string]bool{"ctx": true, "id": true, "order_id": true},
 			requiredParams: map[string]bool{"id": true, "order_id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer.64", "order_id": "_types.basics.integer"},
@@ -4125,6 +3932,7 @@ queues:
 	services := map[string]serviceMeta{
 		"cap.services.x.services.emit": {},
 		"cap.services.x.services.get": {
+			id:             "cap.services.x.services.get",
 			params:         map[string]bool{"ctx": true, "id": true, "account_id": true},
 			requiredParams: map[string]bool{"id": true, "account_id": true},
 			paramDecls:     map[string]string{"id": "_types.basics.integer.64", "account_id": "_types.basics.integer.64"},
@@ -4311,6 +4119,7 @@ paths:
 	c := &Checker{root: root, httpRouteVersion: "v1", httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true}}, httpRoutes: map[string]httpRoutePolicy{routeEntryKey("admin", "v1", "x", "post"): {Auth: "None"}}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
 		"cap.services.x.services.post": {
+			id:             "cap.services.x.services.post",
 			kind:           "public",
 			params:         map[string]bool{"account_id": true},
 			requiredParams: map[string]bool{"account_id": true},

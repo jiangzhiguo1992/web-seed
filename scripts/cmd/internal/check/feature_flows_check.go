@@ -59,12 +59,7 @@ func (c *Checker) loadFeatureFlowDocs() []*featureFlowDoc {
 				if s == nil {
 					continue
 				}
-				for _, rawRule := range asList(s.Raw["rules"]) {
-					r, _ := asMap(rawRule)
-					if rid := stringValue(r["rule"]); rid != "" {
-						op.Rules = append(op.Rules, rid)
-					}
-				}
+				op.Rules = append(op.Rules, stringList(s.Raw["rules"])...)
 			}
 			fd.Ops = append(fd.Ops, op)
 		}
@@ -209,6 +204,7 @@ func (c *Checker) checkFeatureFlows() {
 			c.checkFlowOperation(f, op, allOps, opUsed, exp)
 		}
 	}
+	c.checkFlowRuleAnchors(flows)
 	c.checkFlowOperationCycles(flows, allOps)
 }
 
@@ -331,12 +327,9 @@ func (c *Checker) checkFlowOperation(f *featureFlowDoc, op *featureFlowOp, allOp
 				c.rulef("permission-catalog", "%s: unknown permission %s", swhere, perm)
 			}
 		}
-		for _, raw := range asList(s.Raw["rules"]) {
-			r, _ := asMap(raw)
-			if rid := stringValue(r["rule"]); rid != "" {
-				if !c.flowRuleExists(rid) {
-					c.rulef("flow-structure", "%s: unknown flow rule %s", swhere, rid)
-				}
+		for _, rid := range stringList(s.Raw["rules"]) {
+			if rid != "" && !c.flowRuleExists(rid) {
+				c.rulef("flow-structure", "%s: unknown flow rule %s", swhere, rid)
 			}
 		}
 		c.checkFlowStepErrors(f, op, s, allOps)
@@ -371,9 +364,7 @@ func (c *Checker) checkFlowRules(f *featureFlowDoc) {
 	}
 	for _, op := range f.Ops {
 		for _, s := range op.Steps {
-			for _, raw := range asList(s.Raw["rules"]) {
-				r, _ := asMap(raw)
-				rid := stringValue(r["rule"])
+			for _, rid := range stringList(s.Raw["rules"]) {
 				if rid == "" {
 					continue
 				}
@@ -631,9 +622,8 @@ func (c *Checker) checkFlowStepErrors(f *featureFlowDoc, op *featureFlowOp, s *f
 			}
 			if strings.HasPrefix(src, "feature.flows.") {
 				allowed := false
-				for _, rr := range asList(s.Raw["rules"]) {
-					r, _ := asMap(rr)
-					if stringValue(r["rule"]) == src {
+				for _, rr := range stringList(s.Raw["rules"]) {
+					if rr == src {
 						allowed = true
 					}
 				}

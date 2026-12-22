@@ -220,8 +220,11 @@ func TestCapabilityContractTemplateHardening(t *testing.T) {
 	if !ok {
 		t.Fatal("cap.protocols.http.mount missing")
 	}
-	if _, ok := contractspec.FindField(mount.Fields, "resources"); !ok {
-		t.Fatal("cap.protocols.http.mount.resources missing")
+	if _, ok := contractspec.FindField(mount.Fields, "resources"); ok {
+		t.Fatal("cap.protocols.http.mount.resources must be removed")
+	}
+	if _, ok := contractspec.FindField(mount.Fields, "flows"); !ok {
+		t.Fatal("cap.protocols.http.mount.flows missing")
 	}
 	if _, ok := contractspec.FindField(mount.Fields, "sub_modules"); ok {
 		t.Fatal("cap.protocols.http.mount.sub_modules must be removed")

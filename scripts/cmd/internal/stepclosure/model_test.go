@@ -44,8 +44,8 @@ func TestServiceClosure(t *testing.T) {
 services:
   - id: child
     steps:
-      - { id: a, kind: logic, errors: [platform.errors.CHILD], rules: [{ rule: feature.flows.x.rules.child }] }
-      - { id: b, kind: logic, errors: [], rules: [{ rule: feature.flows.x.rules.own }] }
+      - { id: a, kind: logic, errors: [platform.errors.CHILD], rules: [] }
+      - { id: b, kind: logic, errors: [], rules: [] }
   - id: parent
     steps:
       - { id: c, kind: service, service: cap.services.x.services.child }
@@ -70,19 +70,6 @@ queries:
 		if !parentErrors[want] {
 			t.Fatalf("parent missing %s: %v", want, parentErrors)
 		}
-	}
-	parentRules := model.ServiceRules()["cap.services.x.services.parent"]
-	for _, want := range []string{"feature.flows.x.rules.child", "feature.flows.x.rules.own"} {
-		if !parentRules[want] {
-			t.Fatalf("parent missing rule %s: %v", want, parentRules)
-		}
-	}
-	expected := model.ExpectedRules("cap.services.x.services.parent", "c")
-	if !expected["feature.flows.x.rules.child"]["cap.services.x.services.child.steps.a"] {
-		t.Fatalf("expected child rule from sub-service step a, got %v", expected)
-	}
-	if !expected["feature.flows.x.rules.own"]["cap.services.x.services.child.steps.b"] {
-		t.Fatalf("expected child rule from sub-service step b, got %v", expected)
 	}
 	expectedErrors := model.ExpectedErrors("cap.services.x.services.parent", "c")
 	for _, source := range []string{
@@ -124,36 +111,6 @@ constraints:
 	}
 }
 
-func TestRuleImplementations(t *testing.T) {
-	root := t.TempDir()
-	services := writeFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
-services:
-  - id: s
-    steps:
-      - { id: own, kind: logic, rules: [{ rule: feature.flows.x.rules.r1, source: [self] }], errors: [] }
-      - { id: lc, kind: query, lifecycles: [cap.lifecycles.x.create], rules: [], errors: [] }
-      - { id: lc2, kind: query, lifecycles: [cap.lifecycles.x.create], rules: [], errors: [] }
-`)
-	lifecycles := writeFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
-states:
-  values: [ pending, active ]
-create:
-  requires:
-    - rules: [ feature.flows.x.rules.r2 ]
-  implemented_by: [ cap.services.x.services.s.steps.lc, cap.services.x.services.s.steps.lc, cap.services.x.services.s.steps.lc2 ]
-`)
-	model, err := Load(Sources{Services: []string{services}, Lifecycles: []string{lifecycles}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := model.RuleImplementations("feature.flows.x.rules.r1"); len(got) != 1 || got[0] != "cap.services.x.services.s.steps.own" {
-		t.Fatalf("r1 implementations = %v", got)
-	}
-	if got := model.RuleImplementations("feature.flows.x.rules.r2"); len(got) != 2 || got[0] != "cap.services.x.services.s.steps.lc" || got[1] != "cap.services.x.services.s.steps.lc2" {
-		t.Fatalf("r2 implementations = %v", got)
-	}
-}
-
 func TestStepSourceSelf(t *testing.T) {
 	root := t.TempDir()
 	services := writeFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
@@ -163,15 +120,11 @@ services:
       - id: own
         kind: logic
         errors: [platform.errors.OWN]
-        rules: [{ rule: feature.flows.x.rules.own }]
+        rules: []
 `)
 	model, err := Load(Sources{Services: []string{services}})
 	if err != nil {
 		t.Fatal(err)
-	}
-	rules := model.MergedRules("cap.services.x.services.s", "own")
-	if len(rules) != 1 || len(rules[0].Sources) != 1 || rules[0].Sources[0] != "self" {
-		t.Fatalf("rules = %+v", rules)
 	}
 	errs := model.MergedErrors("cap.services.x.services.s", "own")
 	if len(errs) != 1 || len(errs[0].Sources) != 1 || errs[0].Sources[0] != "self" {
@@ -187,15 +140,12 @@ services:
     steps:
       - id: st
         kind: logic
-        rules: [ { rule: feature.flows.x.rules.stale, source: cap.services.x.services.gone } ]
+        rules: []
         errors: [ { error: platform.errors.GONE, sources: cap.services.x.services.gone } ]
 `)
 	model, err := Load(Sources{Services: []string{services}})
 	if err != nil {
 		t.Fatal(err)
-	}
-	if got := model.MergedRules("cap.services.x.services.s", "st"); len(got) != 0 {
-		t.Fatalf("stale rule kept: %v", got)
 	}
 	if got := model.MergedErrors("cap.services.x.services.s", "st"); len(got) != 0 {
 		t.Fatalf("stale error kept: %v", got)

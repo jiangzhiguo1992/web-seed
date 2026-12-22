@@ -40,14 +40,13 @@ operations:
           - { id: result, type: _types.basics.string, nullable: false, description: "x" }
         errors: []
         protocol: cap.protocols.http.x.paths.admin.v1.x.post
-        rules:
-          - { rule: feature.flows.x.rules.r1, implemented_by: [ cap.services.x.services.create.steps.create ] }
+        rules: [ feature.flows.x.rules.r1 ]
         goto: $end
     implemented_by: [ feature.pages.x.actions.submit.steps.call ]
 rules:
   - id: r1
     summary: "x"
-    used_by: [ cap.services.x.services.create.steps.create, feature.flows.x.operations.create.steps.create ]
+    used_by: [ feature.flows.x.operations.create.steps.create ]
 `
 }
 
@@ -108,9 +107,6 @@ func newFlowChecker(t *testing.T, flow, page string) *Checker {
 		methodReturns: map[string]map[string]returnType{
 			"cap.services.x.services.create": {"result": {typ: "_types.basics.string"}},
 		},
-		serviceStepRules: map[string]map[string]bool{
-			"cap.services.x.services.create.steps.create": {"feature.flows.x.rules.r1": true},
-		},
 		serviceStepErrors: map[string]map[string]bool{
 			"cap.services.x.services.create.steps.create": {},
 		},
@@ -141,105 +137,13 @@ func mustReplace(t *testing.T, s, old, new string) string {
 }
 
 func TestFlowStepRuleDuplicateOwnedBySchema(t *testing.T) {
-	line := "          - { rule: feature.flows.x.rules.r1, implemented_by: [ cap.services.x.services.create.steps.create ] }\n"
-	flow := strings.Replace(validFlowYAML(), line, line+line, 1)
+	line := "        rules: [ feature.flows.x.rules.r1 ]\n"
+	flow := mustReplace(t, validFlowYAML(), line, "        rules: [ feature.flows.x.rules.r1, feature.flows.x.rules.r1 ]\n")
 	c := newFlowChecker(t, flow, validFlowPageYAML())
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "feature.flows.x.rules.r1"`) {
+	if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, "feature.flows.x.rules.r1") {
 		t.Fatalf("duplicate step rule must be owned by schema.unique: %v", c.errs)
 	}
-}
-
-func TestFlowRulesClosureIncludesOtherFlows(t *testing.T) {
-	c := &Checker{
-		serviceRules: map[string]map[string]bool{
-			"cap.services.x.services.create": {
-				"feature.flows.x.rules.r1":     true,
-				"feature.flows.other.rules.r2": true,
-			},
-		},
-	}
-	flowRuleIDs := map[string]bool{
-		"feature.flows.x.rules.r1":     true,
-		"feature.flows.other.rules.r2": true,
-	}
-	closure := map[string]bool{"cap.services.x.services.create": true}
-	steps := []flowStep{{
-		ID: "create", Kind: "backend",
-		Rules: []flowOperationRule{{
-			Rule:          "feature.flows.x.rules.r1",
-			ImplementedBy: []string{"cap.services.x.services.create"},
-		}},
-	}}
-	c.checkFlowOperationRules("x.operations.create", steps, closure, flowRuleIDs)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "feature.flows.other.rules.r2") {
-		t.Fatalf("cross-flow rule must be required in step.rules: %v", c.errs)
-	}
-
-	c.errs = nil
-	steps[0].Rules = append(steps[0].Rules, flowOperationRule{
-		Rule:          "feature.flows.other.rules.r2",
-		ImplementedBy: []string{"cap.services.x.services.create"},
-	})
-	c.checkFlowOperationRules("x.operations.create", steps, closure, flowRuleIDs)
-	if len(c.errs) != 0 {
-		t.Fatalf("cross-flow rule in step.rules reported: %v", c.errs)
-	}
-}
-
-func TestFlowBackendRuleListsAreOrderInsensitive(t *testing.T) {
-	c := &Checker{
-		serviceStepRules: map[string]map[string]bool{
-			"cap.services.x.services.create.steps.a": {"feature.flows.x.rules.r1": true},
-			"cap.services.x.services.create.steps.b": {"feature.flows.x.rules.r1": true},
-		},
-	}
-	steps := []flowStep{{
-		ID:   "create",
-		Kind: "backend",
-		Rules: []flowOperationRule{{
-			Rule:          "feature.flows.x.rules.r1",
-			ImplementedBy: []string{"cap.services.x.services.create.steps.b", "cap.services.x.services.create.steps.a"},
-		}},
-	}}
-	closure := map[string]bool{"cap.services.x.services.create": true}
-	c.checkFlowOperationRules("x.operations.create", steps, closure, map[string]bool{"feature.flows.x.rules.r1": true})
-	if len(c.errs) != 0 {
-		t.Fatalf("order should not matter: %v", c.errs)
-	}
-}
-
-func TestFlowBackendRuleImplementedByMustListAllDirectImplementations(t *testing.T) {
-	c := &Checker{
-		serviceStepRules: map[string]map[string]bool{
-			"cap.services.x.services.create.steps.a": {"feature.flows.x.rules.r1": true},
-			"cap.services.x.services.create.steps.b": {"feature.flows.x.rules.r1": true},
-		},
-	}
-	steps := []flowStep{{
-		ID:   "create",
-		Kind: "backend",
-		Rules: []flowOperationRule{{
-			Rule:          "feature.flows.x.rules.r1",
-			ImplementedBy: []string{"cap.services.x.services.create.steps.a"},
-		}},
-	}}
-	closure := map[string]bool{"cap.services.x.services.create": true}
-	c.checkFlowOperationRules("x.operations.create", steps, closure, map[string]bool{"feature.flows.x.rules.r1": true})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must equal direct implementations") {
-		t.Fatalf("missing direct implementation list error: %v", c.errs)
-	}
-}
-
-func TestFlowRuleUsageIsGlobal(t *testing.T) {
-	owners := map[string]string{"feature.flows.x.rules.r1": "contracts/features/flows/x.yaml"}
-	c := &Checker{}
-	c.checkFlowRuleUsage(owners, map[string]bool{"feature.flows.x.rules.r1": true})
-	if len(c.errs) != 0 {
-		t.Fatalf("rule used by another flow reported: %v", c.errs)
-	}
-	c.checkFlowRuleUsage(owners, map[string]bool{})
-	mustContainRule(t, c.errs, "flow-rule-usage")
 }
 
 func validFrontendFlowYAML() string {
@@ -272,8 +176,7 @@ operations:
           - { id: name, value: params.name, description: "x" }
         output: []
         errors: []
-        rules:
-          - { rule: feature.flows.x.rules.r1, implemented_by: [ self ] }
+        rules: [ feature.flows.x.rules.r1 ]
         goto: create
       - id: create
         summary: "x"
@@ -283,8 +186,7 @@ operations:
         output: []
         errors: []
         protocol: cap.protocols.http.x.paths.admin.v1.x.post
-        rules:
-          - { rule: feature.flows.x.rules.r2, implemented_by: [ cap.services.x.services.create.steps.create ] }
+        rules: [ feature.flows.x.rules.r2 ]
         goto: $end
     implemented_by: [ feature.pages.x.actions.submit.steps.call ]
 rules:
@@ -293,7 +195,7 @@ rules:
     used_by: [ feature.flows.x.operations.create.steps.validateForm ]
   - id: r2
     summary: "x"
-    used_by: [ cap.services.x.services.create.steps.create, feature.flows.x.operations.create.steps.create ]
+    used_by: [ feature.flows.x.operations.create.steps.create ]
 `
 }
 
@@ -345,7 +247,7 @@ func TestFlowDataBoundaryTextIsProse(t *testing.T) {
 }
 
 func TestPageActionAndFieldRules(t *testing.T) {
-	c := &Checker{ruleIDSet: map[string]bool{}, errCodeSet: map[string]bool{}}
+	c := &Checker{errCodeSet: map[string]bool{}}
 	c.pageFlowOps = map[string]pageFlowOp{
 		"feature.flows.x.operations.go": {ID: "feature.flows.x.operations.go", Errors: map[string]bool{"platform.errors.x.errors.NOPE": true}},
 	}
@@ -464,7 +366,7 @@ func TestFlowFrontendErrorRequiresSource(t *testing.T) {
 	steps := []flowStep{{
 		ID:     "validate",
 		Kind:   "frontend",
-		Rules:  []flowOperationRule{{Rule: "feature.flows.x.rules.r1"}},
+		Rules:  []string{"feature.flows.x.rules.r1"},
 		Errors: []flowStepError{{Code: "platform.errors.base.errors.COMMON_INTERNAL"}},
 	}}
 	c.checkFlowOperationErrors("contracts/features/flows/x.yaml", "feature.flows.x", "create", steps,

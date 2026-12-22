@@ -129,6 +129,62 @@ func (s *AuthBindAction) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// AuthContactStatus 手机号/邮箱认证绑定状态
+type AuthContactStatus int32
+
+const (
+	AuthContactStatusUnverified AuthContactStatus = 0 // 未认证
+	AuthContactStatusVerified   AuthContactStatus = 1 // 已认证
+	AuthContactStatusDisabled   AuthContactStatus = 2 // 已停用
+)
+
+func (s AuthContactStatus) String() string {
+	switch s {
+	case AuthContactStatusUnverified:
+		return "unverified"
+	case AuthContactStatusVerified:
+		return "verified"
+	case AuthContactStatusDisabled:
+		return "disabled"
+	default:
+		return ""
+	}
+}
+
+func ParseAuthContactStatus(v string) (AuthContactStatus, error) {
+	switch v {
+	case "unverified":
+		return AuthContactStatusUnverified, nil
+	case "verified":
+		return AuthContactStatusVerified, nil
+	case "disabled":
+		return AuthContactStatusDisabled, nil
+	default:
+		return 0, fmt.Errorf("unknown AuthContactStatus %q", v)
+	}
+}
+
+func (s AuthContactStatus) MarshalJSON() ([]byte, error) {
+	name := s.String()
+	if name == "" {
+		return nil, fmt.Errorf("unknown AuthContactStatus %d", int32(s))
+	}
+	return json.Marshal(name)
+}
+
+func (s *AuthContactStatus) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	parsed, err := ParseAuthContactStatus(v)
+	if err != nil {
+		return err
+	}
+	*s = parsed
+	return nil
+}
+
 // AuthPasswordAction 密码认证绑定动作
 type AuthPasswordAction int32
 
@@ -190,55 +246,50 @@ func (s *AuthPasswordAction) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// AuthStatus 认证记录状态
-type AuthStatus int32
+// AuthPwdStatus 密码认证绑定状态
+type AuthPwdStatus int32
 
 const (
-	AuthStatusUnverified AuthStatus = 0 // 未认证
-	AuthStatusVerified   AuthStatus = 1 // 已认证
-	AuthStatusDisabled   AuthStatus = 2 // 已停用
+	AuthPwdStatusVerified AuthPwdStatus = 1 // 已认证
+	AuthPwdStatusDisabled AuthPwdStatus = 2 // 已停用
 )
 
-func (s AuthStatus) String() string {
+func (s AuthPwdStatus) String() string {
 	switch s {
-	case AuthStatusUnverified:
-		return "unverified"
-	case AuthStatusVerified:
+	case AuthPwdStatusVerified:
 		return "verified"
-	case AuthStatusDisabled:
+	case AuthPwdStatusDisabled:
 		return "disabled"
 	default:
 		return ""
 	}
 }
 
-func ParseAuthStatus(v string) (AuthStatus, error) {
+func ParseAuthPwdStatus(v string) (AuthPwdStatus, error) {
 	switch v {
-	case "unverified":
-		return AuthStatusUnverified, nil
 	case "verified":
-		return AuthStatusVerified, nil
+		return AuthPwdStatusVerified, nil
 	case "disabled":
-		return AuthStatusDisabled, nil
+		return AuthPwdStatusDisabled, nil
 	default:
-		return 0, fmt.Errorf("unknown AuthStatus %q", v)
+		return 0, fmt.Errorf("unknown AuthPwdStatus %q", v)
 	}
 }
 
-func (s AuthStatus) MarshalJSON() ([]byte, error) {
+func (s AuthPwdStatus) MarshalJSON() ([]byte, error) {
 	name := s.String()
 	if name == "" {
-		return nil, fmt.Errorf("unknown AuthStatus %d", int32(s))
+		return nil, fmt.Errorf("unknown AuthPwdStatus %d", int32(s))
 	}
 	return json.Marshal(name)
 }
 
-func (s *AuthStatus) UnmarshalJSON(data []byte) error {
+func (s *AuthPwdStatus) UnmarshalJSON(data []byte) error {
 	var v string
 	if err := json.Unmarshal(data, &v); err != nil {
 		return err
 	}
-	parsed, err := ParseAuthStatus(v)
+	parsed, err := ParseAuthPwdStatus(v)
 	if err != nil {
 		return err
 	}
@@ -1068,40 +1119,40 @@ type auditFrontendLog struct {
 
 // authEmail 是 data.entities.auth_email 的内部标量投影；关系字段按需加载。
 type authEmail struct {
-	ID        int64      `json:"id"`
-	Status    AuthStatus `json:"status"`
-	CreatedAt int64      `json:"created_at"`
-	UpdatedAt int64      `json:"updated_at"`
-	DeletedAt *int64     `json:"deleted_at"`
-	AccountID *int64     `json:"account_id"`
-	Username  string     `json:"username"`
-	Domain    string     `json:"domain"`
-	Entity    *string    `json:"entity"`
-	TLD       *string    `json:"tld"`
+	ID        int64             `json:"id"`
+	Status    AuthContactStatus `json:"status"`
+	CreatedAt int64             `json:"created_at"`
+	UpdatedAt int64             `json:"updated_at"`
+	DeletedAt *int64            `json:"deleted_at"`
+	AccountID *int64            `json:"account_id"`
+	Username  string            `json:"username"`
+	Domain    string            `json:"domain"`
+	Entity    *string           `json:"entity"`
+	TLD       *string           `json:"tld"`
 }
 
 // authPhone 是 data.entities.auth_phone 的内部标量投影；关系字段按需加载。
 type authPhone struct {
-	ID        int64      `json:"id"`
-	Status    AuthStatus `json:"status"`
-	CreatedAt int64      `json:"created_at"`
-	UpdatedAt int64      `json:"updated_at"`
-	DeletedAt *int64     `json:"deleted_at"`
-	AccountID *int64     `json:"account_id"`
-	Code      string     `json:"code"`
-	Number    string     `json:"number"`
-	Operator  *string    `json:"operator"`
+	ID        int64             `json:"id"`
+	Status    AuthContactStatus `json:"status"`
+	CreatedAt int64             `json:"created_at"`
+	UpdatedAt int64             `json:"updated_at"`
+	DeletedAt *int64            `json:"deleted_at"`
+	AccountID *int64            `json:"account_id"`
+	Code      string            `json:"code"`
+	Number    string            `json:"number"`
+	Operator  *string           `json:"operator"`
 }
 
 // authPwd 是 data.entities.auth_pwd 的内部标量投影；关系字段按需加载。
 type authPwd struct {
-	ID               int64      `json:"id"`
-	Status           AuthStatus `json:"status"`
-	CreatedAt        int64      `json:"created_at"`
-	UpdatedAt        int64      `json:"updated_at"`
-	DeletedAt        *int64     `json:"deleted_at"`
-	AccountID        *int64     `json:"account_id"`
-	Username         string     `json:"username"`
+	ID               int64         `json:"id"`
+	Status           AuthPwdStatus `json:"status"`
+	CreatedAt        int64         `json:"created_at"`
+	UpdatedAt        int64         `json:"updated_at"`
+	DeletedAt        *int64        `json:"deleted_at"`
+	AccountID        *int64        `json:"account_id"`
+	Username         string        `json:"username"`
 	passwordHash     string
 	FailedLoginCount int32  `json:"failed_login_count"`
 	LockedUntil      *int64 `json:"locked_until"`

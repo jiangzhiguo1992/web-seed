@@ -947,15 +947,27 @@ type serviceFileScaffold struct {
 	Mount         serviceMountScaffold             `yaml:"mount"`
 	Schemas       map[string]serviceSchemaScaffold `yaml:"schemas,omitempty"`
 	Services      []serviceItemScaffold            `yaml:"services"`
+	Rules         []serviceRuleScaffold            `yaml:"rules"`
+}
+
+type serviceRuleScaffold struct {
+	ID      string   `yaml:"id"`
+	Summary string   `yaml:"summary"`
+	UsedBy  []string `yaml:"used_by"`
+}
+
+type serviceHandlerScaffold struct {
+	Service  string `yaml:"service"`
+	Protocol string `yaml:"protocol"`
 }
 
 type serviceMountScaffold struct {
-	Handlers     []string   `yaml:"handlers"`
-	Publics      []string   `yaml:"publics"`
-	Internals    []string   `yaml:"internals"`
-	Transactions [][]string `yaml:"transactions"`
-	Crons        []string   `yaml:"crons"`
-	Queues       []string   `yaml:"queues"`
+	Handlers     []serviceHandlerScaffold `yaml:"handlers"`
+	Publics      []string                 `yaml:"publics"`
+	Internals    []string                 `yaml:"internals"`
+	Transactions [][]string               `yaml:"transactions"`
+	Crons        []string                 `yaml:"crons"`
+	Queues       []string                 `yaml:"queues"`
 }
 
 type serviceSchemaScaffold struct {
@@ -997,18 +1009,13 @@ type stepScaffold struct {
 	Input   []inputScaffold     `yaml:"input,omitempty"`
 	Output  []outputScaffold    `yaml:"output,omitempty"`
 	Errors  []stepErrorScaffold `yaml:"errors,omitempty"`
-	Rules   []ruleRefScaffold   `yaml:"rules"`
+	Rules   []string            `yaml:"rules"`
 	Goto    string              `yaml:"goto"`
 }
 
 type stepErrorScaffold struct {
 	Error   string   `yaml:"error"`
 	Sources []string `yaml:"sources,omitempty"`
-}
-
-type ruleRefScaffold struct {
-	Rule    string   `yaml:"rule"`
-	Sources []string `yaml:"source,omitempty"`
 }
 
 type inputScaffold struct {
@@ -1025,11 +1032,12 @@ type outputScaffold struct {
 }
 
 type methodArgScaffold struct {
-	Name     string `yaml:"id"`
-	Type     string `yaml:"type"`
-	Value    string `yaml:"value,omitempty"`
-	Nullable bool   `yaml:"nullable,omitempty"`
-	Default  any    `yaml:"default,omitempty"`
+	Name        string `yaml:"id"`
+	Type        string `yaml:"type"`
+	Value       string `yaml:"value,omitempty"`
+	Nullable    bool   `yaml:"nullable,omitempty"`
+	Default     any    `yaml:"default,omitempty"`
+	Description string `yaml:"description"`
 }
 
 type flowFileScaffold struct {
@@ -1074,11 +1082,6 @@ type flowOperationScaffold struct {
 	UsedBy  []string             `yaml:"used_by,omitempty"`
 }
 
-type flowOperationRuleScaffold struct {
-	Rule          string   `yaml:"rule"`
-	ImplementedBy []string `yaml:"implemented_by,omitempty"`
-}
-
 type flowInputScaffold struct {
 	Name        string `yaml:"id"`
 	Type        string `yaml:"type"`
@@ -1096,18 +1099,18 @@ type flowOutputScaffold struct {
 }
 
 type flowStepScaffold struct {
-	ID        string                      `yaml:"id"`
-	Summary   string                      `yaml:"summary"`
-	Kind      string                      `yaml:"kind"`
-	Input     []flowStepInputScaffold     `yaml:"input"`
-	Output    []flowStepOutputScaffold    `yaml:"output"`
-	Errors    []any                       `yaml:"errors"`
-	Operation string                      `yaml:"operation,omitempty"`
-	Protocol  string                      `yaml:"protocol,omitempty"`
-	When      []flowWhenScaffold          `yaml:"when,omitempty"`
-	Rules     []flowOperationRuleScaffold `yaml:"rules"`
-	Async     *flowAsyncScaffold          `yaml:"async,omitempty"`
-	Goto      string                      `yaml:"goto"`
+	ID        string                   `yaml:"id"`
+	Summary   string                   `yaml:"summary"`
+	Kind      string                   `yaml:"kind"`
+	Input     []flowStepInputScaffold  `yaml:"input"`
+	Output    []flowStepOutputScaffold `yaml:"output"`
+	Errors    []any                    `yaml:"errors"`
+	Operation string                   `yaml:"operation,omitempty"`
+	Protocol  string                   `yaml:"protocol,omitempty"`
+	When      []flowWhenScaffold       `yaml:"when,omitempty"`
+	Rules     []string                 `yaml:"rules"`
+	Async     *flowAsyncScaffold       `yaml:"async,omitempty"`
+	Goto      string                   `yaml:"goto"`
 }
 
 type flowAsyncScaffold struct {
@@ -1168,8 +1171,9 @@ type lifecycleActionScaffold struct {
 
 type lifecycleRequireScaffold struct {
 	Lifecycle   string   `yaml:"lifecycle"`
+	Description string   `yaml:"description"`
+	Subject     []string `yaml:"subject"`
 	States      []string `yaml:"states"`
-	Rules       []string `yaml:"rules,omitempty"`
 	OnViolation string   `yaml:"on_violation"`
 }
 
@@ -1180,13 +1184,14 @@ type lifecycleStatesScaffold struct {
 }
 
 type lifecycleSubjectScaffold struct {
+	ID     string `yaml:"id"`
 	Entity string `yaml:"entity"`
 	Field  string `yaml:"field"`
 }
 
 type httpMountScaffold struct {
-	Resources []string `yaml:"resources"`
-	Services  []string `yaml:"services"`
+	Services []string `yaml:"services"`
+	Flows    []string `yaml:"flows"`
 }
 
 type httpResponseScaffold struct {
@@ -1249,7 +1254,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "owner_module": true, "schema_version": true,
 		"stability": true, "do_not": true, "mount": true,
-		"schemas": true, "services": true,
+		"schemas": true, "services": true, "rules": true,
 	}, "cap.services"); err != nil {
 		return nil, err
 	}
@@ -1286,12 +1291,12 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 			}
 		}
 		if f, ok := FindField(f.ItemFields, "params"); ok {
-			if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "type": true, "nullable": true, "default": true}, "cap.services.params"); err != nil {
+			if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "type": true, "nullable": true, "default": true, "description": true}, "cap.services.params"); err != nil {
 				return nil, err
 			}
 		}
 		if f, ok := FindField(f.ItemFields, "returns"); ok {
-			if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "type": true, "value": true, "nullable": true}, "cap.services.returns"); err != nil {
+			if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "type": true, "value": true, "nullable": true, "description": true}, "cap.services.returns"); err != nil {
 				return nil, err
 			}
 		}
@@ -1308,7 +1313,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		OwnerModule:   OwnerModuleRef(module),
 		Mount: serviceMountScaffold{
-			Handlers: []string{}, Publics: []string{}, Internals: []string{},
+			Handlers: []serviceHandlerScaffold{}, Publics: []string{}, Internals: []string{},
 			Transactions: [][]string{}, Crons: []string{}, Queues: []string{},
 		},
 		Schemas: map[string]serviceSchemaScaffold{
@@ -1335,8 +1340,8 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 			ID:      "get",
 			Summary: "TODO: 服务说明",
 			Kind:    "protocol",
-			Params:  []methodArgScaffold{{Name: "ctx", Type: "context.Context"}, {Name: "input", Type: fileID + ".schemas.GetInput"}},
-			Returns: []methodArgScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Value: fileID + ".services.get.steps.load.output.value"}, {Name: "err", Type: "error", Value: "*"}},
+			Params:  []methodArgScaffold{{Name: "ctx", Type: "context.Context", Description: "请求上下文"}, {Name: "input", Type: fileID + ".schemas.GetInput", Description: "服务入参"}},
+			Returns: []methodArgScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Value: fileID + ".services.get.steps.load.output.value", Description: "执行结果"}, {Name: "err", Type: "error", Value: "*", Description: "错误"}},
 			UsedBy:  []string{contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "admin", "v1", name, "get")},
 			Steps: []stepScaffold{
 				{
@@ -1346,11 +1351,12 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 					Input:   []inputScaffold{{Name: "input", Value: "params.input", Description: "TODO: 入参用途"}},
 					Output:  []outputScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
 					Errors:  []stepErrorScaffold{{Error: "platform.errors.base.errors.COMMON_INTERNAL", Sources: []string{"self"}}},
-					Rules:   []ruleRefScaffold{},
+					Rules:   []string{},
 					Goto:    "$end",
 				},
 			},
 		}},
+		Rules: []serviceRuleScaffold{},
 	}
 	b, err := marshal2(doc)
 	if err != nil {
@@ -1402,7 +1408,7 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 				Input:   []flowStepInputScaffold{},
 				Output:  []flowStepOutputScaffold{},
 				Errors:  []any{},
-				Rules:   []flowOperationRuleScaffold{{Rule: ruleID}},
+				Rules:   []string{ruleID},
 				Goto:    "$end",
 			}},
 		}},
@@ -1431,7 +1437,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		return nil, err
 	}
 	if f, ok := FindField(s.Fields, "subjects"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"entity": true, "field": true}, "cap.lifecycles.subjects"); err != nil {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "entity": true, "field": true}, "cap.lifecycles.subjects"); err != nil {
 			return nil, err
 		}
 	}
@@ -1457,7 +1463,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		OwnerModule:   OwnerModuleRef(module),
 		Enum:          contractid.PathID("data.enums", module) + ".enums.example",
-		Subjects:      []lifecycleSubjectScaffold{{Entity: contractid.PathID("data.entities", name), Field: "status"}},
+		Subjects:      []lifecycleSubjectScaffold{{ID: name + "_status", Entity: contractid.PathID("data.entities", name), Field: "Status"}},
 		States: lifecycleStatesScaffold{
 			Values:  []string{"active"},
 			Initial: "active",
@@ -1696,7 +1702,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	request := map[string]any{"headers": requestHeaders}
 	if strings.HasSuffix(service, ".services.get") {
 		request["query"] = []httpQueryScaffold{
-			{Name: "id", Type: "_types.customs.id", Description: "主键", To: "params.input.id"},
+			{Name: "id", Type: "_types.customs.id", Description: "主键", To: service + ".params.input.id"},
 		}
 	}
 	op := httpOperationScaffold{
@@ -1706,7 +1712,6 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		Response: response,
 		UsedBy:   []string{},
 	}
-	resource := strings.SplitN(path, "/", 2)[0]
 	doc := httpFileScaffold{
 		SchemaVersion: intConst(s.Fields, "schema_version", 1),
 		ID:            fileID,
@@ -1715,7 +1720,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		Stability:     scaffoldStability,
 		DoNot:         []string{},
 		OwnerModule:   OwnerModuleRef(module),
-		Mount:         httpMountScaffold{Services: []string{service}, Resources: []string{resource}},
+		Mount:         httpMountScaffold{Services: []string{service}, Flows: []string{}},
 		Paths: map[string]any{
 			"admin": map[string]any{
 				"v1": map[string]any{

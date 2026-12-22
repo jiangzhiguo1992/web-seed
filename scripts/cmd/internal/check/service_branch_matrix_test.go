@@ -28,7 +28,7 @@ func TestServiceBranchMatrix(t *testing.T) {
 		whens := []any{}
 		for _, cond := range conditions {
 			inputs = append(inputs, map[string]any{"id": cond[0], "value": "params." + cond[0], "description": "x"})
-			whens = append(whens, map[string]any{"input": cond[0], "expr": "input." + cond[0] + " == true", "goto": cond[1]})
+			whens = append(whens, map[string]any{"input": cond[0], "description": "条件为真时", "goto": cond[1]})
 		}
 		step["input"] = inputs
 		step["when"] = whens

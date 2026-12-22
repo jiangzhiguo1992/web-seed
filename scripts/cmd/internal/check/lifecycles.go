@@ -78,17 +78,19 @@ func (c *Checker) checkLifecycleRequiresCycles(graph map[string][]string) {
 	}
 }
 
-// lifecycleSubjects 解析 subjects[].{entity, field}，并用实体字段补齐维度事实。
+// lifecycleSubjects 解析 subjects[].{id, entity, field}，并用实体字段补齐维度事实。
+// field 是实体字段 id（不是 json_name）。
 func (c *Checker) lifecycleSubjects(raw any) []lifecycleSubject {
 	var out []lifecycleSubject
 	for _, item := range asList(raw) {
 		m, _ := asMap(item)
+		id, _ := m["id"].(string)
 		entity, _ := m["entity"].(string)
 		field, _ := m["field"].(string)
-		subj := lifecycleSubject{Entity: entity, Field: field}
+		subj := lifecycleSubject{ID: id, Entity: entity, Field: field}
 		if ent := c.entities[entity]; ent != nil {
 			subj.Table = ent.Primary
-			if f := findEntityFieldByJSONName(ent, field); f != nil {
+			if f := findEntityField(ent, field); f != nil {
 				subj.ColumnRef = f.SourceColumnRef
 				if enum := strings.TrimPrefix(f.Type, "*"); isEnumType(enum) {
 					subj.Enum = enum
@@ -98,6 +100,52 @@ func (c *Checker) lifecycleSubjects(raw any) []lifecycleSubject {
 		out = append(out, subj)
 	}
 	return out
+}
+
+// expectedLifecycleSubjects 由 data.entities 中 type 等于该生命周期枚举的标量字段推导 subjects。
+func (c *Checker) expectedLifecycleSubjects(enumID string) []lifecycleSubject {
+	var out []lifecycleSubject
+	if enumID == "" {
+		return out
+	}
+	ids := make([]string, 0, len(c.entities))
+	for id := range c.entities {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, eid := range ids {
+		ent := c.entities[eid]
+		for _, f := range ent.Fields {
+			typ := strings.TrimPrefix(strings.TrimSpace(f.Type), "*")
+			if typ != enumID {
+				continue
+			}
+			out = append(out, lifecycleSubject{
+				ID:        strings.TrimPrefix(eid, "data.entities.") + "_" + snakeCase(f.Name),
+				Entity:    eid,
+				Field:     f.Name,
+				Table:     ent.Primary,
+				ColumnRef: f.SourceColumnRef,
+				Enum:      enumID,
+			})
+		}
+	}
+	return out
+}
+
+func sameLifecycleSubjects(a, b []lifecycleSubject) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	as := map[string]bool{}
+	bs := map[string]bool{}
+	for _, x := range a {
+		as[x.ID+"\x00"+x.Entity+"\x00"+x.Field] = true
+	}
+	for _, x := range b {
+		bs[x.ID+"\x00"+x.Entity+"\x00"+x.Field] = true
+	}
+	return sameSet(as, bs)
 }
 
 // lifecycleStateValues 读取 states.values；状态是字符串列表。
@@ -111,7 +159,6 @@ func lifecycleStateValues(raw any) []string {
 	return out
 }
 
-// findEntityFieldByJSONName 按字段 id（wire 名）查实体字段。
 func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Schema, stepIDs map[string]bool, stepRefs map[string][]stepLifecycleRef, lifecycleStates map[string]map[string]bool) {
 	actionSteps := map[string][]string{}
 	gateSteps := map[string][]string{}
@@ -133,6 +180,7 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 	if fileID != want {
 		c.rulef("lifecycle-structure", "%s: id %q must be %q", rel, fileID, want)
 	}
+	declaredSubjects := c.lifecycleSubjects(doc["subjects"])
 
 	ownerModule, _ := doc["owner_module"].(string)
 	statusEnum, _ := doc["enum"].(string)
@@ -141,7 +189,21 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 	} else if _, ok := enumTypeRef(statusEnum); !ok {
 		c.rulef("lifecycle-subject", "%s: enum %s must be data.enums.*", rel, statusEnum)
 	}
-	for _, subj := range c.lifecycleSubjects(doc["subjects"]) {
+	if statusEnum != "" {
+		expectedSubjects := c.expectedLifecycleSubjects(statusEnum)
+		if !sameLifecycleSubjects(declaredSubjects, expectedSubjects) {
+			wantParts := make([]string, 0, len(expectedSubjects))
+			for _, subj := range expectedSubjects {
+				wantParts = append(wantParts, subj.ID+"("+subj.Entity+"."+subj.Field+")")
+			}
+			gotParts := make([]string, 0, len(declaredSubjects))
+			for _, subj := range declaredSubjects {
+				gotParts = append(gotParts, subj.ID+"("+subj.Entity+"."+subj.Field+")")
+			}
+			c.rulef("lifecycle-generated", "%s: subjects must be generated from data.entities fields typed by lifecycle enum %s: want %v, got %v", rel, statusEnum, wantParts, gotParts)
+		}
+	}
+	for _, subj := range declaredSubjects {
 		ent := c.entities[subj.Entity]
 		if ent == nil {
 			c.rulef("lifecycle-subject", "%s: unknown subject %s", rel, subj.Entity)
@@ -151,7 +213,7 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 			c.rulef("lifecycle-subject", "%s: subject %s requires field", rel, subj.Entity)
 			continue
 		}
-		f := findEntityFieldByJSONName(ent, subj.Field)
+		f := findEntityField(ent, subj.Field)
 		if f == nil {
 			c.rulef("lifecycle-subject", "%s: subject %s has no field %s", rel, subj.Entity, subj.Field)
 			continue
@@ -268,16 +330,16 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 					c.rulef("lifecycle-requires", "%s: %s requires unknown state %s of %s", rel, actionID, state, ref)
 				}
 			}
-			subject, _ := asMap(rm["subject"])
-			if subject == nil {
+			if desc, _ := rm["description"].(string); strings.TrimSpace(desc) == "" {
+				c.rulef("lifecycle-requires", "%s: %s requires description", rel, actionID)
+			}
+			subjectIDs := stringList(rm["subject"])
+			if len(subjectIDs) == 0 {
 				c.rulef("lifecycle-requires", "%s: %s requires subject", rel, actionID)
-			} else {
-				entity, _ := subject["entity"].(string)
-				field, _ := subject["field"].(string)
-				if entity == "" || field == "" {
-					c.rulef("lifecycle-requires", "%s: %s requires subject entity/field", rel, actionID)
-				} else if dims := c.lifecycleSubjectDims[ref]; !dims[entity+"\x00"+field] {
-					c.rulef("lifecycle-requires", "%s: %s requires subject %s.%s not declared by %s", rel, actionID, entity, field, ref)
+			}
+			for _, sid := range subjectIDs {
+				if targetIDs := c.lifecycleSubjectIDs[ref]; !targetIDs[sid] {
+					c.rulef("lifecycle-requires", "%s: %s requires subject %s not declared by %s", rel, actionID, sid, ref)
 				}
 			}
 			if code, _ := rm["on_violation"].(string); code == "" {
@@ -286,14 +348,6 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 				c.rulef("error-kind", "%s: %s requires frontend error %s which must not be referenced by backend", rel, actionID, code)
 			} else if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
 				c.rulef("lifecycle-requires", "%s: %s requires unknown error %s", rel, actionID, code)
-			}
-			if c.ruleIDSet != nil {
-				for _, rawRule := range asList(rm["rules"]) {
-					ruleID, _ := rawRule.(string)
-					if ruleID != "" && !c.ruleIDSet[ruleID] {
-						c.rulef("lifecycle-requires", "%s: %s requires unknown rule %s", rel, actionID, ruleID)
-					}
-				}
 			}
 			if seen[ref] {
 				c.rulef("lifecycle-requires", "%s: %s repeats lifecycle %s in requires", rel, actionID, ref)
@@ -313,6 +367,13 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 
 	transitionNames := map[string]bool{}
 	outgoing := map[string]bool{}
+	usedStates := map[string]bool{}
+	if initial != "" {
+		usedStates[initial] = true
+	}
+	for state := range finalSet {
+		usedStates[state] = true
+	}
 	for _, raw := range asList(doc["transitions"]) {
 		item, _ := asMap(raw)
 		name, _ := item["id"].(string)
@@ -326,12 +387,16 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 			if !stateNames[s] {
 				c.rulef("lifecycle-structure", "%s: transition %s unknown from state %s", rel, name, s)
 			}
+			usedStates[s] = true
 			outgoing[s] = true
 			if finalSet[s] {
 				c.rulef("lifecycle-structure", "%s: final state %s must not be a transition source", rel, s)
 			}
 		}
 		to, _ := item["to"].(string)
+		if to != "" {
+			usedStates[to] = true
+		}
 		if !stateNames[to] {
 			c.rulef("lifecycle-structure", "%s: transition %s unknown to state %s", rel, name, to)
 		}
@@ -390,14 +455,14 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 				}
 			}
 		}
-		for _, state := range stateList {
+		for state := range usedStates {
 			if !reachable[state] {
 				c.rulef("lifecycle-exhaustive", "%s: state %s is not reachable from initial %s", rel, state, initial)
 			}
 		}
 	}
 
-	for _, state := range stateList {
+	for state := range usedStates {
 		if finalSet[state] {
 			continue
 		}
@@ -456,26 +521,22 @@ func (c *Checker) checkLifecycleDoc(doc map[string]any, rel string, schema *Sche
 	}
 }
 
-// checkLifecycleStateOrder 要求 states.values 按枚举 values.code 升序排列。
+// checkLifecycleStateOrder 要求 states.values 精确等于枚举按 code 升序的 values。
 func (c *Checker) checkLifecycleStateOrder(rel, enumID string, states []string) {
 	order := c.enumValueOrder[enumID]
-	if len(order) == 0 || len(states) == 0 {
+	if len(order) == 0 {
 		return
 	}
-	pos := map[string]int{}
-	for i, name := range order {
-		pos[name] = i
+	same := len(order) == len(states)
+	if same {
+		for i := range order {
+			if order[i] != states[i] {
+				same = false
+				break
+			}
+		}
 	}
-	last := -1
-	for _, name := range states {
-		index, ok := pos[name]
-		if !ok {
-			continue
-		}
-		if index <= last {
-			c.rulef("lifecycle-state-order", "%s: states.values must follow %s values code order", rel, enumID)
-			return
-		}
-		last = index
+	if !same {
+		c.rulef("lifecycle-generated", "%s: states.values must equal %s values code order %v, got %v", rel, enumID, order, states)
 	}
 }

@@ -14,7 +14,7 @@ states:
   initial: enabled
   final: [ deleted ]
 subjects:
-  - { entity: data.entities.dictionary, field: status }
+  - { id: dictionary_status, entity: data.entities.dictionary, field: Status }
 
 create:
   requires: [ ]

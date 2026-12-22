@@ -22,6 +22,24 @@ func TestCompareEnumsAppendOnly(t *testing.T) {
 	}
 }
 
+func TestCompareEnumsAllowsSplitWhenValuesPreserved(t *testing.T) {
+	before := enumSet{
+		"auth_status": {Values: map[string]int{"unverified": 0, "verified": 1, "disabled": 2}},
+	}
+	after := enumSet{
+		"auth_contact_status": {Values: map[string]int{"unverified": 0, "verified": 1, "disabled": 2}},
+		"auth_pwd_status":     {Values: map[string]int{"verified": 1, "disabled": 2}},
+	}
+	if got := compareEnums(before, after); len(got) != 0 {
+		t.Fatalf("faithful enum split reported: %v", got)
+	}
+	after["auth_contact_status"] = enumInfo{Values: map[string]int{"unverified": 0, "verified": 1}}
+	after["auth_pwd_status"] = enumInfo{Values: map[string]int{"verified": 1}}
+	if got := strings.Join(compareEnums(before, after), "\n"); !strings.Contains(got, "enum auth_status was removed") {
+		t.Fatalf("split dropping a value/code must be rejected: %s", got)
+	}
+}
+
 func TestCompareEnumsRejectsRemovalAndCodeChange(t *testing.T) {
 	before := enumSet{
 		"account_status": {Values: map[string]int{"active": 1, "suspended": 2}},

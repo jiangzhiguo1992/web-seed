@@ -1,6 +1,6 @@
 // contract_compat 检查枚举契约的 append-only 兼容性：
 // 基线中的枚举名、value 不得删除或改名，value 的 code 不得修改；
-// 新增 value/code 允许。
+// 新增 value/code 允许；枚举拆分/改名时，旧枚举的全部 value+code 必须在新增枚举中原样保留。
 //
 // 用法（在 scripts/cmd 下）：
 //
@@ -175,8 +175,18 @@ func mergeEnums(dst enumSet, data []byte) error {
 }
 
 // compareEnums 返回 append-only 违规：删除枚举、删除 value、修改 code。
+// 删除的枚举只有在全部旧 value/code 都原样出现在新增枚举中时才视为枚举拆分/改名，不报违规。
 func compareEnums(before, after enumSet) []string {
 	var violations []string
+	addedPairs := map[string]bool{}
+	for name, info := range after {
+		if _, existed := before[name]; existed {
+			continue
+		}
+		for value, code := range info.Values {
+			addedPairs[fmt.Sprintf("%s\x00%d", value, code)] = true
+		}
+	}
 	names := make([]string, 0, len(before))
 	for name := range before {
 		names = append(names, name)
@@ -186,7 +196,16 @@ func compareEnums(before, after enumSet) []string {
 		beforeEnum := before[name]
 		current, ok := after[name]
 		if !ok {
-			violations = append(violations, fmt.Sprintf("enum %s was removed", name))
+			preserved := true
+			for value, code := range beforeEnum.Values {
+				if !addedPairs[fmt.Sprintf("%s\x00%d", value, code)] {
+					preserved = false
+					break
+				}
+			}
+			if !preserved {
+				violations = append(violations, fmt.Sprintf("enum %s was removed", name))
+			}
 			continue
 		}
 		values := make([]string, 0, len(beforeEnum.Values))

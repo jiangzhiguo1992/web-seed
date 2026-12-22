@@ -27,11 +27,6 @@ func serviceContractID(id string) string {
 	return ""
 }
 
-// isServiceStepID 判断值是否是全限定 service step ID。
-func isServiceStepID(stepID string) bool {
-	return strings.HasPrefix(stepID, "cap.services.") && serviceIDFromStepID(stepID) != "" && !strings.HasSuffix(stepID, ".steps.")
-}
-
 // addServiceErrorSources 把一个子 service 的错误来源展开为具体 step ID；
 // 没有 step 级信息时回退到 service ID，供局部夹具使用。
 func (c *Checker) addServiceErrorSources(add func(string, string), serviceID, code string) {
@@ -51,26 +46,6 @@ func (c *Checker) addServiceErrorSources(add func(string, string), serviceID, co
 		}
 	}
 	add(code, serviceID)
-}
-
-// addServiceRuleSources 把一个子 service 的规则来源展开为具体 step ID。
-func (c *Checker) addServiceRuleSources(add func(string, string), serviceID, ruleID string) {
-	if c.serviceStepRules != nil {
-		var sources []string
-		for stepID, rules := range c.serviceStepRules {
-			if serviceIDFromStepID(stepID) == serviceID && rules[ruleID] {
-				sources = append(sources, stepID)
-			}
-		}
-		if len(sources) > 0 {
-			sort.Strings(sources)
-			for _, source := range sources {
-				add(ruleID, source)
-			}
-			return
-		}
-	}
-	add(ruleID, serviceID)
 }
 
 // stepKindFields 是每种 step kind 的专属字段；公共字段由 checkServiceItem 统一放行。
@@ -271,6 +246,12 @@ func (c *Checker) checkPageSchemas(types map[string]any, rel string) {
 }
 
 func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, serviceMeta map[string]serviceMeta, ruleIDs, queueIDs map[string]bool, lifecycleRefs map[string]bool, typeNames map[string]bool) {
+	if kind, _ := doc["kind"].(string); kind == "internal" {
+		name, _ := doc["id"].(string)
+		if name == "" || name[0] < 'a' || name[0] > 'z' {
+			c.rulef("service-kind", "%s: kind=internal service id %q must start with a lowercase letter", rel, name)
+		}
+	}
 	steps := asList(doc["steps"])
 	if len(steps) == 0 {
 		return // 空列表由 schema.min_items 报出
@@ -405,7 +386,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 						c.rulef("service-ref", "%s: step %s unknown external protocol operation %s", rel, stepID, ref)
 					}
 				} else {
-					c.checkExternalProtocolStep(op, input, step, rel, stepID)
+					c.checkExternalProtocolStep(op, input, step, rel, stepID, id, serviceMeta[id])
 					for code := range op.PlatformErrors {
 						addExpected(code, ref)
 					}
@@ -556,73 +537,17 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			}
 		}
 
-		expectedRules := map[string]map[string]bool{}
-		addRuleSource := func(rule, source string) {
-			if rule == "" || source == "" {
-				return
-			}
-			if expectedRules[rule] == nil {
-				expectedRules[rule] = map[string]bool{}
-			}
-			expectedRules[rule][source] = true
-		}
-		for _, lc := range refs {
-			if lc.Kind == "gates" {
+		for _, ruleID := range stepRuleIDs(step["rules"]) {
+			if !strings.HasPrefix(ruleID, "cap.services.") || !ruleIDs[ruleID] {
+				c.rulef("service-rule-ref", "%s: step %s unknown service rule %s", rel, stepID, ruleID)
 				continue
 			}
-			for rule := range c.lifecycleActionRules[lc.Ref] {
-				addRuleSource(rule, lc.Ref)
+			fullStepID := id + ".steps." + stepID
+			if c.serviceRuleUsedBy[ruleID] == nil {
+				c.serviceRuleUsedBy[ruleID] = map[string]bool{}
 			}
+			c.serviceRuleUsedBy[ruleID][fullStepID] = true
 		}
-		if targetServiceRef != "" {
-			for rule := range c.serviceRules[targetServiceRef] {
-				c.addServiceRuleSources(addRuleSource, targetServiceRef, rule)
-			}
-		}
-		declaredRules := stepRules(step["rules"])
-		seenRules := map[string]bool{}
-		declaredRuleSources := map[string]map[string]bool{}
-		for _, item := range declaredRules {
-			// 重复 rule 由 schema.unique_key 报 schema.unique；这里只合并来源集合。
-			seenRules[item.Rule] = true
-			if declaredRuleSources[item.Rule] == nil {
-				declaredRuleSources[item.Rule] = map[string]bool{}
-			}
-			for _, source := range item.Sources {
-				declaredRuleSources[item.Rule][source] = true
-			}
-			if !ruleIDs[item.Rule] {
-				c.rulef("service-ref", "%s: step %s unknown rule %s", rel, stepID, item.Rule)
-			}
-			sources := expectedRules[item.Rule]
-			if len(item.Sources) == 0 {
-				c.rulef("service-rule-closure", "%s: step %s rule %s requires non-empty source list", rel, stepID, item.Rule)
-				continue
-			}
-			for _, source := range item.Sources {
-				if source == "self" {
-					if kind == "service" && c.serviceRules[targetServiceRef][item.Rule] {
-						c.rulef("service-rule-closure", "%s: step %s rule %s is derivable from target service; use its step as source", rel, stepID, item.Rule)
-					}
-					continue
-				}
-				if !sources[source] {
-					c.rulef("service-rule-closure", "%s: step %s rule %s source %s is not a carrier of this step", rel, stepID, item.Rule, source)
-				}
-			}
-		}
-		for _, rule := range sortedKeysOf(expectedRules) {
-			if !seenRules[rule] {
-				c.rulef("service-rule-closure", "%s: step %s missing rule %s from %v", rel, stepID, rule, sortedKeys(expectedRules[rule]))
-				continue
-			}
-			for _, source := range sortedKeys(expectedRules[rule]) {
-				if !declaredRuleSources[rule][source] {
-					c.rulef("service-rule-closure", "%s: step %s rule %s missing source %s", rel, stepID, rule, source)
-				}
-			}
-		}
-
 	}
 
 	// 业务返回值必须有显式来源；来源的静态类型与 nullable 必须与 returns 声明一致。
@@ -819,7 +744,7 @@ func setKeys(m map[string]bool) []string {
 	return out
 }
 
-// checkStepWhen 校验 kind=when 的条件分支：input 引用本步 input，expr 只能引用本步 input。
+// checkStepWhen 校验 kind=when 的分支：input 必须是本步输入，description 是软约束描述，goto 必须合法。
 func (c *Checker) checkStepWhen(step map[string]any, input map[string]any, kind string, tc stepTypeContext, rel, stepID string, allIndex map[string]int, pos int) {
 	whens := asList(step["when"])
 	if len(whens) == 0 {
@@ -831,7 +756,6 @@ func (c *Checker) checkStepWhen(step map[string]any, input map[string]any, kind 
 	if kind != "when" {
 		c.rulef("service-when-shape", "%s: step %s when is only allowed on kind=when", rel, stepID)
 	}
-	allReferenced := map[string]bool{}
 	for _, rawWhen := range whens {
 		wm, _ := asMap(rawWhen)
 		if wm == nil {
@@ -844,145 +768,13 @@ func (c *Checker) checkStepWhen(step map[string]any, input map[string]any, kind 
 		} else if _, ok := input[subject]; !ok {
 			c.rulef("service-when-refs", "%s: step %s when input %s is not declared by step input", rel, stepID, subject)
 		}
-		expr, _ := wm["expr"].(string)
-		if strings.TrimSpace(expr) == "" {
-			c.rulef("service-when-shape", "%s: step %s when item requires expr", rel, stepID)
-			continue
+		if desc, _ := wm["description"].(string); strings.TrimSpace(desc) == "" {
+			c.rulef("service-when-shape", "%s: step %s when item requires description", rel, stepID)
 		}
 		if target, _ := wm["goto"].(string); target == "" {
 			c.rulef("service-when-shape", "%s: step %s when input %s requires goto", rel, stepID, subject)
 		} else {
 			c.checkGoto(rel, stepID, target, allIndex, pos)
-		}
-		node, err := parseWhen(expr)
-		if err != nil {
-			c.rulef("service-when-shape", "%s: step %s when expr %q: %v", rel, stepID, expr, err)
-			continue
-		}
-		referenced := false
-		for _, field := range whenFields(node, "") {
-			if !strings.HasPrefix(field, "input.") {
-				c.rulef("service-when-shape", "%s: step %s when expr %q may only reference input.<name>, got %s", rel, stepID, expr, field)
-				continue
-			}
-			path := strings.TrimPrefix(field, "input.")
-			name := strings.Split(path, ".")[0]
-			allReferenced[name] = true
-			if subject != "" && name == subject {
-				referenced = true
-			}
-			if _, err := c.whenInputFieldType(path, input, tc); err != nil {
-				c.rulef("service-when-shape", "%s: step %s when expr %q: %v", rel, stepID, expr, err)
-			}
-		}
-		if subject != "" && !referenced {
-			c.rulef("service-when-refs", "%s: step %s when input %s must be referenced by expr %q", rel, stepID, subject, expr)
-		}
-		walkWhenCompares(node, func(cmp *whenNode) {
-			field, lit := cmp.left, cmp.right
-			if field.kind != "field" && lit.kind == "field" {
-				field, lit = lit, field
-			}
-			if field.kind != "field" || lit.kind != "literal" {
-				return
-			}
-			path, _ := field.value.(string)
-			if !strings.HasPrefix(path, "input.") {
-				return
-			}
-			typ, err := c.whenInputFieldType(strings.TrimPrefix(path, "input."), input, tc)
-			if err != nil {
-				return
-			}
-			c.checkWhenLiteral(typ, lit.value, rel, stepID, path)
-		})
-	}
-	for name := range input {
-		if !allReferenced[name] {
-			c.rulef("service-when-refs", "%s: step %s input %s is not referenced by any when branch", rel, stepID, name)
-		}
-	}
-}
-
-// whenInputFieldType 解析 when 表达式引用的 input.<name>[.<field>] 静态类型。
-func (c *Checker) whenInputFieldType(path string, input map[string]any, tc stepTypeContext) (string, error) {
-	segs := strings.Split(path, ".")
-	name := segs[0]
-	raw, ok := input[name]
-	if !ok {
-		return "", fmt.Errorf("input %s is not declared by step input", name)
-	}
-	value, _ := raw.(string)
-	typ, err := c.inputValueType(value, tc)
-	if err != nil {
-		return "", err
-	}
-	prefix := "input." + name
-	for _, seg := range segs[1:] {
-		base := normalizeContractType(typ)
-		if strings.HasPrefix(base, "List<") {
-			return "", fmt.Errorf("input %s is a list; index it before .%s", prefix, seg)
-		}
-		next, ok := c.resolveTypeField(base, seg)
-		if !ok {
-			return "", fmt.Errorf("unknown field %s of %s", seg, typ)
-		}
-		typ = next
-		prefix += "." + seg
-	}
-	return typ, nil
-}
-
-func (c *Checker) checkWhenLiteral(typ string, value any, rel, stepID, name string) {
-	if value == nil {
-		return
-	}
-	shape, ok := parseTypeShape(typ)
-	if !ok {
-		return
-	}
-	if shape.array {
-		c.rulef("service-when-types", "%s: step %s when field %s is a list and cannot be compared", rel, stepID, name)
-		return
-	}
-	if strings.HasPrefix(shape.base, "data.enums.") {
-		s, ok := value.(string)
-		if !ok {
-			c.rulef("service-when-types", "%s: step %s when field %s expects enum name, got %T", rel, stepID, name, value)
-			return
-		}
-		if values, ok := c.enumValues[shape.base]; ok && !values[s] {
-			c.rulef("service-when-types", "%s: step %s when field %s has unknown enum value %s", rel, stepID, name, s)
-		}
-		return
-	}
-	family, ok := paramFamily(shape.base)
-	if !ok {
-		if fam := c.valueType(shape.base); fam != "" {
-			family, ok = fam, true
-		}
-	}
-	if !ok {
-		return
-	}
-	switch family {
-	case "boolean":
-		if _, ok := value.(bool); !ok {
-			c.rulef("service-when-types", "%s: step %s when field %s expects boolean, got %T", rel, stepID, name, value)
-		}
-	case "integer":
-		switch v := value.(type) {
-		case int, int64, uint64:
-		case float64:
-			if v != float64(int64(v)) {
-				c.rulef("service-when-types", "%s: step %s when field %s expects integer, got %T", rel, stepID, name, value)
-			}
-		default:
-			c.rulef("service-when-types", "%s: step %s when field %s expects integer, got %T", rel, stepID, name, value)
-		}
-	case "string":
-		if _, ok := value.(string); !ok {
-			c.rulef("service-when-types", "%s: step %s when field %s expects string, got %T", rel, stepID, name, value)
 		}
 	}
 }
@@ -1050,6 +842,34 @@ func (c *Checker) checkStepQueryLifecycleBindings(rel, stepID string, q *queryIn
 				if !ok {
 					c.rulef("service-query-lifecycle", "%s: step %s query %s writes lifecycle column %s but lifecycles lacks the required %s reference for %s", rel, stepID, q.ID, fullColumn, tableRef.Kind, lifecycleID)
 				}
+			}
+		}
+	}
+}
+
+// checkServiceRuleAnchors 校验 cap.services 顶层规则与 service step 引用的双向使用关系。
+func (c *Checker) checkServiceRuleAnchors(schema *Schema) {
+	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+		doc, err := c.loadYAML(file)
+		if err != nil {
+			continue
+		}
+		rel := relPath(c.root, file)
+		fileID, _ := doc["id"].(string)
+		for _, raw := range asList(doc["rules"]) {
+			rule, _ := asMap(raw)
+			id, _ := rule["id"].(string)
+			if id == "" {
+				continue
+			}
+			full := fileID + ".rules." + id
+			want := c.serviceRuleUsedBy[full]
+			got := stringSet(asList(rule["used_by"]))
+			if len(want) == 0 {
+				c.rulef("service-rule-anchor", "%s: service rule %s is not referenced by any service step", rel, id)
+			}
+			if !sameSet(got, want) {
+				c.rulef("service-rule-anchor", "%s: service rule %s used_by %v must equal service steps %v", rel, id, sortedSetKeys(got), sortedSetKeys(want))
 			}
 		}
 	}

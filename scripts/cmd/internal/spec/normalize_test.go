@@ -123,12 +123,12 @@ func TestNormalizeHTTPDocumentGrouped(t *testing.T) {
 				map[string]any{"name": "Content-Type", "value": "application/json", "required": true, "description": "body"},
 			},
 			"query": []any{
-				map[string]any{"name": "limit", "type": "_types.basics.integer", "required": false, "description": "size", "to": "params.limit"},
+				map[string]any{"name": "limit", "type": "_types.basics.integer", "required": false, "description": "size", "to": "cap.services.x.services.post.params.limit"},
 			},
 			"body": map[string]any{
 				"kind": "json",
 				"type": map[string]any{"$ref": "#/components/schemas/Input"},
-				"to":   "params.input",
+				"to":   "cap.services.x.services.post.params.input",
 			},
 		},
 		"response": map[string]any{
@@ -172,10 +172,10 @@ func TestNormalizeHTTPDocumentGrouped(t *testing.T) {
 		t.Fatalf("requestBody not normalized: %v", op["requestBody"])
 	}
 	serviceParams := asMap(op["x-service-params"])
-	if serviceParams["body"] != "params.input" {
+	if serviceParams["body"] != "cap.services.x.services.post.params.input" {
 		t.Fatalf("body target not preserved: %v", serviceParams)
 	}
-	if got := asList(serviceParams["query"]); len(got) != 1 || asMap(got[0])["to"] != "params.limit" {
+	if got := asList(serviceParams["query"]); len(got) != 1 || asMap(got[0])["to"] != "cap.services.x.services.post.params.limit" {
 		t.Fatalf("query target not preserved: %v", serviceParams)
 	}
 	resp := asMap(asMap(op["responses"])["200"])
@@ -191,7 +191,7 @@ func TestNormalizeHTTPDocumentHeaders(t *testing.T) {
 				map[string]any{"name": "Content-Type", "value": "application/json", "required": true, "description": "body"},
 				map[string]any{"name": "Accept", "value": "application/json", "required": false, "description": "accept"},
 			},
-			"body": map[string]any{"kind": "json", "type": "_types.basics.string", "to": "params.input"},
+			"body": map[string]any{"kind": "json", "type": "_types.basics.string", "to": "cap.services.x.services.post.params.input"},
 		},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
 	})
@@ -265,7 +265,7 @@ func TestNormalizeHTTPDocumentQueryRequiredDefaultsTrue(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request": map[string]any{
 			"query": []any{
-				map[string]any{"name": "q", "type": "_types.basics.string", "description": "query", "to": "params.q"},
+				map[string]any{"name": "q", "type": "_types.basics.string", "description": "query", "to": "cap.services.x.services.post.params.q"},
 			},
 		},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},
@@ -292,7 +292,7 @@ func TestNormalizeHTTPDocumentAllowsOptionalContentType(t *testing.T) {
 				"headers": []any{
 					map[string]any{"name": "Content-Type", "value": "application/json", "required": false, "description": "body"},
 				},
-				"body": map[string]any{"kind": "json", "type": "_types.basics.string", "to": "params.input"},
+				"body": map[string]any{"kind": "json", "type": "_types.basics.string", "to": "cap.services.x.services.post.params.input"},
 			},
 			"response": map[string]any{"204": map[string]any{"msg": "ok"}},
 		}}),
@@ -314,7 +314,7 @@ func TestNormalizeHTTPDocumentRejectsLegacySchemaField(t *testing.T) {
 				"headers": []any{
 					map[string]any{"name": "Content-Type", "value": "application/json", "description": "body"},
 				},
-				"body": map[string]any{"kind": "json", "schema": "_types.basics.string", "to": "params.input"},
+				"body": map[string]any{"kind": "json", "schema": "_types.basics.string", "to": "cap.services.x.services.post.params.input"},
 			},
 			"response": map[string]any{"204": map[string]any{"msg": "ok"}},
 		}}),
@@ -334,7 +334,7 @@ func TestNormalizeHTTPDocumentFormBody(t *testing.T) {
 			"body": map[string]any{
 				"kind": "form",
 				"fields": []any{
-					map[string]any{"name": "username", "type": "_types.basics.string", "description": "name", "to": "params.input.username"},
+					map[string]any{"name": "username", "type": "_types.basics.string", "description": "name", "to": "cap.services.x.services.post.params.input.username"},
 				},
 			},
 		},
@@ -353,7 +353,7 @@ func TestNormalizeHTTPDocumentFormBody(t *testing.T) {
 		t.Fatalf("form field required must default to true: %v", schema)
 	}
 	params := asMap(op["x-service-params"])
-	if got := asList(params["form"]); len(got) != 1 || asMap(got[0])["to"] != "params.input.username" {
+	if got := asList(params["form"]); len(got) != 1 || asMap(got[0])["to"] != "cap.services.x.services.post.params.input.username" {
 		t.Fatalf("form target not preserved: %v", params)
 	}
 }
@@ -424,8 +424,8 @@ func TestNormalizeHTTPDocumentMultipartBody(t *testing.T) {
 			"body": map[string]any{
 				"kind": "multipart",
 				"fields": []any{
-					map[string]any{"name": "nickname", "type": "_types.basics.string", "required": true, "description": "name", "to": "params.input.nickname"},
-					map[string]any{"name": "avatar", "kind": "file", "required": false, "description": "file", "to": "params.input.avatar"},
+					map[string]any{"name": "nickname", "type": "_types.basics.string", "required": true, "description": "name", "to": "cap.services.x.services.post.params.input.nickname"},
+					map[string]any{"name": "avatar", "kind": "file", "required": false, "description": "file", "to": "cap.services.x.services.post.params.input.avatar"},
 				},
 			},
 		},
@@ -603,12 +603,12 @@ func TestNormalizeHTTPRequiredDefaults(t *testing.T) {
 				map[string]any{"name": "X-Trace", "value": "1", "description": "trace"},
 			},
 			"query": []any{
-				map[string]any{"name": "limit", "type": "_types.basics.integer", "description": "size", "to": "params.limit"},
+				map[string]any{"name": "limit", "type": "_types.basics.integer", "description": "size", "to": "cap.services.x.services.post.params.limit"},
 			},
 			"body": map[string]any{
 				"kind": "form",
 				"fields": []any{
-					map[string]any{"name": "username", "type": "_types.basics.string", "description": "name", "to": "params.input.username"},
+					map[string]any{"name": "username", "type": "_types.basics.string", "description": "name", "to": "cap.services.x.services.post.params.input.username"},
 				},
 			},
 		},
@@ -658,7 +658,7 @@ func TestNormalizeHTTPHeaderMappings(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request": map[string]any{
 			"headers": []any{
-				map[string]any{"name": "X-Tenant", "type": "_types.basics.string", "to": "params.tenant", "description": "tenant"},
+				map[string]any{"name": "X-Tenant", "type": "_types.basics.string", "to": "cap.services.x.services.post.params.tenant", "description": "tenant"},
 			},
 		},
 		"response": map[string]any{"201": map[string]any{
@@ -678,7 +678,7 @@ func TestNormalizeHTTPHeaderMappings(t *testing.T) {
 		t.Fatalf("header mapping missing: %v", serviceParams)
 	}
 	mapping := asMap(mappings[0])
-	if mapping["from"] != "X-Tenant" || mapping["to"] != "params.tenant" || mapping["type"] != "_types.basics.string" {
+	if mapping["from"] != "X-Tenant" || mapping["to"] != "cap.services.x.services.post.params.tenant" || mapping["type"] != "_types.basics.string" {
 		t.Fatalf("unexpected header mapping: %v", mapping)
 	}
 	resp := asMap(asMap(op["responses"])["201"])
@@ -690,7 +690,7 @@ func TestNormalizeHTTPHeaderMappings(t *testing.T) {
 	bad := httpDoc(map[string]any{
 		"request": map[string]any{
 			"headers": []any{
-				map[string]any{"name": "X-Tenant", "type": "_types.basics.string", "to": "params.tenant", "description": "tenant"},
+				map[string]any{"name": "X-Tenant", "type": "_types.basics.string", "to": "cap.services.x.services.post.params.tenant", "description": "tenant"},
 			},
 		},
 		"response": map[string]any{"204": map[string]any{"msg": "ok"}},

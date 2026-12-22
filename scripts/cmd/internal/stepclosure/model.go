@@ -37,11 +37,8 @@ type Model struct {
 	ActionStates     map[string]map[string]bool
 
 	serviceErrors      map[string]map[string]bool
-	serviceRules       map[string]map[string]bool
 	stepErrors         map[string]map[string]bool
-	stepRules          map[string]map[string]bool
 	stepErrorProducers map[string]map[string]map[string]bool
-	stepRuleProducers  map[string]map[string]map[string]bool
 	queueConsumers     map[string][]string
 	cronService        map[string]string
 }
@@ -61,13 +58,7 @@ type Step struct {
 	Cron           string
 	Lifecycles     []string
 	Validations    []string
-	DeclaredRules  []RuleRef
 	DeclaredErrors []ErrorRef
-}
-
-type RuleRef struct {
-	Rule    string
-	Sources []string
 }
 
 type ErrorRef struct {
@@ -79,7 +70,6 @@ type Action struct {
 	Kind      string
 	Lifecycle string
 	States    map[string]bool
-	Rules     map[string]bool
 	Errors    map[string]bool
 	Steps     []string
 }
@@ -103,11 +93,8 @@ func Load(s Sources) (*Model, error) {
 		Lifecycles:         map[string]map[string]bool{},
 		ActionStates:       map[string]map[string]bool{},
 		serviceErrors:      map[string]map[string]bool{},
-		serviceRules:       map[string]map[string]bool{},
 		stepErrors:         map[string]map[string]bool{},
-		stepRules:          map[string]map[string]bool{},
 		stepErrorProducers: map[string]map[string]map[string]bool{},
-		stepRuleProducers:  map[string]map[string]map[string]bool{},
 		queueConsumers:     map[string][]string{},
 		cronService:        map[string]string{},
 	}
@@ -177,12 +164,9 @@ func Load(s Sources) (*Model, error) {
 			for _, state := range sourceStates {
 				statesSet[state] = true
 			}
-			a := &Action{Kind: kind, Lifecycle: fileID, States: statesSet, Rules: map[string]bool{}, Errors: map[string]bool{}, Steps: stringList(item["implemented_by"])}
+			a := &Action{Kind: kind, Lifecycle: fileID, States: statesSet, Errors: map[string]bool{}, Steps: stringList(item["implemented_by"])}
 			for _, rawReq := range asList(item["requires"]) {
 				req, _ := asMap(rawReq)
-				for _, rule := range stringList(req["rules"]) {
-					a.Rules[rule] = true
-				}
 				if code, _ := req["on_violation"].(string); code != "" {
 					a.Errors[code] = true
 				}
@@ -309,13 +293,6 @@ func Load(s Sources) (*Model, error) {
 						step.Lifecycles = append(step.Lifecycles, ref)
 					}
 				}
-				for _, rawRule := range asList(st["rules"]) {
-					if rule, ok := asMap(rawRule); ok {
-						step.DeclaredRules = append(step.DeclaredRules, RuleRef{Rule: stringValue(rule["rule"]), Sources: sourceList(rule["source"])})
-					} else if rule, ok := rawRule.(string); ok && rule != "" {
-						step.DeclaredRules = append(step.DeclaredRules, RuleRef{Rule: rule, Sources: []string{"self"}})
-					}
-				}
 				for _, rawErr := range asList(st["errors"]) {
 					if err, ok := asMap(rawErr); ok {
 						step.DeclaredErrors = append(step.DeclaredErrors, ErrorRef{Error: stringValue(err["error"]), Sources: sourceList(err["sources"])})
@@ -334,45 +311,6 @@ func Load(s Sources) (*Model, error) {
 
 func (m *Model) computeClosures() {
 	m.computeServiceErrorClosure()
-	var ruleWalk func(string, map[string]bool) map[string]bool
-	ruleWalk = func(id string, stack map[string]bool) map[string]bool {
-		if cached, ok := m.serviceRules[id]; ok {
-			return cached
-		}
-		if stack[id] {
-			return map[string]bool{}
-		}
-		stack[id] = true
-		out := map[string]bool{}
-		svc := m.Services[id]
-		if svc != nil {
-			for _, step := range svc.Steps {
-				for _, item := range step.DeclaredRules {
-					if hasSelf(item.Sources) {
-						out[item.Rule] = true
-					}
-				}
-				for _, lc := range step.Lifecycles {
-					if a := m.Actions[lc]; a != nil {
-						for rule := range a.Rules {
-							out[rule] = true
-						}
-					}
-				}
-				if step.Kind == "service" {
-					for rule := range ruleWalk(step.Service, stack) {
-						out[rule] = true
-					}
-				}
-			}
-		}
-		delete(stack, id)
-		m.serviceRules[id] = out
-		return out
-	}
-	for id := range m.Services {
-		ruleWalk(id, map[string]bool{})
-	}
 	m.computeStepClosures()
 }
 
@@ -496,26 +434,6 @@ func (m *Model) computeStepClosures() {
 			}
 			m.stepErrors[stepID] = errs
 
-			rules := map[string]bool{}
-			for _, item := range step.DeclaredRules {
-				if hasSelf(item.Sources) {
-					rules[item.Rule] = true
-				}
-			}
-			for _, lc := range step.Lifecycles {
-				if a := m.Actions[lc]; a != nil {
-					for rule := range a.Rules {
-						rules[rule] = true
-					}
-				}
-			}
-			if step.Kind == "service" {
-				for rule := range m.serviceRules[step.Service] {
-					rules[rule] = true
-				}
-			}
-			m.stepRules[stepID] = rules
-
 			for code := range errs {
 				if m.stepErrorProducers[serviceID] == nil {
 					m.stepErrorProducers[serviceID] = map[string]map[string]bool{}
@@ -524,15 +442,6 @@ func (m *Model) computeStepClosures() {
 					m.stepErrorProducers[serviceID][code] = map[string]bool{}
 				}
 				m.stepErrorProducers[serviceID][code][stepID] = true
-			}
-			for rule := range rules {
-				if m.stepRuleProducers[serviceID] == nil {
-					m.stepRuleProducers[serviceID] = map[string]map[string]bool{}
-				}
-				if m.stepRuleProducers[serviceID][rule] == nil {
-					m.stepRuleProducers[serviceID][rule] = map[string]bool{}
-				}
-				m.stepRuleProducers[serviceID][rule][stepID] = true
 			}
 		}
 	}
@@ -557,41 +466,6 @@ func (m *Model) ActionStatesByLifecycle() map[string]map[string]map[string]bool 
 		out[id] = map[string]map[string]bool{action.Lifecycle: action.States}
 	}
 	return out
-}
-
-// ActionRules 返回动作 ID -> requires 规则。
-func (m *Model) ActionRules() map[string]map[string]bool {
-	out := map[string]map[string]bool{}
-	for id, action := range m.Actions {
-		out[id] = action.Rules
-	}
-	return out
-}
-
-// RuleImplementations 返回规则的全部直接实现 step：
-// service step 的自实现规则 + requires 该规则的 lifecycle 动作的 implemented_by step。
-func (m *Model) RuleImplementations(ruleID string) []string {
-	set := map[string]bool{}
-	for serviceID, service := range m.Services {
-		for _, step := range service.Steps {
-			for _, ref := range step.DeclaredRules {
-				if ref.Rule == ruleID && hasSelf(ref.Sources) {
-					set[serviceID+".steps."+step.ID] = true
-				}
-			}
-		}
-	}
-	for _, action := range m.Actions {
-		if !action.Rules[ruleID] {
-			continue
-		}
-		for _, step := range action.Steps {
-			if step != "" {
-				set[step] = true
-			}
-		}
-	}
-	return sortedSources(set)
 }
 
 // ActionErrors 返回动作 ID -> requires on_violation 错误。
@@ -621,52 +495,8 @@ func (m *Model) QueueErrorClosure() map[string]map[string]bool { return m.QueueE
 // CronErrorClosure 返回 cron handler 的完整错误集。
 func (m *Model) CronErrorClosure() map[string]map[string]bool { return m.CronErrors }
 
-// ServiceRules 返回 service 的完整规则集。
-func (m *Model) ServiceRules() map[string]map[string]bool { return m.serviceRules }
-
 // StepErrors 返回 step 的直接错误集，key 是全限定 step ID。
 func (m *Model) StepErrors() map[string]map[string]bool { return m.stepErrors }
-
-// StepRules 返回 step 的直接规则集，key 是全限定 step ID。
-func (m *Model) StepRules() map[string]map[string]bool { return m.stepRules }
-
-// ExpectedRules 返回 step 必须携带的规则及可能来源。
-func (m *Model) ExpectedRules(serviceID, stepID string) map[string]map[string]bool {
-	step := m.step(serviceID, stepID)
-	out := map[string]map[string]bool{}
-	add := func(rule, source string) {
-		if rule == "" || source == "" {
-			return
-		}
-		if out[rule] == nil {
-			out[rule] = map[string]bool{}
-		}
-		out[rule][source] = true
-	}
-	if step == nil {
-		return out
-	}
-	for _, item := range step.DeclaredRules {
-		if hasSelf(item.Sources) {
-			add(item.Rule, "self")
-		}
-	}
-	for _, lc := range step.Lifecycles {
-		if a := m.Actions[lc]; a != nil {
-			for rule := range a.Rules {
-				add(rule, lc)
-			}
-		}
-	}
-	if step.Kind == "service" {
-		for rule := range m.serviceRules[step.Service] {
-			for producer := range m.stepRuleProducers[step.Service][rule] {
-				add(rule, producer)
-			}
-		}
-	}
-	return out
-}
 
 // ExpectedErrors 返回 step 必须携带的错误及可能来源。
 func (m *Model) ExpectedErrors(serviceID, stepID string) map[string]map[string]bool {
@@ -718,35 +548,6 @@ func (m *Model) ExpectedErrors(serviceID, stepID string) map[string]map[string]b
 	for _, vid := range step.Validations {
 		if code := m.Validations[vid]; code != "" {
 			add(code, vid)
-		}
-	}
-	return out
-}
-
-// MergedRules 返回写回文件的完整规则列表：手写项保持原顺序，派生项按 ID 排序。
-func (m *Model) MergedRules(serviceID, stepID string) []RuleRef {
-	step := m.step(serviceID, stepID)
-	if step == nil {
-		return nil
-	}
-	expected := m.ExpectedRules(serviceID, stepID)
-	out := []RuleRef{}
-	seen := map[string]bool{}
-	for _, item := range step.DeclaredRules {
-		if item.Rule == "" || seen[item.Rule] {
-			continue
-		}
-		sources := expected[item.Rule]
-		if len(sources) == 0 && len(item.Sources) > 0 {
-			continue
-		}
-		out = append(out, RuleRef{Rule: item.Rule, Sources: mergeSources(item.Sources, sources)})
-		seen[item.Rule] = true
-	}
-	for _, rule := range sortedKeys(expected) {
-		if !seen[rule] {
-			out = append(out, RuleRef{Rule: rule, Sources: sortedSources(expected[rule])})
-			seen[rule] = true
 		}
 	}
 	return out

@@ -1,8 +1,10 @@
 package check
 
 import (
+	"path/filepath"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/serviceplan"
 )
 
@@ -24,18 +26,37 @@ func (c *Checker) checkServicePlan(docs []serviceplan.Document) {
 			c.rulef("schema.rules", "%s: unknown service plan rule %s", issue.Rel, issue.Rule)
 		}
 	}
+	protocols := c.httpProtocolsByService()
 	for _, doc := range docs {
 		mount, ok := asMap(doc.Doc["mount"])
 		if !ok {
 			continue // schema.required 已报；避免同一缺口重复报错
 		}
 		want := result.Mounts[doc.FileID]
+		gotHandlers := []string{}
+		for _, raw := range asList(mount["handlers"]) {
+			handler, _ := asMap(raw)
+			if handler == nil {
+				continue
+			}
+			gotHandlers = append(gotHandlers, stringValue(handler["service"])+"\x00"+stringValue(handler["protocol"]))
+		}
+		wantHandlers := []string{}
+		for _, service := range want.Handlers {
+			protocol := protocols[service]
+			if protocol == "" {
+				c.rulef("service-mount", "%s: kind=protocol service %s has no HTTP operation binding for mount.handlers", doc.Rel, service)
+			}
+			wantHandlers = append(wantHandlers, service+"\x00"+protocol)
+		}
+		if !sameSet(stringSliceSet(gotHandlers), stringSliceSet(wantHandlers)) {
+			c.rulef("service-mount", "%s: mount.handlers must be %v, got %v", doc.Rel, wantHandlers, gotHandlers)
+		}
 		checks := []struct {
 			field string
 			got   []string
 			want  []string
 		}{
-			{"handlers", stringList(mount["handlers"]), want.Handlers},
 			{"publics", stringList(mount["publics"]), want.Publics},
 			{"internals", stringList(mount["internals"]), want.Internals},
 			{"crons", stringList(mount["crons"]), want.Crons},
@@ -95,4 +116,25 @@ func renderTransactions(chains [][]string) string {
 		parts = append(parts, "["+strings.Join(chain, ", ")+"]")
 	}
 	return "[" + strings.Join(parts, ", ") + "]"
+}
+
+// httpProtocolsByService 读取 cap.protocols.http 源契约，返回 service → HTTP operation ID 的绑定。
+func (c *Checker) httpProtocolsByService() map[string]string {
+	out := map[string]string{}
+	for _, file := range glob(c.root, filepath.Join("contracts/capabilities/protocols/http", "*.yaml")) {
+		doc, err := c.loadYAML(file)
+		if err != nil {
+			continue
+		}
+		fileID, _ := doc["id"].(string)
+		paths, _ := asMap(doc["paths"])
+		contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
+			service := stringValue(op["service"])
+			if service == "" || fileID == "" {
+				return
+			}
+			out[service] = contractid.HTTPOperationID(fileID, client, version, business, method)
+		})
+	}
+	return out
 }

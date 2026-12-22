@@ -13,7 +13,7 @@ states:
   initial: pending
   final: [ deleted ]
 subjects:
-  - { entity: data.entities.account, field: status }
+  - { id: account_status, entity: data.entities.account, field: Status }
 
 create:
   requires: [ ]

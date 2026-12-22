@@ -28,7 +28,7 @@ model:
 
 fields:
   - id: Status
-    type: data.enums.account.enums.auth_status
+    type: data.enums.account.enums.auth_contact_status
     description: "认证记录状态"
     export: true
     source: { column: data.tables.auth_phone.columns.status }

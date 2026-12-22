@@ -229,7 +229,7 @@ paths:
                 type: data.enums.x.enums.x_status
                 required: false
                 description: "status"
-                to: params.filter.status
+                to: cap.services.x.services.get.params.filter.status
           response:
             204:
               - { code: 0, msg: platform.i18n.base.strings.no_content }

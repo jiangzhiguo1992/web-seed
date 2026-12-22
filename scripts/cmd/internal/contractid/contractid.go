@@ -399,20 +399,6 @@ func NormalizeHTTPDoc(doc map[string]any) {
 	})
 }
 
-// NormalizeFlowRules 原地把 flow 规则的 name 派生为全限定 ID。
-func NormalizeFlowRules(doc map[string]any, stem string) {
-	for _, item := range asList(doc["rules"]) {
-		node, _ := item.(map[string]any)
-		if node == nil {
-			continue
-		}
-		if id, _ := node["id"].(string); id != "" {
-			node["name"] = id
-			node["id"] = FlowRuleID(stem, id)
-		}
-	}
-}
-
 func asList(raw any) []any {
 	items, _ := raw.([]any)
 	return items

@@ -871,11 +871,11 @@ services:
     summary: "读取脚手架查询"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context }
-      - { id: input, type: cap.services.scaffold.schemas.GetInput }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: input, type: cap.services.scaffold.schemas.GetInput, description: "服务入参" }
     returns:
-      - { id: value, type: cap.services.scaffold.schemas.GetOutput, value: step.wrap.value }
-      - { id: err, type: error, value: "*" }
+      - { id: value, type: cap.services.scaffold.schemas.GetOutput, value: step.wrap.value, description: "执行结果" }
+      - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: load
         summary: "调用脚手架查询"
@@ -886,6 +886,7 @@ services:
           - { id: exists, type: _types.basics.boolean, description: "是否存在" }
         errors: []
         query: { ref: data.queries.scaffold.queries.exists_scaffold, tx: none }
+        rules: []
         goto: wrap
       - id: wrap
         summary: "包装结果"
@@ -903,9 +904,12 @@ services:
         input: []
         output: []
         errors: []
-        rules:
-          - { rule: feature.flows.scaffold.rules.example }
+        rules: [ cap.services.scaffold.rules.example ]
         goto: "$end"
+rules:
+  - id: example
+    summary: "服务端示例规则"
+    used_by: []
 `
 	if err := os.WriteFile(filepath.Join(tmp, "contracts/capabilities/services/scaffold.yaml"), []byte(service), 0o644); err != nil {
 		t.Fatal(err)
@@ -920,10 +924,9 @@ stability: draft
 do_not:
   - "只用于脚手架校验；不要暴露写操作"
 mount:
-  resources:
-    - scaffold
   services:
     - cap.services.scaffold.services.get
+  flows: [ ]
 paths:
   admin:
     v1:
@@ -936,7 +939,7 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌" }
               - { name: Accept, value: application/json, description: "期望响应媒体类型" }
             query:
-              - { name: id, type: _types.customs.id, description: "主键", to: params.input.id }
+              - { name: id, type: _types.customs.id, description: "主键", to: cap.services.scaffold.services.get.params.input.id }
           response:
             200:
               - headers:
@@ -1251,14 +1254,15 @@ func TestGenGraphWritesLifecycleAndCheckerAccepts(t *testing.T) {
 		t.Fatal(err)
 	}
 	stale := "    lifecycles:\n      - cap.lifecycles.account"
-	staleAuth := "    lifecycles:\n      - cap.lifecycles.auth_contact\n      - cap.lifecycles.auth_pwd"
-	for _, anchor := range []string{stale, staleAuth} {
-		if !strings.Contains(string(data), anchor) {
+	staleContact := "    lifecycles:\n      - cap.lifecycles.auth_contact"
+	stalePwd := "    lifecycles:\n      - cap.lifecycles.auth_pwd"
+	updated := string(data)
+	for _, anchor := range []string{stale, staleContact, stalePwd} {
+		if !strings.Contains(updated, anchor) {
 			t.Fatalf("fixture anchor %q not found", anchor)
 		}
+		updated = strings.Replace(updated, anchor, "    lifecycles: []", 1)
 	}
-	updated := strings.Replace(string(data), stale, "    lifecycles: []", 1)
-	updated = strings.Replace(updated, staleAuth, "    lifecycles: []", 1)
 	if err := os.WriteFile(enumPath, []byte(updated), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1292,7 +1296,8 @@ func TestGenGraphWritesLifecycleAndCheckerAccepts(t *testing.T) {
 	}
 	for _, want := range []string{
 		"    lifecycles:\n      - cap.lifecycles.account",
-		"    lifecycles:\n      - cap.lifecycles.auth_contact\n      - cap.lifecycles.auth_pwd",
+		"    lifecycles:\n      - cap.lifecycles.auth_contact",
+		"    lifecycles:\n      - cap.lifecycles.auth_pwd",
 	} {
 		if !strings.Contains(string(data), want) {
 			t.Fatalf("account enum lifecycle ref %q was not written back:\n%s", want, data)

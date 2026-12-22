@@ -96,7 +96,7 @@ actions:
 
 - `info.pages/iframes/popups` = 直接调用本 flow operation 的容器集合；`info.protocols` = 全部 step protocol 并集；`info.exports` = 全部 `export: true` 的 operation；三者都是 gen-graph 写回字段。
 - `info.protocols` 可以为空（纯 frontend flow）；`operations[].export` 决定能否被容器的 `kind=operations` 调用；未导出则 checker 报 `page-protocol`。
-- `operations[].used_by`、`rules[].used_by`、`steps[].rules[].implemented_by` 由 gen-graph 写回；`used_by` 必须精确等于容器 action step/服务 step 的消费集合。
+- `operations[].used_by`、`flow rules[].used_by`、`cap.services.rules[].used_by` 由 gen-graph 写回；`used_by` 必须精确等于对应容器/step 的消费集合；step.rules 为规则 ID 字符串列表，不再有 `implemented_by` 或底层规则闭包。
 - `steps[].errors` 的结构为 `{error, show, description, sources}`；flow `sources` 的每项是 `{code?, err}`，`code` 为协议业务码，`err` 为 `platform.i18n.*` 字符串 ID；不是旧的协议路径字符串。
 - 每个 step 必须有非空 `rules`；backend/frontend 规则锚点由 gen-graph 从 service/operation 闭包写回；frontend 本地实现写 `[self]`。
 - `operations[].params/returns` 可为空；returns 的最后一项必须是 `{id: err, type: error, value: "*"}`；`params.default: null` 要求 `nullable: true`。

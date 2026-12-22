@@ -116,7 +116,7 @@ make contract-check
 
 修改 `rules` 的 `implemented_by` 后，运行 `make gen-rule-ids` 更新 `rule_ids_gen.go`；`make contract-check` 会拒绝过期的生成文件。
 
-service step 的 `lifecycles` 使用 lifecycle ID 字符串列表；非 read query 写入生命周期字段时，调用步骤必须声明所属生命周期的正确动作或门禁。`errors` / `rules` 必须覆盖 query、子 service、lifecycle requires、validation `on_violation`、queue 全部消费者错误闭包、cron handler 错误闭包与 external protocol 的 `platform_error` 闭包，本步自身产生时写 `sources: [self]`，派生项写精确 `sources` 并由 `gen-graph` 自动补齐。lifecycle 只声明被 step 引用的 `gates`，`gates[].implemented_by` 由 `make gen-graph` 写回；gate 保留 `id`、`values` 与 `implemented_by`，是独立前置检查，可单独引用或与任意动作并存，`values` 不从动作推导；`states.values` 是纯状态名列表，不再生成 step 锚点。每个队列至少一个消费者；cron 的 `start_by` / `stop_by` 由 `make gen-graph` 从 platform.inits backend 方法与外部 kind=cron_start / kind=cron_stop step 的 `cron` 引用反推；`start_by` 至少一项；`stop_by` 可为空；启停步骤不得位于 handler service。
+service step 的 `lifecycles` 使用 lifecycle ID 字符串列表；非 read query 写入生命周期字段时，调用步骤必须声明所属生命周期的正确动作或门禁。`errors` 必须覆盖 query、子 service、lifecycle requires、validation `on_violation`、queue 全部消费者错误闭包、cron handler 错误闭包与 external protocol 的 `platform_error` 闭包，本步自身产生时写 `sources: [self]`，派生项写精确 `sources` 并由 `gen-graph` 自动补齐；`rules` 是 `list<string>`，只引用本文件顶层 `rules` 中当前 step 自身规则，不继承生命周期/子服务规则。lifecycle 只声明被 step 引用的 `gates`，`gates[].implemented_by` 由 `make gen-graph` 写回；gate 保留 `id`、`values` 与 `implemented_by`，是独立前置检查，可单独引用或与任意动作并存，`values` 不从动作推导；`states.values` 与 `subjects` 由 gen-graph 从枚举/实体字段生成并双向对账；`requires[].description` 为软约束描述，`requires[].subject` 是 `subjects[].id` 的引用列表。每个队列至少一个消费者；cron 的 `start_by` / `stop_by` 由 `make gen-graph` 从 platform.inits backend 方法与外部 kind=cron_start / kind=cron_stop step 的 `cron` 引用反推；`start_by` 至少一项；`stop_by` 可为空；启停步骤不得位于 handler service。
 
 ---
 
@@ -172,7 +172,7 @@ make test-web                # Playwright 组件验收（Table / Dialog）；无
 
 - 枚举 `id` 由 `gen_model` 硬编码派生为 PascalCase 类型名，决定 Go 类型名、常量前缀（`<Type><Value>`）以及 `Parse<Type>` / `String` / `MarshalJSON` / `UnmarshalJSON` 方法名，同时决定 TS `export const` 与 `export type` 名。
 - 改名不会改变 JSON wire 上的 value 字符串，但会破坏 `apps/api/internal/generated/model` 与 `apps/web/packages/api-client/src/generated/model.ts` 的消费者；前端编译/类型检查会暴露。
-- `contract-compat` 默认拒绝改名；确需改名必须按破坏性变更单独发布，并同步更新生成物与所有消费者；不要在同一 PR 里顺手改名。
+- `contract-compat` 拒绝无补偿的删除/改名；如果旧枚举的全部 `value` + `code` 都原样保留在新增枚举中（允许拆分或改名），则该次删除按枚举拆分放行。拆分/改名仍会改变生成的 Go/TS 类型名并可能破坏代码消费者，必须同步更新生成物与所有消费者。
 
 pre-commit 只对已暂存的枚举内容执行 append-only（基线 `HEAD`，不读工作区）；CI 默认用 PR merge commit 的第一父或 `GITHUB_BASE_REF` 的远端分支做基线；PR 事件拿不到远端 base 时直接失败并提示设置 `CONTRACT_BASELINE_REF`，只有非 PR 的初始提交/浅克隆才跳过。因此 CI 必须使用 `fetch-depth: 0`。
 

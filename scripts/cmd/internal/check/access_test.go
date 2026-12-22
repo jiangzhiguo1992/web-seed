@@ -319,7 +319,7 @@ paths:
           service: cap.services.x.services.post
           request:
             path:
-              - { name: id, type: _types.customs.id, description: "x", to: params.id }
+              - { name: id, type: _types.customs.id, description: "x", to: cap.services.x.services.post.params.id }
             body: { kind: json, type: cap.services.x.schemas.CreateXInput }
       x:
         get:
@@ -727,7 +727,7 @@ paths:
           service: cap.services.x.services.post
           request:
             path:
-              - { name: id, type: _types.customs.id, description: "x", to: params.id }
+              - { name: id, type: _types.customs.id, description: "x", to: cap.services.x.services.post.params.id }
             body: { kind: json, type: cap.services.x.schemas.CreateXInput }
         put:
           service: cap.services.x.services.put

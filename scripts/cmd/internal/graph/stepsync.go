@@ -41,7 +41,7 @@ func loadStepClosure(root string, serviceTarget scanTarget) (*stepclosure.Model,
 	return stepclosure.Load(sources)
 }
 
-// syncStepObjectList 重写 services[].steps[] 下的 rules/errors 列表。
+// syncStepObjectList 重写 services[].steps[] 下的 errors 列表。
 // 保留其余字段的缩进与顺序；空列表写成 field: [ ]。
 func syncStepObjectList(path, serviceID, stepID, field string, items []string) (bool, error) {
 	b, err := os.ReadFile(path)
@@ -143,15 +143,6 @@ func syncStepObjectList(path, serviceID, stepID, field string, items []string) (
 	return true, os.WriteFile(path, []byte(out), 0o644)
 }
 
-// renderRules 把规则项渲染成 flow mapping。
-func renderRules(items []stepclosure.RuleRef) []string {
-	out := make([]string, 0, len(items))
-	for _, item := range items {
-		out = append(out, renderRef("{ rule: "+item.Rule, "source", item.Sources))
-	}
-	return out
-}
-
 // renderErrors 把错误项渲染成 flow mapping。
 func renderErrors(items []stepclosure.ErrorRef) []string {
 	out := make([]string, 0, len(items))
@@ -168,19 +159,6 @@ func renderRef(head, key string, sources []string) string {
 		return head + " }"
 	}
 	return head + ", " + key + ": [ " + strings.Join(sources, ", ") + " ] }"
-}
-
-// ruleLines 把契约里的 rules 渲染成与生成器一致的文本。
-func ruleLines(raw any) []string {
-	out := []string{}
-	for _, item := range asList(raw) {
-		m, _ := asMap(item)
-		rule, _ := m["rule"].(string)
-		if rule != "" {
-			out = append(out, renderRef("{ rule: "+rule, "source", sourceList(m["source"])))
-		}
-	}
-	return out
 }
 
 // errorLines 把契约里的 errors 渲染成与生成器一致的文本。
@@ -214,18 +192,6 @@ func sourceList(raw any) []string {
 		return out
 	}
 	return nil
-}
-
-func hasSelfSource(sources []string) bool {
-	if len(sources) == 0 {
-		return true
-	}
-	for _, source := range sources {
-		if source == "" || source == "self" {
-			return true
-		}
-	}
-	return false
 }
 
 // sortSources 把 self 放在最前，其余按字典序，保证写回稳定。

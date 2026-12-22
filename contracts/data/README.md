@@ -95,7 +95,7 @@ tables / entities / queries ──type──> types
 - `storage.caches.*.cache_of` 指向的表出现在任何 query 的 `tables` 中时，该 query 的 `caches` 必须非空并精确包含该表的全部缓存引用；`storage.tables.*.archive_of` 指向的源表在 query 的 `tables` 中存在 `kind: read` 项时，该 query 的 `archive` 必须非空并精确包含该源表的全部归档；未命中时省略对应字段。两者均由 `make gen-graph` 写入并双向校验（`query-cache-coverage` / `query-archive-read-coverage` / `query-cache-ref` / `query-archive-ref`）。
 - `queries[].index_ref[].columns` 由 `make gen-graph` 按 `data.tables` 索引 columns 完整生成（PK 为 `[id]`），与索引定义双向对账；`queries[].crud.services` 由引用本文件查询的 kind=query service step 聚合生成，与 `queries[].used_by` 双向对账。`queries[].params[].description` 与 `returns[].description` 必填。
 - `data.entities.fields` 必须显式写 `export`（默认 true）：可导出字段 id 大写开头并进入 JSON/API 投影；`export: false` 字段 id 小写开头、禁止写 `json_name` 且不进入对外 JSON 投影。`source.description` 与 `validation.description` 是软约束相关性描述，不承载表达式。`data.tables.indexes[].on_violation` 是单个可选错误码字符串。
-- `cap.lifecycles.states.values` 必须按该枚举 `values[].code` 升序排列；生命周期可只覆盖枚举子集，但顺序不得与 code 顺序冲突。`[强制: lifecycle-state-order]`
+- `cap.lifecycles.states.values` 由脚本从对应枚举生成，必须精确等于该枚举 `values[].code` 升序的取值集合；实体状态字段的 type 指向生命周期枚举，生命周期 `subjects` 由 `data.entities` 中 type 等于该枚举的字段生成并双向对账。`[强制: lifecycle-generated]`
 
 ---
 

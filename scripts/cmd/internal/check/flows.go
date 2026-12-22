@@ -20,17 +20,10 @@ var (
 )
 
 // flowStep 是 operation 内的一个业务步骤。
-type flowRuleDecl struct {
-	rel      string
-	fileID   string
-	rules    map[string]bool
-	ruleDocs map[string]map[string]any
-}
-
 type flowStep struct {
 	ID        string
 	Kind      string
-	Rules     []flowOperationRule
+	Rules     []string
 	Operation string
 	Protocol  string
 	Input     []flowStepInput
@@ -63,11 +56,6 @@ type flowStepOutput struct {
 	Nullable bool
 }
 
-type flowOperationRule struct {
-	Rule          string
-	ImplementedBy []string
-}
-
 // checkFeatureFlows 校验流程结构并建立 flow 索引。
 // flowStepKindFields 是流程 step 的 kind→专属字段；公共字段由 checkStepKindFields 统一放行。
 var flowStepKindFields = map[string][]string{
@@ -81,54 +69,16 @@ var flowStepCommonFields = map[string]bool{
 	"output": true, "errors": true, "rules": true, "goto": true,
 }
 
-// parseFlowStepRules 解析 step.rules 的有序规则引用。
-func (c *Checker) parseFlowStepRules(where, stepID, kind string, step map[string]any) []flowOperationRule {
-	operation := stringValue(step["operation"])
-	var out []flowOperationRule
+// parseFlowStepRules 读取 step.rules 的字符串规则 ID 列表。
+func (c *Checker) parseFlowStepRules(where, stepID, kind string, step map[string]any) []string {
+	var out []string
 	for _, raw := range asList(step["rules"]) {
-		item, _ := asMap(raw)
-		ruleID := stringValue(item["rule"])
-		if ruleID == "" {
-			c.rulef("flow-operation-rules", "%s.steps.%s: rule id is required", where, stepID)
+		rid, ok := raw.(string)
+		if !ok || rid == "" {
+			c.rulef("flow-operation-rules", "%s.steps.%s: rule id must be a non-empty string", where, stepID)
 			continue
 		}
-		// 同一 step 内 rule 重复由 step.rules 的 schema.unique_key 报 schema.unique。
-		rule := flowOperationRule{Rule: ruleID, ImplementedBy: sourceList(item["implemented_by"])}
-		switch {
-		case kind == "when":
-			if len(rule.ImplementedBy) != 1 || rule.ImplementedBy[0] != "self" {
-				c.rulef("flow-operation-rule-anchor", "%s.steps.%s: when rule %s implemented_by must be [ self ]", where, stepID, ruleID)
-			}
-			rule.ImplementedBy = []string{"self"}
-		case kind == "frontend" && operation == "":
-			if len(rule.ImplementedBy) != 1 || rule.ImplementedBy[0] != "self" {
-				c.rulef("flow-operation-rule-anchor", "%s.steps.%s: local frontend rule %s implemented_by must be [ self ]", where, stepID, ruleID)
-			}
-			rule.ImplementedBy = []string{"self"}
-		case kind == "frontend":
-			if len(rule.ImplementedBy) == 0 {
-				c.rulef("flow-operation-rule-anchor", "%s.steps.%s: frontend operation rule %s requires non-empty implemented_by list", where, stepID, ruleID)
-			}
-			for _, source := range rule.ImplementedBy {
-				if source == "self" {
-					c.rulef("flow-operation-rule-anchor", "%s.steps.%s: frontend operation rule %s must list callee steps, not self", where, stepID, ruleID)
-				} else if _, _, _, ok := contractid.SplitFlowStepID(source); !ok {
-					c.rulef("flow-operation-rule-anchor", "%s.steps.%s: rule %s implemented_by %s must be a flow step ID", where, stepID, ruleID, source)
-				}
-			}
-		default:
-			if len(rule.ImplementedBy) == 0 {
-				c.rulef("flow-operation-rule-anchor", "%s.steps.%s: backend rule %s requires non-empty implemented_by list", where, stepID, ruleID)
-			}
-			for _, source := range rule.ImplementedBy {
-				if source == "self" {
-					c.rulef("flow-operation-rule-anchor", "%s.steps.%s: backend rule %s implemented_by must be service step IDs, not self", where, stepID, ruleID)
-				} else if !isServiceStepID(source) {
-					c.rulef("flow-operation-rule-anchor", "%s.steps.%s: rule %s implemented_by %s must be a service step ID", where, stepID, ruleID, source)
-				}
-			}
-		}
-		out = append(out, rule)
+		out = append(out, rid)
 	}
 	return out
 }
@@ -592,101 +542,6 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 	}
 }
 
-// checkFlowOperationRules 校验 step.rules 的载体覆盖与双向并集。
-func (c *Checker) checkFlowOperationRules(where string, steps []flowStep, closure map[string]bool, flowRuleIDs map[string]bool) {
-	declared := map[string]bool{}
-	frontendDeclared := map[string]bool{}
-	for _, step := range steps {
-		if len(step.Rules) == 0 {
-			c.rulef("flow-operation-rules", "%s.steps.%s: step requires non-empty rules", where, step.ID)
-		}
-		for _, rule := range step.Rules {
-			ruleID := rule.Rule
-			if ruleID == "" {
-				continue
-			}
-			if !flowRuleIDs[ruleID] {
-				c.rulef("flow-operation-rules", "%s.steps.%s: rule %s is not declared in any flow", where, step.ID, ruleID)
-				continue
-			}
-			declared[ruleID] = true
-			if step.Kind == "frontend" || step.Kind == "when" {
-				frontendDeclared[ruleID] = true
-				continue
-			}
-			want := c.directRuleImplementations(ruleID, closure)
-			if !sameStringSet(rule.ImplementedBy, want) {
-				c.rulef("flow-operation-rule-anchor", "%s.steps.%s: rule %s implemented_by %v must equal direct implementations %v", where, step.ID, ruleID, rule.ImplementedBy, want)
-			}
-		}
-	}
-
-	if c.serviceStepRules != nil {
-		for stepID, rules := range c.serviceStepRules {
-			if !closure[serviceIDFromStepID(stepID)] {
-				continue
-			}
-			for ruleID := range rules {
-				if !declared[ruleID] {
-					c.rulef("flow-operation-rules", "%s: service step %s implements rule %s outside step.rules", where, stepID, ruleID)
-				}
-			}
-		}
-	} else if c.serviceRules != nil {
-		for svc := range closure {
-			for ruleID := range c.serviceRules[svc] {
-				if !declared[ruleID] {
-					c.rulef("flow-operation-rules", "%s: service %s implements rule %s outside step.rules", where, svc, ruleID)
-				}
-			}
-		}
-	}
-
-	for ruleID := range declared {
-		if frontendDeclared[ruleID] || len(c.ruleImplementationSources(ruleID, closure)) > 0 {
-			continue
-		}
-		c.rulef("flow-operation-rules", "%s: rule %s is not implemented by any step carrier", where, ruleID)
-	}
-}
-
-// directRuleImplementations 返回 operation 闭包内规则的全部直接实现 step。
-// 没有 closure 的单元测试回退到 carrier 集合。
-func (c *Checker) directRuleImplementations(ruleID string, closure map[string]bool) []string {
-	if c.closure == nil {
-		return c.ruleImplementationSources(ruleID, closure)
-	}
-	var out []string
-	for _, stepID := range c.closure.RuleImplementations(ruleID) {
-		if closure[serviceIDFromStepID(stepID)] {
-			out = append(out, stepID)
-		}
-	}
-	sort.Strings(out)
-	return out
-}
-
-// ruleImplementationSources 返回 operation 闭包内实现指定规则的 step ID；
-// 没有 step 级信息时回退到 service ID。
-func (c *Checker) ruleImplementationSources(ruleID string, closure map[string]bool) []string {
-	var out []string
-	if c.serviceStepRules != nil {
-		for stepID, rules := range c.serviceStepRules {
-			if closure[serviceIDFromStepID(stepID)] && rules[ruleID] {
-				out = append(out, stepID)
-			}
-		}
-	} else if c.serviceRules != nil {
-		for svc := range closure {
-			if c.serviceRules[svc][ruleID] {
-				out = append(out, svc)
-			}
-		}
-	}
-	sort.Strings(out)
-	return out
-}
-
 // pageOperationConsumers 返回 flow operation → 引用它的页面 action step 集合。
 func (c *Checker) pageOperationConsumers() map[string][]string {
 	out := map[string][]string{}
@@ -812,7 +667,7 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 					if _, _, _, ok := contractid.SplitFlowStepID(source); !ok {
 						found := false
 						for _, rule := range step.Rules {
-							if rule.Rule == source {
+							if rule == source {
 								found = true
 							}
 						}
@@ -828,7 +683,7 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 					if step.Kind == "frontend" {
 						found := false
 						for _, rule := range step.Rules {
-							if rule.Rule == source {
+							if rule == source {
 								found = true
 							}
 						}
@@ -844,40 +699,56 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 	}
 }
 
-// flowOperationBackendRule 判断规则是否出现在包含指定 HTTP operation 的 backend step。
-func (c *Checker) flowOperationBackendRule(ruleID, httpOpID string) bool {
-	for flowID, ops := range c.flowOperationProtocols {
-		for opID, protocols := range ops {
-			if protocols[httpOpID] && c.flowOperationBackend[flowID][opID][ruleID] {
-				return true
+// checkFlowRuleAnchors 校验流程规则声明、step 引用与 used_by 的全局双向对账。
+func (c *Checker) checkFlowRuleAnchors(flows []*featureFlowDoc) {
+	type ruleInfo struct {
+		flowID string
+		rel    string
+		id     string
+		doc    map[string]any
+	}
+	declared := map[string]ruleInfo{}
+	for _, fd := range flows {
+		for _, raw := range asList(fd.Doc["rules"]) {
+			item, _ := asMap(raw)
+			id := stringValue(item["id"])
+			if id == "" {
+				continue
+			}
+			full := fd.ID + ".rules." + id
+			declared[full] = ruleInfo{flowID: fd.ID, rel: fd.Rel, id: id, doc: item}
+		}
+	}
+	used := map[string]map[string]bool{}
+	for _, fd := range flows {
+		for _, op := range fd.Ops {
+			for _, step := range op.Steps {
+				for _, rid := range stringList(step.Raw["rules"]) {
+					if _, ok := declared[rid]; !ok {
+						continue // 未知引用由 checkFlowRules 报出
+					}
+					if used[rid] == nil {
+						used[rid] = map[string]bool{}
+					}
+					used[rid][op.FullID+".steps."+step.ID] = true
+				}
 			}
 		}
 	}
-	return false
-}
-
-// checkFlowRuleUsage 校验每条规则至少被一个流程的 step.rules 引用。
-// 规则允许跨流程引用，因此使用方不要求与声明方相同。
-func (c *Checker) checkFlowRuleUsage(ruleOwners map[string]string, usedRules map[string]bool) {
-	for ruleID, rel := range ruleOwners {
-		if !usedRules[ruleID] {
-			c.rulef("flow-rule-usage", "%s: rule %s is not referenced by any step.rules", rel, ruleID)
-		}
+	fulls := make([]string, 0, len(declared))
+	for full := range declared {
+		fulls = append(fulls, full)
 	}
-}
-
-// checkFlowRuleUsedBy 校验 rules[].used_by 与引用/实现该规则的 step 集合一致。
-func (c *Checker) checkFlowRuleUsedBy(rel, fileID string, rules map[string]bool, ruleDocs map[string]map[string]any, ruleSteps map[string][]string) {
-	for ruleID := range rules {
-		doc := ruleDocs[ruleID]
-		if doc == nil {
-			continue
+	sort.Strings(fulls)
+	for _, full := range fulls {
+		info := declared[full]
+		got := stringSet(asList(info.doc["used_by"]))
+		want := used[full]
+		if len(want) == 0 {
+			c.rulef("flow-rule-usage", "%s: rule %s is not referenced by any step.rules", info.rel, info.id)
 		}
-		got := stringList(doc["used_by"])
-		want := append([]string(nil), ruleSteps[ruleID]...)
-		sort.Strings(want)
-		if !sameStringSet(got, want) {
-			c.rulef("flow-rule-anchor", "%s: rule %s used_by %v must equal steps %v", rel, ruleID, got, want)
+		if !sameSet(got, want) {
+			c.rulef("flow-rule-anchor", "%s: rule %s used_by %v must equal flow steps %v", info.rel, info.id, sortedSetKeys(got), sortedSetKeys(want))
 		}
 	}
 }

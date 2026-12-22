@@ -33,6 +33,7 @@ func (c *Checker) addServiceUsedBy(serviceID, userID string) {
 
 // lifecycleSubject 是一个状态维度：实体上的某个状态字段。
 type lifecycleSubject struct {
+	ID        string
 	Entity    string
 	Field     string
 	Table     string
@@ -52,6 +53,7 @@ type serviceMeta struct {
 	typeSchemas    map[string]map[string]any
 	errors         map[string]bool
 	returns        map[string]returnType
+	id             string
 }
 
 // serviceCallableFromService 报告非 protocol 的 kind=service 调用方是否可以调用目标。
@@ -124,11 +126,6 @@ func (c *Checker) checkCapabilities() {
 	serviceSchema, err := c.loadSchemaByType("cap.services")
 	if err != nil {
 		c.rulef("schema.load", "load cap.services schema: %v", err)
-		return
-	}
-	ruleSchema, err := c.loadSchemaByType("feature.flows")
-	if err != nil {
-		c.rulef("schema.load", "load feature.flows schema: %v", err)
 		return
 	}
 	lifecycleSchema, err := c.loadSchemaByType("cap.lifecycles")
@@ -236,7 +233,6 @@ func (c *Checker) checkCapabilities() {
 	c.lifecycleStates = model.Lifecycles
 	c.lifecycleActionStates = model.ActionStatesByLifecycle()
 	c.lifecycleRefs = model.LifecycleRefs()
-	c.lifecycleActionRules = model.ActionRules()
 	c.lifecycleActionErrors = model.ActionErrors()
 	c.lifecycleGateLifecycle = model.GateLifecycles()
 	c.validationErrors = model.Validations
@@ -245,7 +241,8 @@ func (c *Checker) checkCapabilities() {
 	bareTypeOwners := map[string]string{}
 	c.methodTypeDefs = map[string]map[string]any{}
 	c.methodReturns = map[string]map[string]returnType{}
-	c.serviceRules = map[string]map[string]bool{}
+	c.serviceRuleIDs = map[string]bool{}
+	c.serviceRuleUsedBy = map[string]map[string]bool{}
 	c.serviceRequiredParams = map[string]map[string]bool{}
 	c.serviceParamNullable = map[string]map[string]bool{}
 	c.serviceParamDecls = map[string]map[string]string{}
@@ -381,18 +378,10 @@ func (c *Checker) checkCapabilities() {
 			c.serviceParamNullable[id] = paramNullable
 			c.serviceParamDecls[id] = paramDecls
 			c.serviceKind[id] = kind
-			serviceMetaByID[id] = serviceMeta{fileID: fileID, module: module, kind: kind, params: params, requiredParams: requiredParams, paramTypes: paramTypes, paramDecls: paramDecls, paramNullable: paramNullable, typeSchemas: typeSchemas, errors: errs, returns: returns}
+			serviceMetaByID[id] = serviceMeta{id: id, fileID: fileID, module: module, kind: kind, params: params, requiredParams: requiredParams, paramTypes: paramTypes, paramDecls: paramDecls, paramNullable: paramNullable, typeSchemas: typeSchemas, errors: errs, returns: returns}
 			stepQueries := map[string]bool{}
 			for _, rawStep := range asList(item["steps"]) {
 				step, _ := asMap(rawStep)
-				if c.serviceRules[id] == nil {
-					c.serviceRules[id] = map[string]bool{}
-				}
-				for _, item := range stepRules(step["rules"]) {
-					if item.Rule != "" {
-						c.serviceRules[id][item.Rule] = true
-					}
-				}
 				for _, rawS := range stepServiceItems(step) {
 					so, _ := asMap(rawS)
 					if ref, _ := so["ref"].(string); ref != "" {
@@ -508,6 +497,19 @@ func (c *Checker) checkCapabilities() {
 	}
 
 	c.serviceIDs = serviceIDs
+	for _, file := range serviceFiles {
+		doc, err := c.loadYAML(file)
+		if err != nil {
+			continue
+		}
+		fileID, _ := doc["id"].(string)
+		for _, raw := range asList(doc["rules"]) {
+			rule, _ := asMap(raw)
+			if rid := stringValue(rule["id"]); rid != "" {
+				c.serviceRuleIDs[fileID+".rules."+rid] = true
+			}
+		}
+	}
 
 	// pass 2：校验 services 文档。
 	var serviceDocs []serviceplan.Document
@@ -524,27 +526,7 @@ func (c *Checker) checkCapabilities() {
 	c.checkServicePlan(serviceDocs)
 	c.checkSchemaCycles()
 
-	// rules / states / queues 先收集 ID，再互相校验。
-	ruleIDs := map[string]bool{}
-	for _, file := range glob(c.root, filepath.Join(ruleSchema.Targets.Dir, ruleSchema.Targets.Glob)) {
-		doc, err := c.loadYAML(file)
-		if err != nil {
-			continue
-		}
-		contractid.NormalizeFlowRules(doc, strings.TrimSuffix(filepath.Base(file), ".yaml"))
-		for _, raw := range asList(doc["rules"]) {
-			item, _ := asMap(raw)
-			id, _ := item["id"].(string)
-			if id == "" {
-				continue
-			}
-			if ruleIDs[id] {
-				c.rulef("flow-refs", "%s: duplicate rule id %s", relPath(c.root, file), id)
-			}
-			ruleIDs[id] = true
-		}
-	}
-	c.ruleIDSet = ruleIDs
+	// 先收集队列 ID。
 	queueIDs := map[string]bool{}
 	c.queuePayloads = map[string]map[string]payloadField{}
 	if doc, err := c.loadYAML(filepath.Join(c.root, queuesSchema.Targets.Dir, queuesSchema.Targets.Glob)); err == nil {
@@ -574,6 +556,7 @@ func (c *Checker) checkCapabilities() {
 	c.lifecycleSubjectTables = map[string]map[string]bool{}
 	c.lifecycleSubjectEntities = map[string]map[string]bool{}
 	c.lifecycleSubjectDims = map[string]map[string]bool{}
+	c.lifecycleSubjectIDs = map[string]map[string]bool{}
 	c.lifecycleColumns = map[string]map[string]bool{}
 	requiresGraph := map[string][]string{}
 	dimensions := map[string]string{}
@@ -612,6 +595,12 @@ func (c *Checker) checkCapabilities() {
 				c.lifecycleSubjectDims[fileID] = map[string]bool{}
 			}
 			c.lifecycleSubjectDims[fileID][subj.Entity+"\x00"+subj.Field] = true
+			if c.lifecycleSubjectIDs[fileID] == nil {
+				c.lifecycleSubjectIDs[fileID] = map[string]bool{}
+			}
+			if subj.ID != "" {
+				c.lifecycleSubjectIDs[fileID][subj.ID] = true
+			}
 			if subj.ColumnRef != "" {
 				if c.lifecycleColumns[subj.ColumnRef] == nil {
 					c.lifecycleColumns[subj.ColumnRef] = map[string]bool{}
@@ -659,8 +648,6 @@ func (c *Checker) checkCapabilities() {
 
 	c.checkLifecycleEnumCoverage(enumStates, enumOwners)
 	c.checkLifecycleRequiresCycles(requiresGraph)
-	c.serviceRules = model.ServiceRules()
-	c.serviceStepRules = model.StepRules()
 	c.serviceStepErrors = model.StepErrors()
 	c.serviceErrorClosure = model.ServiceErrors()
 	c.queueErrors = model.QueueErrorClosure()
@@ -685,7 +672,7 @@ func (c *Checker) checkCapabilities() {
 			if name == "" {
 				continue
 			}
-			c.checkServiceItem(item, relPath(c.root, file), contractid.ServiceID(fileID, name), module, serviceMetaByID, ruleIDs, queueIDs, c.lifecycleRefs, typeNames)
+			c.checkServiceItem(item, relPath(c.root, file), contractid.ServiceID(fileID, name), module, serviceMetaByID, c.serviceRuleIDs, queueIDs, c.lifecycleRefs, typeNames)
 		}
 	}
 
@@ -743,4 +730,5 @@ func (c *Checker) checkCapabilities() {
 	}
 	c.checkHTTPBindings(httpSchema, serviceMetaByID, typeNames, jobServices)
 	c.checkServiceUsedBy()
+	c.checkServiceRuleAnchors(serviceSchema)
 }

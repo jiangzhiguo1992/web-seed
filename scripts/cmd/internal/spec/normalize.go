@@ -51,10 +51,10 @@ func CollectHTTPOperationMeta(doc map[string]any) map[string]HTTPOperationMeta {
 	return out
 }
 
-// HTTPMount 是文件级挂载：本文件暴露的 service 与业务资源；client/version 在 paths 逐条声明。
+// HTTPMount 是文件级挂载：本文件暴露的 service 与消费方 flow step；client/version 在 paths 逐条声明。
 type HTTPMount struct {
-	Resources []string
-	Services  []string
+	Services []string
+	Flows    []string
 }
 
 // CollectHTTPMount 在 NormalizeHTTPDocument 之前读取 mount。
@@ -64,9 +64,9 @@ func CollectHTTPMount(doc map[string]any) HTTPMount {
 		return HTTPMount{}
 	}
 	out := HTTPMount{}
-	for _, raw := range asList(mount["resources"]) {
+	for _, raw := range asList(mount["flows"]) {
 		if value, ok := raw.(string); ok {
-			out.Resources = append(out.Resources, value)
+			out.Flows = append(out.Flows, value)
 		}
 	}
 	for _, raw := range asList(mount["services"]) {

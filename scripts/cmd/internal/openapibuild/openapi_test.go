@@ -885,7 +885,7 @@ paths:
             body:
               kind: form
               fields:
-                - { name: username, type: _types.basics.string, required: true, description: "name", to: params.input.username }
+                - { name: username, type: _types.basics.string, required: true, description: "name", to: cap.services.x.services.create.params.input.username }
           response:
             "204":
               msg: "OK"
@@ -949,7 +949,7 @@ paths:
             body:
               kind: multipart
               fields:
-                - { name: avatar, kind: file, required: false, description: "file", to: params.input.avatar }
+                - { name: avatar, kind: file, required: false, description: "file", to: cap.services.x.services.create.params.input.avatar }
           response:
             "204":
               msg: "OK"

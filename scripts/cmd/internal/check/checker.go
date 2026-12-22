@@ -95,8 +95,6 @@ type Checker struct {
 	methodTypeDefs            map[string]map[string]any
 	serviceQueries            map[string]map[string]bool
 	serviceCalls              map[string]map[string]bool
-	serviceRules              map[string]map[string]bool
-	serviceStepRules          map[string]map[string]bool
 	serviceStepErrors         map[string]map[string]bool
 	serviceRequiredParams     map[string]map[string]bool
 	serviceParamNullable      map[string]map[string]bool
@@ -113,7 +111,6 @@ type Checker struct {
 	cronStartSteps            map[string]map[string]bool
 	cronStopSteps             map[string]map[string]bool
 	stepCronRefs              map[string]string
-	lifecycleActionRules      map[string]map[string]bool
 	lifecycleActionErrors     map[string]map[string]bool
 	lifecycleRefs             map[string]bool
 	lifecycleGateLifecycle    map[string]string
@@ -137,7 +134,6 @@ type Checker struct {
 	httpRoutes                map[string]httpRoutePolicy
 	httpRouteRel              string
 	authInjectedParams        map[string]bool
-	ruleIDSet                 map[string]bool
 	errorUsedBy               map[string][]i18nusage.Ref
 	i18nTexts                 map[string]bool
 	errorI18n                 map[string]string
@@ -153,8 +149,6 @@ type Checker struct {
 	initsDoc                  map[string]any
 	initsRel                  string
 	initsBackendIDs           map[string]bool
-	flowOperationRules        map[string]map[string]map[string]bool
-	flowOperationBackend      map[string]map[string]map[string]bool
 	flowOperationProtocols    map[string]map[string]map[string]bool
 	flowStepProtocol          map[string]string
 	flowOpParams              map[string]map[string]string
@@ -163,7 +157,6 @@ type Checker struct {
 	flowOpReturns             map[string]map[string]returnType
 	flowOpStepErrors          map[string]map[string]map[string]bool
 	flowOpErrorClosure        map[string]map[string]bool
-	flowOpStepRules           map[string]map[string]map[string]bool
 	flowOperationCallGraph    map[string]map[string]bool
 	protocolIDs               map[string]bool
 	clients                   map[string]clientInfo
@@ -180,6 +173,9 @@ type Checker struct {
 	lifecycleSubjectTables    map[string]map[string]bool
 	lifecycleSubjectEntities  map[string]map[string]bool
 	lifecycleSubjectDims      map[string]map[string]bool
+	lifecycleSubjectIDs       map[string]map[string]bool
+	serviceRuleIDs            map[string]bool
+	serviceRuleUsedBy         map[string]map[string]bool
 	queryReturnTypes          map[string]map[string]returnType
 	queuePayloads             map[string]map[string]payloadField
 	queueErrors               map[string]map[string]bool

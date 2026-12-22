@@ -17,14 +17,14 @@ states:
   initial: pending
   final: [ consumed, expired, revoked, failed ]
 subjects:
-  - { entity: data.entities.verification_body, field: status }
+  - { id: verification_body_status, entity: data.entities.verification_body, field: Status }
 
 create:
   requires:
     - lifecycle: cap.lifecycles.account
-      subject: { entity: data.entities.account, field: status }
+      subject: [ account_status ]
       states: [ pending, active ]
-      rules: [ feature.flows.auth.rules.verification_account_active ]
+      description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
       on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
   implemented_by:
     - cap.services.verification.services.send.steps.create
@@ -35,9 +35,9 @@ transitions:
     to: sent
     requires:
       - lifecycle: cap.lifecycles.account
-        subject: { entity: data.entities.account, field: status }
+        subject: [ account_status ]
         states: [ pending, active ]
-        rules: [ feature.flows.auth.rules.verification_account_active ]
+        description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
         on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
     implemented_by:
       - cap.services.verification.services.send.steps.mark_sent
@@ -47,9 +47,9 @@ transitions:
     to: consumed
     requires:
       - lifecycle: cap.lifecycles.account
-        subject: { entity: data.entities.account, field: status }
+        subject: [ account_status ]
         states: [ pending, active ]
-        rules: [ feature.flows.auth.rules.verification_account_active ]
+        description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
         on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
     implemented_by:
       - cap.services.verification.services.verify.steps.consume
@@ -76,9 +76,9 @@ transitions:
     to: failed
     requires:
       - lifecycle: cap.lifecycles.account
-        subject: { entity: data.entities.account, field: status }
+        subject: [ account_status ]
         states: [ pending, active ]
-        rules: [ feature.flows.auth.rules.verification_account_active ]
+        description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
         on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
     implemented_by:
       - cap.services.verification.services.send.steps.mark_failed

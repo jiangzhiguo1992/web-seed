@@ -198,19 +198,7 @@ func TestSchemaMapNode(t *testing.T) {
 			map[string]any{"rule": "value != null", "message": "必填"},
 		},
 	}, "payload")
-	if len(c.errs) != 0 {
-		t.Fatalf("valid map validation rejected: %v", c.errs)
-	}
-
-	c.errs = nil
-	c.validateSchemaNode(map[string]any{
-		"kind":   "_types.schemas.map",
-		"values": map[string]any{"type": "_types.basics.string"},
-		"validation": []any{
-			map[string]any{"rule": "value.foo != null", "message": "x"},
-		},
-	}, "payload")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "map nodes may only reference value") {
-		t.Fatalf("map validation path not rejected: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown schema key \"validation\"") {
+		t.Fatalf("schema-level validation must be rejected: %v", c.errs)
 	}
 }
