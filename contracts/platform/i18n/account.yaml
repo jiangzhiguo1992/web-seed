@@ -9,7 +9,7 @@ do_not:
   - "账号错误与认证错误同属 account"
 
 strings:
-  - id: already_deleted
+  - id: AlreadyDeleted
     texts:
       - { locale: zh-CN, text: "账号已删除" }
       - { locale: en, text: "Account already deleted" }
@@ -18,7 +18,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 3 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: illegal_transition
+  - id: IllegalTransition
     texts:
       - { locale: zh-CN, text: "当前状态不允许该操作" }
       - { locale: en, text: "Operation not allowed in current state" }
@@ -27,7 +27,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 4 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: nickname_invalid
+  - id: NicknameInvalid
     texts:
       - { locale: zh-CN, text: "昵称长度不合法" }
       - { locale: en, text: "Invalid nickname length" }
@@ -35,7 +35,7 @@ strings:
       - { id: cap.protocols.http.account, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: not_found
+  - id: NotFound
     texts:
       - { locale: zh-CN, text: "账号不存在" }
       - { locale: en, text: "Account not found" }
@@ -43,7 +43,7 @@ strings:
       - { id: cap.protocols.http.account, count: 5 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: number_invalid
+  - id: NumberInvalid
     texts:
       - { locale: zh-CN, text: "账号编号格式不合法" }
       - { locale: en, text: "Invalid account number" }
@@ -51,7 +51,7 @@ strings:
       - { id: cap.protocols.http.account, count: 1 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: number_taken
+  - id: NumberTaken
     texts:
       - { locale: zh-CN, text: "账号编号已被使用" }
       - { locale: en, text: "Account number already in use" }
@@ -59,7 +59,7 @@ strings:
       - { id: cap.protocols.http.account, count: 1 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: suspended
+  - id: Suspended
     texts:
       - { locale: zh-CN, text: "账号已被封禁" }
       - { locale: en, text: "Account suspended" }
@@ -67,7 +67,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 4 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.email_invalid
+  - id: Auth.EmailInvalid
     texts:
       - { locale: zh-CN, text: "邮箱格式不合法" }
       - { locale: en, text: "Invalid email address" }
@@ -75,7 +75,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 4 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.email_taken
+  - id: Auth.EmailTaken
     texts:
       - { locale: zh-CN, text: "邮箱已被绑定" }
       - { locale: en, text: "Email already bound" }
@@ -84,7 +84,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 4 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.invalid_credentials
+  - id: Auth.InvalidCredentials
     texts:
       - { locale: zh-CN, text: "账号标识或凭据不正确" }
       - { locale: en, text: "Invalid account identifier or credentials" }
@@ -92,7 +92,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.locked
+  - id: Auth.Locked
     texts:
       - { locale: zh-CN, text: "认证已锁定，请稍后再试" }
       - { locale: en, text: "Authentication locked, please try again later" }
@@ -100,7 +100,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 1 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.phone_invalid
+  - id: Auth.PhoneInvalid
     texts:
       - { locale: zh-CN, text: "手机号格式不合法" }
       - { locale: en, text: "Invalid phone number" }
@@ -108,7 +108,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 3 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.phone_taken
+  - id: Auth.PhoneTaken
     texts:
       - { locale: zh-CN, text: "手机号已被绑定" }
       - { locale: en, text: "Phone number already bound" }
@@ -117,7 +117,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 4 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.token_expired
+  - id: Auth.TokenExpired
     texts:
       - { locale: zh-CN, text: "令牌已过期" }
       - { locale: en, text: "Token expired" }
@@ -125,7 +125,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.token_invalid
+  - id: Auth.TokenInvalid
     texts:
       - { locale: zh-CN, text: "令牌无效" }
       - { locale: en, text: "Invalid token" }
@@ -133,7 +133,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 4 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.username_taken
+  - id: Auth.UsernameTaken
     texts:
       - { locale: zh-CN, text: "登录名已被使用" }
       - { locale: en, text: "Username already in use" }
@@ -141,7 +141,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.verification_attempts_exceeded
+  - id: Auth.VerificationAttemptsExceeded
     texts:
       - { locale: zh-CN, text: "验证码尝试次数过多" }
       - { locale: en, text: "Too many verification attempts" }
@@ -149,7 +149,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 1 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.verification_expired
+  - id: Auth.VerificationExpired
     texts:
       - { locale: zh-CN, text: "验证码已过期" }
       - { locale: en, text: "Verification code expired" }
@@ -157,7 +157,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 1 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.verification_invalid
+  - id: Auth.VerificationInvalid
     texts:
       - { locale: zh-CN, text: "验证码不正确" }
       - { locale: en, text: "Invalid verification code" }
@@ -165,7 +165,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 2 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.verification_target_invalid
+  - id: Auth.VerificationTargetInvalid
     texts:
       - { locale: zh-CN, text: "验证目标格式不合法" }
       - { locale: en, text: "Invalid verification target" }
@@ -173,7 +173,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 5 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: auth.weak_password
+  - id: Auth.WeakPassword
     texts:
       - { locale: zh-CN, text: "密码强度不足" }
       - { locale: en, text: "Password is too weak" }
@@ -181,7 +181,7 @@ strings:
       - { id: cap.protocols.http.auth, count: 1 }
       - { id: platform.errors.account, count: 1 }
 
-  - id: user_id_invalid
+  - id: UserIdInvalid
     texts:
       - { locale: zh-CN, text: "关联用户 ID 格式不合法" }
       - { locale: en, text: "Invalid user ID format" }

@@ -9,7 +9,7 @@ do_not:
   - "只写字典、附件、单位等 common 模块业务文案；协议基线放 _base.yaml"
 
 strings:
-  - id: dictionary.code_taken
+  - id: Dictionary.CodeTaken
     texts:
       - { locale: zh-CN, text: "字典编码已被使用" }
       - { locale: en, text: "Dictionary code already in use" }
@@ -17,7 +17,7 @@ strings:
       - { id: cap.protocols.http.dictionary, count: 3 }
       - { id: platform.errors.common, count: 1 }
 
-  - id: dictionary.has_children
+  - id: Dictionary.HasChildren
     texts:
       - { locale: zh-CN, text: "字典存在子节点，不能删除" }
       - { locale: en, text: "Dictionary has children and cannot be deleted" }
@@ -25,7 +25,7 @@ strings:
       - { id: cap.protocols.http.dictionary, count: 1 }
       - { id: platform.errors.common, count: 1 }
 
-  - id: dictionary.illegal_transition
+  - id: Dictionary.IllegalTransition
     texts:
       - { locale: zh-CN, text: "当前状态不允许该操作" }
       - { locale: en, text: "Operation not allowed in current state" }
@@ -33,7 +33,7 @@ strings:
       - { id: cap.protocols.http.dictionary, count: 1 }
       - { id: platform.errors.common, count: 1 }
 
-  - id: dictionary.invalid
+  - id: Dictionary.Invalid
     texts:
       - { locale: zh-CN, text: "字典字段不合法" }
       - { locale: en, text: "Invalid dictionary field" }
@@ -41,7 +41,7 @@ strings:
       - { id: cap.protocols.http.dictionary, count: 3 }
       - { id: platform.errors.common, count: 1 }
 
-  - id: dictionary.not_found
+  - id: Dictionary.NotFound
     texts:
       - { locale: zh-CN, text: "字典不存在" }
       - { locale: en, text: "Dictionary not found" }
@@ -49,7 +49,7 @@ strings:
       - { id: cap.protocols.http.dictionary, count: 6 }
       - { id: platform.errors.common, count: 1 }
 
-  - id: dictionary.parent_invalid
+  - id: Dictionary.ParentInvalid
     texts:
       - { locale: zh-CN, text: "父节点不存在或不可用" }
       - { locale: en, text: "Parent dictionary not found or unavailable" }
@@ -57,7 +57,7 @@ strings:
       - { id: cap.protocols.http.dictionary, count: 3 }
       - { id: platform.errors.common, count: 1 }
 
-  - id: attachment.illegal_transition
+  - id: Attachment.IllegalTransition
     texts:
       - { locale: zh-CN, text: "当前状态不允许该操作" }
       - { locale: en, text: "Operation not allowed in current state" }
@@ -65,7 +65,7 @@ strings:
       - { id: cap.protocols.http.attachment, count: 4 }
       - { id: platform.errors.common, count: 1 }
 
-  - id: attachment.invalid
+  - id: Attachment.Invalid
     texts:
       - { locale: zh-CN, text: "附件字段不合法" }
       - { locale: en, text: "Invalid attachment field" }
@@ -73,7 +73,7 @@ strings:
       - { id: cap.protocols.http.attachment, count: 2 }
       - { id: platform.errors.common, count: 1 }
 
-  - id: attachment.not_found
+  - id: Attachment.NotFound
     texts:
       - { locale: zh-CN, text: "附件不存在" }
       - { locale: en, text: "Attachment not found" }
@@ -81,7 +81,7 @@ strings:
       - { id: cap.protocols.http.attachment, count: 5 }
       - { id: platform.errors.common, count: 1 }
 
-  - id: attachment.object_key_taken
+  - id: Attachment.ObjectKeyTaken
     texts:
       - { locale: zh-CN, text: "对象 key 已被占用" }
       - { locale: en, text: "Object key already in use" }
@@ -89,7 +89,7 @@ strings:
       - { id: cap.protocols.http.attachment, count: 1 }
       - { id: platform.errors.common, count: 1 }
 
-  - id: attachment.owner_invalid
+  - id: Attachment.OwnerInvalid
     texts:
       - { locale: zh-CN, text: "附件所有者不存在或不可用" }
       - { locale: en, text: "Attachment owner not found or unavailable" }
@@ -97,7 +97,7 @@ strings:
       - { id: cap.protocols.http.attachment, count: 1 }
       - { id: platform.errors.common, count: 1 }
 
-  - id: unit.not_found
+  - id: Unit.NotFound
     texts:
       - { locale: zh-CN, text: "计量单位不存在" }
       - { locale: en, text: "Unit not found" }

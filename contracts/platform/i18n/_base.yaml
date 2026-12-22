@@ -21,23 +21,23 @@ locales: [ zh-CN, en ]
 fallback: zh-CN
 
 formats:
-  - id: integer
+  - id: Integer
     kind: integer
     locales:
       zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: trunc, use_grouping: true, sign: auto }
       en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: trunc, use_grouping: true, sign: auto }
     used_by:
-      - platform.i18n.base.strings.payload_too_large
+      - platform.i18n.base.strings.PayloadTooLarge
 
 strings:
-  - id: bad_request
+  - id: BadRequest
     texts:
       - { locale: zh-CN, text: "请求参数不合法" }
       - { locale: en, text: "Invalid request parameters" }
     used_by:
       - { id: platform.errors.base, count: 1 }
 
-  - id: ok
+  - id: Ok
     texts:
       - { locale: zh-CN, text: "成功" }
       - { locale: en, text: "OK" }
@@ -48,7 +48,7 @@ strings:
       - { id: cap.protocols.http.dictionary, count: 8 }
       - { id: cap.protocols.http.unit, count: 3 }
 
-  - id: created
+  - id: Created
     texts:
       - { locale: zh-CN, text: "已创建" }
       - { locale: en, text: "Created" }
@@ -57,14 +57,14 @@ strings:
       - { id: cap.protocols.http.attachment, count: 1 }
       - { id: cap.protocols.http.dictionary, count: 1 }
 
-  - id: accepted
+  - id: Accepted
     texts:
       - { locale: zh-CN, text: "请求已受理" }
       - { locale: en, text: "Accepted" }
     used_by:
       - { id: cap.protocols.http.auth, count: 1 }
 
-  - id: no_content
+  - id: NoContent
     texts:
       - { locale: zh-CN, text: "无内容" }
       - { locale: en, text: "No Content" }
@@ -75,14 +75,14 @@ strings:
       - { id: cap.protocols.http.auth, count: 1 }
       - { id: cap.protocols.http.dictionary, count: 1 }
 
-  - id: conflict
+  - id: Conflict
     texts:
       - { locale: zh-CN, text: "状态冲突" }
       - { locale: en, text: "Conflict" }
     used_by:
       - { id: platform.errors.base, count: 1 }
 
-  - id: forbidden
+  - id: Forbidden
     texts:
       - { locale: zh-CN, text: "无权限" }
       - { locale: en, text: "Forbidden" }
@@ -90,14 +90,14 @@ strings:
       - { id: cap.protocols.http.account, count: 2 }
       - { id: platform.errors.base, count: 1 }
 
-  - id: gone
+  - id: Gone
     texts:
       - { locale: zh-CN, text: "端点已移除" }
       - { locale: en, text: "Endpoint removed" }
     used_by:
       - { id: platform.errors.base, count: 1 }
 
-  - id: internal
+  - id: Internal
     texts:
       - { locale: zh-CN, text: "服务端错误" }
       - { locale: en, text: "Internal server error" }
@@ -107,58 +107,58 @@ strings:
       - { id: cap.protocols.http.unit, count: 1 }
       - { id: platform.errors.base, count: 1 }
 
-  - id: loop_exhausted
+  - id: LoopExhausted
     texts:
       - { locale: zh-CN, text: "循环次数超过上限，请稍后重试" }
       - { locale: en, text: "Loop limit exceeded, please try again later" }
     used_by:
       - { id: platform.errors.base, count: 1 }
 
-  - id: method_not_allowed
+  - id: MethodNotAllowed
     texts:
       - { locale: zh-CN, text: "方法不允许" }
       - { locale: en, text: "Method not allowed" }
     used_by:
       - { id: platform.errors.base, count: 1 }
 
-  - id: not_found
+  - id: NotFound
     texts:
       - { locale: zh-CN, text: "资源不存在" }
       - { locale: en, text: "Resource not found" }
     used_by:
       - { id: platform.errors.base, count: 1 }
 
-  - id: payload_too_large
+  - id: PayloadTooLarge
     texts:
       - { locale: zh-CN, text: "请求体超过 {max_kb} KB 上限" }
       - { locale: en, text: "Request body exceeds {max_kb} KB" }
     params:
-      - { name: max_kb, kind: integer, format: formats.integer }
+      - { name: max_kb, kind: integer, format: formats.Integer }
     used_by:
       - { id: platform.errors.base, count: 1 }
 
-  - id: rate_limited
+  - id: RateLimited
     texts:
       - { locale: zh-CN, text: "请求过于频繁" }
       - { locale: en, text: "Too many requests" }
     used_by:
       - { id: platform.errors.base, count: 1 }
 
-  - id: unauthorized
+  - id: Unauthorized
     texts:
       - { locale: zh-CN, text: "未认证" }
       - { locale: en, text: "Not authenticated" }
     used_by:
       - { id: platform.errors.base, count: 1 }
 
-  - id: unavailable
+  - id: Unavailable
     texts:
       - { locale: zh-CN, text: "服务暂不可用" }
       - { locale: en, text: "Service unavailable" }
     used_by:
       - { id: platform.errors.base, count: 1 }
 
-  - id: unsupported_media_type
+  - id: UnsupportedMediaType
     texts:
       - { locale: zh-CN, text: "不支持的 Content-Type" }
       - { locale: en, text: "Unsupported media type" }

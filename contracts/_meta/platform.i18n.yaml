@@ -56,7 +56,7 @@ fields:
     unique_key: id
     description: "命名格式注册表；只在 _base.yaml；params[].format 通过 formats.<id> 引用"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "格式 ID；params[].format 写作 formats.<id>" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "格式 ID（PascalCase）；params[].format 写作 formats.<id>" }
       - { name: kind, type: _types.basics.string, required: true, enum: [ string, boolean, integer, decimal, number, percent, date, time, datetime ], description: "格式种类" }
       - name: locales
         type: _types.structures.map<_types.structures.object>
@@ -70,7 +70,7 @@ fields:
           - { name: rounding, type: _types.basics.string, required: false, enum: [ half_up, half_even, floor, ceil, trunc ], description: "舍入方式" }
           - { name: use_grouping, type: _types.basics.boolean, required: false, default: true, description: "是否使用千分位" }
           - { name: sign, type: _types.basics.string, required: false, enum: [ auto, always, never ], default: auto, description: "符号显示" }
-      - { name: used_by, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.i18n\.[a-z][a-z0-9_]*\.strings\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "引用该格式的 strings 全路径 ID 集合；必须与 strings.params.format=formats.<id> 的实际引用双向精确一致，不得悬空、遗漏或重复；未使用格式不得登记" }
+      - { name: used_by, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.i18n\.[a-z][a-z0-9_]*\.strings\.[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)*$', description: "引用该格式的 strings 全路径 ID 集合；必须与 strings.params.format=formats.<id> 的实际引用双向精确一致，不得悬空、遗漏或重复；未使用格式不得登记" }
 
   - name: strings
     type: _types.structures.list<_types.structures.object>
@@ -78,7 +78,7 @@ fields:
     unique_key: id
     description: "文案目录；_base 承载跨模块通用文案，业务文件承载模块文案；代码只引用全路径 id，不写字面量"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "文件内 key；全路径 ID 为 platform.i18n.<module>.strings.<id>（_base.yaml 的 module 是 base）" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)*$', description: "文件内 key（PascalCase）；全路径 ID 为 platform.i18n.<module>.strings.<id>（_base.yaml 的 module 是 base）" }
       - name: texts
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -94,7 +94,7 @@ fields:
         item_fields:
           - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "占位符名；text 中用 {name}" }
           - { name: kind, type: _types.basics.string, required: true, enum: [ string, boolean, integer, decimal, number, percent, date, time, datetime ], description: "展示类型；必须与 formats[].kind 枚举一致" }
-          - { name: format, type: _types.basics.string, required: false, pattern: '^formats\.[a-z][a-z0-9_]*$', description: "默认格式 ID；写作 formats.<id>，引用 formats[].id；string/boolean 省略，其他 kind 必须引用同 kind 的格式" }
+          - { name: format, type: _types.basics.string, required: false, pattern: '^formats\.[A-Z][A-Za-z0-9]*$', description: "默认格式 ID；写作 formats.<id>，引用 formats[].id；string/boolean 省略，其他 kind 必须引用同 kind 的格式" }
       - name: used_by
         type: _types.structures.list<_types.structures.object>
         required: true
