@@ -228,7 +228,7 @@ schemas:
       - name: type
         type: _types.basics.string
         required: true
-        pattern: '^_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?$'
+        pattern: '^_types\.(basics|customs)\.[A-Za-z][A-Za-z0-9_]*(\.[a-z0-9_]+)?$'
         description: "值类型引用 _types.basics.<name> 或 _types.customs.<name>"
   ref:
     description: "引用节点；type 指向 entity、enum 或全限定本地 schema"
