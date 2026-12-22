@@ -144,7 +144,7 @@ actions:
       - { id: username, type: _types.customs.auth_username, nullable: true, default: null, description: "表单字段 username" }
       - { id: password, type: _types.basics.string, nullable: true, default: null, description: "表单字段 password" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: feature.pages.account_security.actions.bind_password.steps.call.output.binding, nullable: false, description: "动作产出 binding" }
+      - { id: binding, type: cap.services.auth.schemas.AuthPwdBinding, value: feature.pages.account_security.actions.bind_password.steps.call.output.binding, nullable: false, description: "动作产出 binding" }
     steps:
       - id: call
         kind: operations
@@ -155,7 +155,7 @@ actions:
           - { id: username, value: params.username, description: "输入 username" }
           - { id: password, value: params.password, description: "输入 password" }
         output:
-          - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "绑定结果" }
+          - { id: binding, type: cap.services.auth.schemas.AuthPwdBinding, nullable: false, description: "绑定结果" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             code: 60007
@@ -223,7 +223,7 @@ actions:
       - { id: code, type: _types.customs.phone_code, nullable: true, default: null, description: "表单字段 code" }
       - { id: phone, type: _types.customs.phone_number, nullable: true, default: null, description: "表单字段 phone" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: feature.pages.account_security.actions.bind_phone.steps.call.output.binding, nullable: false, description: "动作产出 binding" }
+      - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: feature.pages.account_security.actions.bind_phone.steps.call.output.binding, nullable: false, description: "动作产出 binding" }
     steps:
       - id: call
         kind: operations
@@ -234,7 +234,7 @@ actions:
           - { id: code, value: params.code, description: "输入 code" }
           - { id: number, value: params.phone, description: "输入 number" }
         output:
-          - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "绑定结果" }
+          - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, nullable: false, description: "绑定结果" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             code: 60007
@@ -296,7 +296,7 @@ actions:
       - { id: username, type: _types.customs.email_username, nullable: true, default: null, description: "表单字段 username" }
       - { id: email, type: _types.customs.email_domain, nullable: true, default: null, description: "表单字段 email" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: feature.pages.account_security.actions.bind_email.steps.call.output.binding, nullable: false, description: "动作产出 binding" }
+      - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: feature.pages.account_security.actions.bind_email.steps.call.output.binding, nullable: false, description: "动作产出 binding" }
     steps:
       - id: call
         kind: operations
@@ -307,7 +307,7 @@ actions:
           - { id: username, value: params.username, description: "输入 username" }
           - { id: domain, value: params.email, description: "输入 domain" }
         output:
-          - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "绑定结果" }
+          - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, nullable: false, description: "绑定结果" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             code: 60007

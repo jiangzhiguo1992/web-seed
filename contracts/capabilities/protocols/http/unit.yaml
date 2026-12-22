@@ -12,9 +12,9 @@ do_not:
 
 mount:
   services:
-    - cap.services.unit.services.get
-    - cap.services.unit.services.list
-    - cap.services.unit.services.list_children
+    - cap.services.unit.services.Get
+    - cap.services.unit.services.List
+    - cap.services.unit.services.List_children
   flows: [ ]
 
 paths:
@@ -23,45 +23,45 @@ paths:
       unit:
         get:
           summary: "按量纲分页列出计量单位"
-          service: cap.services.unit.services.list
+          service: cap.services.unit.services.List
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             query:
-              - { name: dimension, required: false, type: _types.basics.string, description: "量纲；省略表示全部", to: cap.services.unit.services.list.params.dimension }
-              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.unit.services.list.params.offset }
-              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.unit.services.list.params.limit }
+              - { name: dimension, required: false, type: _types.basics.string, description: "量纲；省略表示全部", to: cap.services.unit.services.List.params.dimension }
+              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.unit.services.List.params.offset }
+              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.unit.services.List.params.limit }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: cap.services.unit.schemas.UnitPage, from: cap.services.unit.services.list.returns.page }
+                data: { kind: json, type: cap.services.unit.schemas.UnitPage, from: cap.services.unit.services.List.returns.page }
           used_by: [ ]
 
       unit/{code}:
         get:
           summary: "按编码获取计量单位"
-          service: cap.services.unit.services.get
+          service: cap.services.unit.services.Get
           deprecated: true
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: code, type: _types.basics.string, description: "单位编码", to: cap.services.unit.services.get.params.code }
+              - { name: code, type: _types.basics.string, description: "单位编码", to: cap.services.unit.services.Get.params.code }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
-                  - { name: X-Unit-Code, required: true, type: _types.basics.string, from: cap.services.unit.services.get.returns.code, description: "按返回的 code 动态填充" }
+                  - { name: X-Unit-Code, required: true, type: _types.basics.string, from: cap.services.unit.services.Get.returns.code, description: "按返回的 code 动态填充" }
                   - { name: Deprecation, required: true, value: "true", description: "该 operation 已弃用" }
                   - { name: Sunset, required: true, value: "Wed, 31 Dec 2026 23:59:59 GMT", description: "该 operation 停止支持的时间" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: data.entities.unit, from: cap.services.unit.services.get.returns.unit }
+                data: { kind: json, type: data.entities.unit, from: cap.services.unit.services.Get.returns.unit }
             404:
               - { code: 30012, msg: platform.i18n.common.strings.unit.not_found }
             500:
@@ -71,21 +71,21 @@ paths:
       unit/{id}/children:
         get:
           summary: "按父单位分页列出直接子单位"
-          service: cap.services.unit.services.list_children
+          service: cap.services.unit.services.List_children
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "父单位 ID", to: cap.services.unit.services.list_children.params.parent_id }
+              - { name: id, type: _types.customs.id, description: "父单位 ID", to: cap.services.unit.services.List_children.params.parent_id }
             query:
-              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.unit.services.list_children.params.offset }
-              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.unit.services.list_children.params.limit }
+              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.unit.services.List_children.params.offset }
+              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.unit.services.List_children.params.limit }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: cap.services.unit.schemas.UnitPage, from: cap.services.unit.services.list_children.returns.page }
+                data: { kind: json, type: cap.services.unit.schemas.UnitPage, from: cap.services.unit.services.List_children.returns.page }
           used_by: [ ]

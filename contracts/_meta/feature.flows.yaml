@@ -122,7 +122,7 @@ fields:
             description: "本步读取的输入；可为空；带 protocol 的 backend step 必须等于目标 protocol 暴露的参数名"
             item_fields:
               - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "输入名；带 protocol 的 backend step 必须等于目标 protocol 参数名" }
-              - { name: value, type: _types.basics.string, required: true, pattern: '^(params\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*)$', description: "来源：params.<path>、本流程前序 step 输出（全限定）或 service step 输出（全限定）" }
+              - { name: value, type: _types.basics.string, required: true, pattern: '^(params\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*)$', description: "来源：params.<path>、本流程前序 step 输出（全限定）或 service step 输出（全限定）" }
               - { name: description, type: _types.basics.string, required: true, description: "这项输入的业务含义" }
               - { name: default, type: _types.basics.any, required: false, description: "缺省值" }
           - name: output

@@ -24,10 +24,10 @@ create:
       description: "仅当 account 的 account.status 处于 pending、active 时允许；封禁账号不可变更认证绑定；已删除账号不可变更认证绑定"
       on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
   implemented_by:
-    - cap.services.auth.services.bind_email.steps.create_auth_email
-    - cap.services.auth.services.bind_email.steps.replace_create
-    - cap.services.auth.services.bind_phone.steps.create_auth_phone
-    - cap.services.auth.services.bind_phone.steps.replace_create
+    - cap.services.auth.services.Bind_email.steps.create_auth_email
+    - cap.services.auth.services.Bind_email.steps.replace_create
+    - cap.services.auth.services.Bind_phone.steps.create_auth_phone
+    - cap.services.auth.services.Bind_phone.steps.replace_create
 destroy:
   requires:
     - lifecycle: cap.lifecycles.account
@@ -36,10 +36,10 @@ destroy:
       description: "仅当 account 的 account.status 处于 pending、active、suspended 时允许；已删除账号不可变更认证绑定"
       on_violation: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
   implemented_by:
-    - cap.services.auth.services.bind_email.steps.replace_soft_delete
-    - cap.services.auth.services.bind_phone.steps.replace_soft_delete
-    - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account
-    - cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account
+    - cap.services.auth.services.Bind_email.steps.replace_soft_delete
+    - cap.services.auth.services.Bind_phone.steps.replace_soft_delete
+    - cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_email_by_account
+    - cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_phone_by_account
 transitions:
   - id: verify
     description: "验证码校验成功，置为已认证"
@@ -52,8 +52,8 @@ transitions:
         description: "仅当 account 的 account.status 处于 pending、active 时允许；封禁账号不可变更认证绑定；已删除账号不可变更认证绑定"
         on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
-      - cap.services.verification.services.verify.steps.apply_email_verified
-      - cap.services.verification.services.verify.steps.apply_phone_verified
+      - cap.services.verification.services.Verify.steps.apply_email_verified
+      - cap.services.verification.services.Verify.steps.apply_phone_verified
   - id: disable
     description: "停用手机/邮箱认证"
     from: [ verified ]
@@ -65,8 +65,8 @@ transitions:
         description: "仅当 account 的 account.status 处于 pending、active 时允许；封禁账号不可变更认证绑定；已删除账号不可变更认证绑定"
         on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
-      - cap.services.auth.services.bind_email.steps.disable_email_status
-      - cap.services.auth.services.bind_phone.steps.disable_phone_status
+      - cap.services.auth.services.Bind_email.steps.disable_email_status
+      - cap.services.auth.services.Bind_phone.steps.disable_phone_status
   - id: enable
     description: "启用手机/邮箱认证"
     from: [ disabled ]
@@ -78,25 +78,25 @@ transitions:
         description: "仅当 account 的 account.status 处于 pending、active 时允许；封禁账号不可变更认证绑定；已删除账号不可变更认证绑定"
         on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
     implemented_by:
-      - cap.services.auth.services.bind_email.steps.enable_email_status
-      - cap.services.auth.services.bind_phone.steps.enable_phone_status
+      - cap.services.auth.services.Bind_email.steps.enable_email_status
+      - cap.services.auth.services.Bind_phone.steps.enable_phone_status
 
 gates:
   - id: from_disabled
     description: "仅允许当前状态为 disabled 的手机或邮箱认证绑定重新启用"
     values: [ disabled ]
     implemented_by:
-      - cap.services.auth.services.bind_phone.steps.enable_phone_status
-      - cap.services.auth.services.bind_email.steps.enable_email_status
+      - cap.services.auth.services.Bind_phone.steps.enable_phone_status
+      - cap.services.auth.services.Bind_email.steps.enable_email_status
   - id: from_unverified
     description: "仅允许当前状态为 unverified 的手机或邮箱认证绑定完成验证"
     values: [ unverified ]
     implemented_by:
-      - cap.services.verification.services.verify.steps.apply_phone_verified
-      - cap.services.verification.services.verify.steps.apply_email_verified
+      - cap.services.verification.services.Verify.steps.apply_phone_verified
+      - cap.services.verification.services.Verify.steps.apply_email_verified
   - id: from_verified
     description: "仅允许当前状态为 verified 的手机或邮箱认证绑定停用"
     values: [ verified ]
     implemented_by:
-      - cap.services.auth.services.bind_phone.steps.disable_phone_status
-      - cap.services.auth.services.bind_email.steps.disable_email_status
+      - cap.services.auth.services.Bind_phone.steps.disable_phone_status
+      - cap.services.auth.services.Bind_email.steps.disable_email_status

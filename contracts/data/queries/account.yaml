@@ -49,27 +49,27 @@ crud:
     account.nickname: [ get_account, list_accounts, create_account, update_account, set_account_status ]
     account.user_id: [ get_account, list_accounts, create_account, update_account, set_account_status ]
   services:
-    - cap.services.account.services.activate.steps.get_account
-    - cap.services.account.services.activate.steps.set_account_status
-    - cap.services.account.services.create.steps.create_account
-    - cap.services.account.services.create.steps.exists_account_number
-    - cap.services.account.services.delete.steps.get_account
-    - cap.services.account.services.delete.steps.soft_delete_account
-    - cap.services.account.services.get.steps.get_account
-    - cap.services.account.services.list.steps.list_accounts
-    - cap.services.account.services.suspend.steps.get_account
-    - cap.services.account.services.suspend.steps.set_account_status
-    - cap.services.account.services.update.steps.get_account
-    - cap.services.account.services.update.steps.update_account
-    - cap.services.auth.services.bind_email.steps.load_account
-    - cap.services.auth.services.bind_password.steps.load_account
-    - cap.services.auth.services.bind_phone.steps.load_account
-    - cap.services.auth.services.login.steps.load_account
-    - cap.services.token.services.issue.steps.load_account
-    - cap.services.token.services.refresh.steps.load_account
-    - cap.services.token.services.verify.steps.get_account
-    - cap.services.verification.services.send.steps.load_account
-    - cap.services.verification.services.verify.steps.load_account
+    - cap.services.account.services.Activate.steps.get_account
+    - cap.services.account.services.Activate.steps.set_account_status
+    - cap.services.account.services.Create.steps.create_account
+    - cap.services.account.services.Create.steps.exists_account_number
+    - cap.services.account.services.Delete.steps.get_account
+    - cap.services.account.services.Delete.steps.soft_delete_account
+    - cap.services.account.services.Get.steps.get_account
+    - cap.services.account.services.List.steps.list_accounts
+    - cap.services.account.services.Suspend.steps.get_account
+    - cap.services.account.services.Suspend.steps.set_account_status
+    - cap.services.account.services.Update.steps.get_account
+    - cap.services.account.services.Update.steps.update_account
+    - cap.services.auth.services.Bind_email.steps.load_account
+    - cap.services.auth.services.Bind_password.steps.load_account
+    - cap.services.auth.services.Bind_phone.steps.load_account
+    - cap.services.auth.services.Login.steps.load_account
+    - cap.services.token.services.Issue.steps.load_account
+    - cap.services.token.services.Refresh.steps.load_account
+    - cap.services.token.services.Verify.steps.get_account
+    - cap.services.verification.services.Send.steps.load_account
+    - cap.services.verification.services.Verify.steps.load_account
 
 queries:
   - id: get_account
@@ -88,20 +88,20 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.activate.steps.get_account
-      - cap.services.account.services.delete.steps.get_account
-      - cap.services.account.services.get.steps.get_account
-      - cap.services.account.services.suspend.steps.get_account
-      - cap.services.account.services.update.steps.get_account
-      - cap.services.auth.services.bind_email.steps.load_account
-      - cap.services.auth.services.bind_password.steps.load_account
-      - cap.services.auth.services.bind_phone.steps.load_account
-      - cap.services.auth.services.login.steps.load_account
-      - cap.services.token.services.issue.steps.load_account
-      - cap.services.token.services.refresh.steps.load_account
-      - cap.services.token.services.verify.steps.get_account
-      - cap.services.verification.services.send.steps.load_account
-      - cap.services.verification.services.verify.steps.load_account
+      - cap.services.account.services.Activate.steps.get_account
+      - cap.services.account.services.Delete.steps.get_account
+      - cap.services.account.services.Get.steps.get_account
+      - cap.services.account.services.Suspend.steps.get_account
+      - cap.services.account.services.Update.steps.get_account
+      - cap.services.auth.services.Bind_email.steps.load_account
+      - cap.services.auth.services.Bind_password.steps.load_account
+      - cap.services.auth.services.Bind_phone.steps.load_account
+      - cap.services.auth.services.Login.steps.load_account
+      - cap.services.token.services.Issue.steps.load_account
+      - cap.services.token.services.Refresh.steps.load_account
+      - cap.services.token.services.Verify.steps.get_account
+      - cap.services.verification.services.Send.steps.load_account
+      - cap.services.verification.services.Verify.steps.load_account
 
   - id: exists_account_number
     description: "判断账号编号是否已被占用（含软删账号）"
@@ -120,7 +120,7 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.uq_account_number, columns: [ number ] }
     used_by:
-      - cap.services.account.services.create.steps.exists_account_number
+      - cap.services.account.services.Create.steps.exists_account_number
 
   - id: list_accounts
     description: "按状态与归属筛选账号列表"
@@ -140,7 +140,7 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.idx_account_created_at_id, columns: [ deleted_at, created_at, id ] }
     used_by:
-      - cap.services.account.services.list.steps.list_accounts
+      - cap.services.account.services.List.steps.list_accounts
 
   - id: create_account
     description: "创建账号并返回实体"
@@ -167,7 +167,7 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.uq_account_number, columns: [ number ] }
     used_by:
-      - cap.services.account.services.create.steps.create_account
+      - cap.services.account.services.Create.steps.create_account
 
   - id: update_account
     description: "更新账号昵称并返回更新后的实体"
@@ -187,7 +187,7 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.update.steps.update_account
+      - cap.services.account.services.Update.steps.update_account
 
   - id: set_account_status
     description: "设置账号状态并返回更新后的实体；用于激活与封禁"
@@ -210,8 +210,8 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.activate.steps.set_account_status
-      - cap.services.account.services.suspend.steps.set_account_status
+      - cap.services.account.services.Activate.steps.set_account_status
+      - cap.services.account.services.Suspend.steps.set_account_status
 
   - id: soft_delete_account
     description: "软删账号并同步 status 与 deleted_at"
@@ -234,4 +234,4 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.delete.steps.soft_delete_account
+      - cap.services.account.services.Delete.steps.soft_delete_account

@@ -80,7 +80,7 @@ fields:
         unique_key: service
         description: "service step 权限要求索引；对应 cap.services services.steps 中声明 permissions 的任意 kind step"
         item_fields:
-          - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[a-z][a-z0-9_]*\.steps\.[a-z][a-z0-9_]*$', description: "service step 全限定 ID（具体到 step）；该 step 必须声明 permissions" }
+          - { name: service, type: _types.basics.string, required: true, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*$', description: "service step 全限定 ID（具体到 step）；该 step 必须声明 permissions" }
           - { name: permissions, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^platform\.rbac\.permissions\.[a-z][a-z0-9_]*$', description: "本入口要求的权限点全限定 ID 集合（全部满足，AND）；必须与对应 step 的 permissions 完全一致" }
 
 rules:

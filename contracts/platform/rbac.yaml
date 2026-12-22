@@ -80,4 +80,4 @@ requirements:
     - { protocol: 'cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post', permissions: [ platform.rbac.permissions.account_update ] }
 
   services:
-    - { service: cap.services.account.services.update.steps.get_account, permissions: [ platform.rbac.permissions.account_update ] }
+    - { service: cap.services.account.services.Update.steps.get_account, permissions: [ platform.rbac.permissions.account_update ] }

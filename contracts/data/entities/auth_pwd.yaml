@@ -76,4 +76,4 @@ validation:
     description: "锁定截止时间与连续失败次数的软约束相关性说明；登录校验失败时返回 AUTH_LOCKED"
     on_violation: platform.errors.account.errors.AUTH_LOCKED
     used_by:
-      - cap.services.auth.services.login.steps.check
+      - cap.services.auth.services.Login.steps.check

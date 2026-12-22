@@ -126,19 +126,19 @@ crud:
     verification_action.location: [ create_verification_action ]
     verification_action.input_hash: [ create_verification_action ]
   services:
-    - cap.services.verification.services.cleanup.steps.expire_stale
-    - cap.services.verification.services.cleanup.steps.revoke_exhausted
+    - cap.services.verification.services.Cleanup.steps.expire_stale
+    - cap.services.verification.services.Cleanup.steps.revoke_exhausted
+    - cap.services.verification.services.Revoke_by_account.steps.revoke_active_verifications_by_account
+    - cap.services.verification.services.Revoke_by_auth.steps.revoke_active_verifications_by_auth
+    - cap.services.verification.services.Send.steps.create
+    - cap.services.verification.services.Send.steps.mark_failed
+    - cap.services.verification.services.Send.steps.mark_sent
+    - cap.services.verification.services.Send.steps.revoke_old
+    - cap.services.verification.services.Verify.steps.consume
+    - cap.services.verification.services.Verify.steps.increment
+    - cap.services.verification.services.Verify.steps.load_verification
+    - cap.services.verification.services.Verify.steps.log_action
     - cap.services.verification.services.record_failure.steps.log
-    - cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
-    - cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth
-    - cap.services.verification.services.send.steps.create
-    - cap.services.verification.services.send.steps.mark_failed
-    - cap.services.verification.services.send.steps.mark_sent
-    - cap.services.verification.services.send.steps.revoke_old
-    - cap.services.verification.services.verify.steps.consume
-    - cap.services.verification.services.verify.steps.increment
-    - cap.services.verification.services.verify.steps.load_verification
-    - cap.services.verification.services.verify.steps.log_action
 
 queries:
   - id: create_verification
@@ -174,7 +174,7 @@ queries:
     index_ref:
       - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.services.send.steps.create
+      - cap.services.verification.services.Send.steps.create
 
   - id: mark_verification_sent
     description: "标记验证体已发送"
@@ -201,7 +201,7 @@ queries:
     index_ref:
       - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.services.send.steps.mark_sent
+      - cap.services.verification.services.Send.steps.mark_sent
 
   - id: get_latest_verification
     description: "读取指定认证目标的最新验证体"
@@ -222,7 +222,7 @@ queries:
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_auth_purpose, columns: [ deleted_at, auth_type, auth_id, purpose, created_at ] }
     used_by:
-      - cap.services.verification.services.verify.steps.load_verification
+      - cap.services.verification.services.Verify.steps.load_verification
 
   - id: consume_verification
     description: "消费验证体"
@@ -250,7 +250,7 @@ queries:
     index_ref:
       - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.services.verify.steps.consume
+      - cap.services.verification.services.Verify.steps.consume
 
   - id: increment_verification_attempt
     description: "递增验证失败次数并更新状态"
@@ -275,7 +275,7 @@ queries:
     index_ref:
       - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.services.verify.steps.increment
+      - cap.services.verification.services.Verify.steps.increment
 
   - id: set_verification_status
     description: "按 ID 设置验证体终态（如 failed）"
@@ -299,7 +299,7 @@ queries:
     index_ref:
       - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.services.send.steps.mark_failed
+      - cap.services.verification.services.Send.steps.mark_failed
 
   - id: expire_stale_verifications
     description: "把超过 expire_at 的 pending/sent 验证体置为 expired"
@@ -324,7 +324,7 @@ queries:
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_expire_at, columns: [ deleted_at, expire_at ] }
     used_by:
-      - cap.services.verification.services.cleanup.steps.expire_stale
+      - cap.services.verification.services.Cleanup.steps.expire_stale
 
   - id: revoke_exhausted_verifications
     description: "把尝试次数达到上限的 sent 验证体置为 revoked"
@@ -349,7 +349,7 @@ queries:
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_status_attempt, columns: [ deleted_at, status, attempt_count ] }
     used_by:
-      - cap.services.verification.services.cleanup.steps.revoke_exhausted
+      - cap.services.verification.services.Cleanup.steps.revoke_exhausted
 
   - id: revoke_active_verifications_by_auth
     description: "按认证目标作废活跃验证体"
@@ -375,8 +375,8 @@ queries:
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_auth_purpose, columns: [ deleted_at, auth_type, auth_id, purpose, created_at ] }
     used_by:
-      - cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth
-      - cap.services.verification.services.send.steps.revoke_old
+      - cap.services.verification.services.Revoke_by_auth.steps.revoke_active_verifications_by_auth
+      - cap.services.verification.services.Send.steps.revoke_old
 
   - id: revoke_active_verifications_by_account
     description: "按账号作废活跃验证体"
@@ -400,7 +400,7 @@ queries:
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_account_id, columns: [ account_id ] }
     used_by:
-      - cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
+      - cap.services.verification.services.Revoke_by_account.steps.revoke_active_verifications_by_account
 
   - id: create_verification_action
     description: "追加验证动作记录"
@@ -433,4 +433,4 @@ queries:
       - { index: data.tables.verification_action.indexes.pk, columns: [ id ] }
     used_by:
       - cap.services.verification.services.record_failure.steps.log
-      - cap.services.verification.services.verify.steps.log_action
+      - cap.services.verification.services.Verify.steps.log_action

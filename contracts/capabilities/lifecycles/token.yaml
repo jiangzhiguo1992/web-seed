@@ -6,7 +6,7 @@ owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
-  - "expired 由 cap.services.token.services.expire 批量写入；读取方仍应检查过期时间"
+  - "expired 由 cap.services.token.services.Expire 批量写入；读取方仍应检查过期时间"
   - "purge_expired 物理删除令牌，不属于状态转换"
   - "不要用 revoked 表示自然过期"
 
@@ -26,8 +26,8 @@ create:
       description: "仅当 account 的 account.status 处于 active 时允许；非 active 账号不可签发、刷新或使用 JWT"
       on_violation: platform.errors.account.errors.AUTH_TOKEN_INVALID
   implemented_by:
-    - cap.services.token.services.issue.steps.create_token
-    - cap.services.token.services.refresh.steps.create_token
+    - cap.services.token.services.Issue.steps.create_token
+    - cap.services.token.services.Refresh.steps.create_token
 transitions:
   - id: revoke
     description: "主动吊销令牌"
@@ -35,23 +35,23 @@ transitions:
     to: revoked
     requires: [ ]
     implemented_by:
-      - cap.services.token.services.logout.steps.revoke_token
-      - cap.services.token.services.refresh.steps.revoke_token
-      - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
+      - cap.services.token.services.Logout.steps.revoke_token
+      - cap.services.token.services.Refresh.steps.revoke_token
+      - cap.services.token.services.Revoke_by_account.steps.revoke_tokens_by_account
   - id: expire
     description: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     from: [ active ]
     to: expired
     requires: [ ]
     implemented_by:
-      - cap.services.token.services.expire.steps.expire_tokens
+      - cap.services.token.services.Expire.steps.expire_tokens
 
 gates:
   - id: from_active
     description: "仅允许当前状态为 active 的令牌被吊销或置为过期"
     values: [ active ]
     implemented_by:
-      - cap.services.token.services.refresh.steps.revoke_token
-      - cap.services.token.services.logout.steps.revoke_token
-      - cap.services.token.services.revoke_by_account.steps.revoke_tokens_by_account
-      - cap.services.token.services.expire.steps.expire_tokens
+      - cap.services.token.services.Refresh.steps.revoke_token
+      - cap.services.token.services.Logout.steps.revoke_token
+      - cap.services.token.services.Revoke_by_account.steps.revoke_tokens_by_account
+      - cap.services.token.services.Expire.steps.expire_tokens

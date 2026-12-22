@@ -75,9 +75,9 @@ crud:
     unit.sort: [ get_unit_by_code, list_units, list_unit_children ]
     unit.remark: [ get_unit_by_code, list_units, list_unit_children ]
   services:
-    - cap.services.unit.services.get.steps.load
-    - cap.services.unit.services.list.steps.list_units
-    - cap.services.unit.services.list_children.steps.children
+    - cap.services.unit.services.Get.steps.load
+    - cap.services.unit.services.List.steps.list_units
+    - cap.services.unit.services.List_children.steps.children
 
 queries:
   - id: get_unit_by_code
@@ -95,7 +95,7 @@ queries:
     index_ref:
       - { index: data.tables.unit.indexes.uq_unit_code, columns: [ code ] }
     used_by:
-      - cap.services.unit.services.get.steps.load
+      - cap.services.unit.services.Get.steps.load
 
   - id: list_units
     description: "按量纲分页列出计量单位"
@@ -113,7 +113,7 @@ queries:
     index_ref:
       - { index: data.tables.unit.indexes.idx_unit_dimension_sort, columns: [ deleted_at, dimension, sort, id ] }
     used_by:
-      - cap.services.unit.services.list.steps.list_units
+      - cap.services.unit.services.List.steps.list_units
 
   - id: list_unit_children
     description: "按父单位列出直接子单位"
@@ -131,4 +131,4 @@ queries:
     index_ref:
       - { index: data.tables.unit.indexes.idx_unit_parent, columns: [ parent_id ] }
     used_by:
-      - cap.services.unit.services.list_children.steps.children
+      - cap.services.unit.services.List_children.steps.children

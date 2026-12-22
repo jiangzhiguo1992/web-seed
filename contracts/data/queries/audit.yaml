@@ -315,8 +315,8 @@ crud:
     audit_frontend_log.duration_ms: [ ]
     audit_frontend_log.error_code: [ ]
   services:
-    - cap.services.audit.services.record.steps.insert_audit_backend_log
-    - cap.services.audit.services.report.steps.insert_audit_frontend_log
+    - cap.services.audit.services.Record.steps.insert_audit_backend_log
+    - cap.services.audit.services.Report.steps.insert_audit_frontend_log
 
 queries:
   - id: insert_audit_backend_log
@@ -367,7 +367,7 @@ queries:
       - { index: data.tables.audit_backend_log.indexes.pk, columns: [ id ] }
       - { index: data.tables.audit_backend_log.indexes.uq_audit_backend_log_event_request, columns: [ event_id, request_id ] }
     used_by:
-      - cap.services.audit.services.record.steps.insert_audit_backend_log
+      - cap.services.audit.services.Record.steps.insert_audit_backend_log
 
   - id: insert_audit_frontend_log
     description: "追加一条前端审计日志记录"
@@ -415,4 +415,4 @@ queries:
       - { index: data.tables.audit_frontend_log.indexes.pk, columns: [ id ] }
       - { index: data.tables.audit_frontend_log.indexes.uq_audit_frontend_log_event_request, columns: [ event_id, request_id ] }
     used_by:
-      - cap.services.audit.services.report.steps.insert_audit_frontend_log
+      - cap.services.audit.services.Report.steps.insert_audit_frontend_log

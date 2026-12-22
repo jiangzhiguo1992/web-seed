@@ -550,7 +550,7 @@ operations:
       - { id: username, type: _types.basics.string, nullable: true, default: null, description: "登录用户名" }
       - { id: password, type: _types.basics.string, nullable: true, default: null, description: "新密码" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: feature.flows.auth.operations.bind_password.steps.bind.output.binding, nullable: false, description: "密码绑定结果" }
+      - { id: binding, type: cap.services.auth.schemas.AuthPwdBinding, value: feature.flows.auth.operations.bind_password.steps.bind.output.binding, nullable: false, description: "密码绑定结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validatePassword
@@ -606,7 +606,7 @@ operations:
           - { id: username, value: params.username, description: "登录用户名" }
           - { id: password, value: params.password, description: "新密码" }
         output:
-          - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "密码绑定结果" }
+          - { id: binding, type: cap.services.auth.schemas.AuthPwdBinding, nullable: false, description: "密码绑定结果" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             code: 60007
@@ -656,7 +656,7 @@ operations:
       - { id: code, type: _types.basics.string, nullable: true, default: null, description: "验证码" }
       - { id: number, type: _types.basics.string, nullable: true, default: null, description: "手机号" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: feature.flows.auth.operations.bind_phone.steps.bind.output.binding, nullable: false, description: "手机号绑定结果" }
+      - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: feature.flows.auth.operations.bind_phone.steps.bind.output.binding, nullable: false, description: "手机号绑定结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validatePhone
@@ -713,7 +713,7 @@ operations:
           - { id: code, value: params.code, description: "验证码" }
           - { id: number, value: params.number, description: "手机号" }
         output:
-          - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "手机号绑定结果" }
+          - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, nullable: false, description: "手机号绑定结果" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             code: 60007
@@ -759,7 +759,7 @@ operations:
       - { id: username, type: _types.basics.string, nullable: true, default: null, description: "邮箱用户名" }
       - { id: domain, type: _types.basics.string, nullable: true, default: null, description: "邮箱域名" }
     returns:
-      - { id: binding, type: cap.services.auth.schemas.AuthBinding, value: feature.flows.auth.operations.bind_email.steps.bind.output.binding, nullable: false, description: "邮箱绑定结果" }
+      - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: feature.flows.auth.operations.bind_email.steps.bind.output.binding, nullable: false, description: "邮箱绑定结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
     steps:
       - id: validateEmail
@@ -817,7 +817,7 @@ operations:
           - { id: username, value: params.username, description: "邮箱用户名" }
           - { id: domain, value: params.domain, description: "邮箱域名" }
         output:
-          - { id: binding, type: cap.services.auth.schemas.AuthBinding, nullable: false, description: "邮箱绑定结果" }
+          - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, nullable: false, description: "邮箱绑定结果" }
         errors:
           - error: platform.errors.account.errors.ACCOUNT_ALREADY_DELETED
             code: 60007

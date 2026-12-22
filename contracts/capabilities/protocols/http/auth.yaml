@@ -12,15 +12,15 @@ do_not:
 
 mount:
   services:
-    - cap.services.auth.services.bind_email
-    - cap.services.auth.services.bind_password
-    - cap.services.auth.services.bind_phone
-    - cap.services.auth.services.login
-    - cap.services.token.services.logout
-    - cap.services.token.services.refresh
-    - cap.services.token.services.verify
-    - cap.services.verification.services.send
-    - cap.services.verification.services.verify
+    - cap.services.auth.services.Bind_email
+    - cap.services.auth.services.Bind_password
+    - cap.services.auth.services.Bind_phone
+    - cap.services.auth.services.Login
+    - cap.services.token.services.Logout
+    - cap.services.token.services.Refresh
+    - cap.services.token.services.Verify
+    - cap.services.verification.services.Send
+    - cap.services.verification.services.Verify
   flows:
     - feature.flows.auth.operations.bind_email.steps.bind
     - feature.flows.auth.operations.bind_password.steps.bind
@@ -38,19 +38,19 @@ paths:
       auth/login:
         post:
           summary: "登录"
-          service: cap.services.auth.services.login
+          service: cap.services.auth.services.Login
           request:
             headers:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.auth.schemas.LoginInput, to: cap.services.auth.services.login.params.input }
+            body: { kind: json, type: cap.services.auth.schemas.LoginInput, to: cap.services.auth.services.Login.params.input }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: cap.services.auth.schemas.AuthResult, from: cap.services.auth.services.login.returns.result }
+                data: { kind: json, type: cap.services.auth.schemas.AuthResult, from: cap.services.auth.services.Login.returns.result }
             401:
               - { code: 60008, msg: platform.i18n.account.strings.auth.invalid_credentials }
               - { code: 60020, msg: platform.i18n.account.strings.auth.token_invalid }
@@ -72,19 +72,19 @@ paths:
       auth/verification/send:
         post:
           summary: "发送验证码"
-          service: cap.services.verification.services.send
+          service: cap.services.verification.services.Send
           request:
             headers:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.verification.schemas.SendVerificationInput, to: cap.services.verification.services.send.params.input }
+            body: { kind: json, type: cap.services.verification.schemas.SendVerificationInput, to: cap.services.verification.services.Send.params.input }
           response:
             202:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.accepted
-                data: { kind: json, type: cap.services.verification.schemas.VerificationSent, from: cap.services.verification.services.send.returns.verification }
+                data: { kind: json, type: cap.services.verification.schemas.VerificationSent, from: cap.services.verification.services.Send.returns.verification }
             409:
               - { code: 60011, msg: platform.i18n.account.strings.auth.phone_taken }
               - { code: 60012, msg: platform.i18n.account.strings.auth.email_taken }
@@ -101,19 +101,19 @@ paths:
       auth/verification/verify:
         post:
           summary: "校验验证码"
-          service: cap.services.verification.services.verify
+          service: cap.services.verification.services.Verify
           request:
             headers:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.verification.schemas.VerifyCodeInput, to: cap.services.verification.services.verify.params.input }
+            body: { kind: json, type: cap.services.verification.schemas.VerifyCodeInput, to: cap.services.verification.services.Verify.params.input }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: cap.services.verification.schemas.VerificationResult, from: cap.services.verification.services.verify.returns.result }
+                data: { kind: json, type: cap.services.verification.schemas.VerificationResult, from: cap.services.verification.services.Verify.returns.result }
             409:
               - { code: 60006, msg: platform.i18n.account.strings.illegal_transition }
               - { code: 60011, msg: platform.i18n.account.strings.auth.phone_taken }
@@ -134,19 +134,19 @@ paths:
       auth/refresh:
         post:
           summary: "刷新 JWT"
-          service: cap.services.token.services.refresh
+          service: cap.services.token.services.Refresh
           request:
             headers:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: cap.services.token.services.refresh.params.input }
+            body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: cap.services.token.services.Refresh.params.input }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: cap.services.token.schemas.RefreshResult, from: cap.services.token.services.refresh.returns.result }
+                data: { kind: json, type: cap.services.token.schemas.RefreshResult, from: cap.services.token.services.Refresh.returns.result }
             401:
               - { code: 60020, msg: platform.i18n.account.strings.auth.token_invalid }
               - { code: 60021, msg: platform.i18n.account.strings.auth.token_expired }
@@ -158,12 +158,12 @@ paths:
       auth/logout:
         post:
           summary: "吊销 refresh JWT"
-          service: cap.services.token.services.logout
+          service: cap.services.token.services.Logout
           request:
             headers:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: cap.services.token.services.logout.params.input }
+            body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: cap.services.token.services.Logout.params.input }
           response:
             204:
               - { code: 0, msg: platform.i18n.base.strings.no_content }
@@ -177,20 +177,20 @@ paths:
       auth/bind/password:
         post:
           summary: "创建、修改或启停密码认证绑定"
-          service: cap.services.auth.services.bind_password
+          service: cap.services.auth.services.Bind_password
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.auth.schemas.BindPasswordInput, to: cap.services.auth.services.bind_password.params.input }
+            body: { kind: json, type: cap.services.auth.schemas.BindPasswordInput, to: cap.services.auth.services.Bind_password.params.input }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: cap.services.auth.schemas.AuthBinding, from: cap.services.auth.services.bind_password.returns.binding }
+                data: { kind: json, type: cap.services.auth.schemas.AuthPwdBinding, from: cap.services.auth.services.Bind_password.returns.binding }
             401:
               - { code: 60008, msg: platform.i18n.account.strings.auth.invalid_credentials }
             403:
@@ -210,20 +210,20 @@ paths:
       auth/bind/phone:
         post:
           summary: "创建、换绑或启停手机号认证绑定"
-          service: cap.services.auth.services.bind_phone
+          service: cap.services.auth.services.Bind_phone
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.auth.schemas.BindPhoneInput, to: cap.services.auth.services.bind_phone.params.input }
+            body: { kind: json, type: cap.services.auth.schemas.BindPhoneInput, to: cap.services.auth.services.Bind_phone.params.input }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: cap.services.auth.schemas.AuthBinding, from: cap.services.auth.services.bind_phone.returns.binding }
+                data: { kind: json, type: cap.services.auth.schemas.AuthContactBinding, from: cap.services.auth.services.Bind_phone.returns.binding }
             403:
               - { code: 60005, msg: platform.i18n.account.strings.suspended }
             409:
@@ -241,20 +241,20 @@ paths:
       auth/bind/email:
         post:
           summary: "创建、换绑或启停邮箱认证绑定"
-          service: cap.services.auth.services.bind_email
+          service: cap.services.auth.services.Bind_email
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
-            body: { kind: json, type: cap.services.auth.schemas.BindEmailInput, to: cap.services.auth.services.bind_email.params.input }
+            body: { kind: json, type: cap.services.auth.schemas.BindEmailInput, to: cap.services.auth.services.Bind_email.params.input }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: cap.services.auth.schemas.AuthBinding, from: cap.services.auth.services.bind_email.returns.binding }
+                data: { kind: json, type: cap.services.auth.schemas.AuthContactBinding, from: cap.services.auth.services.Bind_email.returns.binding }
             403:
               - { code: 60005, msg: platform.i18n.account.strings.suspended }
             409:
@@ -272,7 +272,7 @@ paths:
       auth/me:
         get:
           summary: "校验访问令牌并返回当前账号"
-          service: cap.services.token.services.verify
+          service: cap.services.token.services.Verify
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
@@ -283,7 +283,7 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
                 msg: platform.i18n.base.strings.ok
-                data: { kind: json, type: data.entities.account, from: cap.services.token.services.verify.returns.account }
+                data: { kind: json, type: data.entities.account, from: cap.services.token.services.Verify.returns.account }
             401:
               - { code: 60020, msg: platform.i18n.account.strings.auth.token_invalid }
               - { code: 60021, msg: platform.i18n.account.strings.auth.token_expired }

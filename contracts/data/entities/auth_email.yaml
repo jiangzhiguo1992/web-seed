@@ -73,6 +73,6 @@ validation:
     description: "顶级域与完整域名后缀的软约束相关性说明；邮箱格式校验失败时返回 AUTH_EMAIL_INVALID"
     on_violation: platform.errors.account.errors.AUTH_EMAIL_INVALID
     used_by:
-      - cap.services.auth.services.bind_email.steps.email_parts
-      - cap.services.auth.services.bind_email.steps.replace_email_parts
-      - cap.services.auth.services.login.steps.split_identifier
+      - cap.services.auth.services.Bind_email.steps.email_parts
+      - cap.services.auth.services.Bind_email.steps.replace_email_parts
+      - cap.services.auth.services.Login.steps.split_identifier

@@ -27,7 +27,7 @@ create:
       description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
       on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
   implemented_by:
-    - cap.services.verification.services.send.steps.create
+    - cap.services.verification.services.Send.steps.create
 transitions:
   - id: send
     description: "验证体创建后标记为已发送"
@@ -40,7 +40,7 @@ transitions:
         description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
         on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
     implemented_by:
-      - cap.services.verification.services.send.steps.mark_sent
+      - cap.services.verification.services.Send.steps.mark_sent
   - id: consume
     description: "验证码校验成功后消费"
     from: [ sent ]
@@ -52,24 +52,24 @@ transitions:
         description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
         on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
     implemented_by:
-      - cap.services.verification.services.verify.steps.consume
+      - cap.services.verification.services.Verify.steps.consume
   - id: expire
     description: "超过 expire_at 的 pending/sent 验证体由 cleanup 置为 expired"
     from: [ pending, sent ]
     to: expired
     requires: [ ]
     implemented_by:
-      - cap.services.verification.services.cleanup.steps.expire_stale
+      - cap.services.verification.services.Cleanup.steps.expire_stale
   - id: revoke
     description: "重发、换绑、停用或清理时作废"
     from: [ pending, sent ]
     to: revoked
     requires: [ ]
     implemented_by:
-      - cap.services.verification.services.cleanup.steps.revoke_exhausted
-      - cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
-      - cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth
-      - cap.services.verification.services.send.steps.revoke_old
+      - cap.services.verification.services.Cleanup.steps.revoke_exhausted
+      - cap.services.verification.services.Revoke_by_account.steps.revoke_active_verifications_by_account
+      - cap.services.verification.services.Revoke_by_auth.steps.revoke_active_verifications_by_auth
+      - cap.services.verification.services.Send.steps.revoke_old
   - id: fail
     description: "验证码发送失败"
     from: [ sent ]
@@ -81,27 +81,27 @@ transitions:
         description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
         on_violation: platform.errors.account.errors.AUTH_VERIFICATION_INVALID
     implemented_by:
-      - cap.services.verification.services.send.steps.mark_failed
+      - cap.services.verification.services.Send.steps.mark_failed
 
 gates:
   - id: from_pending
     description: "仅允许当前状态为 pending 的验证体标记为已发送"
     values: [ pending ]
     implemented_by:
-      - cap.services.verification.services.send.steps.mark_sent
+      - cap.services.verification.services.Send.steps.mark_sent
   - id: from_pending_sent
     description: "仅允许当前状态为 pending 或 sent 的验证体被作废"
     values: [ pending, sent ]
     implemented_by:
-      - cap.services.verification.services.send.steps.revoke_old
-      - cap.services.verification.services.cleanup.steps.expire_stale
-      - cap.services.verification.services.cleanup.steps.revoke_exhausted
-      - cap.services.verification.services.revoke_by_auth.steps.revoke_active_verifications_by_auth
-      - cap.services.verification.services.revoke_by_account.steps.revoke_active_verifications_by_account
+      - cap.services.verification.services.Send.steps.revoke_old
+      - cap.services.verification.services.Cleanup.steps.expire_stale
+      - cap.services.verification.services.Cleanup.steps.revoke_exhausted
+      - cap.services.verification.services.Revoke_by_auth.steps.revoke_active_verifications_by_auth
+      - cap.services.verification.services.Revoke_by_account.steps.revoke_active_verifications_by_account
   - id: from_sent
     description: "仅允许当前状态为 sent 的验证体被消费或标记发送失败"
     values: [ sent ]
     implemented_by:
-      - cap.services.verification.services.send.steps.mark_failed
-      - cap.services.verification.services.verify.steps.consume
-      - cap.services.verification.services.verify.steps.increment
+      - cap.services.verification.services.Send.steps.mark_failed
+      - cap.services.verification.services.Verify.steps.consume
+      - cap.services.verification.services.Verify.steps.increment
