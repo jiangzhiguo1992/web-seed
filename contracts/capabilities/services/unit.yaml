@@ -9,6 +9,7 @@ do_not:
   - "本服务只读 unit；写入通过种子/管理迁移维护，不在运行时暴露 CRUD"
 
 mount:
+  name: Unit
   handlers:
     - { service: cap.services.unit.services.Get, protocol: "cap.protocols.http.unit.paths.admin.v1.unit/{code}.get" }
     - { service: cap.services.unit.services.List, protocol: cap.protocols.http.unit.paths.admin.v1.unit.get }
@@ -24,8 +25,8 @@ schemas:
     kind: _types.schemas.object
     properties:
       - { id: items, schema: { kind: _types.schemas.array, items: { type: data.entities.unit } }, required: true, description: "分页项列表" }
-      - { id: offset, schema: { type: _types.customs.page_offset }, required: true, description: "当前页偏移" }
-      - { id: limit, schema: { type: _types.customs.page_limit }, required: true, description: "当前页大小" }
+      - { id: offset, schema: { type: _types.customs.PageOffset }, required: true, description: "当前页偏移" }
+      - { id: limit, schema: { type: _types.customs.PageLimit }, required: true, description: "当前页大小" }
       - { id: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
 
 services:
@@ -61,7 +62,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.UnitNotFound, sources: [ self ] }
         rules:
-          - cap.services.unit.rules.visibleOnly
+          - cap.services.unit.rules.visible_only
         goto: $end
     used_by:
       - cap.protocols.http.unit.paths.admin.v1.unit/{code}.get
@@ -111,7 +112,7 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: parentID, type: _types.customs.id, description: "parent_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：parent_id 参数。" }
+      - { id: parentID, type: _types.customs.Id, description: "parent_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：parent_id 参数。" }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移", validation: "可为 null；非 null 时必须满足：必须为合法的整数，并满足该字段的类型位宽与取值范围约束。" }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小", validation: "可为 null；非 null 时必须满足：必须为合法的整数，并满足该字段的类型位宽与取值范围约束。" }
     returns:
@@ -147,7 +148,7 @@ services:
       - cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get
 
 rules:
-  - id: visibleOnly
+  - id: visible_only
     summary: "字典读取只返回未删除记录"
     used_by:
       - cap.services.unit.services.Get.steps.check

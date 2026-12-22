@@ -12,6 +12,7 @@ do_not:
   - "import 的 items 由 DictionaryImportInput.items -> DictionaryImportItem 强类型约束；不要在 handler 里另造字段"
 
 mount:
+  name: Dictionary
   handlers:
     - { service: cap.services.dictionary.services.Create, protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post }
     - { service: cap.services.dictionary.services.Delete, protocol: "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete" }
@@ -41,13 +42,13 @@ schemas:
     kind: _types.schemas.object
     properties:
       - { id: items, schema: { kind: _types.schemas.array, items: { type: data.entities.dictionary } }, required: true, description: "分页项列表" }
-      - { id: offset, schema: { type: _types.customs.page_offset }, required: true, description: "当前页偏移" }
-      - { id: limit, schema: { type: _types.customs.page_limit }, required: true, description: "当前页大小" }
+      - { id: offset, schema: { type: _types.customs.PageOffset }, required: true, description: "当前页偏移" }
+      - { id: limit, schema: { type: _types.customs.PageLimit }, required: true, description: "当前页大小" }
       - { id: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
   CreateDictionaryInput:
     kind: _types.schemas.object
     properties:
-      - { id: parent_id, schema: { type: _types.customs.id }, nullable: true, description: "父节点 ID；顶级为空" }
+      - { id: parent_id, schema: { type: _types.customs.Id }, nullable: true, description: "父节点 ID；顶级为空" }
       - { id: code, schema: { type: _types.basics.string }, required: true, description: "全局唯一编码" }
       - { id: name, schema: { type: _types.basics.string }, required: true, description: "展示名" }
       - { id: color, schema: { type: _types.basics.string }, nullable: true, description: "展示颜色 #RRGGBB" }
@@ -69,11 +70,11 @@ schemas:
   MoveDictionaryInput:
     kind: _types.schemas.object
     properties:
-      - { id: parent_id, schema: { type: _types.customs.id }, nullable: true, description: "新父节点；null 表示移到顶级" }
+      - { id: parent_id, schema: { type: _types.customs.Id }, nullable: true, description: "新父节点；null 表示移到顶级" }
   DictionaryImportItem:
     kind: _types.schemas.object
     properties:
-      - { id: parent_id, schema: { type: _types.customs.id }, nullable: true, description: "父节点 ID；null 表示顶级" }
+      - { id: parent_id, schema: { type: _types.customs.Id }, nullable: true, description: "父节点 ID；null 表示顶级" }
       - { id: code, schema: { type: _types.basics.string }, required: true, description: "全局唯一编码" }
       - { id: name, schema: { type: _types.basics.string }, required: true, description: "展示名" }
       - { id: color, schema: { type: _types.basics.string }, nullable: true, description: "展示颜色 #RRGGBB" }
@@ -100,8 +101,8 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: offset, type: _types.customs.page_offset, description: "分页偏移", validation: "不得为 null；必须为非负整数偏移量。" }
-      - { id: limit, type: _types.customs.page_limit, description: "分页大小", validation: "不得为 null；必须为不超过分页上限的正整数。" }
+      - { id: offset, type: _types.customs.PageOffset, description: "分页偏移", validation: "不得为 null；必须为非负整数偏移量。" }
+      - { id: limit, type: _types.customs.PageLimit, description: "分页大小", validation: "不得为 null；必须为不超过分页上限的正整数。" }
     returns:
       - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: cap.services.dictionary.services.ListRoots.steps.paginate.output.page, description: "分页结果" }
       - { id: err, type: error, value: "*", description: "错误" }
@@ -129,7 +130,7 @@ services:
           - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, description: "字典分页结果" }
         errors: [ ]
         rules:
-          - cap.services.dictionary.rules.visibleOnly
+          - cap.services.dictionary.rules.visible_only
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary.get
@@ -139,9 +140,9 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: parentID, type: _types.customs.id, description: "parent_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：parent_id 参数。" }
-      - { id: offset, type: _types.customs.page_offset, description: "分页偏移", validation: "不得为 null；必须为非负整数偏移量。" }
-      - { id: limit, type: _types.customs.page_limit, description: "分页大小", validation: "不得为 null；必须为不超过分页上限的正整数。" }
+      - { id: parentID, type: _types.customs.Id, description: "parent_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：parent_id 参数。" }
+      - { id: offset, type: _types.customs.PageOffset, description: "分页偏移", validation: "不得为 null；必须为非负整数偏移量。" }
+      - { id: limit, type: _types.customs.PageLimit, description: "分页大小", validation: "不得为 null；必须为不超过分页上限的正整数。" }
     returns:
       - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: cap.services.dictionary.services.ListChildren.steps.paginate.output.page, description: "分页结果" }
       - { id: err, type: error, value: "*", description: "错误" }
@@ -170,7 +171,7 @@ services:
           - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, description: "子节点分页结果" }
         errors: [ ]
         rules:
-          - cap.services.dictionary.rules.visibleOnly
+          - cap.services.dictionary.rules.visible_only
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get
@@ -206,7 +207,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryNotFound, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.visibleOnly
+          - cap.services.dictionary.rules.visible_only
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
@@ -216,7 +217,7 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.GetByID.steps.getDictionary.output.dictionary, nullable: true, description: "dictionary 返回值" }
       - { id: err, type: error, value: "*", description: "错误" }
@@ -241,7 +242,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryNotFound, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.visibleOnly
+          - cap.services.dictionary.rules.visible_only
         goto: $end
     used_by:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
@@ -261,7 +262,7 @@ services:
         kind: logic
         input: [ ]
         output:
-          - { id: id, type: _types.customs.id, description: "新字典 ID" }
+          - { id: id, type: _types.customs.Id, description: "新字典 ID" }
         errors: [ ]
         rules: [ ]
         goto: statusEnabled
@@ -285,9 +286,9 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryInvalid, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.codeFormat
-          - cap.services.dictionary.rules.colorFormat
-          - cap.services.dictionary.rules.nameLength
+          - cap.services.dictionary.rules.code_format
+          - cap.services.dictionary.rules.color_format
+          - cap.services.dictionary.rules.name_length
         goto: existsCode
       - id: existsCode
         summary: "调用 data.queries.dictionary.queries.ExistsDictionaryCode"
@@ -310,7 +311,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryCodeTaken, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.codeFormat
+          - cap.services.dictionary.rules.code_format
         goto: parentBranch
       - id: parentBranch
         summary: "无父节点时直接创建；有父节点时先读取"
@@ -343,7 +344,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryParentInvalid, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.dictionaryInputFormat
+          - cap.services.dictionary.rules.dictionary_input_format
         goto: createDictionary
       - id: createDictionary
         summary: "调用 data.queries.dictionary.queries.CreateDictionary"
@@ -377,7 +378,7 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
       - { id: input, type: cap.services.dictionary.schemas.UpdateDictionaryInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.dictionary.schemas.UpdateDictionaryInput（UpdateDictionaryInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.Update.steps.updateDictionary.output.dictionary, description: "dictionary 返回值" }
@@ -403,7 +404,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryNotFound, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.visibleOnly
+          - cap.services.dictionary.rules.visible_only
         goto: validate
       - id: validate
         summary: "校验 name/color"
@@ -415,8 +416,8 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryInvalid, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.colorFormat
-          - cap.services.dictionary.rules.nameLength
+          - cap.services.dictionary.rules.color_format
+          - cap.services.dictionary.rules.name_length
         goto: updateDictionary
       - id: updateDictionary
         summary: "调用 data.queries.dictionary.queries.UpdateDictionary"
@@ -443,7 +444,7 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
       - { id: input, type: cap.services.dictionary.schemas.SetDictionaryStatusInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.dictionary.schemas.SetDictionaryStatusInput（SetDictionaryStatusInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.SetStatus.steps.setDictionaryStatus.output.dictionary, description: "dictionary 返回值" }
@@ -469,7 +470,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryNotFound, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.visibleOnly
+          - cap.services.dictionary.rules.visible_only
         goto: validate
       - id: validate
         summary: "只允许启停，不允许通过 set_status 软删"
@@ -480,7 +481,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryIllegalTransition, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.statusTransition
+          - cap.services.dictionary.rules.status_transition
         goto: setDictionaryStatus
       - id: setDictionaryStatus
         summary: "调用 data.queries.dictionary.queries.SetDictionaryStatus"
@@ -495,7 +496,7 @@ services:
         lifecycles:
           - cap.lifecycles.dictionary.transitions.enable
           - cap.lifecycles.dictionary.transitions.disable
-          - cap.lifecycles.dictionary.gates.fromDisabledEnabled
+          - cap.lifecycles.dictionary.gates.from_disabled_enabled
         query: { ref: data.queries.dictionary.queries.SetDictionaryStatus, tx: close }
         rules: [ ]
         goto: $end
@@ -507,7 +508,7 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
@@ -531,7 +532,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryNotFound, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.visibleOnly
+          - cap.services.dictionary.rules.visible_only
         goto: existsChildren
       - id: existsChildren
         summary: "调用 data.queries.dictionary.queries.ExistsDictionaryChildren"
@@ -553,7 +554,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryHasChildren, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.deleteHasChildren
+          - cap.services.dictionary.rules.delete_has_children
         goto: statusDeleted
       - id: statusDeleted
         summary: "确定软删后的目标状态 deleted"
@@ -575,7 +576,7 @@ services:
           - { error: platform.errors.common.errors.DictionaryHasChildren, sources: [ data.queries.dictionary.queries.SoftDeleteDictionary ] }
         lifecycles:
           - cap.lifecycles.dictionary.destroy
-          - cap.lifecycles.dictionary.gates.fromDisabledEnabled
+          - cap.lifecycles.dictionary.gates.from_disabled_enabled
         query: { ref: data.queries.dictionary.queries.SoftDeleteDictionary, tx: close }
         rules: [ ]
         goto: $end
@@ -587,7 +588,7 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: id, type: _types.customs.id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
       - { id: input, type: cap.services.dictionary.schemas.MoveDictionaryInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.dictionary.schemas.MoveDictionaryInput（MoveDictionaryInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: cap.services.dictionary.services.Move.steps.moveDictionary.output.dictionary, description: "dictionary 返回值" }
@@ -613,7 +614,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryNotFound, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.visibleOnly
+          - cap.services.dictionary.rules.visible_only
         goto: parentBranch
       - id: parentBranch
         summary: "无父节点时移到顶级；有父节点时先读取"
@@ -646,7 +647,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryParentInvalid, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.moveTargetFormat
+          - cap.services.dictionary.rules.move_target_format
         goto: validateCycle
       - id: validateCycle
         summary: "拒绝移动到自身或后代，避免环"
@@ -658,7 +659,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryParentInvalid, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.moveAcyclic
+          - cap.services.dictionary.rules.move_acyclic
         goto: moveDictionary
       - id: moveDictionary
         summary: "调用 data.queries.dictionary.queries.MoveDictionary"
@@ -695,7 +696,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.DictionaryInvalid, sources: [ self ] }
         rules:
-          - cap.services.dictionary.rules.importCodesUnique
+          - cap.services.dictionary.rules.import_codes_unique
         goto: bulkCreateDictionaries
       - id: bulkCreateDictionaries
         summary: "调用 data.queries.dictionary.queries.BulkCreateDictionaries"
@@ -725,46 +726,46 @@ services:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post
 
 rules:
-  - id: codeFormat
+  - id: code_format
     summary: "code 只允许小写字母、数字和下划线，且以字母开头"
     used_by:
       - cap.services.dictionary.services.Create.steps.checkCode
       - cap.services.dictionary.services.Create.steps.validate
-  - id: colorFormat
+  - id: color_format
     summary: "color 为 #RRGGBB；为空表示使用默认样式"
     used_by:
       - cap.services.dictionary.services.Create.steps.validate
       - cap.services.dictionary.services.Update.steps.validate
-  - id: deleteHasChildren
+  - id: delete_has_children
     summary: "存在子节点的字典不可删除"
     used_by:
       - cap.services.dictionary.services.Delete.steps.checkChildren
-  - id: dictionaryInputFormat
+  - id: dictionary_input_format
     summary: "字典编码、名称、颜色与排序必须合法"
     used_by:
       - cap.services.dictionary.services.Create.steps.checkParent
-  - id: importCodesUnique
+  - id: import_codes_unique
     summary: "批量导入的字典编码不可重复"
     used_by:
       - cap.services.dictionary.services.Import.steps.validateImport
-  - id: moveAcyclic
+  - id: move_acyclic
     summary: "字典不能移动到自身或其后代节点"
     used_by:
       - cap.services.dictionary.services.Move.steps.validateCycle
-  - id: moveTargetFormat
+  - id: move_target_format
     summary: "字典 ID 与父节点 ID 必须合法"
     used_by:
       - cap.services.dictionary.services.Move.steps.checkParent
-  - id: nameLength
+  - id: name_length
     summary: "name 长度 1–100"
     used_by:
       - cap.services.dictionary.services.Create.steps.validate
       - cap.services.dictionary.services.Update.steps.validate
-  - id: statusTransition
+  - id: status_transition
     summary: "字典状态必须发生实际变化"
     used_by:
       - cap.services.dictionary.services.SetStatus.steps.validate
-  - id: visibleOnly
+  - id: visible_only
     summary: "字典读取只返回未删除记录"
     used_by:
       - cap.services.dictionary.services.Delete.steps.check

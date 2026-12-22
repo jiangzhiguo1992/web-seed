@@ -12,6 +12,7 @@ do_not:
   - "bind_email / bind_phone / bind_password 必须先读取 account 并校验 status ∈ (pending, active)"
 
 mount:
+  name: Auth
   handlers:
     - { service: cap.services.auth.services.BindEmail, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post }
     - { service: cap.services.auth.services.BindPassword, protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post }
@@ -43,42 +44,42 @@ schemas:
     kind: _types.schemas.object
     properties:
       - { id: auth_type, schema: { type: data.enums.account.enums.AuthType }, required: true, description: "认证类型" }
-      - { id: identifier, schema: { type: _types.customs.auth_identifier }, required: true, description: "登录标识" }
+      - { id: identifier, schema: { type: _types.customs.AuthIdentifier }, required: true, description: "登录标识" }
       - { id: password, schema: { type: _types.basics.string }, nullable: true, write_only: true, description: "密码；仅请求写入，不回显" }
-      - { id: code, schema: { type: _types.customs.phone_code }, nullable: true, description: "手机号区号，例如 +86" }
-      - { id: device_id, schema: { type: _types.customs.device_id }, nullable: true, description: "设备标识" }
+      - { id: code, schema: { type: _types.customs.PhoneCode }, nullable: true, description: "手机号区号，例如 +86" }
+      - { id: device_id, schema: { type: _types.customs.DeviceId }, nullable: true, description: "设备标识" }
   BindPasswordInput:
     kind: _types.schemas.object
     properties:
       - { id: action, schema: { type: data.enums.account.enums.AuthPasswordAction }, required: true, description: "认证绑定动作" }
-      - { id: username, schema: { type: _types.customs.auth_username }, nullable: true, description: "用户名" }
+      - { id: username, schema: { type: _types.customs.AuthUsername }, nullable: true, description: "用户名" }
       - { id: password, schema: { type: _types.basics.string }, nullable: true, write_only: true, description: "密码；仅请求写入，不回显" }
   BindPhoneInput:
     kind: _types.schemas.object
     properties:
       - { id: action, schema: { type: data.enums.account.enums.AuthBindAction }, required: true, description: "认证绑定动作" }
-      - { id: code, schema: { type: _types.customs.phone_code }, nullable: true, description: "手机号区号，例如 +86" }
-      - { id: number, schema: { type: _types.customs.phone_number }, nullable: true, description: "手机号；只允许数字" }
+      - { id: code, schema: { type: _types.customs.PhoneCode }, nullable: true, description: "手机号区号，例如 +86" }
+      - { id: number, schema: { type: _types.customs.PhoneNumber }, nullable: true, description: "手机号；只允许数字" }
   BindEmailInput:
     kind: _types.schemas.object
     properties:
       - { id: action, schema: { type: data.enums.account.enums.AuthBindAction }, required: true, description: "认证绑定动作" }
-      - { id: username, schema: { type: _types.customs.email_username }, nullable: true, description: "用户名" }
-      - { id: domain, schema: { type: _types.customs.email_domain }, nullable: true, description: "邮箱域名" }
+      - { id: username, schema: { type: _types.customs.EmailUsername }, nullable: true, description: "用户名" }
+      - { id: domain, schema: { type: _types.customs.EmailDomain }, nullable: true, description: "邮箱域名" }
   AuthPwdBinding:
     kind: _types.schemas.object
     properties:
       - { id: auth_type, schema: { type: data.enums.account.enums.AuthType }, required: true, description: "认证类型" }
-      - { id: auth_id, schema: { type: _types.customs.id }, required: true, description: "认证绑定 ID" }
-      - { id: account_id, schema: { type: _types.customs.id }, required: true, description: "账号 ID" }
+      - { id: auth_id, schema: { type: _types.customs.Id }, required: true, description: "认证绑定 ID" }
+      - { id: account_id, schema: { type: _types.customs.Id }, required: true, description: "账号 ID" }
       - { id: status, schema: { type: data.enums.account.enums.AuthPwdStatus }, required: true, description: "密码认证绑定状态" }
       - { id: masked_target, schema: { type: _types.basics.string }, description: "脱敏后的接收目标" }
   AuthContactBinding:
     kind: _types.schemas.object
     properties:
       - { id: auth_type, schema: { type: data.enums.account.enums.AuthType }, required: true, description: "认证类型" }
-      - { id: auth_id, schema: { type: _types.customs.id }, required: true, description: "认证绑定 ID" }
-      - { id: account_id, schema: { type: _types.customs.id }, required: true, description: "账号 ID" }
+      - { id: auth_id, schema: { type: _types.customs.Id }, required: true, description: "认证绑定 ID" }
+      - { id: account_id, schema: { type: _types.customs.Id }, required: true, description: "账号 ID" }
       - { id: status, schema: { type: data.enums.account.enums.AuthContactStatus }, required: true, description: "手机号/邮箱认证绑定状态" }
       - { id: masked_target, schema: { type: _types.basics.string }, description: "脱敏后的接收目标" }
   AuthResult:
@@ -92,7 +93,7 @@ schemas:
     kind: _types.schemas.object
     properties:
       - { id: auth_type, schema: { type: data.enums.account.enums.AuthType }, required: true, description: "本次登录使用的认证类型" }
-      - { id: device_id, schema: { type: _types.customs.device_id }, nullable: true, description: "登录设备标识" }
+      - { id: device_id, schema: { type: _types.customs.DeviceId }, nullable: true, description: "登录设备标识" }
 
 services:
   - id: Login
@@ -128,7 +129,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AuthInvalidCredentials, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.loginFormRequired
+          - cap.services.auth.rules.login_form_required
         goto: getAuthPhoneByNumber
       - id: splitIdentifier
         summary: "把邮箱登录标识拆成用户名与域名"
@@ -139,11 +140,11 @@ services:
           - { id: username, type: _types.basics.string, description: "邮箱本地部分" }
           - { id: domain, type: _types.basics.string, description: "邮箱域名" }
         errors:
-          - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ data.entities.auth_email.validation.domainParts ] }
+          - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ data.entities.auth_email.validation.domain_parts ] }
         validations:
-          - data.entities.auth_email.validation.domainParts
+          - data.entities.auth_email.validation.domain_parts
         rules:
-          - cap.services.auth.rules.emailFormat
+          - cap.services.auth.rules.email_format
         goto: getAuthEmailByUsernameDomain
       - id: getAuthPwdByUsername
         summary: "调用 data.queries.auth.queries.GetAuthPwdByUsername"
@@ -192,8 +193,8 @@ services:
           - { id: phoneRow, value: cap.services.auth.services.Login.steps.getAuthPhoneByNumber.output.row, description: "手机绑定行" }
           - { id: emailRow, value: cap.services.auth.services.Login.steps.getAuthEmailByUsernameDomain.output.row, description: "邮箱绑定行" }
         output:
-          - { id: accountID, type: _types.customs.id, description: "命中的账号 ID" }
-          - { id: authPwdID, type: _types.customs.id, description: "密码绑定 ID；手机/邮箱认证时为 null", nullable: true }
+          - { id: accountID, type: _types.customs.Id, description: "命中的账号 ID" }
+          - { id: authPwdID, type: _types.customs.Id, description: "密码绑定 ID；手机/邮箱认证时为 null", nullable: true }
           - { id: failedLoginCount, type: _types.basics.integer.32, description: "密码绑定当前的连续失败次数；非密码认证时为 0" }
           - { id: authStatus, type: _types.basics.integer.32, description: "命中的认证绑定状态码（0=未认证，1=已认证，2=已停用；密码绑定无未认证态）" }
           - { id: passwordHash, type: _types.basics.string, description: "密码哈希；非密码认证时为 null", nullable: true }
@@ -201,7 +202,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AuthInvalidCredentials, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.authLoginRequiresVerified
+          - cap.services.auth.rules.auth_login_requires_verified
         goto: loadAccount
       - id: loadAccount
         summary: "加载登录账号"
@@ -231,15 +232,15 @@ services:
         errors:
           - { error: platform.errors.account.errors.AccountSuspended, sources: [ self ] }
           - { error: platform.errors.account.errors.AuthInvalidCredentials, sources: [ self ] }
-          - { error: platform.errors.account.errors.AuthLocked, sources: [ data.entities.auth_pwd.validation.lockConsistency ] }
+          - { error: platform.errors.account.errors.AuthLocked, sources: [ data.entities.auth_pwd.validation.lock_consistency ] }
         validations:
-          - data.entities.auth_pwd.validation.lockConsistency
+          - data.entities.auth_pwd.validation.lock_consistency
         rules:
-          - cap.services.auth.rules.authLoginRejectsDeletedAccount
-          - cap.services.auth.rules.authLoginRejectsPendingAccount
-          - cap.services.auth.rules.authLoginRejectsSuspendedAccount
-          - cap.services.auth.rules.authLoginRequiresVerified
-          - cap.services.auth.rules.loginLockout
+          - cap.services.auth.rules.auth_login_rejects_deleted_account
+          - cap.services.auth.rules.auth_login_rejects_pending_account
+          - cap.services.auth.rules.auth_login_rejects_suspended_account
+          - cap.services.auth.rules.auth_login_requires_verified
+          - cap.services.auth.rules.login_lockout
         goto: recordBranch
       - id: recordBranch
         summary: "按登录结果与认证类型选择记录与事件路径"
@@ -265,7 +266,7 @@ services:
           - { error: platform.errors.base.errors.CommonInternal, sources: [ cap.services.auth.services.recordLoginSuccess.steps.recordAuthPwdLoginSuccess, cap.services.auth.services.recordLoginSuccess.steps.resetId ] }
         service: cap.services.auth.services.recordLoginSuccess
         rules:
-          - cap.services.auth.rules.loginLockout
+          - cap.services.auth.rules.login_lockout
         goto: issueTokens
       - id: pwdFailureId
         summary: "确认密码失败路径上的绑定 ID 非空"
@@ -273,11 +274,11 @@ services:
         input:
           - { id: id, value: cap.services.auth.services.Login.steps.load.output.authPwdID, description: "密码绑定 ID；可能为 null" }
         output:
-          - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
+          - { id: id, type: _types.customs.Id, description: "非空的密码绑定 ID" }
         errors:
           - { error: platform.errors.base.errors.CommonInternal, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.loginLockout
+          - cap.services.auth.rules.login_lockout
         goto: recordLoginFailure
       - id: recordLoginFailure
         summary: "记录密码登录失败"
@@ -291,7 +292,7 @@ services:
           - { error: platform.errors.base.errors.CommonInternal, sources: [ cap.services.auth.services.recordLoginFailure.steps.recordAuthPwdLoginFailure ] }
         service: cap.services.auth.services.recordLoginFailure
         rules:
-          - cap.services.auth.rules.loginLockout
+          - cap.services.auth.rules.login_lockout
         goto: reject
       - id: issueTokens
         summary: "为登录账号签发令牌"
@@ -306,7 +307,7 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ cap.services.token.services.Issue.steps.createToken ] }
         service: cap.services.token.services.Issue
         rules:
-          - cap.services.auth.rules.authTokenRequiresActiveAccount
+          - cap.services.auth.rules.auth_token_requires_active_account
         goto: splitTokens
       - id: splitTokens
         summary: "拆分访问令牌与刷新令牌"
@@ -344,7 +345,7 @@ services:
           - { error: platform.errors.account.errors.AuthInvalidCredentials, sources: [ self ] }
           - { error: platform.errors.account.errors.AuthLocked, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.authLoginRequiresVerified
+          - cap.services.auth.rules.auth_login_requires_verified
         goto: $end
       - id: rejectType
         summary: "拒绝不支持的认证类型"
@@ -354,7 +355,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AuthInvalidCredentials, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.loginFormRequired
+          - cap.services.auth.rules.login_form_required
         goto: $end
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/login.post
@@ -364,7 +365,7 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
       - { id: input, type: cap.services.auth.schemas.BindPasswordInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.auth.schemas.BindPasswordInput（BindPasswordInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthPwdBinding, value: cap.services.auth.services.BindPassword.steps.toBinding.output.binding, description: "binding 返回值" }
@@ -391,8 +392,8 @@ services:
           - { error: platform.errors.account.errors.AccountAlreadyDeleted, sources: [ self ] }
           - { error: platform.errors.account.errors.AccountSuspended, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: resolve
       - id: resolve
         summary: "按 action 定位目标密码绑定：create 生成新 ID，其余使用现有绑定"
@@ -402,7 +403,7 @@ services:
           - { id: accountID, value: params.accountID, description: "账号 ID" }
           - { id: username, value: params.input.username, description: "用户名；用于定位现有绑定" }
         output:
-          - { id: bindingID, type: _types.customs.id, description: "目标密码绑定 ID" }
+          - { id: bindingID, type: _types.customs.Id, description: "目标密码绑定 ID" }
           - { id: authType, type: data.enums.account.enums.AuthType, description: "本服务的认证类型常量" }
         errors: [ ]
         rules: [ ]
@@ -440,7 +441,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AuthInvalidCredentials, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.passwordStrength
+          - cap.services.auth.rules.password_strength
         goto: checkPasswordCreate
       - id: checkPasswordCreate
         summary: "校验创建密码满足强度要求"
@@ -451,7 +452,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AuthWeakPassword, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.passwordStrength
+          - cap.services.auth.rules.password_strength
         goto: hashCreate
       - id: hashCreate
         summary: "对创建时的明文密码做哈希"
@@ -482,8 +483,8 @@ services:
           - cap.lifecycles.auth_pwd.create
         query: { ref: data.queries.auth.queries.CreateAuthPwd, tx: write }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: load
       - id: checkPasswordUpdate
         summary: "校验修改密码满足强度要求"
@@ -494,7 +495,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AuthWeakPassword, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.passwordStrength
+          - cap.services.auth.rules.password_strength
         goto: hashUpdate
       - id: hashUpdate
         summary: "对修改时的明文密码做哈希"
@@ -538,11 +539,11 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.auth.queries.SetAuthPwdStatus ] }
         lifecycles:
           - cap.lifecycles.auth_pwd.transitions.enable
-          - cap.lifecycles.auth_pwd.gates.fromDisabled
+          - cap.lifecycles.auth_pwd.gates.from_disabled
         query: { ref: data.queries.auth.queries.SetAuthPwdStatus, tx: write }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: load
       - id: disableStatus
         summary: "停用密码绑定后状态为 disabled"
@@ -565,11 +566,11 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.auth.queries.SetAuthPwdStatus ] }
         lifecycles:
           - cap.lifecycles.auth_pwd.transitions.disable
-          - cap.lifecycles.auth_pwd.gates.fromVerified
+          - cap.lifecycles.auth_pwd.gates.from_verified
         query: { ref: data.queries.auth.queries.SetAuthPwdStatus, tx: write }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: revokeVerifications
       - id: revokeVerifications
         summary: "停用或换绑后作废对应未消费验证体"
@@ -584,7 +585,7 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ cap.services.verification.services.RevokeByAuth.steps.revokeActiveVerificationsByAuth ] }
         service: cap.services.verification.services.RevokeByAuth
         rules:
-          - cap.services.auth.rules.verificationAuthChange
+          - cap.services.auth.rules.verification_auth_change
         goto: load
       - id: load
         summary: "读取变更后的密码绑定"
@@ -638,7 +639,7 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
       - { id: input, type: cap.services.auth.schemas.BindPhoneInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.auth.schemas.BindPhoneInput（BindPhoneInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: cap.services.auth.services.BindPhone.steps.toBinding.output.binding, description: "binding 返回值" }
@@ -665,8 +666,8 @@ services:
           - { error: platform.errors.account.errors.AccountAlreadyDeleted, sources: [ self ] }
           - { error: platform.errors.account.errors.AccountSuspended, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: resolve
       - id: resolve
         summary: "按 action 定位现有手机绑定；create/replace 的新 ID 由 new_id 生成"
@@ -676,7 +677,7 @@ services:
           - { id: accountID, value: params.accountID, description: "账号 ID" }
           - { id: number, value: params.input.number, description: "手机号；用于定位现有绑定" }
         output:
-          - { id: bindingID, type: _types.customs.id, description: "现有手机绑定 ID；create 时为 0" }
+          - { id: bindingID, type: _types.customs.Id, description: "现有手机绑定 ID；create 时为 0" }
           - { id: authType, type: data.enums.account.enums.AuthType, description: "本服务的认证类型常量" }
         errors: [ ]
         rules: [ ]
@@ -686,7 +687,7 @@ services:
         kind: logic
         input: [ ]
         output:
-          - { id: id, type: _types.customs.id, description: "新手机绑定 ID" }
+          - { id: id, type: _types.customs.Id, description: "新手机绑定 ID" }
         errors: [ ]
         rules: [ ]
         goto: branch
@@ -725,7 +726,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AuthPhoneInvalid, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.phoneFormat
+          - cap.services.auth.rules.phone_format
         goto: replaceSoftDelete
       - id: replaceSoftDelete
         summary: "换绑前软删旧手机绑定"
@@ -741,7 +742,7 @@ services:
           - cap.lifecycles.auth_contact.destroy
         query: { ref: data.queries.auth.queries.SoftDeleteAuthPhoneByAccount, tx: write }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
         goto: replaceRevoke
       - id: replaceRevoke
         summary: "换绑前作废旧绑定的未消费验证体"
@@ -756,7 +757,7 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ cap.services.verification.services.RevokeByAuth.steps.revokeActiveVerificationsByAuth ] }
         service: cap.services.verification.services.RevokeByAuth
         rules:
-          - cap.services.auth.rules.verificationAuthChange
+          - cap.services.auth.rules.verification_auth_change
         goto: replaceOperator
       - id: replaceOperator
         summary: "读取当前操作者标识"
@@ -786,8 +787,8 @@ services:
           - cap.lifecycles.auth_contact.create
         query: { ref: data.queries.auth.queries.CreateAuthPhone, tx: write }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: mergeId
       - id: createStatus
         summary: "创建手机绑定后状态为 unverified"
@@ -810,7 +811,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AuthPhoneInvalid, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.phoneFormat
+          - cap.services.auth.rules.phone_format
         goto: requestOperator
       - id: requestOperator
         summary: "读取当前操作者标识"
@@ -840,8 +841,8 @@ services:
           - cap.lifecycles.auth_contact.create
         query: { ref: data.queries.auth.queries.CreateAuthPhone, tx: write }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: mergeId
       - id: enableStatus
         summary: "启用手机绑定后状态为 verified"
@@ -864,11 +865,11 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.auth.queries.SetAuthPhoneStatus ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.enable
-          - cap.lifecycles.auth_contact.gates.fromDisabled
+          - cap.lifecycles.auth_contact.gates.from_disabled
         query: { ref: data.queries.auth.queries.SetAuthPhoneStatus, tx: write }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: mergeId
       - id: disableStatus
         summary: "停用手机绑定后状态为 disabled"
@@ -891,11 +892,11 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.auth.queries.SetAuthPhoneStatus ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.disable
-          - cap.lifecycles.auth_contact.gates.fromVerified
+          - cap.lifecycles.auth_contact.gates.from_verified
         query: { ref: data.queries.auth.queries.SetAuthPhoneStatus, tx: write }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: revokeVerifications
       - id: revokeVerifications
         summary: "停用后作废对应未消费验证体"
@@ -910,7 +911,7 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ cap.services.verification.services.RevokeByAuth.steps.revokeActiveVerificationsByAuth ] }
         service: cap.services.verification.services.RevokeByAuth
         rules:
-          - cap.services.auth.rules.verificationAuthChange
+          - cap.services.auth.rules.verification_auth_change
         goto: mergeId
       - id: mergeId
         summary: "按 action 选择新 ID 或现有绑定 ID"
@@ -920,7 +921,7 @@ services:
           - { id: existingID, value: cap.services.auth.services.BindPhone.steps.resolve.output.bindingID, description: "现有绑定 ID；create 时为 0" }
           - { id: newID, value: cap.services.auth.services.BindPhone.steps.newId.output.id, description: "新绑定 ID" }
         output:
-          - { id: targetID, type: _types.customs.id, description: "最终读取的绑定 ID" }
+          - { id: targetID, type: _types.customs.Id, description: "最终读取的绑定 ID" }
         errors: [ ]
         rules: [ ]
         goto: load
@@ -976,7 +977,7 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
       - { id: input, type: cap.services.auth.schemas.BindEmailInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.auth.schemas.BindEmailInput（BindEmailInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
       - { id: binding, type: cap.services.auth.schemas.AuthContactBinding, value: cap.services.auth.services.BindEmail.steps.toBinding.output.binding, description: "binding 返回值" }
@@ -1003,8 +1004,8 @@ services:
           - { error: platform.errors.account.errors.AccountAlreadyDeleted, sources: [ self ] }
           - { error: platform.errors.account.errors.AccountSuspended, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: resolve
       - id: resolve
         summary: "按 action 定位现有邮箱绑定；create/replace 的新 ID 由 new_id 生成"
@@ -1015,7 +1016,7 @@ services:
           - { id: username, value: params.input.username, description: "用户名；用于定位现有绑定" }
           - { id: domain, value: params.input.domain, description: "邮箱域名；用于定位现有绑定" }
         output:
-          - { id: bindingID, type: _types.customs.id, description: "现有邮箱绑定 ID；create 时为 0" }
+          - { id: bindingID, type: _types.customs.Id, description: "现有邮箱绑定 ID；create 时为 0" }
           - { id: authType, type: data.enums.account.enums.AuthType, description: "本服务的认证类型常量" }
         errors: [ ]
         rules: [ ]
@@ -1025,7 +1026,7 @@ services:
         kind: logic
         input: [ ]
         output:
-          - { id: id, type: _types.customs.id, description: "新邮箱绑定 ID" }
+          - { id: id, type: _types.customs.Id, description: "新邮箱绑定 ID" }
         errors: [ ]
         rules: [ ]
         goto: branch
@@ -1064,7 +1065,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.emailFormat
+          - cap.services.auth.rules.email_format
         goto: replaceEmailParts
       - id: replaceEmailParts
         summary: "拆分换绑邮箱的域名主体与顶级域"
@@ -1075,11 +1076,11 @@ services:
           - { id: entity, type: _types.basics.string, description: "域名主体" }
           - { id: tld, type: _types.basics.string, description: "顶级域" }
         errors:
-          - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ data.entities.auth_email.validation.domainParts ] }
+          - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ data.entities.auth_email.validation.domain_parts ] }
         validations:
-          - data.entities.auth_email.validation.domainParts
+          - data.entities.auth_email.validation.domain_parts
         rules:
-          - cap.services.auth.rules.emailFormat
+          - cap.services.auth.rules.email_format
         goto: replaceSoftDelete
       - id: replaceSoftDelete
         summary: "换绑前软删旧邮箱绑定"
@@ -1095,7 +1096,7 @@ services:
           - cap.lifecycles.auth_contact.destroy
         query: { ref: data.queries.auth.queries.SoftDeleteAuthEmailByAccount, tx: write }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
         goto: replaceRevoke
       - id: replaceRevoke
         summary: "换绑前作废旧绑定的未消费验证体"
@@ -1110,7 +1111,7 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ cap.services.verification.services.RevokeByAuth.steps.revokeActiveVerificationsByAuth ] }
         service: cap.services.verification.services.RevokeByAuth
         rules:
-          - cap.services.auth.rules.verificationAuthChange
+          - cap.services.auth.rules.verification_auth_change
         goto: replaceCreate
       - id: replaceCreate
         summary: "创建新的邮箱绑定"
@@ -1133,8 +1134,8 @@ services:
           - cap.lifecycles.auth_contact.create
         query: { ref: data.queries.auth.queries.CreateAuthEmail, tx: write }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: mergeId
       - id: createStatus
         summary: "创建邮箱绑定后状态为 unverified"
@@ -1157,7 +1158,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.emailFormat
+          - cap.services.auth.rules.email_format
         goto: emailParts
       - id: emailParts
         summary: "拆分创建邮箱的域名主体与顶级域"
@@ -1168,11 +1169,11 @@ services:
           - { id: entity, type: _types.basics.string, description: "域名主体" }
           - { id: tld, type: _types.basics.string, description: "顶级域" }
         errors:
-          - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ data.entities.auth_email.validation.domainParts ] }
+          - { error: platform.errors.account.errors.AuthEmailInvalid, sources: [ data.entities.auth_email.validation.domain_parts ] }
         validations:
-          - data.entities.auth_email.validation.domainParts
+          - data.entities.auth_email.validation.domain_parts
         rules:
-          - cap.services.auth.rules.emailFormat
+          - cap.services.auth.rules.email_format
         goto: createAuthEmail
       - id: createAuthEmail
         summary: "创建邮箱绑定"
@@ -1195,8 +1196,8 @@ services:
           - cap.lifecycles.auth_contact.create
         query: { ref: data.queries.auth.queries.CreateAuthEmail, tx: write }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: mergeId
       - id: enableStatus
         summary: "启用邮箱绑定后状态为 verified"
@@ -1219,11 +1220,11 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.auth.queries.SetAuthEmailStatus ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.enable
-          - cap.lifecycles.auth_contact.gates.fromDisabled
+          - cap.lifecycles.auth_contact.gates.from_disabled
         query: { ref: data.queries.auth.queries.SetAuthEmailStatus, tx: write }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: mergeId
       - id: disableStatus
         summary: "停用邮箱绑定后状态为 disabled"
@@ -1246,11 +1247,11 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.auth.queries.SetAuthEmailStatus ] }
         lifecycles:
           - cap.lifecycles.auth_contact.transitions.disable
-          - cap.lifecycles.auth_contact.gates.fromVerified
+          - cap.lifecycles.auth_contact.gates.from_verified
         query: { ref: data.queries.auth.queries.SetAuthEmailStatus, tx: write }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
-          - cap.services.auth.rules.authBindingRejectsSuspendedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
+          - cap.services.auth.rules.auth_binding_rejects_suspended_account
         goto: revokeVerifications
       - id: revokeVerifications
         summary: "停用后作废对应未消费验证体"
@@ -1265,7 +1266,7 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ cap.services.verification.services.RevokeByAuth.steps.revokeActiveVerificationsByAuth ] }
         service: cap.services.verification.services.RevokeByAuth
         rules:
-          - cap.services.auth.rules.verificationAuthChange
+          - cap.services.auth.rules.verification_auth_change
         goto: mergeId
       - id: mergeId
         summary: "按 action 选择新 ID 或现有绑定 ID"
@@ -1275,7 +1276,7 @@ services:
           - { id: existingID, value: cap.services.auth.services.BindEmail.steps.resolve.output.bindingID, description: "现有绑定 ID；create 时为 0" }
           - { id: newID, value: cap.services.auth.services.BindEmail.steps.newId.output.id, description: "新绑定 ID" }
         output:
-          - { id: targetID, type: _types.customs.id, description: "最终读取的绑定 ID" }
+          - { id: targetID, type: _types.customs.Id, description: "最终读取的绑定 ID" }
         errors: [ ]
         rules: [ ]
         goto: load
@@ -1331,7 +1332,7 @@ services:
     kind: internal
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: authPwdID, type: _types.customs.id, nullable: true, description: "auth_pwd_id 参数", validation: "可为 null；非 null 时必须满足：必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：auth_pwd_id 参数。" }
+      - { id: authPwdID, type: _types.customs.Id, nullable: true, description: "auth_pwd_id 参数", validation: "可为 null；非 null 时必须满足：必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：auth_pwd_id 参数。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
@@ -1352,11 +1353,11 @@ services:
         input:
           - { id: id, value: params.authPwdID, description: "密码绑定 ID；可能为 null" }
         output:
-          - { id: id, type: _types.customs.id, description: "非空的密码绑定 ID" }
+          - { id: id, type: _types.customs.Id, description: "非空的密码绑定 ID" }
         errors:
           - { error: platform.errors.base.errors.CommonInternal, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.loginLockout
+          - cap.services.auth.rules.login_lockout
         goto: recordAuthPwdLoginSuccess
       - id: recordAuthPwdLoginSuccess
         summary: "记录登录成功并清零失败计数"
@@ -1377,7 +1378,7 @@ services:
     kind: internal
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: authPwdID, type: _types.customs.id, description: "auth_pwd_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：auth_pwd_id 参数。" }
+      - { id: authPwdID, type: _types.customs.Id, description: "auth_pwd_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：auth_pwd_id 参数。" }
       - { id: failedLoginCount, type: _types.basics.integer.32, description: "failed_login_count 参数", validation: "不得为 null；必须为非负整数，并与当前连续失败次数一致递增。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
@@ -1404,7 +1405,7 @@ services:
         errors:
           - { error: platform.errors.account.errors.AuthLocked, sources: [ self ] }
         rules:
-          - cap.services.auth.rules.loginLockout
+          - cap.services.auth.rules.login_lockout
         goto: recordAuthPwdLoginFailure
       - id: recordAuthPwdLoginFailure
         summary: "调用 data.queries.auth.queries.RecordAuthPwdLoginFailure"
@@ -1426,7 +1427,7 @@ services:
     kind: public
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
@@ -1443,7 +1444,7 @@ services:
           - cap.lifecycles.auth_pwd.destroy
         query: { ref: data.queries.auth.queries.SoftDeleteAuthPwdByAccount, tx: none }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
         goto: softDeleteAuthPhoneByAccount
       - id: softDeleteAuthPhoneByAccount
         summary: "调用 data.queries.auth.queries.SoftDeleteAuthPhoneByAccount"
@@ -1459,7 +1460,7 @@ services:
           - cap.lifecycles.auth_contact.destroy
         query: { ref: data.queries.auth.queries.SoftDeleteAuthPhoneByAccount, tx: none }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
         goto: softDeleteAuthEmailByAccount
       - id: softDeleteAuthEmailByAccount
         summary: "调用 data.queries.auth.queries.SoftDeleteAuthEmailByAccount"
@@ -1475,7 +1476,7 @@ services:
           - cap.lifecycles.auth_contact.destroy
         query: { ref: data.queries.auth.queries.SoftDeleteAuthEmailByAccount, tx: none }
         rules:
-          - cap.services.auth.rules.authBindingRejectsDeletedAccount
+          - cap.services.auth.rules.auth_binding_rejects_deleted_account
         goto: revokeTokens
       - id: revokeTokens
         summary: "吊销账号全部令牌"
@@ -1505,7 +1506,7 @@ services:
       - cap.services.account.services.Delete
 
 rules:
-  - id: authBindingRejectsDeletedAccount
+  - id: auth_binding_rejects_deleted_account
     summary: "已删除账号不可变更认证绑定"
     used_by:
       - cap.services.auth.services.BindEmail.steps.checkAccount
@@ -1527,7 +1528,7 @@ rules:
       - cap.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthEmailByAccount
       - cap.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPhoneByAccount
       - cap.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPwdByAccount
-  - id: authBindingRejectsSuspendedAccount
+  - id: auth_binding_rejects_suspended_account
     summary: "封禁账号不可变更认证绑定"
     used_by:
       - cap.services.auth.services.BindEmail.steps.checkAccount
@@ -1544,29 +1545,29 @@ rules:
       - cap.services.auth.services.BindPhone.steps.disablePhoneStatus
       - cap.services.auth.services.BindPhone.steps.enablePhoneStatus
       - cap.services.auth.services.BindPhone.steps.replaceCreate
-  - id: authLoginRejectsDeletedAccount
+  - id: auth_login_rejects_deleted_account
     summary: "已删除账号不可登录"
     used_by:
       - cap.services.auth.services.Login.steps.check
-  - id: authLoginRejectsPendingAccount
+  - id: auth_login_rejects_pending_account
     summary: "待激活账号不可登录"
     used_by:
       - cap.services.auth.services.Login.steps.check
-  - id: authLoginRejectsSuspendedAccount
+  - id: auth_login_rejects_suspended_account
     summary: "封禁账号不可登录"
     used_by:
       - cap.services.auth.services.Login.steps.check
-  - id: authLoginRequiresVerified
+  - id: auth_login_requires_verified
     summary: "只有已验证且未停用的认证记录可以登录"
     used_by:
       - cap.services.auth.services.Login.steps.check
       - cap.services.auth.services.Login.steps.load
       - cap.services.auth.services.Login.steps.reject
-  - id: authTokenRequiresActiveAccount
+  - id: auth_token_requires_active_account
     summary: "非 active 账号不可签发、刷新或使用 JWT"
     used_by:
       - cap.services.auth.services.Login.steps.issueTokens
-  - id: emailFormat
+  - id: email_format
     summary: "bind 时邮箱本地部分与域名必须合法"
     used_by:
       - cap.services.auth.services.BindEmail.steps.createEmailTarget
@@ -1574,12 +1575,12 @@ rules:
       - cap.services.auth.services.BindEmail.steps.replaceEmailParts
       - cap.services.auth.services.BindEmail.steps.replaceEmailTarget
       - cap.services.auth.services.Login.steps.splitIdentifier
-  - id: loginFormRequired
+  - id: login_form_required
     summary: "密码登录必须有密码，验证码登录必须有验证码"
     used_by:
       - cap.services.auth.services.Login.steps.phoneCode
       - cap.services.auth.services.Login.steps.rejectType
-  - id: loginLockout
+  - id: login_lockout
     summary: "连续登录失败达到阈值后锁定一段时间"
     used_by:
       - cap.services.auth.services.Login.steps.check
@@ -1588,18 +1589,18 @@ rules:
       - cap.services.auth.services.Login.steps.recordLoginSuccess
       - cap.services.auth.services.recordLoginFailure.steps.lockUntil
       - cap.services.auth.services.recordLoginSuccess.steps.resetId
-  - id: passwordStrength
+  - id: password_strength
     summary: "create 时用户名与密码必填；create/update 时密码必须满足 platform.configs.backend.security.password"
     used_by:
       - cap.services.auth.services.BindPassword.steps.checkPasswordCreate
       - cap.services.auth.services.BindPassword.steps.checkPasswordUpdate
       - cap.services.auth.services.BindPassword.steps.createUsername
-  - id: phoneFormat
+  - id: phone_format
     summary: "bind 时手机号必须为 E.164 格式"
     used_by:
       - cap.services.auth.services.BindPhone.steps.createPhone
       - cap.services.auth.services.BindPhone.steps.replacePhoneTarget
-  - id: verificationAuthChange
+  - id: verification_auth_change
     summary: "换绑/解绑/停用认证绑定时作废对应未消费验证体"
     used_by:
       - cap.services.auth.services.BindEmail.steps.replaceRevoke

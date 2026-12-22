@@ -11,6 +11,7 @@ do_not:
   - "AuditEvent 不得包含密码、令牌、密钥、邮箱、手机号等敏感原文"
 
 mount:
+  name: Audit
   handlers:
     - { service: cap.services.audit.services.Report, protocol: cap.protocols.http.audit.paths.admin.v1.audit/report.post }
   publics:
@@ -108,7 +109,7 @@ services:
         input:
           - { id: id, value: params.id, description: "消息 ID，用于识别重复消息" }
         output:
-          - { id: id, type: _types.customs.id, description: "新审计日志主键 ID" }
+          - { id: id, type: _types.customs.Id, description: "新审计日志主键 ID" }
         errors: [ ]
         rules: [ ]
         goto: insertAuditBackendLog
@@ -163,7 +164,7 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: accountID, type: _types.customs.id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
       - { id: input, type: cap.services.audit.schemas.AuditReportInput, description: "服务入参", validation: "不得为 null；必须按 cap.services.audit.schemas.AuditReportInput（AuditReportInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
       - { id: err, type: error, value: "*", description: "错误" }
@@ -173,7 +174,7 @@ services:
         kind: logic
         input: [ ]
         output:
-          - { id: id, type: _types.customs.id, description: "新审计日志主键 ID" }
+          - { id: id, type: _types.customs.Id, description: "新审计日志主键 ID" }
         errors: [ ]
         rules: [ ]
         goto: prepareRecord
