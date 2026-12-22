@@ -6,69 +6,69 @@ owner_module: platform.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
-  - "attachment_status / attachment_visibility / dictionary_status / unit_status 只在本文件；可扩展选项放对应业务表"
+  - "AttachmentStatus / AttachmentVisibility / DictionaryStatus / UnitStatus 只在本文件；可扩展选项放对应业务表"
 
 enums:
-  - id: attachment_status
+  - id: AttachmentStatus
     description: "附件状态"
     lifecycles:
       - cap.lifecycles.attachment
     values:
-      - { value: uploading, code: 0, description: "上传中；对象尚未可用" }
-      - { value: available, code: 1, description: "可用；已完成上传" }
-      - { value: deleted, code: 2, description: "已软删；终态" }
-      - { value: failure, code: 3, description: "上传失败；需新建附件重新上传" }
+      - { value: Uploading, code: 0, description: "上传中；对象尚未可用" }
+      - { value: Available, code: 1, description: "可用；已完成上传" }
+      - { value: Deleted, code: 2, description: "已软删；终态" }
+      - { value: Failure, code: 3, description: "上传失败；需新建附件重新上传" }
     used_by:
-      - cap.services.attachment.services.Cleanup_stale_uploads.steps.status_deleted
-      - cap.services.attachment.services.Complete_upload.steps.status_available
-      - cap.services.attachment.services.Complete_upload.steps.status_deleted
-      - cap.services.attachment.services.Create_upload.steps.status_uploading
-      - cap.services.attachment.services.Delete.steps.status_deleted
-      - cap.services.attachment.services.Fail_upload.steps.status_failed
+      - cap.services.attachment.services.CleanupStaleUploads.steps.statusDeleted
+      - cap.services.attachment.services.CompleteUpload.steps.statusAvailable
+      - cap.services.attachment.services.CompleteUpload.steps.statusDeleted
+      - cap.services.attachment.services.CreateUpload.steps.statusUploading
+      - cap.services.attachment.services.Delete.steps.statusDeleted
+      - cap.services.attachment.services.FailUpload.steps.statusFailed
       - data.entities.attachment
 
-  - id: attachment_visibility
+  - id: AttachmentVisibility
     description: "附件访问级别"
     lifecycles: [ ]
     values:
-      - { value: private, code: 0, description: "私有；只能通过签名 URL 访问" }
-      - { value: public, code: 1, description: "公开；可直接访问" }
+      - { value: Private, code: 0, description: "私有；只能通过签名 URL 访问" }
+      - { value: Public, code: 1, description: "公开；可直接访问" }
     used_by:
       - cap.protocols.http.attachment.paths.admin.v1.attachment.post
-      - cap.services.attachment.services.Create_upload.steps.create_attachment
-      - cap.services.attachment.services.Create_upload.steps.new_object_key
-      - cap.services.attachment.services.Create_upload.steps.sign_upload
-      - cap.services.attachment.services.Create_upload.steps.validate
-      - cap.services.attachment.services.Create_upload.steps.validate_owner
+      - cap.services.attachment.services.CreateUpload.steps.createAttachment
+      - cap.services.attachment.services.CreateUpload.steps.newObjectKey
+      - cap.services.attachment.services.CreateUpload.steps.signUpload
+      - cap.services.attachment.services.CreateUpload.steps.validate
+      - cap.services.attachment.services.CreateUpload.steps.validateOwner
       - data.entities.attachment
-      - feature.flows.attachment.operations.create_upload.steps.create
+      - feature.flows.attachment.operations.createUpload.steps.create
       - feature.pages.attachment_upload.actions.submit.steps.call
 
-  - id: dictionary_status
+  - id: DictionaryStatus
     description: "字典状态"
     lifecycles:
       - cap.lifecycles.dictionary
     values:
-      - { value: enabled, code: 0, description: "启用；可选择" }
-      - { value: disabled, code: 1, description: "停用；不可选择" }
-      - { value: deleted, code: 2, description: "已软删；终态，不再读取" }
+      - { value: Enabled, code: 0, description: "启用；可选择" }
+      - { value: Disabled, code: 1, description: "停用；不可选择" }
+      - { value: Deleted, code: 2, description: "已软删；终态，不再读取" }
     used_by:
       - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
-      - cap.services.dictionary.services.Create.steps.status_enabled
-      - cap.services.dictionary.services.Delete.steps.status_deleted
-      - cap.services.dictionary.services.Set_status.steps.set_dictionary_status
-      - cap.services.dictionary.services.Set_status.steps.validate
+      - cap.services.dictionary.services.Create.steps.statusEnabled
+      - cap.services.dictionary.services.Delete.steps.statusDeleted
+      - cap.services.dictionary.services.SetStatus.steps.setDictionaryStatus
+      - cap.services.dictionary.services.SetStatus.steps.validate
       - data.entities.dictionary
-      - feature.flows.dictionary.operations.set_status.steps.set_status
-      - feature.flows.dictionary.operations.set_status.steps.validateStatus
-      - feature.pages.dictionary_detail.actions.set_status.steps.call
+      - feature.flows.dictionary.operations.setStatus.steps.setStatus
+      - feature.flows.dictionary.operations.setStatus.steps.validateStatus
+      - feature.pages.dictionary_detail.actions.setStatus.steps.call
 
-  - id: unit_status
+  - id: UnitStatus
     description: "计量单位状态"
     lifecycles: [ ]
     values:
-      - { value: enabled, code: 0, description: "启用；可参与换算" }
-      - { value: disabled, code: 1, description: "停用；不可选择" }
-      - { value: deleted, code: 2, description: "已软删；终态" }
+      - { value: Enabled, code: 0, description: "启用；可参与换算" }
+      - { value: Disabled, code: 1, description: "停用；不可选择" }
+      - { value: Deleted, code: 2, description: "已软删；终态" }
     used_by:
       - data.entities.unit

@@ -21,17 +21,17 @@ model:
   included_by:
     - { entity: data.entities.attachment, field: Replaces, cardinality: one_to_many }
   queries:
-    - data.queries.attachment.queries.create_attachment
-    - data.queries.attachment.queries.get_attachment
-    - data.queries.attachment.queries.list_attachments
-    - data.queries.attachment.queries.set_attachment_status
-    - data.queries.attachment.queries.soft_delete_attachment
-    - data.queries.attachment.queries.soft_delete_stale_failed_uploads
-    - data.queries.attachment.queries.soft_delete_stale_uploads
+    - data.queries.attachment.queries.CreateAttachment
+    - data.queries.attachment.queries.GetAttachment
+    - data.queries.attachment.queries.ListAttachments
+    - data.queries.attachment.queries.SetAttachmentStatus
+    - data.queries.attachment.queries.SoftDeleteAttachment
+    - data.queries.attachment.queries.SoftDeleteStaleFailedUploads
+    - data.queries.attachment.queries.SoftDeleteStaleUploads
 
 fields:
   - id: Status
-    type: data.enums.common.enums.attachment_status
+    type: data.enums.common.enums.AttachmentStatus
     description: "附件状态"
     export: true
     source: { column: data.tables.attachment.columns.status }
@@ -82,7 +82,7 @@ fields:
     source: { column: data.tables.attachment.columns.sha256 }
 
   - id: Visibility
-    type: data.enums.common.enums.attachment_visibility
+    type: data.enums.common.enums.AttachmentVisibility
     description: "访问级别"
     export: true
     source: { column: data.tables.attachment.columns.visibility }

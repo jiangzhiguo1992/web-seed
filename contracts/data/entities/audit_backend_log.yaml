@@ -18,7 +18,7 @@ model:
   includes: [ ]
   included_by: [ ]
   queries:
-    - data.queries.audit.queries.insert_audit_backend_log
+    - data.queries.audit.queries.InsertAuditBackendLog
 
 fields:
   - id: EventID

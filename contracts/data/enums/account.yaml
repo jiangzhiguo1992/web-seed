@@ -8,106 +8,106 @@ stability: draft
 do_not: [ ]
 
 enums:
-  - id: account_status
+  - id: AccountStatus
     description: "账号状态"
     lifecycles:
       - cap.lifecycles.account
     values:
-      - { value: pending, code: 0, description: "待激活，不能登录" }
-      - { value: active, code: 1, description: "正常，可登录" }
-      - { value: suspended, code: 2, description: "已封禁，不能登录" }
-      - { value: deleted, code: 3, description: "已软删，终态；与 deleted_at 同步" }
+      - { value: Pending, code: 0, description: "待激活，不能登录" }
+      - { value: Active, code: 1, description: "正常，可登录" }
+      - { value: Suspended, code: 2, description: "已封禁，不能登录" }
+      - { value: Deleted, code: 3, description: "已软删，终态；与 deleted_at 同步" }
     used_by:
       - cap.protocols.http.account.paths.admin.v1.account.get
-      - cap.services.account.services.Activate.steps.target_status
-      - cap.services.account.services.Create.steps.status_pending
-      - cap.services.account.services.Delete.steps.status_deleted
-      - cap.services.account.services.List.steps.list_accounts
-      - cap.services.account.services.Suspend.steps.target_status
+      - cap.services.account.services.Activate.steps.targetStatus
+      - cap.services.account.services.Create.steps.statusPending
+      - cap.services.account.services.Delete.steps.statusDeleted
+      - cap.services.account.services.List.steps.listAccounts
+      - cap.services.account.services.Suspend.steps.targetStatus
       - data.entities.account
       - feature.flows.account.operations.browse.steps.list
       - feature.flows.account.operations.browse.steps.validateFilters
 
-  - id: auth_contact_status
+  - id: AuthContactStatus
     description: "手机号/邮箱认证绑定状态"
     lifecycles:
       - cap.lifecycles.auth_contact
     values:
-      - { value: unverified, code: 0, description: "未认证" }
-      - { value: verified, code: 1, description: "已认证" }
-      - { value: disabled, code: 2, description: "已停用" }
+      - { value: Unverified, code: 0, description: "未认证" }
+      - { value: Verified, code: 1, description: "已认证" }
+      - { value: Disabled, code: 2, description: "已停用" }
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post
       - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post
-      - cap.services.auth.services.Bind_email.steps.create_status
-      - cap.services.auth.services.Bind_email.steps.disable_status
-      - cap.services.auth.services.Bind_email.steps.enable_status
-      - cap.services.auth.services.Bind_email.steps.replace_status
-      - cap.services.auth.services.Bind_email.steps.to_binding
-      - cap.services.auth.services.Bind_phone.steps.create_status
-      - cap.services.auth.services.Bind_phone.steps.disable_status
-      - cap.services.auth.services.Bind_phone.steps.enable_status
-      - cap.services.auth.services.Bind_phone.steps.replace_status
-      - cap.services.auth.services.Bind_phone.steps.to_binding
-      - cap.services.verification.services.Send.steps.resolve_target
-      - cap.services.verification.services.Verify.steps.resolve_target
-      - cap.services.verification.services.Verify.steps.status_verified
+      - cap.services.auth.services.BindEmail.steps.createStatus
+      - cap.services.auth.services.BindEmail.steps.disableStatus
+      - cap.services.auth.services.BindEmail.steps.enableStatus
+      - cap.services.auth.services.BindEmail.steps.replaceStatus
+      - cap.services.auth.services.BindEmail.steps.toBinding
+      - cap.services.auth.services.BindPhone.steps.createStatus
+      - cap.services.auth.services.BindPhone.steps.disableStatus
+      - cap.services.auth.services.BindPhone.steps.enableStatus
+      - cap.services.auth.services.BindPhone.steps.replaceStatus
+      - cap.services.auth.services.BindPhone.steps.toBinding
+      - cap.services.verification.services.Send.steps.resolveTarget
+      - cap.services.verification.services.Verify.steps.resolveTarget
+      - cap.services.verification.services.Verify.steps.statusVerified
       - data.entities.auth_email
       - data.entities.auth_phone
 
-  - id: auth_pwd_status
+  - id: AuthPwdStatus
     description: "密码认证绑定状态"
     lifecycles:
       - cap.lifecycles.auth_pwd
     values:
-      - { value: verified, code: 1, description: "已认证" }
-      - { value: disabled, code: 2, description: "已停用" }
+      - { value: Verified, code: 1, description: "已认证" }
+      - { value: Disabled, code: 2, description: "已停用" }
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post
-      - cap.services.auth.services.Bind_password.steps.create_status
-      - cap.services.auth.services.Bind_password.steps.disable_status
-      - cap.services.auth.services.Bind_password.steps.enable_status
-      - cap.services.auth.services.Bind_password.steps.to_binding
+      - cap.services.auth.services.BindPassword.steps.createStatus
+      - cap.services.auth.services.BindPassword.steps.disableStatus
+      - cap.services.auth.services.BindPassword.steps.enableStatus
+      - cap.services.auth.services.BindPassword.steps.toBinding
       - data.entities.auth_pwd
 
-  - id: token_status
+  - id: TokenStatus
     description: "令牌状态"
     lifecycles:
       - cap.lifecycles.token
     values:
-      - { value: active, code: 0, description: "有效" }
-      - { value: revoked, code: 1, description: "已吊销" }
-      - { value: expired, code: 2, description: "已过期" }
+      - { value: Active, code: 0, description: "有效" }
+      - { value: Revoked, code: 1, description: "已吊销" }
+      - { value: Expired, code: 2, description: "已过期" }
     used_by:
-      - cap.services.token.services.Expire.steps.status_expired
-      - cap.services.token.services.Revoke_by_account.steps.status_revoked
+      - cap.services.token.services.Expire.steps.statusExpired
+      - cap.services.token.services.RevokeByAccount.steps.statusRevoked
       - data.entities.token
 
-  - id: token_revoke_reason
+  - id: TokenRevokeReason
     description: "令牌吊销原因"
     lifecycles: [ ]
     values:
-      - { value: rotated, code: 0, description: "正常轮换" }
-      - { value: reused, code: 1, description: "复用检测触发" }
-      - { value: logout, code: 2, description: "登出" }
-      - { value: admin, code: 3, description: "管理员吊销" }
-      - { value: password_change, code: 4, description: "密码变更" }
-      - { value: phone_change, code: 5, description: "手机变更" }
-      - { value: email_change, code: 6, description: "邮箱变更" }
-      - { value: account_revoked, code: 7, description: "账号级吊销" }
+      - { value: Rotated, code: 0, description: "正常轮换" }
+      - { value: Reused, code: 1, description: "复用检测触发" }
+      - { value: Logout, code: 2, description: "登出" }
+      - { value: Admin, code: 3, description: "管理员吊销" }
+      - { value: PasswordChange, code: 4, description: "密码变更" }
+      - { value: PhoneChange, code: 5, description: "手机变更" }
+      - { value: EmailChange, code: 6, description: "邮箱变更" }
+      - { value: AccountRevoked, code: 7, description: "账号级吊销" }
     used_by:
       - cap.services.token.services.Logout.steps.reason
       - cap.services.token.services.Refresh.steps.reason
-      - cap.services.token.services.Revoke_by_account.steps.reason
+      - cap.services.token.services.RevokeByAccount.steps.reason
       - data.entities.token
 
-  - id: auth_type
+  - id: AuthType
     description: "认证方式"
     lifecycles: [ ]
     values:
-      - { value: pwd, code: 0, description: "密码认证" }
-      - { value: phone, code: 1, description: "手机号认证" }
-      - { value: email, code: 2, description: "邮箱认证" }
+      - { value: Pwd, code: 0, description: "密码认证" }
+      - { value: Phone, code: 1, description: "手机号认证" }
+      - { value: Email, code: 2, description: "邮箱认证" }
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post
       - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post
@@ -115,188 +115,188 @@ enums:
       - cap.protocols.http.auth.paths.admin.v1.auth/login.post
       - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post
       - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post
-      - cap.services.auth.services.Bind_email.steps.resolve
-      - cap.services.auth.services.Bind_email.steps.to_binding
-      - cap.services.auth.services.Bind_password.steps.resolve
-      - cap.services.auth.services.Bind_password.steps.to_binding
-      - cap.services.auth.services.Bind_phone.steps.resolve
-      - cap.services.auth.services.Bind_phone.steps.to_binding
-      - cap.services.auth.services.Login.steps.build_result
+      - cap.services.auth.services.BindEmail.steps.resolve
+      - cap.services.auth.services.BindEmail.steps.toBinding
+      - cap.services.auth.services.BindPassword.steps.resolve
+      - cap.services.auth.services.BindPassword.steps.toBinding
+      - cap.services.auth.services.BindPhone.steps.resolve
+      - cap.services.auth.services.BindPhone.steps.toBinding
+      - cap.services.auth.services.Login.steps.buildResult
       - cap.services.auth.services.Login.steps.check
-      - cap.services.auth.services.Login.steps.get_auth_phone_by_number
-      - cap.services.auth.services.Login.steps.get_auth_pwd_by_username
-      - cap.services.auth.services.Login.steps.issue_tokens
+      - cap.services.auth.services.Login.steps.getAuthPhoneByNumber
+      - cap.services.auth.services.Login.steps.getAuthPwdByUsername
+      - cap.services.auth.services.Login.steps.issueTokens
       - cap.services.auth.services.Login.steps.load
-      - cap.services.auth.services.Login.steps.load_branch
-      - cap.services.auth.services.Login.steps.phone_code
-      - cap.services.auth.services.Login.steps.record_branch
-      - cap.services.auth.services.Login.steps.split_identifier
-      - cap.services.verification.services.Revoke_by_auth.steps.guard
-      - cap.services.verification.services.Revoke_by_auth.steps.revoke_active_verifications_by_auth
-      - cap.services.verification.services.Send.steps.build_verification
+      - cap.services.auth.services.Login.steps.loadBranch
+      - cap.services.auth.services.Login.steps.phoneCode
+      - cap.services.auth.services.Login.steps.recordBranch
+      - cap.services.auth.services.Login.steps.splitIdentifier
+      - cap.services.verification.services.RevokeByAuth.steps.guard
+      - cap.services.verification.services.RevokeByAuth.steps.revokeActiveVerificationsByAuth
+      - cap.services.verification.services.Send.steps.buildVerification
       - cap.services.verification.services.Send.steps.create
-      - cap.services.verification.services.Send.steps.normalize_target
-      - cap.services.verification.services.Send.steps.prepare_sms
-      - cap.services.verification.services.Send.steps.render_content
-      - cap.services.verification.services.Send.steps.resolve_auth_id
-      - cap.services.verification.services.Send.steps.resolve_target
-      - cap.services.verification.services.Send.steps.revoke_old
-      - cap.services.verification.services.Send.steps.route_send
-      - cap.services.verification.services.Send.steps.send_email
+      - cap.services.verification.services.Send.steps.normalizeTarget
+      - cap.services.verification.services.Send.steps.prepareSms
+      - cap.services.verification.services.Send.steps.renderContent
+      - cap.services.verification.services.Send.steps.resolveAuthId
+      - cap.services.verification.services.Send.steps.resolveTarget
+      - cap.services.verification.services.Send.steps.revokeOld
+      - cap.services.verification.services.Send.steps.routeSend
+      - cap.services.verification.services.Send.steps.sendEmail
       - cap.services.verification.services.Verify.steps.check
       - cap.services.verification.services.Verify.steps.dispatch
-      - cap.services.verification.services.Verify.steps.input_hash
-      - cap.services.verification.services.Verify.steps.load_verification
-      - cap.services.verification.services.Verify.steps.normalize_target
-      - cap.services.verification.services.Verify.steps.resolve_auth_id
-      - cap.services.verification.services.Verify.steps.resolve_target
+      - cap.services.verification.services.Verify.steps.inputHash
+      - cap.services.verification.services.Verify.steps.loadVerification
+      - cap.services.verification.services.Verify.steps.normalizeTarget
+      - cap.services.verification.services.Verify.steps.resolveAuthId
+      - cap.services.verification.services.Verify.steps.resolveTarget
       - data.entities.verification_body
       - feature.flows.auth.operations.login.steps.login
       - feature.flows.auth.operations.login.steps.validate
       - feature.flows.auth.operations.login.steps.validateLoginForm
-      - feature.flows.auth.operations.send_code.steps.normalize
-      - feature.flows.auth.operations.send_code.steps.send
-      - feature.flows.auth.operations.send_code.steps.validate
-      - feature.flows.auth.operations.send_code.steps.validateTarget
-      - feature.flows.auth.operations.verify_code.steps.validate
-      - feature.flows.auth.operations.verify_code.steps.verify
-      - feature.pages.login.actions.send_code.steps.call
+      - feature.flows.auth.operations.sendCode.steps.normalize
+      - feature.flows.auth.operations.sendCode.steps.send
+      - feature.flows.auth.operations.sendCode.steps.validate
+      - feature.flows.auth.operations.sendCode.steps.validateTarget
+      - feature.flows.auth.operations.verifyCode.steps.validate
+      - feature.flows.auth.operations.verifyCode.steps.verify
+      - feature.pages.login.actions.sendCode.steps.call
       - feature.pages.login.actions.submit.steps.call
-      - feature.pages.login.actions.verify_code.steps.call
+      - feature.pages.login.actions.verifyCode.steps.call
 
-  - id: verification_status
+  - id: VerificationStatus
     description: "验证体状态"
     lifecycles:
       - cap.lifecycles.verification
     values:
-      - { value: pending, code: 0, description: "待发送" }
-      - { value: sent, code: 1, description: "已发送，待验证" }
-      - { value: consumed, code: 2, description: "已消费，终态" }
-      - { value: expired, code: 3, description: "已过期，终态" }
-      - { value: revoked, code: 4, description: "已作废，终态" }
-      - { value: failed, code: 5, description: "发送失败，终态" }
+      - { value: Pending, code: 0, description: "待发送" }
+      - { value: Sent, code: 1, description: "已发送，待验证" }
+      - { value: Consumed, code: 2, description: "已消费，终态" }
+      - { value: Expired, code: 3, description: "已过期，终态" }
+      - { value: Revoked, code: 4, description: "已作废，终态" }
+      - { value: Failed, code: 5, description: "发送失败，终态" }
     used_by:
-      - cap.services.verification.services.Cleanup.steps.status_expired
-      - cap.services.verification.services.Cleanup.steps.status_revoked
-      - cap.services.verification.services.Revoke_by_account.steps.status_revoked
-      - cap.services.verification.services.Revoke_by_auth.steps.status_revoked
-      - cap.services.verification.services.Send.steps.status_failed
-      - cap.services.verification.services.Send.steps.status_revoked
-      - cap.services.verification.services.Send.steps.status_sent
-      - cap.services.verification.services.Verify.steps.status_consumed
-      - cap.services.verification.services.Verify.steps.status_sent
+      - cap.services.verification.services.Cleanup.steps.statusExpired
+      - cap.services.verification.services.Cleanup.steps.statusRevoked
+      - cap.services.verification.services.RevokeByAccount.steps.statusRevoked
+      - cap.services.verification.services.RevokeByAuth.steps.statusRevoked
+      - cap.services.verification.services.Send.steps.statusFailed
+      - cap.services.verification.services.Send.steps.statusRevoked
+      - cap.services.verification.services.Send.steps.statusSent
+      - cap.services.verification.services.Verify.steps.statusConsumed
+      - cap.services.verification.services.Verify.steps.statusSent
       - data.entities.verification_body
 
-  - id: verification_purpose
+  - id: VerificationPurpose
     description: "验证用途"
     lifecycles: [ ]
     values:
-      - { value: register, code: 0, description: "注册" }
-      - { value: login, code: 1, description: "登录" }
-      - { value: reset_password, code: 2, description: "重置密码" }
-      - { value: bind_phone, code: 3, description: "绑定手机号" }
-      - { value: bind_email, code: 4, description: "绑定邮箱" }
-      - { value: unbind_phone, code: 5, description: "解绑手机号" }
-      - { value: unbind_email, code: 6, description: "解绑邮箱" }
-      - { value: change_phone, code: 7, description: "换绑手机号" }
-      - { value: change_email, code: 8, description: "换绑邮箱" }
-      - { value: delete_account, code: 9, description: "注销账号" }
+      - { value: Register, code: 0, description: "注册" }
+      - { value: Login, code: 1, description: "登录" }
+      - { value: ResetPassword, code: 2, description: "重置密码" }
+      - { value: BindPhone, code: 3, description: "绑定手机号" }
+      - { value: BindEmail, code: 4, description: "绑定邮箱" }
+      - { value: UnbindPhone, code: 5, description: "解绑手机号" }
+      - { value: UnbindEmail, code: 6, description: "解绑邮箱" }
+      - { value: ChangePhone, code: 7, description: "换绑手机号" }
+      - { value: ChangeEmail, code: 8, description: "换绑邮箱" }
+      - { value: DeleteAccount, code: 9, description: "注销账号" }
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post
       - cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post
-      - cap.services.verification.services.Revoke_by_auth.steps.no_purpose
-      - cap.services.verification.services.Send.steps.build_verification
+      - cap.services.verification.services.RevokeByAuth.steps.noPurpose
+      - cap.services.verification.services.Send.steps.buildVerification
       - cap.services.verification.services.Send.steps.create
-      - cap.services.verification.services.Send.steps.normalize_target
-      - cap.services.verification.services.Send.steps.prepare_sms
-      - cap.services.verification.services.Send.steps.render_content
-      - cap.services.verification.services.Send.steps.resolve_auth_id
-      - cap.services.verification.services.Send.steps.resolve_target
-      - cap.services.verification.services.Send.steps.revoke_old
-      - cap.services.verification.services.Send.steps.route_send
-      - cap.services.verification.services.Send.steps.send_email
+      - cap.services.verification.services.Send.steps.normalizeTarget
+      - cap.services.verification.services.Send.steps.prepareSms
+      - cap.services.verification.services.Send.steps.renderContent
+      - cap.services.verification.services.Send.steps.resolveAuthId
+      - cap.services.verification.services.Send.steps.resolveTarget
+      - cap.services.verification.services.Send.steps.revokeOld
+      - cap.services.verification.services.Send.steps.routeSend
+      - cap.services.verification.services.Send.steps.sendEmail
       - cap.services.verification.services.Verify.steps.check
       - cap.services.verification.services.Verify.steps.dispatch
-      - cap.services.verification.services.Verify.steps.input_hash
-      - cap.services.verification.services.Verify.steps.load_verification
-      - cap.services.verification.services.Verify.steps.normalize_target
-      - cap.services.verification.services.Verify.steps.resolve_auth_id
-      - cap.services.verification.services.Verify.steps.resolve_target
+      - cap.services.verification.services.Verify.steps.inputHash
+      - cap.services.verification.services.Verify.steps.loadVerification
+      - cap.services.verification.services.Verify.steps.normalizeTarget
+      - cap.services.verification.services.Verify.steps.resolveAuthId
+      - cap.services.verification.services.Verify.steps.resolveTarget
       - data.entities.verification_body
-      - feature.flows.auth.operations.send_code.steps.send
-      - feature.flows.auth.operations.send_code.steps.validate
-      - feature.flows.auth.operations.verify_code.steps.validate
-      - feature.flows.auth.operations.verify_code.steps.verify
-      - feature.pages.login.actions.send_code.steps.call
-      - feature.pages.login.actions.verify_code.steps.call
+      - feature.flows.auth.operations.sendCode.steps.send
+      - feature.flows.auth.operations.sendCode.steps.validate
+      - feature.flows.auth.operations.verifyCode.steps.validate
+      - feature.flows.auth.operations.verifyCode.steps.verify
+      - feature.pages.login.actions.sendCode.steps.call
+      - feature.pages.login.actions.verifyCode.steps.call
 
-  - id: verification_result
+  - id: VerificationResult
     description: "验证动作结果"
     lifecycles: [ ]
     values:
-      - { value: success, code: 1, description: "验证码校验通过" }
-      - { value: mismatch, code: 2, description: "验证码不匹配" }
-      - { value: expired, code: 3, description: "验证码已过期" }
-      - { value: attempts_exceeded, code: 4, description: "失败次数超过上限" }
-      - { value: invalid, code: 5, description: "验证体状态非法：已消费、已作废或已过期" }
+      - { value: Success, code: 1, description: "验证码校验通过" }
+      - { value: Mismatch, code: 2, description: "验证码不匹配" }
+      - { value: Expired, code: 3, description: "验证码已过期" }
+      - { value: AttemptsExceeded, code: 4, description: "失败次数超过上限" }
+      - { value: Invalid, code: 5, description: "验证体状态非法：已消费、已作废或已过期" }
     used_by:
       - cap.services.verification.services.Verify.steps.check
-      - cap.services.verification.services.record_failure.steps.log
+      - cap.services.verification.services.recordFailure.steps.log
       - data.entities.verification_action
 
-  - id: auth_bind_action
+  - id: AuthBindAction
     description: "认证绑定动作（手机/邮箱）"
     lifecycles: [ ]
     values:
-      - { value: create, code: 0, description: "创建绑定" }
-      - { value: enable, code: 1, description: "启用绑定" }
-      - { value: disable, code: 2, description: "停用绑定" }
-      - { value: replace, code: 3, description: "换绑到新的手机号或邮箱" }
+      - { value: Create, code: 0, description: "创建绑定" }
+      - { value: Enable, code: 1, description: "启用绑定" }
+      - { value: Disable, code: 2, description: "停用绑定" }
+      - { value: Replace, code: 3, description: "换绑到新的手机号或邮箱" }
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post
       - cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post
-      - cap.services.auth.services.Bind_email.steps.branch
-      - cap.services.auth.services.Bind_email.steps.create_email_target
-      - cap.services.auth.services.Bind_email.steps.merge_id
-      - cap.services.auth.services.Bind_email.steps.replace_email_target
-      - cap.services.auth.services.Bind_email.steps.resolve
-      - cap.services.auth.services.Bind_email.steps.revoke_branch
-      - cap.services.auth.services.Bind_phone.steps.branch
-      - cap.services.auth.services.Bind_phone.steps.create_phone
-      - cap.services.auth.services.Bind_phone.steps.merge_id
-      - cap.services.auth.services.Bind_phone.steps.replace_phone_target
-      - cap.services.auth.services.Bind_phone.steps.resolve
-      - cap.services.auth.services.Bind_phone.steps.revoke_branch
-      - feature.pages.account_security.actions.bind_email.steps.call
-      - feature.pages.account_security.actions.bind_phone.steps.call
+      - cap.services.auth.services.BindEmail.steps.branch
+      - cap.services.auth.services.BindEmail.steps.createEmailTarget
+      - cap.services.auth.services.BindEmail.steps.mergeId
+      - cap.services.auth.services.BindEmail.steps.replaceEmailTarget
+      - cap.services.auth.services.BindEmail.steps.resolve
+      - cap.services.auth.services.BindEmail.steps.revokeBranch
+      - cap.services.auth.services.BindPhone.steps.branch
+      - cap.services.auth.services.BindPhone.steps.createPhone
+      - cap.services.auth.services.BindPhone.steps.mergeId
+      - cap.services.auth.services.BindPhone.steps.replacePhoneTarget
+      - cap.services.auth.services.BindPhone.steps.resolve
+      - cap.services.auth.services.BindPhone.steps.revokeBranch
+      - feature.pages.account_security.actions.bindEmail.steps.call
+      - feature.pages.account_security.actions.bindPhone.steps.call
 
-  - id: auth_password_action
+  - id: AuthPasswordAction
     description: "密码认证绑定动作"
     lifecycles: [ ]
     values:
-      - { value: create, code: 0, description: "创建密码" }
-      - { value: update, code: 1, description: "修改密码" }
-      - { value: enable, code: 2, description: "启用密码" }
-      - { value: disable, code: 3, description: "停用密码" }
+      - { value: Create, code: 0, description: "创建密码" }
+      - { value: Update, code: 1, description: "修改密码" }
+      - { value: Enable, code: 2, description: "启用密码" }
+      - { value: Disable, code: 3, description: "停用密码" }
     used_by:
       - cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post
-      - cap.services.auth.services.Bind_password.steps.branch
-      - cap.services.auth.services.Bind_password.steps.check_password_create
-      - cap.services.auth.services.Bind_password.steps.check_password_update
-      - cap.services.auth.services.Bind_password.steps.create_username
-      - cap.services.auth.services.Bind_password.steps.hash_create
-      - cap.services.auth.services.Bind_password.steps.hash_update
-      - cap.services.auth.services.Bind_password.steps.resolve
-      - cap.services.auth.services.Bind_password.steps.revoke_branch
-      - feature.pages.account_security.actions.bind_password.steps.call
+      - cap.services.auth.services.BindPassword.steps.branch
+      - cap.services.auth.services.BindPassword.steps.checkPasswordCreate
+      - cap.services.auth.services.BindPassword.steps.checkPasswordUpdate
+      - cap.services.auth.services.BindPassword.steps.createUsername
+      - cap.services.auth.services.BindPassword.steps.hashCreate
+      - cap.services.auth.services.BindPassword.steps.hashUpdate
+      - cap.services.auth.services.BindPassword.steps.resolve
+      - cap.services.auth.services.BindPassword.steps.revokeBranch
+      - feature.pages.account_security.actions.bindPassword.steps.call
 
-  - id: login_failed_reason
+  - id: LoginFailedReason
     description: "登录失败原因"
     lifecycles: [ ]
     values:
-      - { value: bad_password, code: 0, description: "密码错误" }
-      - { value: locked, code: 1, description: "账号锁定" }
-      - { value: suspended, code: 2, description: "账号封禁" }
-      - { value: not_found, code: 3, description: "账号不存在" }
+      - { value: BadPassword, code: 0, description: "密码错误" }
+      - { value: Locked, code: 1, description: "账号锁定" }
+      - { value: Suspended, code: 2, description: "账号封禁" }
+      - { value: NotFound, code: 3, description: "账号不存在" }
     used_by:
       - cap.services.auth.services.Login.steps.check

@@ -15,28 +15,28 @@ crud:
   tables:
     - { table: data.storage.tables.postgres.webseed.attachment, archives: [ ], caches: [ ] }
   create:
-    attachment.id: [ create_attachment ]
-    attachment.status: [ create_attachment ]
-    attachment.created_at: [ create_attachment ]
-    attachment.updated_at: [ create_attachment ]
+    attachment.id: [ CreateAttachment ]
+    attachment.status: [ CreateAttachment ]
+    attachment.created_at: [ CreateAttachment ]
+    attachment.updated_at: [ CreateAttachment ]
     attachment.deleted_at: [ ]
-    attachment.owner_table_name: [ create_attachment ]
-    attachment.owner_id: [ create_attachment ]
-    attachment.purpose: [ create_attachment ]
-    attachment.sort: [ create_attachment ]
-    attachment.object_key: [ create_attachment ]
-    attachment.original_name: [ create_attachment ]
-    attachment.content_type: [ create_attachment ]
-    attachment.size_bytes: [ create_attachment ]
-    attachment.sha256: [ create_attachment ]
-    attachment.visibility: [ create_attachment ]
-    attachment.replaces_id: [ create_attachment ]
+    attachment.owner_table_name: [ CreateAttachment ]
+    attachment.owner_id: [ CreateAttachment ]
+    attachment.purpose: [ CreateAttachment ]
+    attachment.sort: [ CreateAttachment ]
+    attachment.object_key: [ CreateAttachment ]
+    attachment.original_name: [ CreateAttachment ]
+    attachment.content_type: [ CreateAttachment ]
+    attachment.size_bytes: [ CreateAttachment ]
+    attachment.sha256: [ CreateAttachment ]
+    attachment.visibility: [ CreateAttachment ]
+    attachment.replaces_id: [ CreateAttachment ]
   delete:
-    attachment.id: [ soft_delete_attachment ]
-    attachment.status: [ soft_delete_attachment, soft_delete_stale_uploads, soft_delete_stale_failed_uploads ]
-    attachment.created_at: [ soft_delete_stale_uploads, soft_delete_stale_failed_uploads ]
-    attachment.updated_at: [ soft_delete_attachment, soft_delete_stale_uploads, soft_delete_stale_failed_uploads ]
-    attachment.deleted_at: [ soft_delete_attachment, soft_delete_stale_uploads, soft_delete_stale_failed_uploads ]
+    attachment.id: [ SoftDeleteAttachment ]
+    attachment.status: [ SoftDeleteAttachment, SoftDeleteStaleUploads, SoftDeleteStaleFailedUploads ]
+    attachment.created_at: [ SoftDeleteStaleUploads, SoftDeleteStaleFailedUploads ]
+    attachment.updated_at: [ SoftDeleteAttachment, SoftDeleteStaleUploads, SoftDeleteStaleFailedUploads ]
+    attachment.deleted_at: [ SoftDeleteAttachment, SoftDeleteStaleUploads, SoftDeleteStaleFailedUploads ]
     attachment.owner_table_name: [ ]
     attachment.owner_id: [ ]
     attachment.purpose: [ ]
@@ -50,9 +50,9 @@ crud:
     attachment.replaces_id: [ ]
   update:
     attachment.id: [ ]
-    attachment.status: [ set_attachment_status ]
+    attachment.status: [ SetAttachmentStatus ]
     attachment.created_at: [ ]
-    attachment.updated_at: [ set_attachment_status ]
+    attachment.updated_at: [ SetAttachmentStatus ]
     attachment.deleted_at: [ ]
     attachment.owner_table_name: [ ]
     attachment.owner_id: [ ]
@@ -66,46 +66,46 @@ crud:
     attachment.visibility: [ ]
     attachment.replaces_id: [ ]
   read:
-    attachment.id: [ list_attachments, get_attachment, create_attachment, set_attachment_status, soft_delete_attachment ]
-    attachment.status: [ list_attachments, get_attachment, create_attachment, set_attachment_status, soft_delete_stale_uploads, soft_delete_stale_failed_uploads ]
-    attachment.created_at: [ list_attachments, get_attachment, create_attachment, set_attachment_status, soft_delete_stale_uploads, soft_delete_stale_failed_uploads ]
-    attachment.updated_at: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
-    attachment.deleted_at: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
-    attachment.owner_table_name: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
-    attachment.owner_id: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
-    attachment.purpose: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
-    attachment.sort: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
-    attachment.object_key: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
-    attachment.original_name: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
-    attachment.content_type: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
-    attachment.size_bytes: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
-    attachment.sha256: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
-    attachment.visibility: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
-    attachment.replaces_id: [ list_attachments, get_attachment, create_attachment, set_attachment_status ]
+    attachment.id: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus, SoftDeleteAttachment ]
+    attachment.status: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus, SoftDeleteStaleUploads, SoftDeleteStaleFailedUploads ]
+    attachment.created_at: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus, SoftDeleteStaleUploads, SoftDeleteStaleFailedUploads ]
+    attachment.updated_at: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus ]
+    attachment.deleted_at: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus ]
+    attachment.owner_table_name: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus ]
+    attachment.owner_id: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus ]
+    attachment.purpose: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus ]
+    attachment.sort: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus ]
+    attachment.object_key: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus ]
+    attachment.original_name: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus ]
+    attachment.content_type: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus ]
+    attachment.size_bytes: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus ]
+    attachment.sha256: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus ]
+    attachment.visibility: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus ]
+    attachment.replaces_id: [ ListAttachments, GetAttachment, CreateAttachment, SetAttachmentStatus ]
   services:
-    - cap.services.attachment.services.Cleanup_stale_uploads.steps.soft_delete_failed
-    - cap.services.attachment.services.Cleanup_stale_uploads.steps.soft_delete_stale
-    - cap.services.attachment.services.Complete_upload.steps.get_attachment
-    - cap.services.attachment.services.Complete_upload.steps.set_attachment_status
-    - cap.services.attachment.services.Complete_upload.steps.soft_delete_old
-    - cap.services.attachment.services.Create_upload.steps.create_attachment
-    - cap.services.attachment.services.Delete.steps.get_attachment
-    - cap.services.attachment.services.Delete.steps.soft_delete_attachment
-    - cap.services.attachment.services.Fail_upload.steps.get_attachment
-    - cap.services.attachment.services.Fail_upload.steps.set_attachment_status
-    - cap.services.attachment.services.Get.steps.get_attachment
-    - cap.services.attachment.services.Get_download_url.steps.get_attachment
-    - cap.services.attachment.services.List.steps.list_attachments
+    - cap.services.attachment.services.CleanupStaleUploads.steps.softDeleteFailed
+    - cap.services.attachment.services.CleanupStaleUploads.steps.softDeleteStale
+    - cap.services.attachment.services.CompleteUpload.steps.getAttachment
+    - cap.services.attachment.services.CompleteUpload.steps.setAttachmentStatus
+    - cap.services.attachment.services.CompleteUpload.steps.softDeleteOld
+    - cap.services.attachment.services.CreateUpload.steps.createAttachment
+    - cap.services.attachment.services.Delete.steps.getAttachment
+    - cap.services.attachment.services.Delete.steps.softDeleteAttachment
+    - cap.services.attachment.services.FailUpload.steps.getAttachment
+    - cap.services.attachment.services.FailUpload.steps.setAttachmentStatus
+    - cap.services.attachment.services.Get.steps.getAttachment
+    - cap.services.attachment.services.GetDownloadURL.steps.getAttachment
+    - cap.services.attachment.services.List.steps.listAttachments
 
 queries:
-  - id: list_attachments
+  - id: ListAttachments
     description: "按所有者、用途列出附件并保持顺序"
     tables:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: owner_table_name, type: _types.basics.string, description: "所有者物理表名" }
-      - { id: owner_id, type: _types.customs.id, description: "所有者行 ID" }
+      - { id: ownerTableName, type: _types.basics.string, description: "所有者物理表名" }
+      - { id: ownerID, type: _types.customs.id, description: "所有者行 ID" }
       - { id: purpose, type: _types.basics.string, nullable: true, description: "用途" }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移量" }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
@@ -116,9 +116,9 @@ queries:
     index_ref:
       - { index: data.tables.attachment.indexes.idx_attachment_owner, columns: [ deleted_at, owner_table_name, owner_id, purpose, sort, id ] }
     used_by:
-      - cap.services.attachment.services.List.steps.list_attachments
+      - cap.services.attachment.services.List.steps.listAttachments
 
-  - id: get_attachment
+  - id: GetAttachment
     description: "按 ID 读取附件"
     tables:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
@@ -132,13 +132,13 @@ queries:
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.attachment.services.Complete_upload.steps.get_attachment
-      - cap.services.attachment.services.Delete.steps.get_attachment
-      - cap.services.attachment.services.Fail_upload.steps.get_attachment
-      - cap.services.attachment.services.Get.steps.get_attachment
-      - cap.services.attachment.services.Get_download_url.steps.get_attachment
+      - cap.services.attachment.services.CompleteUpload.steps.getAttachment
+      - cap.services.attachment.services.Delete.steps.getAttachment
+      - cap.services.attachment.services.FailUpload.steps.getAttachment
+      - cap.services.attachment.services.Get.steps.getAttachment
+      - cap.services.attachment.services.GetDownloadURL.steps.getAttachment
 
-  - id: create_attachment
+  - id: CreateAttachment
     description: "创建附件元数据并返回实体；对象字节由客户端直传对象存储"
     tables:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: create, columns: [ id, status, created_at, updated_at, owner_table_name, owner_id, purpose, sort, object_key, original_name, content_type, size_bytes, sha256, visibility, replaces_id ] }
@@ -146,31 +146,31 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: owner_table_name, type: _types.basics.string, description: "所有者物理表名" }
-      - { id: owner_id, type: _types.customs.id, description: "所有者行 ID" }
+      - { id: ownerTableName, type: _types.basics.string, description: "所有者物理表名" }
+      - { id: ownerID, type: _types.customs.id, description: "所有者行 ID" }
       - { id: purpose, type: _types.basics.string, description: "用途" }
       - { id: sort, type: _types.basics.integer.32, description: "展示顺序" }
-      - { id: object_key, type: _types.basics.string, description: "对象存储 key" }
-      - { id: original_name, type: _types.basics.string, description: "原始文件名" }
-      - { id: content_type, type: _types.basics.string, description: "MIME 类型" }
-      - { id: size_bytes, type: _types.customs.byte_size, description: "对象大小（字节）" }
+      - { id: objectKey, type: _types.basics.string, description: "对象存储 key" }
+      - { id: originalName, type: _types.basics.string, description: "原始文件名" }
+      - { id: contentType, type: _types.basics.string, description: "MIME 类型" }
+      - { id: sizeBytes, type: _types.customs.byte_size, description: "对象大小（字节）" }
       - { id: sha256, type: _types.basics.string, nullable: true, description: "内容 SHA-256 摘要" }
       - { id: visibility, type: _types.basics.integer.32, description: "访问级别" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
-      - { id: replaces_id, type: _types.customs.id, nullable: true, description: "被替换的旧附件 ID" }
+      - { id: replacesID, type: _types.customs.id, nullable: true, description: "被替换的旧附件 ID" }
     returns:
       - { id: attachment, kind: entity, type: data.entities.attachment, description: "附件实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.ATTACHMENT_OBJECT_KEY_TAKEN
-      - platform.errors.common.errors.ATTACHMENT_OWNER_INVALID
-      - platform.errors.common.errors.ATTACHMENT_INVALID
+      - platform.errors.common.errors.AttachmentObjectKeyTaken
+      - platform.errors.common.errors.AttachmentOwnerInvalid
+      - platform.errors.common.errors.AttachmentInvalid
     index_ref:
       - { index: data.tables.attachment.indexes.uq_attachment_object_key, columns: [ object_key ] }
     used_by:
-      - cap.services.attachment.services.Create_upload.steps.create_attachment
+      - cap.services.attachment.services.CreateUpload.steps.createAttachment
 
-  - id: set_attachment_status
+  - id: SetAttachmentStatus
     description: "设置附件状态并返回实体"
     tables:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: update, columns: [ status, updated_at ] }
@@ -183,14 +183,14 @@ queries:
       - { id: attachment, kind: entity, type: data.entities.attachment, description: "附件实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
+      - platform.errors.common.errors.AttachmentIllegalTransition
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.attachment.services.Complete_upload.steps.set_attachment_status
-      - cap.services.attachment.services.Fail_upload.steps.set_attachment_status
+      - cap.services.attachment.services.CompleteUpload.steps.setAttachmentStatus
+      - cap.services.attachment.services.FailUpload.steps.setAttachmentStatus
 
-  - id: soft_delete_attachment
+  - id: SoftDeleteAttachment
     description: "软删附件并同步 status 与 deleted_at；id 为 null 时视为无替换目标"
     tables:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: delete, columns: [ id, status, updated_at, deleted_at ], references: [ data.storage.tables.postgres.webseed.attachment ] }
@@ -200,17 +200,17 @@ queries:
       - { id: id, type: _types.customs.id, nullable: true, description: "主键 ID" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.ATTACHMENT_ILLEGAL_TRANSITION
+      - platform.errors.common.errors.AttachmentIllegalTransition
     index_ref:
       - { index: data.tables.attachment.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.attachment.services.Complete_upload.steps.soft_delete_old
-      - cap.services.attachment.services.Delete.steps.soft_delete_attachment
+      - cap.services.attachment.services.CompleteUpload.steps.softDeleteOld
+      - cap.services.attachment.services.Delete.steps.softDeleteAttachment
 
-  - id: soft_delete_stale_uploads
+  - id: SoftDeleteStaleUploads
     description: "软删超过 cutoff 仍停留在 uploading 的附件"
     tables:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: delete, columns: [ status, created_at, updated_at, deleted_at ], references: [ data.storage.tables.postgres.webseed.attachment ] }
@@ -220,15 +220,15 @@ queries:
       - { id: cutoff, type: _types.basics.timestamp.long, description: "超时判定截止时间" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.attachment.indexes.idx_attachment_stale_upload, columns: [ status, created_at ] }
     used_by:
-      - cap.services.attachment.services.Cleanup_stale_uploads.steps.soft_delete_stale
+      - cap.services.attachment.services.CleanupStaleUploads.steps.softDeleteStale
 
-  - id: soft_delete_stale_failed_uploads
+  - id: SoftDeleteStaleFailedUploads
     description: "软删超过 cutoff 仍停留在 failure 的附件"
     tables:
       - { table: data.storage.tables.postgres.webseed.attachment, kind: delete, columns: [ status, created_at, updated_at, deleted_at ], references: [ data.storage.tables.postgres.webseed.attachment ] }
@@ -238,10 +238,10 @@ queries:
       - { id: cutoff, type: _types.basics.timestamp.long, description: "超时判定截止时间" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.attachment.indexes.idx_attachment_stale_upload, columns: [ status, created_at ] }
     used_by:
-      - cap.services.attachment.services.Cleanup_stale_uploads.steps.soft_delete_failed
+      - cap.services.attachment.services.CleanupStaleUploads.steps.softDeleteFailed

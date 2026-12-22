@@ -190,3 +190,17 @@ func TestLoadCurrentIndexUsesStagedContent(t *testing.T) {
 		t.Fatalf("worktree should still be baseline, got %v", got)
 	}
 }
+
+func TestCompareEnumsAllowsNamingMigration(t *testing.T) {
+	before := enumSet{
+		"account_status": {Values: map[string]int{"pending": 0, "active": 1, "suspended": 2}},
+		"token_status":   {Values: map[string]int{"active": 1}},
+	}
+	after := enumSet{
+		"AccountStatus": {Values: map[string]int{"Pending": 0, "Active": 1, "Suspended": 2}},
+		"TokenStatus":   {Values: map[string]int{"Active": 1}},
+	}
+	if got := compareEnums(before, after); len(got) != 0 {
+		t.Fatalf("case/separator naming migration reported as removal: %v", got)
+	}
+}

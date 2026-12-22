@@ -20,7 +20,7 @@ table:
   references: [ ]
   referenced_by: [ ]
   queries:
-    - data.queries.audit.queries.insert_audit_frontend_log
+    - data.queries.audit.queries.InsertAuditFrontendLog
 
 columns:
   - id: event_id
@@ -190,4 +190,4 @@ indexes:
     comment: "同一事件 + 同一请求幂等；前端上报批次去重"
     unique: true
     used_by:
-      - data.queries.audit.queries.insert_audit_frontend_log
+      - data.queries.audit.queries.InsertAuditFrontendLog

@@ -60,27 +60,27 @@ crud:
     unit.sort: [ ]
     unit.remark: [ ]
   read:
-    unit.id: [ get_unit_by_code, list_units, list_unit_children ]
-    unit.status: [ get_unit_by_code, list_units, list_unit_children ]
-    unit.created_at: [ get_unit_by_code, list_units, list_unit_children ]
-    unit.updated_at: [ get_unit_by_code, list_units, list_unit_children ]
-    unit.deleted_at: [ get_unit_by_code, list_units, list_unit_children ]
-    unit.parent_id: [ get_unit_by_code, list_units, list_unit_children ]
-    unit.code: [ get_unit_by_code, list_units, list_unit_children ]
-    unit.name: [ get_unit_by_code, list_units, list_unit_children ]
-    unit.dimension: [ get_unit_by_code, list_units, list_unit_children ]
-    unit.rate: [ get_unit_by_code, list_units, list_unit_children ]
-    unit.symbol: [ get_unit_by_code, list_units, list_unit_children ]
-    unit.step: [ get_unit_by_code, list_units, list_unit_children ]
-    unit.sort: [ get_unit_by_code, list_units, list_unit_children ]
-    unit.remark: [ get_unit_by_code, list_units, list_unit_children ]
+    unit.id: [ GetUnitByCode, ListUnits, ListUnitChildren ]
+    unit.status: [ GetUnitByCode, ListUnits, ListUnitChildren ]
+    unit.created_at: [ GetUnitByCode, ListUnits, ListUnitChildren ]
+    unit.updated_at: [ GetUnitByCode, ListUnits, ListUnitChildren ]
+    unit.deleted_at: [ GetUnitByCode, ListUnits, ListUnitChildren ]
+    unit.parent_id: [ GetUnitByCode, ListUnits, ListUnitChildren ]
+    unit.code: [ GetUnitByCode, ListUnits, ListUnitChildren ]
+    unit.name: [ GetUnitByCode, ListUnits, ListUnitChildren ]
+    unit.dimension: [ GetUnitByCode, ListUnits, ListUnitChildren ]
+    unit.rate: [ GetUnitByCode, ListUnits, ListUnitChildren ]
+    unit.symbol: [ GetUnitByCode, ListUnits, ListUnitChildren ]
+    unit.step: [ GetUnitByCode, ListUnits, ListUnitChildren ]
+    unit.sort: [ GetUnitByCode, ListUnits, ListUnitChildren ]
+    unit.remark: [ GetUnitByCode, ListUnits, ListUnitChildren ]
   services:
     - cap.services.unit.services.Get.steps.load
-    - cap.services.unit.services.List.steps.list_units
-    - cap.services.unit.services.List_children.steps.children
+    - cap.services.unit.services.List.steps.listUnits
+    - cap.services.unit.services.ListChildren.steps.children
 
 queries:
-  - id: get_unit_by_code
+  - id: GetUnitByCode
     description: "按编码读取单个计量单位"
     tables:
       - { table: data.storage.tables.postgres.webseed.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
@@ -91,13 +91,13 @@ queries:
       - { id: unit, kind: entity, type: data.entities.unit, nullable: true, description: "计量单位实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     index_ref:
       - { index: data.tables.unit.indexes.uq_unit_code, columns: [ code ] }
     used_by:
       - cap.services.unit.services.Get.steps.load
 
-  - id: list_units
+  - id: ListUnits
     description: "按量纲分页列出计量单位"
     tables:
       - { table: data.storage.tables.postgres.webseed.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
@@ -113,15 +113,15 @@ queries:
     index_ref:
       - { index: data.tables.unit.indexes.idx_unit_dimension_sort, columns: [ deleted_at, dimension, sort, id ] }
     used_by:
-      - cap.services.unit.services.List.steps.list_units
+      - cap.services.unit.services.List.steps.listUnits
 
-  - id: list_unit_children
+  - id: ListUnitChildren
     description: "按父单位列出直接子单位"
     tables:
       - { table: data.storage.tables.postgres.webseed.unit, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, dimension, rate, symbol, step, sort, remark ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: parent_id, type: _types.customs.id, description: "父节点 ID" }
+      - { id: parentID, type: _types.customs.id, description: "父节点 ID" }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移量" }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
     returns:
@@ -131,4 +131,4 @@ queries:
     index_ref:
       - { index: data.tables.unit.indexes.idx_unit_parent, columns: [ parent_id ] }
     used_by:
-      - cap.services.unit.services.List_children.steps.children
+      - cap.services.unit.services.ListChildren.steps.children

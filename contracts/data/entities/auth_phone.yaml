@@ -19,16 +19,16 @@ model:
   included_by:
     - { entity: data.entities.account, field: AuthPhone, cardinality: one_to_one }
   queries:
-    - data.queries.auth.queries.create_auth_phone
-    - data.queries.auth.queries.get_auth_phone_by_id
-    - data.queries.auth.queries.get_auth_phone_by_number
-    - data.queries.auth.queries.resolve_verification_target
-    - data.queries.auth.queries.set_auth_phone_status
-    - data.queries.auth.queries.soft_delete_auth_phone_by_account
+    - data.queries.auth.queries.CreateAuthPhone
+    - data.queries.auth.queries.GetAuthPhoneByID
+    - data.queries.auth.queries.GetAuthPhoneByNumber
+    - data.queries.auth.queries.ResolveVerificationTarget
+    - data.queries.auth.queries.SetAuthPhoneStatus
+    - data.queries.auth.queries.SoftDeleteAuthPhoneByAccount
 
 fields:
   - id: Status
-    type: data.enums.account.enums.auth_contact_status
+    type: data.enums.account.enums.AuthContactStatus
     description: "认证记录状态"
     export: true
     source: { column: data.tables.auth_phone.columns.status }

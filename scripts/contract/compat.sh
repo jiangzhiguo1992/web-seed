@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 契约兼容性：enum append-only（枚举 id/value/code；允许旧 value/code 全部原样保留在新枚举中的拆分/改名；默认 HEAD^1）；配置 CONTRACT_BASELINE_REF 时对比生成 OpenAPI。
+# 契约兼容性：enum append-only（枚举 id/value/code；id/value 仅大小写或下划线差异视为命名迁移；允许旧 value/code 全部原样保留在新枚举中的拆分/改名；默认 HEAD^1）；配置 CONTRACT_BASELINE_REF 时对比生成 OpenAPI。
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 

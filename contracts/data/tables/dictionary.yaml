@@ -22,18 +22,18 @@ table:
   referenced_by:
     - data.tables.dictionary.columns.parent_id
   queries:
-    - data.queries.dictionary.queries.bulk_create_dictionaries
-    - data.queries.dictionary.queries.create_dictionary
-    - data.queries.dictionary.queries.exists_dictionary_children
-    - data.queries.dictionary.queries.exists_dictionary_code
-    - data.queries.dictionary.queries.get_dictionary
-    - data.queries.dictionary.queries.get_dictionary_by_id
-    - data.queries.dictionary.queries.list_dictionary_children
-    - data.queries.dictionary.queries.list_root_dictionaries
-    - data.queries.dictionary.queries.move_dictionary
-    - data.queries.dictionary.queries.set_dictionary_status
-    - data.queries.dictionary.queries.soft_delete_dictionary
-    - data.queries.dictionary.queries.update_dictionary
+    - data.queries.dictionary.queries.BulkCreateDictionaries
+    - data.queries.dictionary.queries.CreateDictionary
+    - data.queries.dictionary.queries.ExistsDictionaryChildren
+    - data.queries.dictionary.queries.ExistsDictionaryCode
+    - data.queries.dictionary.queries.GetDictionary
+    - data.queries.dictionary.queries.GetDictionaryByID
+    - data.queries.dictionary.queries.ListDictionaryChildren
+    - data.queries.dictionary.queries.ListRootDictionaries
+    - data.queries.dictionary.queries.MoveDictionary
+    - data.queries.dictionary.queries.SetDictionaryStatus
+    - data.queries.dictionary.queries.SoftDeleteDictionary
+    - data.queries.dictionary.queries.UpdateDictionary
 
 columns:
   - id: parent_id
@@ -90,17 +90,17 @@ indexes:
     columns: [ code ]
     comment: "字典编码全局唯一；停用或软删后不释放"
     unique: true
-    on_violation: platform.errors.common.errors.DICTIONARY_CODE_TAKEN
+    on_violation: platform.errors.common.errors.DictionaryCodeTaken
     used_by:
-      - data.queries.dictionary.queries.bulk_create_dictionaries
-      - data.queries.dictionary.queries.create_dictionary
-      - data.queries.dictionary.queries.exists_dictionary_code
-      - data.queries.dictionary.queries.get_dictionary
+      - data.queries.dictionary.queries.BulkCreateDictionaries
+      - data.queries.dictionary.queries.CreateDictionary
+      - data.queries.dictionary.queries.ExistsDictionaryCode
+      - data.queries.dictionary.queries.GetDictionary
 
   - id: idx_dictionary_parent_sort
     columns: [ deleted_at, parent_id, sort, id ]
     comment: "按父节点列出子节点并保持展示顺序"
     used_by:
-      - data.queries.dictionary.queries.exists_dictionary_children
-      - data.queries.dictionary.queries.list_dictionary_children
-      - data.queries.dictionary.queries.list_root_dictionaries
+      - data.queries.dictionary.queries.ExistsDictionaryChildren
+      - data.queries.dictionary.queries.ListDictionaryChildren
+      - data.queries.dictionary.queries.ListRootDictionaries

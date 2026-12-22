@@ -13,66 +13,66 @@ crud:
   tables:
     - { table: data.storage.tables.postgres.webseed.account, archives: [ ], caches: [ data.storage.caches.redis.web-seed-account ] }
   create:
-    account.id: [ create_account ]
-    account.status: [ create_account ]
-    account.created_at: [ create_account ]
-    account.updated_at: [ create_account ]
+    account.id: [ CreateAccount ]
+    account.status: [ CreateAccount ]
+    account.created_at: [ CreateAccount ]
+    account.updated_at: [ CreateAccount ]
     account.deleted_at: [ ]
-    account.number: [ create_account ]
-    account.nickname: [ create_account ]
-    account.user_id: [ create_account ]
+    account.number: [ CreateAccount ]
+    account.nickname: [ CreateAccount ]
+    account.user_id: [ CreateAccount ]
   delete:
-    account.id: [ soft_delete_account ]
-    account.status: [ soft_delete_account ]
+    account.id: [ SoftDeleteAccount ]
+    account.status: [ SoftDeleteAccount ]
     account.created_at: [ ]
-    account.updated_at: [ soft_delete_account ]
-    account.deleted_at: [ soft_delete_account ]
+    account.updated_at: [ SoftDeleteAccount ]
+    account.deleted_at: [ SoftDeleteAccount ]
     account.number: [ ]
     account.nickname: [ ]
     account.user_id: [ ]
   update:
     account.id: [ ]
-    account.status: [ set_account_status ]
+    account.status: [ SetAccountStatus ]
     account.created_at: [ ]
-    account.updated_at: [ update_account, set_account_status ]
+    account.updated_at: [ UpdateAccount, SetAccountStatus ]
     account.deleted_at: [ ]
     account.number: [ ]
-    account.nickname: [ update_account ]
+    account.nickname: [ UpdateAccount ]
     account.user_id: [ ]
   read:
-    account.id: [ get_account, list_accounts, create_account, update_account, set_account_status, soft_delete_account ]
-    account.status: [ get_account, list_accounts, create_account, update_account, set_account_status ]
-    account.created_at: [ get_account, list_accounts, create_account, update_account, set_account_status ]
-    account.updated_at: [ get_account, list_accounts, create_account, update_account, set_account_status ]
-    account.deleted_at: [ get_account, list_accounts, create_account, update_account, set_account_status ]
-    account.number: [ get_account, exists_account_number, list_accounts, create_account, update_account, set_account_status ]
-    account.nickname: [ get_account, list_accounts, create_account, update_account, set_account_status ]
-    account.user_id: [ get_account, list_accounts, create_account, update_account, set_account_status ]
+    account.id: [ GetAccount, ListAccounts, CreateAccount, UpdateAccount, SetAccountStatus, SoftDeleteAccount ]
+    account.status: [ GetAccount, ListAccounts, CreateAccount, UpdateAccount, SetAccountStatus ]
+    account.created_at: [ GetAccount, ListAccounts, CreateAccount, UpdateAccount, SetAccountStatus ]
+    account.updated_at: [ GetAccount, ListAccounts, CreateAccount, UpdateAccount, SetAccountStatus ]
+    account.deleted_at: [ GetAccount, ListAccounts, CreateAccount, UpdateAccount, SetAccountStatus ]
+    account.number: [ GetAccount, ExistsAccountNumber, ListAccounts, CreateAccount, UpdateAccount, SetAccountStatus ]
+    account.nickname: [ GetAccount, ListAccounts, CreateAccount, UpdateAccount, SetAccountStatus ]
+    account.user_id: [ GetAccount, ListAccounts, CreateAccount, UpdateAccount, SetAccountStatus ]
   services:
-    - cap.services.account.services.Activate.steps.get_account
-    - cap.services.account.services.Activate.steps.set_account_status
-    - cap.services.account.services.Create.steps.create_account
-    - cap.services.account.services.Create.steps.exists_account_number
-    - cap.services.account.services.Delete.steps.get_account
-    - cap.services.account.services.Delete.steps.soft_delete_account
-    - cap.services.account.services.Get.steps.get_account
-    - cap.services.account.services.List.steps.list_accounts
-    - cap.services.account.services.Suspend.steps.get_account
-    - cap.services.account.services.Suspend.steps.set_account_status
-    - cap.services.account.services.Update.steps.get_account
-    - cap.services.account.services.Update.steps.update_account
-    - cap.services.auth.services.Bind_email.steps.load_account
-    - cap.services.auth.services.Bind_password.steps.load_account
-    - cap.services.auth.services.Bind_phone.steps.load_account
-    - cap.services.auth.services.Login.steps.load_account
-    - cap.services.token.services.Issue.steps.load_account
-    - cap.services.token.services.Refresh.steps.load_account
-    - cap.services.token.services.Verify.steps.get_account
-    - cap.services.verification.services.Send.steps.load_account
-    - cap.services.verification.services.Verify.steps.load_account
+    - cap.services.account.services.Activate.steps.getAccount
+    - cap.services.account.services.Activate.steps.setAccountStatus
+    - cap.services.account.services.Create.steps.createAccount
+    - cap.services.account.services.Create.steps.existsAccountNumber
+    - cap.services.account.services.Delete.steps.getAccount
+    - cap.services.account.services.Delete.steps.softDeleteAccount
+    - cap.services.account.services.Get.steps.getAccount
+    - cap.services.account.services.List.steps.listAccounts
+    - cap.services.account.services.Suspend.steps.getAccount
+    - cap.services.account.services.Suspend.steps.setAccountStatus
+    - cap.services.account.services.Update.steps.getAccount
+    - cap.services.account.services.Update.steps.updateAccount
+    - cap.services.auth.services.BindEmail.steps.loadAccount
+    - cap.services.auth.services.BindPassword.steps.loadAccount
+    - cap.services.auth.services.BindPhone.steps.loadAccount
+    - cap.services.auth.services.Login.steps.loadAccount
+    - cap.services.token.services.Issue.steps.loadAccount
+    - cap.services.token.services.Refresh.steps.loadAccount
+    - cap.services.token.services.Verify.steps.getAccount
+    - cap.services.verification.services.Send.steps.loadAccount
+    - cap.services.verification.services.Verify.steps.loadAccount
 
 queries:
-  - id: get_account
+  - id: GetAccount
     description: "按 ID 读取账号实体"
     tables:
       - { table: data.storage.tables.postgres.webseed.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ] }
@@ -88,22 +88,22 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.Activate.steps.get_account
-      - cap.services.account.services.Delete.steps.get_account
-      - cap.services.account.services.Get.steps.get_account
-      - cap.services.account.services.Suspend.steps.get_account
-      - cap.services.account.services.Update.steps.get_account
-      - cap.services.auth.services.Bind_email.steps.load_account
-      - cap.services.auth.services.Bind_password.steps.load_account
-      - cap.services.auth.services.Bind_phone.steps.load_account
-      - cap.services.auth.services.Login.steps.load_account
-      - cap.services.token.services.Issue.steps.load_account
-      - cap.services.token.services.Refresh.steps.load_account
-      - cap.services.token.services.Verify.steps.get_account
-      - cap.services.verification.services.Send.steps.load_account
-      - cap.services.verification.services.Verify.steps.load_account
+      - cap.services.account.services.Activate.steps.getAccount
+      - cap.services.account.services.Delete.steps.getAccount
+      - cap.services.account.services.Get.steps.getAccount
+      - cap.services.account.services.Suspend.steps.getAccount
+      - cap.services.account.services.Update.steps.getAccount
+      - cap.services.auth.services.BindEmail.steps.loadAccount
+      - cap.services.auth.services.BindPassword.steps.loadAccount
+      - cap.services.auth.services.BindPhone.steps.loadAccount
+      - cap.services.auth.services.Login.steps.loadAccount
+      - cap.services.token.services.Issue.steps.loadAccount
+      - cap.services.token.services.Refresh.steps.loadAccount
+      - cap.services.token.services.Verify.steps.getAccount
+      - cap.services.verification.services.Send.steps.loadAccount
+      - cap.services.verification.services.Verify.steps.loadAccount
 
-  - id: exists_account_number
+  - id: ExistsAccountNumber
     description: "判断账号编号是否已被占用（含软删账号）"
     tables:
       - { table: data.storage.tables.postgres.webseed.account, kind: read, columns: [ number ] }
@@ -116,13 +116,13 @@ queries:
       - { id: exists, kind: scalar, type: _types.basics.boolean, description: "是否存在" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+      - platform.errors.account.errors.AccountNumberTaken
     index_ref:
       - { index: data.tables.account.indexes.uq_account_number, columns: [ number ] }
     used_by:
-      - cap.services.account.services.Create.steps.exists_account_number
+      - cap.services.account.services.Create.steps.existsAccountNumber
 
-  - id: list_accounts
+  - id: ListAccounts
     description: "按状态与归属筛选账号列表"
     tables:
       - { table: data.storage.tables.postgres.webseed.account, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, number, nickname, user_id ] }
@@ -140,9 +140,9 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.idx_account_created_at_id, columns: [ deleted_at, created_at, id ] }
     used_by:
-      - cap.services.account.services.List.steps.list_accounts
+      - cap.services.account.services.List.steps.listAccounts
 
-  - id: create_account
+  - id: CreateAccount
     description: "创建账号并返回实体"
     tables:
       - { table: data.storage.tables.postgres.webseed.account, kind: create, columns: [ id, status, created_at, updated_at, number, nickname, user_id ] }
@@ -155,21 +155,21 @@ queries:
       - { id: status, type: _types.basics.integer.32, description: "状态" }
       - { id: number, type: _types.basics.string, description: "账号编号或手机号" }
       - { id: nickname, type: _types.basics.string, description: "昵称" }
-      - { id: user_id, type: _types.customs.id, nullable: true, description: "关联用户 ID" }
+      - { id: userID, type: _types.customs.id, nullable: true, description: "关联用户 ID" }
     returns:
       - { id: account, kind: entity, type: data.entities.account, description: "账号数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
-      - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+      - platform.errors.account.errors.AccountNumberTaken
+      - platform.errors.account.errors.AccountIllegalTransition
     constraints:
       - data.tables.account.constraints.ck_account_deleted_consistent
     index_ref:
       - { index: data.tables.account.indexes.uq_account_number, columns: [ number ] }
     used_by:
-      - cap.services.account.services.Create.steps.create_account
+      - cap.services.account.services.Create.steps.createAccount
 
-  - id: update_account
+  - id: UpdateAccount
     description: "更新账号昵称并返回更新后的实体"
     tables:
       - { table: data.storage.tables.postgres.webseed.account, kind: update, columns: [ updated_at, nickname ] }
@@ -187,9 +187,9 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.Update.steps.update_account
+      - cap.services.account.services.Update.steps.updateAccount
 
-  - id: set_account_status
+  - id: SetAccountStatus
     description: "设置账号状态并返回更新后的实体；用于激活与封禁"
     tables:
       - { table: data.storage.tables.postgres.webseed.account, kind: update, columns: [ status, updated_at ] }
@@ -204,16 +204,16 @@ queries:
       - { id: account, kind: entity, type: data.entities.account, description: "账号数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+      - platform.errors.account.errors.AccountIllegalTransition
     constraints:
       - data.tables.account.constraints.ck_account_deleted_consistent
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.Activate.steps.set_account_status
-      - cap.services.account.services.Suspend.steps.set_account_status
+      - cap.services.account.services.Activate.steps.setAccountStatus
+      - cap.services.account.services.Suspend.steps.setAccountStatus
 
-  - id: soft_delete_account
+  - id: SoftDeleteAccount
     description: "软删账号并同步 status 与 deleted_at"
     tables:
       - { table: data.storage.tables.postgres.webseed.account, kind: delete, columns: [ id, status, updated_at, deleted_at ], references: [ data.storage.tables.postgres.webseed.auth_email, data.storage.tables.postgres.webseed.auth_phone, data.storage.tables.postgres.webseed.auth_pwd, data.storage.tables.postgres.webseed.token, data.storage.tables.postgres.webseed.verification_action, data.storage.tables.postgres.webseed.verification_body ] }
@@ -225,13 +225,13 @@ queries:
       - { id: id, type: _types.customs.id, description: "主键 ID" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+      - platform.errors.account.errors.AccountIllegalTransition
     constraints:
       - data.tables.account.constraints.ck_account_deleted_consistent
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.Delete.steps.soft_delete_account
+      - cap.services.account.services.Delete.steps.softDeleteAccount

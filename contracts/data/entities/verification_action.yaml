@@ -18,7 +18,7 @@ model:
     - { field: Account, entity: data.entities.account, cardinality: many_to_one }
   included_by: [ ]
   queries:
-    - data.queries.verification.queries.create_verification_action
+    - data.queries.verification.queries.CreateVerificationAction
 
 fields:
   - id: VerificationID
@@ -32,7 +32,7 @@ fields:
     source: { column: data.tables.verification_action.columns.account_id }
 
   - id: Result
-    type: data.enums.account.enums.verification_result
+    type: data.enums.account.enums.VerificationResult
     description: "动作结果"
     export: true
     source: { column: data.tables.verification_action.columns.result }

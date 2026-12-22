@@ -50,7 +50,7 @@ fields:
     required: true
     description: "Go 类型声明"
     fields:
-      - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9]*$', description: "Go 类型名" }
+      - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9]*$', description: "Go 类型名（直接使用，生成器不做大小写转换；首字母大写为 public，小写为 internal）" }
       - { name: extends, type: _types.structures.set<_types.basics.string>, required: true, unique: true, pattern: '^data\.entities\.[a-z][a-z0-9_]*$', description: "实体基类" }
       - { name: tables, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, unique: true, pattern: '^data\.(tables\.[a-z][a-z0-9_]*|storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)$', description: "映射的物理表" }
       - name: includes
@@ -73,7 +73,7 @@ fields:
           - { name: entity, type: _types.basics.string, required: true, pattern: '^data\.entities\.[a-z][a-z0-9_]*$', description: "来源 entity ID" }
           - { name: field, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9]*$', description: "来源实体的关系字段名" }
           - { name: cardinality, type: _types.basics.string, required: true, enum: [ one_to_one, one_to_many, many_to_one, many_to_many ], description: "从本实体到来源实体的反向基数" }
-      - { name: queries, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, min_items: 1, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "操作本实体映射表的查询；至少一个，由 gen-graph 写入" }
+      - { name: queries, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, min_items: 1, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[A-Z][A-Za-z0-9]*$', description: "操作本实体映射表的查询；至少一个，由 gen-graph 写入" }
 
   - name: fields
     type: _types.structures.list<_types.structures.object>
@@ -81,8 +81,8 @@ fields:
     unique_key: id
     description: "业务字段与关系字段"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9]*$', description: "Go 字段名" }
-      - { name: type, type: _types.basics.string, required: false, pattern: '^(\*?(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*))|_types\.structures.list<data\.entities\.[a-z][a-z0-9_]*>)$', description: "标量类型可带 *；关系类型见 entity-relation-*" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Za-z][A-Za-z0-9]*$', description: "Go 字段名（直接使用，生成器不做大小写转换）" }
+      - { name: type, type: _types.basics.string, required: false, pattern: '^(\*?(_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*))|_types\.structures.list<data\.entities\.[a-z][a-z0-9_]*>)$', description: "标量类型可带 *；关系类型见 entity-relation-*" }
       - { name: description, type: _types.basics.string, required: true, description: "字段语义；不从列 comment 继承" }
       - { name: export, type: _types.basics.boolean, required: true, default: true, description: "是否可导出；true 时 id 必须大写开头且进入 JSON/API 投影，false 时 id 必须小写开头、禁止声明 json_name 且不进入对外 JSON 投影" }
       - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "是否为指针" }
@@ -117,10 +117,10 @@ fields:
     unique_key: id
     description: "跨字段校验；不写 DDL 与业务规则"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "校验 ID" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "校验 ID（lowerCamelCase）" }
       - { name: description, type: _types.basics.string, required: true, description: "软约束相关性描述；不承载可执行表达式" }
-      - { name: on_violation, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "失败错误码" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-zA-Z0-9_]*)$', description: "消费该不变量的 service step 或 flow step ID；至少一个，由 gen-graph 写入" }
+      - { name: on_violation, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$', description: "失败错误码" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*\.steps\.[a-zA-Z0-9_]*)$', description: "消费该不变量的 service step 或 flow step ID；至少一个，由 gen-graph 写入" }
 
 rules:
   - { id: entity-base-file, text: "基类契约固定位于 contracts/data/entities/_base.yaml，ID 固定为 data.entities.base", implemented_by: [ entity-base-file ] }
@@ -130,7 +130,7 @@ rules:
   - { id: entity-base-field-first, text: "重声明的基类字段（当前仅 Status）必须是 fields 第一项", implemented_by: [ entity-base-field-first ] }
   - { id: entity-table-shape, text: "model.tables 每张表必须存在、不得指向 data.tables.base；model.tables[0] 是主表", implemented_by: [ entity-table-shape ] }
   - { id: entity-table-covered, text: "每张物理表必须被至少一个 entity 映射", implemented_by: [ entity-table-covered ] }
-  - { id: entity-name, text: "model.name 必须是合法 Go 标识符（非关键字）；首字母大写 public，小写 internal", implemented_by: [ entity-name ] }
+  - { id: entity-name, text: "model.name 直接作为 Go/TS 类型名（生成器不做大小写转换）；必须是合法 Go 标识符（非关键字）；首字母大写 public，小写 internal", implemented_by: [ entity-name ] }
   - { id: entity-field-name, text: "字段 id 必须是合法 Go 标识符（非关键字）", implemented_by: [ entity-field-name ] }
   - { id: entity-field-export, text: "export 必须显式声明；export:true 时 id 必须以大写字母开头并进入 JSON/API 投影；export:false 时 id 必须以小写字母开头、禁止声明 json_name 且字段不进入对外 JSON 投影", implemented_by: [ entity-field-export ] }
   - { id: entity-name-unique, text: "entity.model.name 必须全局唯一，避免生成 Go 类型冲突", implemented_by: [ entity-name-unique ] }

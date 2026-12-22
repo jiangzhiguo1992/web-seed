@@ -172,7 +172,7 @@ make test-web                # Playwright 组件验收（Table / Dialog）；无
 
 - 枚举 `id` 本身就是 PascalCase 的 Go/TS 类型名，枚举 `value` 同样是 PascalCase 的 wire 值、Go 常量后缀与 TS 对象键（`gen_model` 直接使用，不再做大小写转换），决定 Go 类型名、常量前缀（`<Type><Value>`）以及 `Parse<Type>` / `String` / `MarshalJSON` / `UnmarshalJSON` 方法名，同时决定 TS `export const` 与 `export type` 名。
 - 改名不会改变 JSON wire 上的 value 字符串，但会破坏 `apps/api/internal/generated/model` 与 `apps/web/packages/api-client/src/generated/model.ts` 的消费者；前端编译/类型检查会暴露。
-- `contract-compat` 拒绝无补偿的删除/改名；如果旧枚举的全部 `value` + `code` 都原样保留在新增枚举中（允许拆分或改名），则该次删除按枚举拆分放行。拆分/改名仍会改变生成的 Go/TS 类型名并可能破坏代码消费者，必须同步更新生成物与所有消费者。
+- `contract-compat` 拒绝无补偿的删除/改名；枚举 `id` / `value` 仅大小写或下划线差异视为同一标识符的命名迁移（例如 `pending` → `Pending`、`auth_status` → `AuthStatus`），不视为删除；其他情形下，如果旧枚举的全部 `value` + `code` 都原样保留在新增枚举中（允许拆分或改名），则该次删除按枚举拆分放行。拆分/改名仍会改变生成的 Go/TS 类型名并可能破坏代码消费者，必须同步更新生成物与所有消费者。
 
 pre-commit 只对已暂存的枚举内容执行 append-only（基线 `HEAD`，不读工作区）；CI 默认用 PR merge commit 的第一父或 `GITHUB_BASE_REF` 的远端分支做基线；PR 事件拿不到远端 base 时直接失败并提示设置 `CONTRACT_BASELINE_REF`，只有非 PR 的初始提交/浅克隆才跳过。因此 CI 必须使用 `fetch-depth: 0`。
 

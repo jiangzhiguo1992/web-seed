@@ -56,7 +56,7 @@ fields:
       - { name: entities, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^data\.entities\.[a-z][a-z0-9_]*$', description: "映射本表的 entity ID 列表；由 gen-graph 写入" }
       - { name: references, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "本表列引用的目标列；由 gen-graph 写入" }
       - { name: referenced_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "引用本表列的来源列；由 gen-graph 写入" }
-      - { name: queries, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "引用本表的查询；至少一个，由 gen-graph 写入" }
+      - { name: queries, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[A-Z][A-Za-z0-9]*$', description: "引用本表的查询；至少一个，由 gen-graph 写入" }
 
   - name: columns
     type: _types.structures.list<_types.structures.object>
@@ -100,8 +100,8 @@ fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^ck_[a-z][a-z0-9_]*$', description: "约束名" }
       - { name: description, type: _types.basics.string, required: true, description: "约束语义的软约束描述；不承载 SQL" }
       - { name: columns, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "该约束关联的本表列名；可含继承列；用于非 read query 的约束覆盖校验" }
-      - { name: on_violation, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "违反约束时映射的错误码" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "依赖该约束的写查询 ID；至少一个，由 gen-graph 写入" }
+      - { name: on_violation, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$', description: "违反约束时映射的错误码" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[A-Z][A-Za-z0-9]*$', description: "依赖该约束的写查询 ID；至少一个，由 gen-graph 写入" }
 
   - name: indexes
     type: _types.structures.list<_types.structures.object>
@@ -114,8 +114,8 @@ fields:
       - { name: comment, type: _types.basics.string, required: true, description: "索引语义的软约束描述，同时作为 DDL COMMENT ON INDEX" }
       - { name: unique, type: _types.basics.boolean, required: false, default: false, description: "是否唯一" }
       - { name: live_only, type: _types.basics.boolean, required: false, default: false, description: "只约束未软删行" }
-      - { name: on_violation, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Z0-9_]*$', description: "唯一索引冲突映射的错误码；无冲突语义省略" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[a-z][a-z0-9_]*$', description: "使用该索引的 query 项 ID；至少一个，由 gen-graph 写入" }
+      - { name: on_violation, type: _types.basics.string, required: false, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$', description: "唯一索引冲突映射的错误码；无冲突语义省略" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^data\.queries\.[a-z][a-z0-9_]*\.queries\.[A-Z][A-Za-z0-9]*$', description: "使用该索引的 query 项 ID；至少一个，由 gen-graph 写入" }
 
 rules:
   - { id: table-key-order, text: "表契约字段顺序必须与 _meta/data.tables.yaml 的 fields 顺序一致；嵌套对象同序", implemented_by: [ table-key-order ] }

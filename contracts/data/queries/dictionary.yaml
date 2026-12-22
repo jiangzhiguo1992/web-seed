@@ -10,30 +10,30 @@ do_not:
   - "get_dictionary 按全局唯一的 code 读取；不要用 name 做查询键"
   - "create_dictionary 等写查询必须复用 uq_dictionary_code / idx_dictionary_parent_sort；不要为写路径新增重复索引"
   - "code 创建后不可变；update_dictionary 不得包含 code"
-  - "bulk_create_dictionaries.items 的项结构由外部 schema 强类型约束；SQL 不得依赖未声明字段"
+  - "BulkCreateDictionaries.items 的项结构由外部 schema 强类型约束；SQL 不得依赖未声明字段"
 
 crud:
   tables:
     - { table: data.storage.tables.postgres.webseed.dictionary, archives: [ ], caches: [ ] }
   create:
-    dictionary.id: [ create_dictionary, bulk_create_dictionaries ]
-    dictionary.status: [ create_dictionary ]
-    dictionary.created_at: [ create_dictionary, bulk_create_dictionaries ]
-    dictionary.updated_at: [ create_dictionary, bulk_create_dictionaries ]
+    dictionary.id: [ CreateDictionary, BulkCreateDictionaries ]
+    dictionary.status: [ CreateDictionary ]
+    dictionary.created_at: [ CreateDictionary, BulkCreateDictionaries ]
+    dictionary.updated_at: [ CreateDictionary, BulkCreateDictionaries ]
     dictionary.deleted_at: [ ]
-    dictionary.parent_id: [ create_dictionary, bulk_create_dictionaries ]
-    dictionary.code: [ create_dictionary, bulk_create_dictionaries ]
-    dictionary.name: [ create_dictionary, bulk_create_dictionaries ]
-    dictionary.color: [ create_dictionary, bulk_create_dictionaries ]
-    dictionary.sort: [ create_dictionary, bulk_create_dictionaries ]
-    dictionary.remark: [ create_dictionary, bulk_create_dictionaries ]
-    dictionary.extra: [ create_dictionary, bulk_create_dictionaries ]
+    dictionary.parent_id: [ CreateDictionary, BulkCreateDictionaries ]
+    dictionary.code: [ CreateDictionary, BulkCreateDictionaries ]
+    dictionary.name: [ CreateDictionary, BulkCreateDictionaries ]
+    dictionary.color: [ CreateDictionary, BulkCreateDictionaries ]
+    dictionary.sort: [ CreateDictionary, BulkCreateDictionaries ]
+    dictionary.remark: [ CreateDictionary, BulkCreateDictionaries ]
+    dictionary.extra: [ CreateDictionary, BulkCreateDictionaries ]
   delete:
-    dictionary.id: [ soft_delete_dictionary ]
-    dictionary.status: [ soft_delete_dictionary ]
+    dictionary.id: [ SoftDeleteDictionary ]
+    dictionary.status: [ SoftDeleteDictionary ]
     dictionary.created_at: [ ]
-    dictionary.updated_at: [ soft_delete_dictionary ]
-    dictionary.deleted_at: [ soft_delete_dictionary ]
+    dictionary.updated_at: [ SoftDeleteDictionary ]
+    dictionary.deleted_at: [ SoftDeleteDictionary ]
     dictionary.parent_id: [ ]
     dictionary.code: [ ]
     dictionary.name: [ ]
@@ -43,52 +43,52 @@ crud:
     dictionary.extra: [ ]
   update:
     dictionary.id: [ ]
-    dictionary.status: [ set_dictionary_status ]
+    dictionary.status: [ SetDictionaryStatus ]
     dictionary.created_at: [ ]
-    dictionary.updated_at: [ update_dictionary, set_dictionary_status, move_dictionary ]
+    dictionary.updated_at: [ UpdateDictionary, SetDictionaryStatus, MoveDictionary ]
     dictionary.deleted_at: [ ]
-    dictionary.parent_id: [ move_dictionary ]
+    dictionary.parent_id: [ MoveDictionary ]
     dictionary.code: [ ]
-    dictionary.name: [ update_dictionary ]
-    dictionary.color: [ update_dictionary ]
-    dictionary.sort: [ update_dictionary ]
-    dictionary.remark: [ update_dictionary ]
-    dictionary.extra: [ update_dictionary ]
+    dictionary.name: [ UpdateDictionary ]
+    dictionary.color: [ UpdateDictionary ]
+    dictionary.sort: [ UpdateDictionary ]
+    dictionary.remark: [ UpdateDictionary ]
+    dictionary.extra: [ UpdateDictionary ]
   read:
-    dictionary.id: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, exists_dictionary_children, create_dictionary, update_dictionary, set_dictionary_status, soft_delete_dictionary, move_dictionary, bulk_create_dictionaries ]
-    dictionary.status: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
-    dictionary.created_at: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
-    dictionary.updated_at: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
-    dictionary.deleted_at: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, exists_dictionary_children, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
-    dictionary.parent_id: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, exists_dictionary_children, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
-    dictionary.code: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, exists_dictionary_code, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary, bulk_create_dictionaries ]
-    dictionary.name: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
-    dictionary.color: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
-    dictionary.sort: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, exists_dictionary_children, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
-    dictionary.remark: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
-    dictionary.extra: [ list_root_dictionaries, list_dictionary_children, get_dictionary, get_dictionary_by_id, create_dictionary, update_dictionary, set_dictionary_status, move_dictionary ]
+    dictionary.id: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, ExistsDictionaryChildren, CreateDictionary, UpdateDictionary, SetDictionaryStatus, SoftDeleteDictionary, MoveDictionary, BulkCreateDictionaries ]
+    dictionary.status: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, CreateDictionary, UpdateDictionary, SetDictionaryStatus, MoveDictionary ]
+    dictionary.created_at: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, CreateDictionary, UpdateDictionary, SetDictionaryStatus, MoveDictionary ]
+    dictionary.updated_at: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, CreateDictionary, UpdateDictionary, SetDictionaryStatus, MoveDictionary ]
+    dictionary.deleted_at: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, ExistsDictionaryChildren, CreateDictionary, UpdateDictionary, SetDictionaryStatus, MoveDictionary ]
+    dictionary.parent_id: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, ExistsDictionaryChildren, CreateDictionary, UpdateDictionary, SetDictionaryStatus, MoveDictionary ]
+    dictionary.code: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, ExistsDictionaryCode, CreateDictionary, UpdateDictionary, SetDictionaryStatus, MoveDictionary, BulkCreateDictionaries ]
+    dictionary.name: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, CreateDictionary, UpdateDictionary, SetDictionaryStatus, MoveDictionary ]
+    dictionary.color: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, CreateDictionary, UpdateDictionary, SetDictionaryStatus, MoveDictionary ]
+    dictionary.sort: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, ExistsDictionaryChildren, CreateDictionary, UpdateDictionary, SetDictionaryStatus, MoveDictionary ]
+    dictionary.remark: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, CreateDictionary, UpdateDictionary, SetDictionaryStatus, MoveDictionary ]
+    dictionary.extra: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, CreateDictionary, UpdateDictionary, SetDictionaryStatus, MoveDictionary ]
   services:
-    - cap.services.dictionary.services.Create.steps.create_dictionary
-    - cap.services.dictionary.services.Create.steps.exists_code
-    - cap.services.dictionary.services.Create.steps.load_parent
-    - cap.services.dictionary.services.Delete.steps.exists_children
-    - cap.services.dictionary.services.Delete.steps.get_dictionary
-    - cap.services.dictionary.services.Delete.steps.soft_delete_dictionary
-    - cap.services.dictionary.services.Get.steps.get_dictionary
-    - cap.services.dictionary.services.Get_by_id.steps.get_dictionary
-    - cap.services.dictionary.services.Import.steps.bulk_create_dictionaries
-    - cap.services.dictionary.services.List_children.steps.list_dictionary_children
-    - cap.services.dictionary.services.List_roots.steps.list_root_dictionaries
-    - cap.services.dictionary.services.Move.steps.get_dictionary
-    - cap.services.dictionary.services.Move.steps.load_parent
-    - cap.services.dictionary.services.Move.steps.move_dictionary
-    - cap.services.dictionary.services.Set_status.steps.get_dictionary
-    - cap.services.dictionary.services.Set_status.steps.set_dictionary_status
-    - cap.services.dictionary.services.Update.steps.get_dictionary
-    - cap.services.dictionary.services.Update.steps.update_dictionary
+    - cap.services.dictionary.services.Create.steps.createDictionary
+    - cap.services.dictionary.services.Create.steps.existsCode
+    - cap.services.dictionary.services.Create.steps.loadParent
+    - cap.services.dictionary.services.Delete.steps.existsChildren
+    - cap.services.dictionary.services.Delete.steps.getDictionary
+    - cap.services.dictionary.services.Delete.steps.softDeleteDictionary
+    - cap.services.dictionary.services.Get.steps.getDictionary
+    - cap.services.dictionary.services.GetByID.steps.getDictionary
+    - cap.services.dictionary.services.Import.steps.bulkCreateDictionaries
+    - cap.services.dictionary.services.ListChildren.steps.listDictionaryChildren
+    - cap.services.dictionary.services.ListRoots.steps.listRootDictionaries
+    - cap.services.dictionary.services.Move.steps.getDictionary
+    - cap.services.dictionary.services.Move.steps.loadParent
+    - cap.services.dictionary.services.Move.steps.moveDictionary
+    - cap.services.dictionary.services.SetStatus.steps.getDictionary
+    - cap.services.dictionary.services.SetStatus.steps.setDictionaryStatus
+    - cap.services.dictionary.services.Update.steps.getDictionary
+    - cap.services.dictionary.services.Update.steps.updateDictionary
 
 queries:
-  - id: list_root_dictionaries
+  - id: ListRootDictionaries
     description: "分页读取顶级字典节点"
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
@@ -103,15 +103,15 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
-      - cap.services.dictionary.services.List_roots.steps.list_root_dictionaries
+      - cap.services.dictionary.services.ListRoots.steps.listRootDictionaries
 
-  - id: list_dictionary_children
+  - id: ListDictionaryChildren
     description: "按父节点列出子节点并保持展示顺序"
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: parent_id, type: _types.customs.id, description: "父节点 ID" }
+      - { id: parentID, type: _types.customs.id, description: "父节点 ID" }
       - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移量" }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
     returns:
@@ -121,9 +121,9 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
-      - cap.services.dictionary.services.List_children.steps.list_dictionary_children
+      - cap.services.dictionary.services.ListChildren.steps.listDictionaryChildren
 
-  - id: get_dictionary
+  - id: GetDictionary
     description: "按编码读取单个字典节点"
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
@@ -134,13 +134,13 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true, description: "字典实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DICTIONARY_CODE_TAKEN
+      - platform.errors.common.errors.DictionaryCodeTaken
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.services.Get.steps.get_dictionary
+      - cap.services.dictionary.services.Get.steps.getDictionary
 
-  - id: get_dictionary_by_id
+  - id: GetDictionaryByID
     description: "按 ID 读取字典节点；调用方判断 deleted_at"
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, parent_id, code, name, color, sort, remark, extra ] }
@@ -154,15 +154,15 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.Create.steps.load_parent
-      - cap.services.dictionary.services.Delete.steps.get_dictionary
-      - cap.services.dictionary.services.Get_by_id.steps.get_dictionary
-      - cap.services.dictionary.services.Move.steps.get_dictionary
-      - cap.services.dictionary.services.Move.steps.load_parent
-      - cap.services.dictionary.services.Set_status.steps.get_dictionary
-      - cap.services.dictionary.services.Update.steps.get_dictionary
+      - cap.services.dictionary.services.Create.steps.loadParent
+      - cap.services.dictionary.services.Delete.steps.getDictionary
+      - cap.services.dictionary.services.GetByID.steps.getDictionary
+      - cap.services.dictionary.services.Move.steps.getDictionary
+      - cap.services.dictionary.services.Move.steps.loadParent
+      - cap.services.dictionary.services.SetStatus.steps.getDictionary
+      - cap.services.dictionary.services.Update.steps.getDictionary
 
-  - id: exists_dictionary_code
+  - id: ExistsDictionaryCode
     description: "判断 code 是否已被占用（含软删行）"
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ code ] }
@@ -173,19 +173,19 @@ queries:
       - { id: exists, kind: scalar, type: _types.basics.boolean, description: "是否存在" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DICTIONARY_CODE_TAKEN
+      - platform.errors.common.errors.DictionaryCodeTaken
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.services.Create.steps.exists_code
+      - cap.services.dictionary.services.Create.steps.existsCode
 
-  - id: exists_dictionary_children
+  - id: ExistsDictionaryChildren
     description: "判断是否存在未软删子节点"
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: read, columns: [ deleted_at, parent_id, sort, id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: parent_id, type: _types.customs.id, description: "父节点 ID" }
+      - { id: parentID, type: _types.customs.id, description: "父节点 ID" }
     returns:
       - { id: exists, kind: scalar, type: _types.basics.boolean, description: "是否存在" }
       - { id: err, kind: error, description: "错误" }
@@ -193,9 +193,9 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
-      - cap.services.dictionary.services.Delete.steps.exists_children
+      - cap.services.dictionary.services.Delete.steps.existsChildren
 
-  - id: create_dictionary
+  - id: CreateDictionary
     description: "创建字典节点并返回实体"
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: create, columns: [ id, status, created_at, updated_at, parent_id, code, name, color, sort, remark, extra ] }
@@ -203,7 +203,7 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: parent_id, type: _types.customs.id, nullable: true, description: "父节点 ID" }
+      - { id: parentID, type: _types.customs.id, nullable: true, description: "父节点 ID" }
       - { id: code, type: _types.basics.string, description: "编码或区号" }
       - { id: name, type: _types.basics.string, description: "展示名" }
       - { id: color, type: _types.basics.string, nullable: true, description: "展示颜色" }
@@ -215,15 +215,15 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DICTIONARY_CODE_TAKEN
-      - platform.errors.common.errors.DICTIONARY_PARENT_INVALID
-      - platform.errors.common.errors.DICTIONARY_INVALID
+      - platform.errors.common.errors.DictionaryCodeTaken
+      - platform.errors.common.errors.DictionaryParentInvalid
+      - platform.errors.common.errors.DictionaryInvalid
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.services.Create.steps.create_dictionary
+      - cap.services.dictionary.services.Create.steps.createDictionary
 
-  - id: update_dictionary
+  - id: UpdateDictionary
     description: "更新字典展示字段并返回实体；code 不在此查询中修改"
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: update, columns: [ updated_at, name, color, sort, remark, extra ] }
@@ -240,13 +240,13 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DICTIONARY_INVALID
+      - platform.errors.common.errors.DictionaryInvalid
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.Update.steps.update_dictionary
+      - cap.services.dictionary.services.Update.steps.updateDictionary
 
-  - id: set_dictionary_status
+  - id: SetDictionaryStatus
     description: "设置字典状态并返回实体"
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: update, columns: [ status, updated_at ] }
@@ -259,13 +259,13 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DICTIONARY_ILLEGAL_TRANSITION
+      - platform.errors.common.errors.DictionaryIllegalTransition
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.Set_status.steps.set_dictionary_status
+      - cap.services.dictionary.services.SetStatus.steps.setDictionaryStatus
 
-  - id: soft_delete_dictionary
+  - id: SoftDeleteDictionary
     description: "软删字典并同步 status 与 deleted_at"
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: delete, columns: [ id, status, updated_at, deleted_at ], references: [ data.storage.tables.postgres.webseed.dictionary ] }
@@ -275,16 +275,16 @@ queries:
       - { id: id, type: _types.customs.id, description: "主键 ID" }
       - { id: status, type: _types.basics.integer.32, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DICTIONARY_HAS_CHILDREN
+      - platform.errors.common.errors.DictionaryHasChildren
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.Delete.steps.soft_delete_dictionary
+      - cap.services.dictionary.services.Delete.steps.softDeleteDictionary
 
-  - id: move_dictionary
+  - id: MoveDictionary
     description: "移动字典节点到新父节点；parent_id 为 null 表示移到顶级"
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: update, columns: [ updated_at, parent_id ] }
@@ -292,18 +292,18 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: parent_id, type: _types.customs.id, nullable: true, description: "父节点 ID" }
+      - { id: parentID, type: _types.customs.id, nullable: true, description: "父节点 ID" }
     returns:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DICTIONARY_PARENT_INVALID
+      - platform.errors.common.errors.DictionaryParentInvalid
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.Move.steps.move_dictionary
+      - cap.services.dictionary.services.Move.steps.moveDictionary
 
-  - id: bulk_create_dictionaries
+  - id: BulkCreateDictionaries
     description: "批量创建字典节点；items 是 {parent_id, code, name, color, sort, remark, extra} 的 JSON 数组"
     tables:
       - { table: data.storage.tables.postgres.webseed.dictionary, kind: create, columns: [ id, created_at, updated_at, parent_id, code, name, color, sort, remark, extra ] }
@@ -312,13 +312,13 @@ queries:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: items, type: _types.structures.list<_types.structures.object>, description: "批量创建的字典项数组" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DICTIONARY_CODE_TAKEN
-      - platform.errors.common.errors.DICTIONARY_PARENT_INVALID
-      - platform.errors.common.errors.DICTIONARY_INVALID
+      - platform.errors.common.errors.DictionaryCodeTaken
+      - platform.errors.common.errors.DictionaryParentInvalid
+      - platform.errors.common.errors.DictionaryInvalid
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.services.Import.steps.bulk_create_dictionaries
+      - cap.services.dictionary.services.Import.steps.bulkCreateDictionaries

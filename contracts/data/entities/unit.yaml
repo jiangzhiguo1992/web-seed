@@ -24,13 +24,13 @@ model:
     - { entity: data.entities.unit, field: Children, cardinality: many_to_one }
     - { entity: data.entities.unit, field: Parent, cardinality: one_to_many }
   queries:
-    - data.queries.unit.queries.get_unit_by_code
-    - data.queries.unit.queries.list_unit_children
-    - data.queries.unit.queries.list_units
+    - data.queries.unit.queries.GetUnitByCode
+    - data.queries.unit.queries.ListUnitChildren
+    - data.queries.unit.queries.ListUnits
 
 fields:
   - id: Status
-    type: data.enums.common.enums.unit_status
+    type: data.enums.common.enums.UnitStatus
     description: "单位状态"
     export: true
     source: { column: data.tables.unit.columns.status }

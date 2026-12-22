@@ -51,7 +51,7 @@ fields:
     unique_key: id
     description: "枚举项列表"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "枚举名" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "枚举名（Go/TS 类型名，必须 PascalCase；生成器直接使用，不做大小写转换）" }
       - { name: description, type: _types.basics.string, required: true, description: "枚举用途" }
       - { name: lifecycles, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^cap\.lifecycles\.[a-z][a-z0-9_]*$', description: "以该枚举为状态机的全部生命周期 ID；没有引用写空数组；由 make gen-graph 写入" }
       - name: values
@@ -60,15 +60,15 @@ fields:
         min_items: 1
         description: "枚举值列表"
         item_fields:
-          - { name: value, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "对外字符串值" }
+          - { name: value, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "对外字符串值（PascalCase JSON/wire 值；同时就是 Go 常量后缀与 TS 对象键，生成器不再做大小写转换）" }
           - { name: code, type: _types.basics.integer.32, required: true, min: 0, max: 2147483647, description: "持久化整数码" }
           - { name: description, type: _types.basics.string, required: true, description: "枚举值说明" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(data\.entities\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9_]*\.steps\.[a-z][a-z0-9_]*|cap\.topics\.[a-z][a-z0-9_]*|cap\.dispatches\.[a-z][a-z0-9_]*|cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-z0-9_]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "使用该枚举的 entity / service step / topic / dispatch / protocol operation / flow step / page action step；由 make gen-graph 写入" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(data\.entities\.[a-z][a-z0-9_]*|cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*|cap\.topics\.[a-z][a-z0-9_]*|cap\.dispatches\.[a-z][a-z0-9_]*|cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[A-Za-z0-9_./{}:-]+|feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "使用该枚举的 entity / service step / topic / dispatch / protocol operation / flow step / page action step；由 make gen-graph 写入" }
 
 rules:
   - { id: enum-key-order, text: "枚举集合字段顺序必须与 _meta/data.enums.yaml 的 fields 顺序一致；嵌套对象同序", implemented_by: [ enum-key-order ] }
-  - { id: enum-id, text: "文件 id 必须等于 targets 派生的 data.enums.<file>；枚举项 ID 固定为 data.enums.<file>.enums.<id>", implemented_by: [ enum-id ] }
-  - { id: enum-values-unique, text: "同一枚举的 values 不得重复", implemented_by: [ enum-values-unique ] }
+  - { id: enum-id, text: "文件 id 必须等于 targets 派生的 data.enums.<file>；枚举项 id 必须是 PascalCase，并直接作为 Go/TS 类型名；枚举项 ID 固定为 data.enums.<file>.enums.<id>", implemented_by: [ enum-id ] }
+  - { id: enum-values-unique, text: "同一枚举的 values 不得重复；values[].value 是 PascalCase 的 wire 值、Go 常量后缀与 TS 对象键（生成器直接使用）", implemented_by: [ enum-values-unique ] }
   - { id: enum-code-unique, text: "同一枚举的 code 不得重复", implemented_by: [ enum-code-unique ] }
   - { id: enum-used-by, text: "used_by 必须等于 entity 字段与具体使用点的并集：service step、event topic/dispatch、http operation、flow step、page action step；不统计物理表/query；由 make gen-graph 写入，禁止手改", implemented_by: [ enum-used-by ] }
   - { id: enum-owner-module, text: "文件 stem 必须等于 owner_module；data.enums.<module> 的文件只能放该模块的枚举", implemented_by: [ enum-owner-module ] }

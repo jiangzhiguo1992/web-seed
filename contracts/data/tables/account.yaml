@@ -24,13 +24,13 @@ table:
     - data.tables.verification_body.columns.account_id
     - data.tables.verification_action.columns.account_id
   queries:
-    - data.queries.account.queries.create_account
-    - data.queries.account.queries.exists_account_number
-    - data.queries.account.queries.get_account
-    - data.queries.account.queries.list_accounts
-    - data.queries.account.queries.set_account_status
-    - data.queries.account.queries.soft_delete_account
-    - data.queries.account.queries.update_account
+    - data.queries.account.queries.CreateAccount
+    - data.queries.account.queries.ExistsAccountNumber
+    - data.queries.account.queries.GetAccount
+    - data.queries.account.queries.ListAccounts
+    - data.queries.account.queries.SetAccountStatus
+    - data.queries.account.queries.SoftDeleteAccount
+    - data.queries.account.queries.UpdateAccount
 
 columns:
   - id: number
@@ -56,24 +56,24 @@ constraints:
   - id: ck_account_deleted_consistent
     description: "账号状态为 deleted 当且仅当 deleted_at 非空"
     columns: [ status, deleted_at ]
-    on_violation: platform.errors.account.errors.ACCOUNT_ILLEGAL_TRANSITION
+    on_violation: platform.errors.account.errors.AccountIllegalTransition
     used_by:
-      - data.queries.account.queries.create_account
-      - data.queries.account.queries.set_account_status
-      - data.queries.account.queries.soft_delete_account
+      - data.queries.account.queries.CreateAccount
+      - data.queries.account.queries.SetAccountStatus
+      - data.queries.account.queries.SoftDeleteAccount
 
 indexes:
   - id: uq_account_number
     columns: [ number ]
     comment: "账号编号全局唯一；软删后不释放"
     unique: true
-    on_violation: platform.errors.account.errors.ACCOUNT_NUMBER_TAKEN
+    on_violation: platform.errors.account.errors.AccountNumberTaken
     used_by:
-      - data.queries.account.queries.create_account
-      - data.queries.account.queries.exists_account_number
+      - data.queries.account.queries.CreateAccount
+      - data.queries.account.queries.ExistsAccountNumber
 
   - id: idx_account_created_at_id
     columns: [ deleted_at, created_at, id ]
     comment: "列表游标分页"
     used_by:
-      - data.queries.account.queries.list_accounts
+      - data.queries.account.queries.ListAccounts

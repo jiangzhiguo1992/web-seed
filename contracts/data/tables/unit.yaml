@@ -24,9 +24,9 @@ table:
   referenced_by:
     - data.tables.unit.columns.parent_id
   queries:
-    - data.queries.unit.queries.get_unit_by_code
-    - data.queries.unit.queries.list_unit_children
-    - data.queries.unit.queries.list_units
+    - data.queries.unit.queries.GetUnitByCode
+    - data.queries.unit.queries.ListUnitChildren
+    - data.queries.unit.queries.ListUnits
 
 columns:
   - id: parent_id
@@ -97,18 +97,18 @@ indexes:
     columns: [ code ]
     comment: "单位编码全局唯一；停用或软删后不释放"
     unique: true
-    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
     used_by:
-      - data.queries.unit.queries.get_unit_by_code
+      - data.queries.unit.queries.GetUnitByCode
 
   - id: idx_unit_dimension_sort
     columns: [ deleted_at, dimension, sort, id ]
     comment: "按量纲列出单位并保持展示顺序"
     used_by:
-      - data.queries.unit.queries.list_units
+      - data.queries.unit.queries.ListUnits
 
   - id: idx_unit_parent
     columns: [ parent_id ]
     comment: "按父单位列出直接子单位"
     used_by:
-      - data.queries.unit.queries.list_unit_children
+      - data.queries.unit.queries.ListUnitChildren

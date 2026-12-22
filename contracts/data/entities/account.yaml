@@ -27,17 +27,17 @@ model:
     - { entity: data.entities.verification_action, field: Account, cardinality: one_to_many }
     - { entity: data.entities.verification_body, field: Account, cardinality: one_to_many }
   queries:
-    - data.queries.account.queries.create_account
-    - data.queries.account.queries.exists_account_number
-    - data.queries.account.queries.get_account
-    - data.queries.account.queries.list_accounts
-    - data.queries.account.queries.set_account_status
-    - data.queries.account.queries.soft_delete_account
-    - data.queries.account.queries.update_account
+    - data.queries.account.queries.CreateAccount
+    - data.queries.account.queries.ExistsAccountNumber
+    - data.queries.account.queries.GetAccount
+    - data.queries.account.queries.ListAccounts
+    - data.queries.account.queries.SetAccountStatus
+    - data.queries.account.queries.SoftDeleteAccount
+    - data.queries.account.queries.UpdateAccount
 
 fields:
   - id: Status
-    type: data.enums.account.enums.account_status
+    type: data.enums.account.enums.AccountStatus
     description: "账号状态"
     export: true
     source: { column: data.tables.account.columns.status }

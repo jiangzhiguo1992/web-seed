@@ -14,33 +14,33 @@ crud:
     - { table: data.storage.tables.postgres.webseed.verification_body, archives: [ data.storage.tables.postgres.webseed.verification_body_archive ], caches: [ ] }
     - { table: data.storage.tables.postgres.webseed.verification_action, archives: [ data.storage.tables.postgres.webseed.verification_action_archive ], caches: [ ] }
   create:
-    verification_body.id: [ create_verification ]
+    verification_body.id: [ CreateVerification ]
     verification_body.status: [ ]
-    verification_body.created_at: [ create_verification ]
-    verification_body.updated_at: [ create_verification ]
+    verification_body.created_at: [ CreateVerification ]
+    verification_body.updated_at: [ CreateVerification ]
     verification_body.deleted_at: [ ]
-    verification_body.account_id: [ create_verification ]
-    verification_body.auth_type: [ create_verification ]
-    verification_body.auth_id: [ create_verification ]
-    verification_body.purpose: [ create_verification ]
-    verification_body.code_hash: [ create_verification ]
-    verification_body.content: [ create_verification ]
+    verification_body.account_id: [ CreateVerification ]
+    verification_body.auth_type: [ CreateVerification ]
+    verification_body.auth_id: [ CreateVerification ]
+    verification_body.purpose: [ CreateVerification ]
+    verification_body.code_hash: [ CreateVerification ]
+    verification_body.content: [ CreateVerification ]
     verification_body.sent_at: [ ]
-    verification_body.expire_at: [ create_verification ]
+    verification_body.expire_at: [ CreateVerification ]
     verification_body.consumed_at: [ ]
     verification_body.attempt_count: [ ]
-    verification_action.id: [ create_verification_action ]
+    verification_action.id: [ CreateVerificationAction ]
     verification_action.status: [ ]
-    verification_action.created_at: [ create_verification_action ]
-    verification_action.updated_at: [ create_verification_action ]
+    verification_action.created_at: [ CreateVerificationAction ]
+    verification_action.updated_at: [ CreateVerificationAction ]
     verification_action.deleted_at: [ ]
-    verification_action.verification_id: [ create_verification_action ]
-    verification_action.account_id: [ create_verification_action ]
-    verification_action.result: [ create_verification_action ]
-    verification_action.request_ip: [ create_verification_action ]
-    verification_action.device_id: [ create_verification_action ]
-    verification_action.location: [ create_verification_action ]
-    verification_action.input_hash: [ create_verification_action ]
+    verification_action.verification_id: [ CreateVerificationAction ]
+    verification_action.account_id: [ CreateVerificationAction ]
+    verification_action.result: [ CreateVerificationAction ]
+    verification_action.request_ip: [ CreateVerificationAction ]
+    verification_action.device_id: [ CreateVerificationAction ]
+    verification_action.location: [ CreateVerificationAction ]
+    verification_action.input_hash: [ CreateVerificationAction ]
   delete:
     verification_body.id: [ ]
     verification_body.status: [ ]
@@ -71,9 +71,9 @@ crud:
     verification_action.input_hash: [ ]
   update:
     verification_body.id: [ ]
-    verification_body.status: [ mark_verification_sent, consume_verification, increment_verification_attempt, set_verification_status, expire_stale_verifications, revoke_exhausted_verifications, revoke_active_verifications_by_auth, revoke_active_verifications_by_account ]
+    verification_body.status: [ MarkVerificationSent, ConsumeVerification, IncrementVerificationAttempt, SetVerificationStatus, ExpireStaleVerifications, RevokeExhaustedVerifications, RevokeActiveVerificationsByAuth, RevokeActiveVerificationsByAccount ]
     verification_body.created_at: [ ]
-    verification_body.updated_at: [ mark_verification_sent, consume_verification, increment_verification_attempt, set_verification_status, expire_stale_verifications, revoke_exhausted_verifications, revoke_active_verifications_by_auth, revoke_active_verifications_by_account ]
+    verification_body.updated_at: [ MarkVerificationSent, ConsumeVerification, IncrementVerificationAttempt, SetVerificationStatus, ExpireStaleVerifications, RevokeExhaustedVerifications, RevokeActiveVerificationsByAuth, RevokeActiveVerificationsByAccount ]
     verification_body.deleted_at: [ ]
     verification_body.account_id: [ ]
     verification_body.auth_type: [ ]
@@ -81,10 +81,10 @@ crud:
     verification_body.purpose: [ ]
     verification_body.code_hash: [ ]
     verification_body.content: [ ]
-    verification_body.sent_at: [ mark_verification_sent ]
+    verification_body.sent_at: [ MarkVerificationSent ]
     verification_body.expire_at: [ ]
-    verification_body.consumed_at: [ consume_verification ]
-    verification_body.attempt_count: [ increment_verification_attempt ]
+    verification_body.consumed_at: [ ConsumeVerification ]
+    verification_body.attempt_count: [ IncrementVerificationAttempt ]
     verification_action.id: [ ]
     verification_action.status: [ ]
     verification_action.created_at: [ ]
@@ -98,50 +98,50 @@ crud:
     verification_action.location: [ ]
     verification_action.input_hash: [ ]
   read:
-    verification_body.id: [ create_verification, mark_verification_sent, get_latest_verification, consume_verification, increment_verification_attempt, set_verification_status ]
-    verification_body.status: [ create_verification, get_latest_verification, expire_stale_verifications, revoke_exhausted_verifications, revoke_active_verifications_by_auth, revoke_active_verifications_by_account ]
-    verification_body.created_at: [ create_verification, get_latest_verification, revoke_active_verifications_by_auth ]
-    verification_body.updated_at: [ create_verification, get_latest_verification ]
-    verification_body.deleted_at: [ create_verification, get_latest_verification, expire_stale_verifications, revoke_exhausted_verifications, revoke_active_verifications_by_auth ]
-    verification_body.account_id: [ create_verification, get_latest_verification, revoke_active_verifications_by_account ]
-    verification_body.auth_type: [ create_verification, get_latest_verification, revoke_active_verifications_by_auth ]
-    verification_body.auth_id: [ create_verification, get_latest_verification, revoke_active_verifications_by_auth ]
-    verification_body.purpose: [ create_verification, get_latest_verification, revoke_active_verifications_by_auth ]
-    verification_body.code_hash: [ create_verification, get_latest_verification ]
-    verification_body.content: [ create_verification, get_latest_verification ]
-    verification_body.sent_at: [ create_verification, get_latest_verification ]
-    verification_body.expire_at: [ create_verification, get_latest_verification, expire_stale_verifications ]
-    verification_body.consumed_at: [ create_verification, get_latest_verification ]
-    verification_body.attempt_count: [ create_verification, get_latest_verification, revoke_exhausted_verifications ]
-    verification_action.id: [ create_verification_action ]
-    verification_action.status: [ create_verification_action ]
-    verification_action.created_at: [ create_verification_action ]
-    verification_action.updated_at: [ create_verification_action ]
-    verification_action.deleted_at: [ create_verification_action ]
-    verification_action.verification_id: [ create_verification_action ]
-    verification_action.account_id: [ create_verification_action ]
-    verification_action.result: [ create_verification_action ]
-    verification_action.request_ip: [ create_verification_action ]
-    verification_action.device_id: [ create_verification_action ]
-    verification_action.location: [ create_verification_action ]
-    verification_action.input_hash: [ create_verification_action ]
+    verification_body.id: [ CreateVerification, MarkVerificationSent, GetLatestVerification, ConsumeVerification, IncrementVerificationAttempt, SetVerificationStatus ]
+    verification_body.status: [ CreateVerification, GetLatestVerification, ExpireStaleVerifications, RevokeExhaustedVerifications, RevokeActiveVerificationsByAuth, RevokeActiveVerificationsByAccount ]
+    verification_body.created_at: [ CreateVerification, GetLatestVerification, RevokeActiveVerificationsByAuth ]
+    verification_body.updated_at: [ CreateVerification, GetLatestVerification ]
+    verification_body.deleted_at: [ CreateVerification, GetLatestVerification, ExpireStaleVerifications, RevokeExhaustedVerifications, RevokeActiveVerificationsByAuth ]
+    verification_body.account_id: [ CreateVerification, GetLatestVerification, RevokeActiveVerificationsByAccount ]
+    verification_body.auth_type: [ CreateVerification, GetLatestVerification, RevokeActiveVerificationsByAuth ]
+    verification_body.auth_id: [ CreateVerification, GetLatestVerification, RevokeActiveVerificationsByAuth ]
+    verification_body.purpose: [ CreateVerification, GetLatestVerification, RevokeActiveVerificationsByAuth ]
+    verification_body.code_hash: [ CreateVerification, GetLatestVerification ]
+    verification_body.content: [ CreateVerification, GetLatestVerification ]
+    verification_body.sent_at: [ CreateVerification, GetLatestVerification ]
+    verification_body.expire_at: [ CreateVerification, GetLatestVerification, ExpireStaleVerifications ]
+    verification_body.consumed_at: [ CreateVerification, GetLatestVerification ]
+    verification_body.attempt_count: [ CreateVerification, GetLatestVerification, RevokeExhaustedVerifications ]
+    verification_action.id: [ CreateVerificationAction ]
+    verification_action.status: [ CreateVerificationAction ]
+    verification_action.created_at: [ CreateVerificationAction ]
+    verification_action.updated_at: [ CreateVerificationAction ]
+    verification_action.deleted_at: [ CreateVerificationAction ]
+    verification_action.verification_id: [ CreateVerificationAction ]
+    verification_action.account_id: [ CreateVerificationAction ]
+    verification_action.result: [ CreateVerificationAction ]
+    verification_action.request_ip: [ CreateVerificationAction ]
+    verification_action.device_id: [ CreateVerificationAction ]
+    verification_action.location: [ CreateVerificationAction ]
+    verification_action.input_hash: [ CreateVerificationAction ]
   services:
-    - cap.services.verification.services.Cleanup.steps.expire_stale
-    - cap.services.verification.services.Cleanup.steps.revoke_exhausted
-    - cap.services.verification.services.Revoke_by_account.steps.revoke_active_verifications_by_account
-    - cap.services.verification.services.Revoke_by_auth.steps.revoke_active_verifications_by_auth
+    - cap.services.verification.services.Cleanup.steps.expireStale
+    - cap.services.verification.services.Cleanup.steps.revokeExhausted
+    - cap.services.verification.services.RevokeByAccount.steps.revokeActiveVerificationsByAccount
+    - cap.services.verification.services.RevokeByAuth.steps.revokeActiveVerificationsByAuth
     - cap.services.verification.services.Send.steps.create
-    - cap.services.verification.services.Send.steps.mark_failed
-    - cap.services.verification.services.Send.steps.mark_sent
-    - cap.services.verification.services.Send.steps.revoke_old
+    - cap.services.verification.services.Send.steps.markFailed
+    - cap.services.verification.services.Send.steps.markSent
+    - cap.services.verification.services.Send.steps.revokeOld
     - cap.services.verification.services.Verify.steps.consume
     - cap.services.verification.services.Verify.steps.increment
-    - cap.services.verification.services.Verify.steps.load_verification
-    - cap.services.verification.services.Verify.steps.log_action
-    - cap.services.verification.services.record_failure.steps.log
+    - cap.services.verification.services.Verify.steps.loadVerification
+    - cap.services.verification.services.Verify.steps.logAction
+    - cap.services.verification.services.recordFailure.steps.log
 
 queries:
-  - id: create_verification
+  - id: CreateVerification
     description: "创建验证体"
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: create, columns: [ id, created_at, updated_at, account_id, auth_type, auth_id, purpose, code_hash, content, expire_at ] }
@@ -151,19 +151,19 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证类型" }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "用途" }
-      - { id: auth_id, type: _types.customs.id, description: "认证绑定 ID" }
-      - { id: code_hash, type: _types.basics.string, description: "验证码哈希" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: authType, type: data.enums.account.enums.AuthType, description: "认证类型" }
+      - { id: purpose, type: data.enums.account.enums.VerificationPurpose, description: "用途" }
+      - { id: authID, type: _types.customs.id, description: "认证绑定 ID" }
+      - { id: codeHash, type: _types.basics.string, description: "验证码哈希" }
       - { id: content, type: _types.basics.string, nullable: true, description: "验证消息内容快照" }
-      - { id: expire_at, type: _types.basics.timestamp.long, description: "过期时间" }
+      - { id: expireAt, type: _types.basics.timestamp.long, description: "过期时间" }
     returns:
       - { id: row, kind: entity, type: data.entities.verification_body, description: "验证体数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AuthVerificationTargetInvalid
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.verification_body.constraints.ck_verification_auth_type
       - data.tables.verification_body.constraints.ck_verification_expire_order
@@ -176,7 +176,7 @@ queries:
     used_by:
       - cap.services.verification.services.Send.steps.create
 
-  - id: mark_verification_sent
+  - id: MarkVerificationSent
     description: "标记验证体已发送"
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at, sent_at ] }
@@ -186,13 +186,13 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: sent_at, type: _types.basics.timestamp.long, description: "发送时间" }
-      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
+      - { id: sentAt, type: _types.basics.timestamp.long, description: "发送时间" }
+      - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.verification_body.constraints.ck_verification_sent_order
       - data.tables.verification_body.constraints.ck_verification_status
@@ -201,9 +201,9 @@ queries:
     index_ref:
       - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.services.Send.steps.mark_sent
+      - cap.services.verification.services.Send.steps.markSent
 
-  - id: get_latest_verification
+  - id: GetLatestVerification
     description: "读取指定认证目标的最新验证体"
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, auth_type, auth_id, purpose, code_hash, content, sent_at, expire_at, consumed_at, attempt_count ] }
@@ -211,10 +211,10 @@ queries:
       - data.storage.tables.postgres.webseed.verification_body_archive
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证类型" }
-      - { id: auth_id, type: _types.customs.id, description: "认证绑定 ID" }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose, description: "用途" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: authType, type: data.enums.account.enums.AuthType, description: "认证类型" }
+      - { id: authID, type: _types.customs.id, description: "认证绑定 ID" }
+      - { id: purpose, type: data.enums.account.enums.VerificationPurpose, description: "用途" }
     returns:
       - { id: row, kind: entity, type: data.entities.verification_body, description: "验证体数据实体" }
       - { id: err, kind: error, description: "错误" }
@@ -222,9 +222,9 @@ queries:
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_auth_purpose, columns: [ deleted_at, auth_type, auth_id, purpose, created_at ] }
     used_by:
-      - cap.services.verification.services.Verify.steps.load_verification
+      - cap.services.verification.services.Verify.steps.loadVerification
 
-  - id: consume_verification
+  - id: ConsumeVerification
     description: "消费验证体"
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at, consumed_at ] }
@@ -234,15 +234,15 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: consumed_at, type: _types.basics.timestamp.long, description: "消费时间" }
-      - { id: updated_at, type: _types.basics.timestamp.long, description: "更新时间" }
-      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
+      - { id: consumedAt, type: _types.basics.timestamp.long, description: "消费时间" }
+      - { id: updatedAt, type: _types.basics.timestamp.long, description: "更新时间" }
+      - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AUTH_VERIFICATION_INVALID
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AuthVerificationInvalid
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.verification_body.constraints.ck_verification_consumed_order
       - data.tables.verification_body.constraints.ck_verification_consumed_status
@@ -252,7 +252,7 @@ queries:
     used_by:
       - cap.services.verification.services.Verify.steps.consume
 
-  - id: increment_verification_attempt
+  - id: IncrementVerificationAttempt
     description: "递增验证失败次数并更新状态"
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at, attempt_count ] }
@@ -262,13 +262,13 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: attempt_count, type: _types.basics.integer.32, description: "验证尝试次数" }
-      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
+      - { id: attemptCount, type: _types.basics.integer.32, description: "验证尝试次数" }
+      - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
       - data.tables.verification_body.constraints.ck_verification_consumed_status
@@ -277,7 +277,7 @@ queries:
     used_by:
       - cap.services.verification.services.Verify.steps.increment
 
-  - id: set_verification_status
+  - id: SetVerificationStatus
     description: "按 ID 设置验证体终态（如 failed）"
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
@@ -287,21 +287,21 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
+      - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
       - data.tables.verification_body.constraints.ck_verification_consumed_status
     index_ref:
       - { index: data.tables.verification_body.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.services.Send.steps.mark_failed
+      - cap.services.verification.services.Send.steps.markFailed
 
-  - id: expire_stale_verifications
+  - id: ExpireStaleVerifications
     description: "把超过 expire_at 的 pending/sent 验证体置为 expired"
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
@@ -311,22 +311,22 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: now, type: _types.basics.timestamp.long, description: "当前时间" }
-      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
+      - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100, description: "分页大小" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
       - data.tables.verification_body.constraints.ck_verification_consumed_status
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_expire_at, columns: [ deleted_at, expire_at ] }
     used_by:
-      - cap.services.verification.services.Cleanup.steps.expire_stale
+      - cap.services.verification.services.Cleanup.steps.expireStale
 
-  - id: revoke_exhausted_verifications
+  - id: RevokeExhaustedVerifications
     description: "把尝试次数达到上限的 sent 验证体置为 revoked"
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
@@ -335,23 +335,23 @@ queries:
       - data.storage.tables.postgres.webseed.verification_body_archive
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: max_attempts, type: _types.basics.integer.32, description: "最大尝试次数" }
-      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
+      - { id: maxAttempts, type: _types.basics.integer.32, description: "最大尝试次数" }
+      - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100, description: "分页大小" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
       - data.tables.verification_body.constraints.ck_verification_consumed_status
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_status_attempt, columns: [ deleted_at, status, attempt_count ] }
     used_by:
-      - cap.services.verification.services.Cleanup.steps.revoke_exhausted
+      - cap.services.verification.services.Cleanup.steps.revokeExhausted
 
-  - id: revoke_active_verifications_by_auth
+  - id: RevokeActiveVerificationsByAuth
     description: "按认证目标作废活跃验证体"
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
@@ -360,25 +360,25 @@ queries:
       - data.storage.tables.postgres.webseed.verification_body_archive
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证类型" }
-      - { id: auth_id, type: _types.customs.id, description: "认证绑定 ID" }
-      - { id: purpose, type: data.enums.account.enums.verification_purpose, nullable: true, description: "用途" }
-      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
+      - { id: authType, type: data.enums.account.enums.AuthType, description: "认证类型" }
+      - { id: authID, type: _types.customs.id, description: "认证绑定 ID" }
+      - { id: purpose, type: data.enums.account.enums.VerificationPurpose, nullable: true, description: "用途" }
+      - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
       - data.tables.verification_body.constraints.ck_verification_consumed_status
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_auth_purpose, columns: [ deleted_at, auth_type, auth_id, purpose, created_at ] }
     used_by:
-      - cap.services.verification.services.Revoke_by_auth.steps.revoke_active_verifications_by_auth
-      - cap.services.verification.services.Send.steps.revoke_old
+      - cap.services.verification.services.RevokeByAuth.steps.revokeActiveVerificationsByAuth
+      - cap.services.verification.services.Send.steps.revokeOld
 
-  - id: revoke_active_verifications_by_account
+  - id: RevokeActiveVerificationsByAccount
     description: "按账号作废活跃验证体"
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_body, kind: update, columns: [ status, updated_at ] }
@@ -387,22 +387,22 @@ queries:
       - data.storage.tables.postgres.webseed.verification_body_archive
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: status, type: data.enums.account.enums.verification_status, description: "状态" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: status, type: data.enums.account.enums.VerificationStatus, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.verification_body.constraints.ck_verification_status
       - data.tables.verification_body.constraints.ck_verification_consumed_status
     index_ref:
       - { index: data.tables.verification_body.indexes.idx_verification_account_id, columns: [ account_id ] }
     used_by:
-      - cap.services.verification.services.Revoke_by_account.steps.revoke_active_verifications_by_account
+      - cap.services.verification.services.RevokeByAccount.steps.revokeActiveVerificationsByAccount
 
-  - id: create_verification_action
+  - id: CreateVerificationAction
     description: "追加验证动作记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.verification_action, kind: create, columns: [ id, created_at, updated_at, verification_id, account_id, result, request_ip, device_id, location, input_hash ] }
@@ -412,18 +412,18 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: verification_id, type: _types.customs.id, description: "验证体 ID" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: result, type: data.enums.account.enums.verification_result, description: "执行结果" }
-      - { id: request_ip, type: _types.basics.string, nullable: true, description: "请求来源 IP" }
-      - { id: device_id, type: _types.basics.string, nullable: true, description: "设备标识" }
+      - { id: verificationID, type: _types.customs.id, description: "验证体 ID" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: result, type: data.enums.account.enums.VerificationResult, description: "执行结果" }
+      - { id: requestIP, type: _types.basics.string, nullable: true, description: "请求来源 IP" }
+      - { id: deviceID, type: _types.basics.string, nullable: true, description: "设备标识" }
       - { id: location, type: _types.basics.string, nullable: true, description: "位置描述" }
-      - { id: input_hash, type: _types.basics.string, description: "输入摘要哈希" }
+      - { id: inputHash, type: _types.basics.string, description: "输入摘要哈希" }
     returns:
       - { id: row, kind: entity, type: data.entities.verification_action, description: "验证动作数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.verification_action.constraints.ck_verification_action_input
       - data.tables.verification_action.constraints.ck_verification_action_no_soft_delete
@@ -432,5 +432,5 @@ queries:
     index_ref:
       - { index: data.tables.verification_action.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.verification.services.record_failure.steps.log
-      - cap.services.verification.services.Verify.steps.log_action
+      - cap.services.verification.services.recordFailure.steps.log
+      - cap.services.verification.services.Verify.steps.logAction

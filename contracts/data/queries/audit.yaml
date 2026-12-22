@@ -15,80 +15,80 @@ crud:
     - { table: data.storage.tables.postgres.webseed.audit_backend_log, archives: [ ], caches: [ ] }
     - { table: data.storage.tables.postgres.webseed.audit_frontend_log, archives: [ ], caches: [ ] }
   create:
-    audit_backend_log.id: [ insert_audit_backend_log ]
+    audit_backend_log.id: [ InsertAuditBackendLog ]
     audit_backend_log.status: [ ]
     audit_backend_log.created_at: [ ]
     audit_backend_log.updated_at: [ ]
     audit_backend_log.deleted_at: [ ]
-    audit_backend_log.event_id: [ insert_audit_backend_log ]
-    audit_backend_log.actor_id: [ insert_audit_backend_log ]
-    audit_backend_log.action: [ insert_audit_backend_log ]
-    audit_backend_log.module: [ insert_audit_backend_log ]
-    audit_backend_log.sub_module: [ insert_audit_backend_log ]
-    audit_backend_log.target_type: [ insert_audit_backend_log ]
-    audit_backend_log.target_id: [ insert_audit_backend_log ]
-    audit_backend_log.result: [ insert_audit_backend_log ]
-    audit_backend_log.request_id: [ insert_audit_backend_log ]
-    audit_backend_log.occurred_at: [ insert_audit_backend_log ]
-    audit_backend_log.before: [ insert_audit_backend_log ]
-    audit_backend_log.after: [ insert_audit_backend_log ]
-    audit_backend_log.ip: [ insert_audit_backend_log ]
-    audit_backend_log.device_id: [ insert_audit_backend_log ]
-    audit_backend_log.count: [ insert_audit_backend_log ]
-    audit_backend_log.trace_id: [ insert_audit_backend_log ]
-    audit_backend_log.operation: [ insert_audit_backend_log ]
-    audit_backend_log.method: [ insert_audit_backend_log ]
-    audit_backend_log.path: [ insert_audit_backend_log ]
-    audit_backend_log.http_status: [ insert_audit_backend_log ]
-    audit_backend_log.duration_ms: [ insert_audit_backend_log ]
-    audit_backend_log.client: [ insert_audit_backend_log ]
-    audit_backend_log.auth_mode: [ insert_audit_backend_log ]
-    audit_backend_log.actor_type: [ insert_audit_backend_log ]
-    audit_backend_log.user_agent: [ insert_audit_backend_log ]
-    audit_backend_log.referer: [ insert_audit_backend_log ]
-    audit_backend_log.role: [ insert_audit_backend_log ]
-    audit_backend_log.permissions: [ insert_audit_backend_log ]
-    audit_backend_log.error_code: [ insert_audit_backend_log ]
-    audit_backend_log.request_bytes: [ insert_audit_backend_log ]
-    audit_backend_log.response_bytes: [ insert_audit_backend_log ]
-    audit_backend_log.app: [ insert_audit_backend_log ]
-    audit_backend_log.target_version: [ insert_audit_backend_log ]
-    audit_frontend_log.id: [ insert_audit_frontend_log ]
+    audit_backend_log.event_id: [ InsertAuditBackendLog ]
+    audit_backend_log.actor_id: [ InsertAuditBackendLog ]
+    audit_backend_log.action: [ InsertAuditBackendLog ]
+    audit_backend_log.module: [ InsertAuditBackendLog ]
+    audit_backend_log.sub_module: [ InsertAuditBackendLog ]
+    audit_backend_log.target_type: [ InsertAuditBackendLog ]
+    audit_backend_log.target_id: [ InsertAuditBackendLog ]
+    audit_backend_log.result: [ InsertAuditBackendLog ]
+    audit_backend_log.request_id: [ InsertAuditBackendLog ]
+    audit_backend_log.occurred_at: [ InsertAuditBackendLog ]
+    audit_backend_log.before: [ InsertAuditBackendLog ]
+    audit_backend_log.after: [ InsertAuditBackendLog ]
+    audit_backend_log.ip: [ InsertAuditBackendLog ]
+    audit_backend_log.device_id: [ InsertAuditBackendLog ]
+    audit_backend_log.count: [ InsertAuditBackendLog ]
+    audit_backend_log.trace_id: [ InsertAuditBackendLog ]
+    audit_backend_log.operation: [ InsertAuditBackendLog ]
+    audit_backend_log.method: [ InsertAuditBackendLog ]
+    audit_backend_log.path: [ InsertAuditBackendLog ]
+    audit_backend_log.http_status: [ InsertAuditBackendLog ]
+    audit_backend_log.duration_ms: [ InsertAuditBackendLog ]
+    audit_backend_log.client: [ InsertAuditBackendLog ]
+    audit_backend_log.auth_mode: [ InsertAuditBackendLog ]
+    audit_backend_log.actor_type: [ InsertAuditBackendLog ]
+    audit_backend_log.user_agent: [ InsertAuditBackendLog ]
+    audit_backend_log.referer: [ InsertAuditBackendLog ]
+    audit_backend_log.role: [ InsertAuditBackendLog ]
+    audit_backend_log.permissions: [ InsertAuditBackendLog ]
+    audit_backend_log.error_code: [ InsertAuditBackendLog ]
+    audit_backend_log.request_bytes: [ InsertAuditBackendLog ]
+    audit_backend_log.response_bytes: [ InsertAuditBackendLog ]
+    audit_backend_log.app: [ InsertAuditBackendLog ]
+    audit_backend_log.target_version: [ InsertAuditBackendLog ]
+    audit_frontend_log.id: [ InsertAuditFrontendLog ]
     audit_frontend_log.status: [ ]
     audit_frontend_log.created_at: [ ]
     audit_frontend_log.updated_at: [ ]
     audit_frontend_log.deleted_at: [ ]
-    audit_frontend_log.event_id: [ insert_audit_frontend_log ]
-    audit_frontend_log.actor_id: [ insert_audit_frontend_log ]
-    audit_frontend_log.action: [ insert_audit_frontend_log ]
-    audit_frontend_log.module: [ insert_audit_frontend_log ]
-    audit_frontend_log.sub_module: [ insert_audit_frontend_log ]
-    audit_frontend_log.target_type: [ insert_audit_frontend_log ]
-    audit_frontend_log.target_id: [ insert_audit_frontend_log ]
-    audit_frontend_log.result: [ insert_audit_frontend_log ]
-    audit_frontend_log.request_id: [ insert_audit_frontend_log ]
-    audit_frontend_log.occurred_at: [ insert_audit_frontend_log ]
-    audit_frontend_log.before: [ insert_audit_frontend_log ]
-    audit_frontend_log.after: [ insert_audit_frontend_log ]
-    audit_frontend_log.ip: [ insert_audit_frontend_log ]
-    audit_frontend_log.device_id: [ insert_audit_frontend_log ]
-    audit_frontend_log.count: [ insert_audit_frontend_log ]
-    audit_frontend_log.trace_id: [ insert_audit_frontend_log ]
-    audit_frontend_log.page: [ insert_audit_frontend_log ]
-    audit_frontend_log.page_action: [ insert_audit_frontend_log ]
-    audit_frontend_log.action_step: [ insert_audit_frontend_log ]
-    audit_frontend_log.trigger: [ insert_audit_frontend_log ]
-    audit_frontend_log.client: [ insert_audit_frontend_log ]
-    audit_frontend_log.page_route: [ insert_audit_frontend_log ]
-    audit_frontend_log.app_version: [ insert_audit_frontend_log ]
-    audit_frontend_log.platform: [ insert_audit_frontend_log ]
-    audit_frontend_log.locale: [ insert_audit_frontend_log ]
-    audit_frontend_log.timezone: [ insert_audit_frontend_log ]
-    audit_frontend_log.role: [ insert_audit_frontend_log ]
-    audit_frontend_log.user_agent: [ insert_audit_frontend_log ]
-    audit_frontend_log.referer: [ insert_audit_frontend_log ]
-    audit_frontend_log.duration_ms: [ insert_audit_frontend_log ]
-    audit_frontend_log.error_code: [ insert_audit_frontend_log ]
+    audit_frontend_log.event_id: [ InsertAuditFrontendLog ]
+    audit_frontend_log.actor_id: [ InsertAuditFrontendLog ]
+    audit_frontend_log.action: [ InsertAuditFrontendLog ]
+    audit_frontend_log.module: [ InsertAuditFrontendLog ]
+    audit_frontend_log.sub_module: [ InsertAuditFrontendLog ]
+    audit_frontend_log.target_type: [ InsertAuditFrontendLog ]
+    audit_frontend_log.target_id: [ InsertAuditFrontendLog ]
+    audit_frontend_log.result: [ InsertAuditFrontendLog ]
+    audit_frontend_log.request_id: [ InsertAuditFrontendLog ]
+    audit_frontend_log.occurred_at: [ InsertAuditFrontendLog ]
+    audit_frontend_log.before: [ InsertAuditFrontendLog ]
+    audit_frontend_log.after: [ InsertAuditFrontendLog ]
+    audit_frontend_log.ip: [ InsertAuditFrontendLog ]
+    audit_frontend_log.device_id: [ InsertAuditFrontendLog ]
+    audit_frontend_log.count: [ InsertAuditFrontendLog ]
+    audit_frontend_log.trace_id: [ InsertAuditFrontendLog ]
+    audit_frontend_log.page: [ InsertAuditFrontendLog ]
+    audit_frontend_log.page_action: [ InsertAuditFrontendLog ]
+    audit_frontend_log.action_step: [ InsertAuditFrontendLog ]
+    audit_frontend_log.trigger: [ InsertAuditFrontendLog ]
+    audit_frontend_log.client: [ InsertAuditFrontendLog ]
+    audit_frontend_log.page_route: [ InsertAuditFrontendLog ]
+    audit_frontend_log.app_version: [ InsertAuditFrontendLog ]
+    audit_frontend_log.platform: [ InsertAuditFrontendLog ]
+    audit_frontend_log.locale: [ InsertAuditFrontendLog ]
+    audit_frontend_log.timezone: [ InsertAuditFrontendLog ]
+    audit_frontend_log.role: [ InsertAuditFrontendLog ]
+    audit_frontend_log.user_agent: [ InsertAuditFrontendLog ]
+    audit_frontend_log.referer: [ InsertAuditFrontendLog ]
+    audit_frontend_log.duration_ms: [ InsertAuditFrontendLog ]
+    audit_frontend_log.error_code: [ InsertAuditFrontendLog ]
   delete:
     audit_backend_log.id: [ ]
     audit_backend_log.status: [ ]
@@ -315,104 +315,104 @@ crud:
     audit_frontend_log.duration_ms: [ ]
     audit_frontend_log.error_code: [ ]
   services:
-    - cap.services.audit.services.Record.steps.insert_audit_backend_log
-    - cap.services.audit.services.Report.steps.insert_audit_frontend_log
+    - cap.services.audit.services.Record.steps.insertAuditBackendLog
+    - cap.services.audit.services.Report.steps.insertAuditFrontendLog
 
 queries:
-  - id: insert_audit_backend_log
+  - id: InsertAuditBackendLog
     description: "追加一条后端审计日志记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.audit_backend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count, trace_id, operation, method, path, http_status, duration_ms, client, auth_mode, actor_type, user_agent, referer, role, permissions, error_code, request_bytes, response_bytes, app, target_version ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: event_id, type: _types.basics.string, description: "审计事件 ID" }
-      - { id: actor_id, type: _types.basics.string, description: "操作者标识" }
+      - { id: eventID, type: _types.basics.string, description: "审计事件 ID" }
+      - { id: actorID, type: _types.basics.string, description: "操作者标识" }
       - { id: action, type: _types.basics.string, description: "动作标识" }
       - { id: module, type: _types.basics.string, description: "业务模块" }
-      - { id: sub_module, type: _types.basics.string, description: "业务子模块" }
-      - { id: target_type, type: _types.basics.string, description: "目标资源类型" }
-      - { id: target_id, type: _types.basics.string, description: "目标资源 ID 快照" }
+      - { id: subModule, type: _types.basics.string, description: "业务子模块" }
+      - { id: targetType, type: _types.basics.string, description: "目标资源类型" }
+      - { id: targetID, type: _types.basics.string, description: "目标资源 ID 快照" }
       - { id: result, type: _types.basics.string, description: "执行结果" }
-      - { id: request_id, type: _types.basics.string, description: "请求追踪 ID" }
-      - { id: occurred_at, type: _types.basics.timestamp.long, description: "事件发生时间" }
+      - { id: requestID, type: _types.basics.string, description: "请求追踪 ID" }
+      - { id: occurredAt, type: _types.basics.timestamp.long, description: "事件发生时间" }
       - { id: before, type: _types.basics.json, nullable: true, description: "变更前快照" }
       - { id: after, type: _types.basics.json, nullable: true, description: "变更后快照" }
       - { id: ip, type: _types.basics.string, nullable: true, description: "来源 IP" }
-      - { id: device_id, type: _types.basics.string, nullable: true, description: "设备标识" }
+      - { id: deviceID, type: _types.basics.string, nullable: true, description: "设备标识" }
       - { id: count, type: _types.basics.integer.32, nullable: true, default: 1, description: "审计计数" }
-      - { id: trace_id, type: _types.basics.string, description: "调用链追踪 ID" }
+      - { id: traceID, type: _types.basics.string, description: "调用链追踪 ID" }
       - { id: operation, type: _types.basics.string, description: "命中的 HTTP operation ID" }
       - { id: method, type: _types.basics.string, description: "HTTP 方法" }
       - { id: path, type: _types.basics.string, description: "请求路径模板" }
-      - { id: http_status, type: _types.basics.integer.32, description: "HTTP 响应状态码" }
-      - { id: duration_ms, type: _types.basics.integer.32, description: "耗时（毫秒）" }
+      - { id: httpStatus, type: _types.basics.integer.32, description: "HTTP 响应状态码" }
+      - { id: durationMs, type: _types.basics.integer.32, description: "耗时（毫秒）" }
       - { id: client, type: _types.basics.string, description: "客户端标识" }
-      - { id: auth_mode, type: _types.basics.string, description: "认证方式" }
-      - { id: actor_type, type: _types.basics.string, nullable: true, description: "操作者类型" }
-      - { id: user_agent, type: _types.basics.string, nullable: true, description: "客户端 User-Agent" }
+      - { id: authMode, type: _types.basics.string, description: "认证方式" }
+      - { id: actorType, type: _types.basics.string, nullable: true, description: "操作者类型" }
+      - { id: userAgent, type: _types.basics.string, nullable: true, description: "客户端 User-Agent" }
       - { id: referer, type: _types.basics.string, nullable: true, description: "来源页地址" }
       - { id: role, type: _types.basics.string, nullable: true, description: "操作者角色" }
       - { id: permissions, type: _types.basics.json, nullable: true, description: "权限点列表快照" }
-      - { id: error_code, type: _types.basics.string, nullable: true, description: "错误码" }
-      - { id: request_bytes, type: _types.basics.integer.32, nullable: true, description: "请求体字节数" }
-      - { id: response_bytes, type: _types.basics.integer.32, nullable: true, description: "响应体字节数" }
+      - { id: errorCode, type: _types.basics.string, nullable: true, description: "错误码" }
+      - { id: requestBytes, type: _types.basics.integer.32, nullable: true, description: "请求体字节数" }
+      - { id: responseBytes, type: _types.basics.integer.32, nullable: true, description: "响应体字节数" }
       - { id: app, type: _types.basics.string, nullable: true, description: "应用名" }
-      - { id: target_version, type: _types.basics.string, nullable: true, description: "目标数据版本或乐观锁快照" }
+      - { id: targetVersion, type: _types.basics.string, nullable: true, description: "目标数据版本或乐观锁快照" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.audit_backend_log.indexes.pk, columns: [ id ] }
       - { index: data.tables.audit_backend_log.indexes.uq_audit_backend_log_event_request, columns: [ event_id, request_id ] }
     used_by:
-      - cap.services.audit.services.Record.steps.insert_audit_backend_log
+      - cap.services.audit.services.Record.steps.insertAuditBackendLog
 
-  - id: insert_audit_frontend_log
+  - id: InsertAuditFrontendLog
     description: "追加一条前端审计日志记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.audit_frontend_log, kind: create, columns: [ id, event_id, actor_id, action, module, sub_module, target_type, target_id, result, request_id, occurred_at, before, after, ip, device_id, count, trace_id, page, page_action, action_step, trigger, client, page_route, app_version, platform, locale, timezone, role, user_agent, referer, duration_ms, error_code ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: event_id, type: _types.basics.string, description: "审计事件 ID" }
-      - { id: actor_id, type: _types.basics.string, description: "操作者标识" }
+      - { id: eventID, type: _types.basics.string, description: "审计事件 ID" }
+      - { id: actorID, type: _types.basics.string, description: "操作者标识" }
       - { id: action, type: _types.basics.string, description: "动作标识" }
       - { id: module, type: _types.basics.string, description: "业务模块" }
-      - { id: sub_module, type: _types.basics.string, description: "业务子模块" }
-      - { id: target_type, type: _types.basics.string, description: "目标资源类型" }
-      - { id: target_id, type: _types.basics.string, description: "目标资源 ID 快照" }
+      - { id: subModule, type: _types.basics.string, description: "业务子模块" }
+      - { id: targetType, type: _types.basics.string, description: "目标资源类型" }
+      - { id: targetID, type: _types.basics.string, description: "目标资源 ID 快照" }
       - { id: result, type: _types.basics.string, description: "执行结果" }
-      - { id: request_id, type: _types.basics.string, description: "请求追踪 ID" }
-      - { id: occurred_at, type: _types.basics.timestamp.long, description: "事件发生时间" }
+      - { id: requestID, type: _types.basics.string, description: "请求追踪 ID" }
+      - { id: occurredAt, type: _types.basics.timestamp.long, description: "事件发生时间" }
       - { id: before, type: _types.basics.json, nullable: true, description: "变更前快照" }
       - { id: after, type: _types.basics.json, nullable: true, description: "变更后快照" }
       - { id: ip, type: _types.basics.string, nullable: true, description: "来源 IP" }
-      - { id: device_id, type: _types.basics.string, nullable: true, description: "设备标识" }
+      - { id: deviceID, type: _types.basics.string, nullable: true, description: "设备标识" }
       - { id: count, type: _types.basics.integer.32, description: "审计计数" }
-      - { id: trace_id, type: _types.basics.string, nullable: true, description: "调用链追踪 ID" }
+      - { id: traceID, type: _types.basics.string, nullable: true, description: "调用链追踪 ID" }
       - { id: page, type: _types.basics.string, description: "页面 ID" }
-      - { id: page_action, type: _types.basics.string, description: "页面动作 ID" }
-      - { id: action_step, type: _types.basics.string, description: "页面动作 step ID" }
+      - { id: pageAction, type: _types.basics.string, description: "页面动作 ID" }
+      - { id: actionStep, type: _types.basics.string, description: "页面动作 step ID" }
       - { id: trigger, type: _types.basics.string, nullable: true, description: "触发该动作的交互事件名" }
       - { id: client, type: _types.basics.string, description: "客户端标识" }
-      - { id: page_route, type: _types.basics.string, nullable: true, description: "页面路由模板" }
-      - { id: app_version, type: _types.basics.string, nullable: true, description: "前端应用版本" }
+      - { id: pageRoute, type: _types.basics.string, nullable: true, description: "页面路由模板" }
+      - { id: appVersion, type: _types.basics.string, nullable: true, description: "前端应用版本" }
       - { id: platform, type: _types.basics.string, nullable: true, description: "客户端平台" }
       - { id: locale, type: _types.basics.string, nullable: true, description: "界面语言" }
       - { id: timezone, type: _types.basics.string, nullable: true, description: "用户时区" }
       - { id: role, type: _types.basics.string, nullable: true, description: "操作者角色" }
-      - { id: user_agent, type: _types.basics.string, nullable: true, description: "客户端 User-Agent" }
+      - { id: userAgent, type: _types.basics.string, nullable: true, description: "客户端 User-Agent" }
       - { id: referer, type: _types.basics.string, nullable: true, description: "来源页地址" }
-      - { id: duration_ms, type: _types.basics.integer.32, nullable: true, description: "耗时（毫秒）" }
-      - { id: error_code, type: _types.basics.string, nullable: true, description: "错误码" }
+      - { id: durationMs, type: _types.basics.integer.32, nullable: true, description: "耗时（毫秒）" }
+      - { id: errorCode, type: _types.basics.string, nullable: true, description: "错误码" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.audit_frontend_log.indexes.pk, columns: [ id ] }
       - { index: data.tables.audit_frontend_log.indexes.uq_audit_frontend_log_event_request, columns: [ event_id, request_id ] }
     used_by:
-      - cap.services.audit.services.Report.steps.insert_audit_frontend_log
+      - cap.services.audit.services.Report.steps.insertAuditFrontendLog

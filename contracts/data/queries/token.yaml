@@ -12,18 +12,18 @@ crud:
   tables:
     - { table: data.storage.tables.postgres.webseed.token, archives: [ data.storage.tables.postgres.webseed.token_archive ], caches: [ data.storage.caches.redis.web-seed-token ] }
   create:
-    token.id: [ create_token ]
+    token.id: [ CreateToken ]
     token.status: [ ]
-    token.created_at: [ create_token ]
-    token.updated_at: [ create_token ]
+    token.created_at: [ CreateToken ]
+    token.updated_at: [ CreateToken ]
     token.deleted_at: [ ]
-    token.account_id: [ create_token ]
-    token.user_id: [ create_token ]
-    token.device_id: [ create_token ]
-    token.access_token_hash: [ create_token ]
-    token.refresh_token_hash: [ create_token ]
-    token.access_expire_at: [ create_token ]
-    token.refresh_expire_at: [ create_token ]
+    token.account_id: [ CreateToken ]
+    token.user_id: [ CreateToken ]
+    token.device_id: [ CreateToken ]
+    token.access_token_hash: [ CreateToken ]
+    token.refresh_token_hash: [ CreateToken ]
+    token.access_expire_at: [ CreateToken ]
+    token.refresh_expire_at: [ CreateToken ]
     token.revoked_at: [ ]
     token.revoke_reason: [ ]
     token.replaced_by_id: [ ]
@@ -32,22 +32,22 @@ crud:
     token.status: [ ]
     token.created_at: [ ]
     token.updated_at: [ ]
-    token.deleted_at: [ delete_expired_tokens ]
+    token.deleted_at: [ DeleteExpiredTokens ]
     token.account_id: [ ]
     token.user_id: [ ]
     token.device_id: [ ]
     token.access_token_hash: [ ]
     token.refresh_token_hash: [ ]
     token.access_expire_at: [ ]
-    token.refresh_expire_at: [ delete_expired_tokens ]
+    token.refresh_expire_at: [ DeleteExpiredTokens ]
     token.revoked_at: [ ]
     token.revoke_reason: [ ]
     token.replaced_by_id: [ ]
   update:
     token.id: [ ]
-    token.status: [ revoke_token, revoke_tokens_by_account, expire_tokens ]
+    token.status: [ RevokeToken, RevokeTokensByAccount, ExpireTokens ]
     token.created_at: [ ]
-    token.updated_at: [ revoke_token, revoke_tokens_by_account, expire_tokens ]
+    token.updated_at: [ RevokeToken, RevokeTokensByAccount, ExpireTokens ]
     token.deleted_at: [ ]
     token.account_id: [ ]
     token.user_id: [ ]
@@ -56,39 +56,39 @@ crud:
     token.refresh_token_hash: [ ]
     token.access_expire_at: [ ]
     token.refresh_expire_at: [ ]
-    token.revoked_at: [ revoke_token, revoke_tokens_by_account ]
-    token.revoke_reason: [ revoke_token, revoke_tokens_by_account ]
-    token.replaced_by_id: [ revoke_token ]
+    token.revoked_at: [ RevokeToken, RevokeTokensByAccount ]
+    token.revoke_reason: [ RevokeToken, RevokeTokensByAccount ]
+    token.replaced_by_id: [ RevokeToken ]
   read:
-    token.id: [ create_token, get_token_by_refresh, get_token_by_access ]
-    token.status: [ create_token, get_token_by_refresh, get_token_by_access, revoke_tokens_by_account, expire_tokens ]
-    token.created_at: [ create_token, get_token_by_refresh, get_token_by_access ]
-    token.updated_at: [ create_token, get_token_by_refresh, get_token_by_access ]
-    token.deleted_at: [ create_token, get_token_by_refresh, get_token_by_access, revoke_tokens_by_account, expire_tokens, delete_expired_tokens ]
-    token.account_id: [ create_token, get_token_by_refresh, get_token_by_access, revoke_tokens_by_account ]
-    token.user_id: [ create_token, get_token_by_refresh, get_token_by_access ]
-    token.device_id: [ create_token, get_token_by_refresh, get_token_by_access ]
-    token.access_token_hash: [ create_token, get_token_by_refresh, get_token_by_access ]
-    token.refresh_token_hash: [ create_token, get_token_by_refresh, get_token_by_access, revoke_token ]
-    token.access_expire_at: [ create_token, get_token_by_refresh, get_token_by_access ]
-    token.refresh_expire_at: [ create_token, get_token_by_refresh, get_token_by_access, expire_tokens, delete_expired_tokens ]
-    token.revoked_at: [ create_token, get_token_by_refresh, get_token_by_access ]
-    token.revoke_reason: [ create_token, get_token_by_refresh, get_token_by_access ]
-    token.replaced_by_id: [ create_token, get_token_by_refresh, get_token_by_access ]
+    token.id: [ CreateToken, GetTokenByRefresh, GetTokenByAccess ]
+    token.status: [ CreateToken, GetTokenByRefresh, GetTokenByAccess, RevokeTokensByAccount, ExpireTokens ]
+    token.created_at: [ CreateToken, GetTokenByRefresh, GetTokenByAccess ]
+    token.updated_at: [ CreateToken, GetTokenByRefresh, GetTokenByAccess ]
+    token.deleted_at: [ CreateToken, GetTokenByRefresh, GetTokenByAccess, RevokeTokensByAccount, ExpireTokens, DeleteExpiredTokens ]
+    token.account_id: [ CreateToken, GetTokenByRefresh, GetTokenByAccess, RevokeTokensByAccount ]
+    token.user_id: [ CreateToken, GetTokenByRefresh, GetTokenByAccess ]
+    token.device_id: [ CreateToken, GetTokenByRefresh, GetTokenByAccess ]
+    token.access_token_hash: [ CreateToken, GetTokenByRefresh, GetTokenByAccess ]
+    token.refresh_token_hash: [ CreateToken, GetTokenByRefresh, GetTokenByAccess, RevokeToken ]
+    token.access_expire_at: [ CreateToken, GetTokenByRefresh, GetTokenByAccess ]
+    token.refresh_expire_at: [ CreateToken, GetTokenByRefresh, GetTokenByAccess, ExpireTokens, DeleteExpiredTokens ]
+    token.revoked_at: [ CreateToken, GetTokenByRefresh, GetTokenByAccess ]
+    token.revoke_reason: [ CreateToken, GetTokenByRefresh, GetTokenByAccess ]
+    token.replaced_by_id: [ CreateToken, GetTokenByRefresh, GetTokenByAccess ]
   services:
-    - cap.services.token.services.Expire.steps.expire_tokens
-    - cap.services.token.services.Issue.steps.create_token
-    - cap.services.token.services.Logout.steps.get_token_by_refresh
-    - cap.services.token.services.Logout.steps.revoke_token
-    - cap.services.token.services.Purge_expired.steps.delete_expired_tokens
-    - cap.services.token.services.Refresh.steps.create_token
-    - cap.services.token.services.Refresh.steps.load_old
-    - cap.services.token.services.Refresh.steps.revoke_token
-    - cap.services.token.services.Revoke_by_account.steps.revoke_tokens_by_account
-    - cap.services.token.services.Verify.steps.load_token
+    - cap.services.token.services.Expire.steps.expireTokens
+    - cap.services.token.services.Issue.steps.createToken
+    - cap.services.token.services.Logout.steps.getTokenByRefresh
+    - cap.services.token.services.Logout.steps.revokeToken
+    - cap.services.token.services.PurgeExpired.steps.deleteExpiredTokens
+    - cap.services.token.services.Refresh.steps.createToken
+    - cap.services.token.services.Refresh.steps.loadOld
+    - cap.services.token.services.Refresh.steps.revokeToken
+    - cap.services.token.services.RevokeByAccount.steps.revokeTokensByAccount
+    - cap.services.token.services.Verify.steps.loadToken
 
 queries:
-  - id: create_token
+  - id: CreateToken
     description: "创建访问与刷新令牌记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: create, columns: [ id, created_at, updated_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at ] }
@@ -100,18 +100,18 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: user_id, type: _types.customs.id, nullable: true, description: "关联用户 ID" }
-      - { id: device_id, type: _types.basics.string, nullable: true, description: "设备标识" }
-      - { id: access_token_hash, type: _types.basics.string, description: "访问令牌哈希" }
-      - { id: refresh_token_hash, type: _types.basics.string, description: "刷新令牌哈希" }
-      - { id: access_expire_at, type: _types.basics.timestamp.long, description: "访问令牌过期时间" }
-      - { id: refresh_expire_at, type: _types.basics.timestamp.long, description: "刷新令牌过期时间" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: userID, type: _types.customs.id, nullable: true, description: "关联用户 ID" }
+      - { id: deviceID, type: _types.basics.string, nullable: true, description: "设备标识" }
+      - { id: accessTokenHash, type: _types.basics.string, description: "访问令牌哈希" }
+      - { id: refreshTokenHash, type: _types.basics.string, description: "刷新令牌哈希" }
+      - { id: accessExpireAt, type: _types.basics.timestamp.long, description: "访问令牌过期时间" }
+      - { id: refreshExpireAt, type: _types.basics.timestamp.long, description: "刷新令牌过期时间" }
     returns:
       - { id: row, kind: entity, type: data.entities.token, description: "令牌数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.token.constraints.ck_token_expire_order
       - data.tables.token.constraints.ck_token_status
@@ -120,10 +120,10 @@ queries:
       - { index: data.tables.token.indexes.uq_token_access_hash, columns: [ access_token_hash ] }
       - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
-      - cap.services.token.services.Issue.steps.create_token
-      - cap.services.token.services.Refresh.steps.create_token
+      - cap.services.token.services.Issue.steps.createToken
+      - cap.services.token.services.Refresh.steps.createToken
 
-  - id: get_token_by_refresh
+  - id: GetTokenByRefresh
     description: "按刷新令牌哈希读取令牌"
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ] }
@@ -133,19 +133,19 @@ queries:
       - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: refresh_token_hash, type: _types.basics.string, description: "刷新令牌哈希" }
+      - { id: refreshTokenHash, type: _types.basics.string, description: "刷新令牌哈希" }
     returns:
       - { id: row, kind: entity, type: data.entities.token, description: "令牌数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     index_ref:
       - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
-      - cap.services.token.services.Logout.steps.get_token_by_refresh
-      - cap.services.token.services.Refresh.steps.load_old
+      - cap.services.token.services.Logout.steps.getTokenByRefresh
+      - cap.services.token.services.Refresh.steps.loadOld
 
-  - id: get_token_by_access
+  - id: GetTokenByAccess
     description: "按访问 JWT 哈希读取令牌记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, user_id, device_id, access_token_hash, refresh_token_hash, access_expire_at, refresh_expire_at, revoked_at, revoke_reason, replaced_by_id ] }
@@ -155,18 +155,18 @@ queries:
       - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: access_token_hash, type: _types.basics.string, description: "访问令牌哈希" }
+      - { id: accessTokenHash, type: _types.basics.string, description: "访问令牌哈希" }
     returns:
       - { id: row, kind: entity, type: data.entities.token, description: "令牌数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     index_ref:
       - { index: data.tables.token.indexes.uq_token_access_hash, columns: [ access_token_hash ] }
     used_by:
-      - cap.services.token.services.Verify.steps.load_token
+      - cap.services.token.services.Verify.steps.loadToken
 
-  - id: revoke_token
+  - id: RevokeToken
     description: "吊销单个令牌并记录原因"
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: update, columns: [ status, updated_at, revoked_at, revoke_reason, replaced_by_id ] }
@@ -177,16 +177,16 @@ queries:
       - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: refresh_token_hash, type: _types.basics.string, description: "刷新令牌哈希" }
-      - { id: revoked_at, type: _types.basics.timestamp.long, description: "吊销时间" }
-      - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, description: "吊销原因" }
-      - { id: replaced_by_id, type: _types.customs.id, nullable: true, description: "轮换后的新令牌 ID" }
+      - { id: refreshTokenHash, type: _types.basics.string, description: "刷新令牌哈希" }
+      - { id: revokedAt, type: _types.basics.timestamp.long, description: "吊销时间" }
+      - { id: revokeReason, type: data.enums.account.enums.TokenRevokeReason, description: "吊销原因" }
+      - { id: replacedByID, type: _types.customs.id, nullable: true, description: "轮换后的新令牌 ID" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AUTH_TOKEN_INVALID
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AuthTokenInvalid
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.token.constraints.ck_token_replaced_by_self
       - data.tables.token.constraints.ck_token_revoke_reason_consistent
@@ -195,10 +195,10 @@ queries:
     index_ref:
       - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
-      - cap.services.token.services.Logout.steps.revoke_token
-      - cap.services.token.services.Refresh.steps.revoke_token
+      - cap.services.token.services.Logout.steps.revokeToken
+      - cap.services.token.services.Refresh.steps.revokeToken
 
-  - id: revoke_tokens_by_account
+  - id: RevokeTokensByAccount
     description: "按账号批量吊销令牌"
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: update, columns: [ status, updated_at, revoked_at, revoke_reason ] }
@@ -209,15 +209,15 @@ queries:
       - data.storage.caches.redis.web-seed-token
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: revoked_at, type: _types.basics.timestamp.long, description: "吊销时间" }
-      - { id: revoke_reason, type: data.enums.account.enums.token_revoke_reason, description: "吊销原因" }
-      - { id: status, type: data.enums.account.enums.token_status, description: "状态" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: revokedAt, type: _types.basics.timestamp.long, description: "吊销时间" }
+      - { id: revokeReason, type: data.enums.account.enums.TokenRevokeReason, description: "吊销原因" }
+      - { id: status, type: data.enums.account.enums.TokenStatus, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.token.constraints.ck_token_revoke_reason_consistent
       - data.tables.token.constraints.ck_token_revoked_consistent
@@ -225,9 +225,9 @@ queries:
     index_ref:
       - { index: data.tables.token.indexes.idx_token_account_status, columns: [ deleted_at, account_id, status ] }
     used_by:
-      - cap.services.token.services.Revoke_by_account.steps.revoke_tokens_by_account
+      - cap.services.token.services.RevokeByAccount.steps.revokeTokensByAccount
 
-  - id: expire_tokens
+  - id: ExpireTokens
     description: "把超过 refresh_expire_at 的活跃令牌置为 expired"
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: update, columns: [ status, updated_at ] }
@@ -239,13 +239,13 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: now, type: _types.basics.timestamp.long, description: "当前时间" }
-      - { id: status, type: data.enums.account.enums.token_status, description: "状态" }
+      - { id: status, type: data.enums.account.enums.TokenStatus, description: "状态" }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100, description: "分页大小" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.token.constraints.ck_token_status
       - data.tables.token.constraints.ck_token_revoke_reason_consistent
@@ -253,9 +253,9 @@ queries:
     index_ref:
       - { index: data.tables.token.indexes.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
     used_by:
-      - cap.services.token.services.Expire.steps.expire_tokens
+      - cap.services.token.services.Expire.steps.expireTokens
 
-  - id: delete_expired_tokens
+  - id: DeleteExpiredTokens
     description: "物理清理已过期的令牌"
     tables:
       - { table: data.storage.tables.postgres.webseed.token, kind: delete, columns: [ deleted_at, refresh_expire_at ], references: [ ] }
@@ -268,13 +268,13 @@ queries:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: limit, type: _types.basics.integer.32, nullable: true, default: 100, description: "分页大小" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.token.constraints.ck_token_expire_order
     index_ref:
       - { index: data.tables.token.indexes.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
     used_by:
-      - cap.services.token.services.Purge_expired.steps.delete_expired_tokens
+      - cap.services.token.services.PurgeExpired.steps.deleteExpiredTokens

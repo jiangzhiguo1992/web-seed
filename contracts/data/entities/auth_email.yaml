@@ -19,16 +19,16 @@ model:
   included_by:
     - { entity: data.entities.account, field: AuthEmail, cardinality: one_to_one }
   queries:
-    - data.queries.auth.queries.create_auth_email
-    - data.queries.auth.queries.get_auth_email_by_id
-    - data.queries.auth.queries.get_auth_email_by_username_domain
-    - data.queries.auth.queries.resolve_verification_target
-    - data.queries.auth.queries.set_auth_email_status
-    - data.queries.auth.queries.soft_delete_auth_email_by_account
+    - data.queries.auth.queries.CreateAuthEmail
+    - data.queries.auth.queries.GetAuthEmailByID
+    - data.queries.auth.queries.GetAuthEmailByUsernameDomain
+    - data.queries.auth.queries.ResolveVerificationTarget
+    - data.queries.auth.queries.SetAuthEmailStatus
+    - data.queries.auth.queries.SoftDeleteAuthEmailByAccount
 
 fields:
   - id: Status
-    type: data.enums.account.enums.auth_contact_status
+    type: data.enums.account.enums.AuthContactStatus
     description: "认证记录状态"
     export: true
     source: { column: data.tables.auth_email.columns.status }
@@ -69,10 +69,10 @@ fields:
         to: [ data.tables.account.columns.id ]
 
 validation:
-  - id: domain_parts
+  - id: domainParts
     description: "顶级域与完整域名后缀的软约束相关性说明；邮箱格式校验失败时返回 AUTH_EMAIL_INVALID"
-    on_violation: platform.errors.account.errors.AUTH_EMAIL_INVALID
+    on_violation: platform.errors.account.errors.AuthEmailInvalid
     used_by:
-      - cap.services.auth.services.Bind_email.steps.email_parts
-      - cap.services.auth.services.Bind_email.steps.replace_email_parts
-      - cap.services.auth.services.Login.steps.split_identifier
+      - cap.services.auth.services.BindEmail.steps.emailParts
+      - cap.services.auth.services.BindEmail.steps.replaceEmailParts
+      - cap.services.auth.services.Login.steps.splitIdentifier

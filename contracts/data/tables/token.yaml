@@ -20,13 +20,13 @@ table:
     - data.tables.account.columns.id
   referenced_by: [ ]
   queries:
-    - data.queries.token.queries.create_token
-    - data.queries.token.queries.delete_expired_tokens
-    - data.queries.token.queries.expire_tokens
-    - data.queries.token.queries.get_token_by_access
-    - data.queries.token.queries.get_token_by_refresh
-    - data.queries.token.queries.revoke_token
-    - data.queries.token.queries.revoke_tokens_by_account
+    - data.queries.token.queries.CreateToken
+    - data.queries.token.queries.DeleteExpiredTokens
+    - data.queries.token.queries.ExpireTokens
+    - data.queries.token.queries.GetTokenByAccess
+    - data.queries.token.queries.GetTokenByRefresh
+    - data.queries.token.queries.RevokeToken
+    - data.queries.token.queries.RevokeTokensByAccount
 
 columns:
   - id: account_id
@@ -82,7 +82,7 @@ columns:
   - id: revoke_reason
     type: _types.basics.integer.32
     nullable: true
-    comment: "吊销原因整数码；映射 data.enums.account.enums.token_revoke_reason"
+    comment: "吊销原因整数码；映射 data.enums.account.enums.TokenRevokeReason"
 
   - id: replaced_by_id
     type: _types.customs.id
@@ -93,76 +93,76 @@ constraints:
   - id: ck_token_status
     description: "status 只能取值 0、1、2（有效/已吊销/已过期）"
     columns: [ status ]
-    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
     used_by:
-      - data.queries.token.queries.create_token
-      - data.queries.token.queries.expire_tokens
-      - data.queries.token.queries.revoke_token
-      - data.queries.token.queries.revoke_tokens_by_account
+      - data.queries.token.queries.CreateToken
+      - data.queries.token.queries.ExpireTokens
+      - data.queries.token.queries.RevokeToken
+      - data.queries.token.queries.RevokeTokensByAccount
 
   - id: ck_token_expire_order
     description: "refresh_expire_at 必须晚于 access_expire_at"
     columns: [ refresh_expire_at, access_expire_at ]
-    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
     used_by:
-      - data.queries.token.queries.create_token
-      - data.queries.token.queries.delete_expired_tokens
+      - data.queries.token.queries.CreateToken
+      - data.queries.token.queries.DeleteExpiredTokens
 
   - id: ck_token_revoked_consistent
     description: "status 为 revoked（1）当且仅当 revoked_at 非空"
     columns: [ status, revoked_at ]
-    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
     used_by:
-      - data.queries.token.queries.expire_tokens
-      - data.queries.token.queries.revoke_token
-      - data.queries.token.queries.revoke_tokens_by_account
+      - data.queries.token.queries.ExpireTokens
+      - data.queries.token.queries.RevokeToken
+      - data.queries.token.queries.RevokeTokensByAccount
 
   - id: ck_token_revoke_reason_consistent
     description: "status 为 revoked（1）当且仅当 revoke_reason 非空"
     columns: [ status, revoke_reason ]
-    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
     used_by:
-      - data.queries.token.queries.expire_tokens
-      - data.queries.token.queries.revoke_token
-      - data.queries.token.queries.revoke_tokens_by_account
+      - data.queries.token.queries.ExpireTokens
+      - data.queries.token.queries.RevokeToken
+      - data.queries.token.queries.RevokeTokensByAccount
 
   - id: ck_token_replaced_by_self
     description: "replaced_by_id 为空或不能等于 id 自身"
     columns: [ replaced_by_id, id ]
-    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
     used_by:
-      - data.queries.token.queries.create_token
-      - data.queries.token.queries.revoke_token
+      - data.queries.token.queries.CreateToken
+      - data.queries.token.queries.RevokeToken
 
 indexes:
   - id: uq_token_access_hash
     columns: [ access_token_hash ]
     comment: "访问令牌哈希全局唯一查找"
     unique: true
-    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
     used_by:
-      - data.queries.token.queries.create_token
-      - data.queries.token.queries.get_token_by_access
+      - data.queries.token.queries.CreateToken
+      - data.queries.token.queries.GetTokenByAccess
 
   - id: uq_token_refresh_hash
     columns: [ refresh_token_hash ]
     comment: "刷新令牌哈希全局唯一查找"
     unique: true
-    on_violation: platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
     used_by:
-      - data.queries.token.queries.create_token
-      - data.queries.token.queries.get_token_by_refresh
-      - data.queries.token.queries.revoke_token
+      - data.queries.token.queries.CreateToken
+      - data.queries.token.queries.GetTokenByRefresh
+      - data.queries.token.queries.RevokeToken
 
   - id: idx_token_account_status
     columns: [ deleted_at, account_id, status ]
     comment: "按账号与状态列出/吊销令牌"
     used_by:
-      - data.queries.token.queries.revoke_tokens_by_account
+      - data.queries.token.queries.RevokeTokensByAccount
 
   - id: idx_token_refresh_expire_at
     columns: [ deleted_at, refresh_expire_at ]
     comment: "过期令牌清理"
     used_by:
-      - data.queries.token.queries.delete_expired_tokens
-      - data.queries.token.queries.expire_tokens
+      - data.queries.token.queries.DeleteExpiredTokens
+      - data.queries.token.queries.ExpireTokens

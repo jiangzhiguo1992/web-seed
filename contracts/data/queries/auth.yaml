@@ -8,7 +8,7 @@ stability: draft
 do_not:
   - "get_auth_pwd_by_username 等查询不要向非认证调用方或跨模块返回 password_hash"
   - "get_auth_email_by_number 等查询的唯一键是全局唯一；软删不释放，创建前不要用过滤掉 deleted_at 的查询判重"
-  - "data.queries.auth 不得读写 data.storage.tables.postgres.webseed.account；账号加载与状态校验走 data.queries.account.queries.get_account 与 service 的 check_account"
+  - "data.queries.auth 不得读写 data.storage.tables.postgres.webseed.account；账号加载与状态校验走 data.queries.account.queries.GetAccount 与 service 的 check_account"
 
 crud:
   tables:
@@ -16,89 +16,89 @@ crud:
     - { table: data.storage.tables.postgres.webseed.auth_phone, archives: [ ], caches: [ ] }
     - { table: data.storage.tables.postgres.webseed.auth_email, archives: [ ], caches: [ ] }
   create:
-    auth_pwd.id: [ create_auth_pwd ]
-    auth_pwd.status: [ create_auth_pwd ]
-    auth_pwd.created_at: [ create_auth_pwd ]
-    auth_pwd.updated_at: [ create_auth_pwd ]
+    auth_pwd.id: [ CreateAuthPwd ]
+    auth_pwd.status: [ CreateAuthPwd ]
+    auth_pwd.created_at: [ CreateAuthPwd ]
+    auth_pwd.updated_at: [ CreateAuthPwd ]
     auth_pwd.deleted_at: [ ]
-    auth_pwd.account_id: [ create_auth_pwd ]
-    auth_pwd.username: [ create_auth_pwd ]
-    auth_pwd.password_hash: [ create_auth_pwd ]
+    auth_pwd.account_id: [ CreateAuthPwd ]
+    auth_pwd.username: [ CreateAuthPwd ]
+    auth_pwd.password_hash: [ CreateAuthPwd ]
     auth_pwd.failed_login_count: [ ]
     auth_pwd.locked_until: [ ]
-    auth_phone.id: [ create_auth_phone ]
-    auth_phone.status: [ create_auth_phone ]
-    auth_phone.created_at: [ create_auth_phone ]
-    auth_phone.updated_at: [ create_auth_phone ]
+    auth_phone.id: [ CreateAuthPhone ]
+    auth_phone.status: [ CreateAuthPhone ]
+    auth_phone.created_at: [ CreateAuthPhone ]
+    auth_phone.updated_at: [ CreateAuthPhone ]
     auth_phone.deleted_at: [ ]
-    auth_phone.account_id: [ create_auth_phone ]
-    auth_phone.code: [ create_auth_phone ]
-    auth_phone.number: [ create_auth_phone ]
-    auth_phone.operator: [ create_auth_phone ]
-    auth_email.id: [ create_auth_email ]
-    auth_email.status: [ create_auth_email ]
-    auth_email.created_at: [ create_auth_email ]
-    auth_email.updated_at: [ create_auth_email ]
+    auth_phone.account_id: [ CreateAuthPhone ]
+    auth_phone.code: [ CreateAuthPhone ]
+    auth_phone.number: [ CreateAuthPhone ]
+    auth_phone.operator: [ CreateAuthPhone ]
+    auth_email.id: [ CreateAuthEmail ]
+    auth_email.status: [ CreateAuthEmail ]
+    auth_email.created_at: [ CreateAuthEmail ]
+    auth_email.updated_at: [ CreateAuthEmail ]
     auth_email.deleted_at: [ ]
-    auth_email.account_id: [ create_auth_email ]
-    auth_email.username: [ create_auth_email ]
-    auth_email.domain: [ create_auth_email ]
-    auth_email.entity: [ create_auth_email ]
-    auth_email.tld: [ create_auth_email ]
+    auth_email.account_id: [ CreateAuthEmail ]
+    auth_email.username: [ CreateAuthEmail ]
+    auth_email.domain: [ CreateAuthEmail ]
+    auth_email.entity: [ CreateAuthEmail ]
+    auth_email.tld: [ CreateAuthEmail ]
   delete:
     auth_pwd.id: [ ]
-    auth_pwd.status: [ soft_delete_auth_pwd_by_account ]
+    auth_pwd.status: [ SoftDeleteAuthPwdByAccount ]
     auth_pwd.created_at: [ ]
-    auth_pwd.updated_at: [ soft_delete_auth_pwd_by_account ]
-    auth_pwd.deleted_at: [ soft_delete_auth_pwd_by_account ]
-    auth_pwd.account_id: [ soft_delete_auth_pwd_by_account ]
+    auth_pwd.updated_at: [ SoftDeleteAuthPwdByAccount ]
+    auth_pwd.deleted_at: [ SoftDeleteAuthPwdByAccount ]
+    auth_pwd.account_id: [ SoftDeleteAuthPwdByAccount ]
     auth_pwd.username: [ ]
     auth_pwd.password_hash: [ ]
     auth_pwd.failed_login_count: [ ]
     auth_pwd.locked_until: [ ]
     auth_phone.id: [ ]
-    auth_phone.status: [ soft_delete_auth_phone_by_account ]
+    auth_phone.status: [ SoftDeleteAuthPhoneByAccount ]
     auth_phone.created_at: [ ]
-    auth_phone.updated_at: [ soft_delete_auth_phone_by_account ]
-    auth_phone.deleted_at: [ soft_delete_auth_phone_by_account ]
-    auth_phone.account_id: [ soft_delete_auth_phone_by_account ]
+    auth_phone.updated_at: [ SoftDeleteAuthPhoneByAccount ]
+    auth_phone.deleted_at: [ SoftDeleteAuthPhoneByAccount ]
+    auth_phone.account_id: [ SoftDeleteAuthPhoneByAccount ]
     auth_phone.code: [ ]
     auth_phone.number: [ ]
     auth_phone.operator: [ ]
     auth_email.id: [ ]
-    auth_email.status: [ soft_delete_auth_email_by_account ]
+    auth_email.status: [ SoftDeleteAuthEmailByAccount ]
     auth_email.created_at: [ ]
-    auth_email.updated_at: [ soft_delete_auth_email_by_account ]
-    auth_email.deleted_at: [ soft_delete_auth_email_by_account ]
-    auth_email.account_id: [ soft_delete_auth_email_by_account ]
+    auth_email.updated_at: [ SoftDeleteAuthEmailByAccount ]
+    auth_email.deleted_at: [ SoftDeleteAuthEmailByAccount ]
+    auth_email.account_id: [ SoftDeleteAuthEmailByAccount ]
     auth_email.username: [ ]
     auth_email.domain: [ ]
     auth_email.entity: [ ]
     auth_email.tld: [ ]
   update:
     auth_pwd.id: [ ]
-    auth_pwd.status: [ set_auth_pwd_status ]
+    auth_pwd.status: [ SetAuthPwdStatus ]
     auth_pwd.created_at: [ ]
-    auth_pwd.updated_at: [ update_auth_pwd_hash, record_auth_pwd_login_success, record_auth_pwd_login_failure, set_auth_pwd_status ]
+    auth_pwd.updated_at: [ UpdateAuthPwdHash, RecordAuthPwdLoginSuccess, RecordAuthPwdLoginFailure, SetAuthPwdStatus ]
     auth_pwd.deleted_at: [ ]
     auth_pwd.account_id: [ ]
     auth_pwd.username: [ ]
-    auth_pwd.password_hash: [ update_auth_pwd_hash ]
-    auth_pwd.failed_login_count: [ record_auth_pwd_login_success, record_auth_pwd_login_failure ]
-    auth_pwd.locked_until: [ record_auth_pwd_login_failure ]
+    auth_pwd.password_hash: [ UpdateAuthPwdHash ]
+    auth_pwd.failed_login_count: [ RecordAuthPwdLoginSuccess, RecordAuthPwdLoginFailure ]
+    auth_pwd.locked_until: [ RecordAuthPwdLoginFailure ]
     auth_phone.id: [ ]
-    auth_phone.status: [ set_auth_phone_status ]
+    auth_phone.status: [ SetAuthPhoneStatus ]
     auth_phone.created_at: [ ]
-    auth_phone.updated_at: [ set_auth_phone_status ]
+    auth_phone.updated_at: [ SetAuthPhoneStatus ]
     auth_phone.deleted_at: [ ]
     auth_phone.account_id: [ ]
     auth_phone.code: [ ]
     auth_phone.number: [ ]
     auth_phone.operator: [ ]
     auth_email.id: [ ]
-    auth_email.status: [ set_auth_email_status ]
+    auth_email.status: [ SetAuthEmailStatus ]
     auth_email.created_at: [ ]
-    auth_email.updated_at: [ set_auth_email_status ]
+    auth_email.updated_at: [ SetAuthEmailStatus ]
     auth_email.deleted_at: [ ]
     auth_email.account_id: [ ]
     auth_email.username: [ ]
@@ -106,68 +106,68 @@ crud:
     auth_email.entity: [ ]
     auth_email.tld: [ ]
   read:
-    auth_pwd.id: [ get_auth_pwd_by_username, create_auth_pwd, update_auth_pwd_hash, record_auth_pwd_login_success, record_auth_pwd_login_failure, get_auth_pwd_by_id, set_auth_pwd_status ]
-    auth_pwd.status: [ get_auth_pwd_by_username, create_auth_pwd, get_auth_pwd_by_id ]
-    auth_pwd.created_at: [ get_auth_pwd_by_username, create_auth_pwd, get_auth_pwd_by_id ]
-    auth_pwd.updated_at: [ get_auth_pwd_by_username, create_auth_pwd, get_auth_pwd_by_id ]
-    auth_pwd.deleted_at: [ get_auth_pwd_by_username, create_auth_pwd, get_auth_pwd_by_id ]
-    auth_pwd.account_id: [ get_auth_pwd_by_username, create_auth_pwd, get_auth_pwd_by_id, soft_delete_auth_pwd_by_account ]
-    auth_pwd.username: [ get_auth_pwd_by_username, create_auth_pwd, get_auth_pwd_by_id ]
-    auth_pwd.password_hash: [ get_auth_pwd_by_username, create_auth_pwd, get_auth_pwd_by_id ]
-    auth_pwd.failed_login_count: [ get_auth_pwd_by_username, create_auth_pwd, get_auth_pwd_by_id ]
-    auth_pwd.locked_until: [ get_auth_pwd_by_username, create_auth_pwd, get_auth_pwd_by_id ]
-    auth_phone.id: [ get_auth_phone_by_number, create_auth_phone, resolve_verification_target, get_auth_phone_by_id, set_auth_phone_status ]
-    auth_phone.status: [ get_auth_phone_by_number, create_auth_phone, resolve_verification_target, get_auth_phone_by_id ]
-    auth_phone.created_at: [ get_auth_phone_by_number, create_auth_phone, get_auth_phone_by_id ]
-    auth_phone.updated_at: [ get_auth_phone_by_number, create_auth_phone, get_auth_phone_by_id ]
-    auth_phone.deleted_at: [ get_auth_phone_by_number, create_auth_phone, get_auth_phone_by_id ]
-    auth_phone.account_id: [ get_auth_phone_by_number, create_auth_phone, resolve_verification_target, get_auth_phone_by_id, soft_delete_auth_phone_by_account ]
-    auth_phone.code: [ get_auth_phone_by_number, create_auth_phone, resolve_verification_target, get_auth_phone_by_id ]
-    auth_phone.number: [ get_auth_phone_by_number, create_auth_phone, resolve_verification_target, get_auth_phone_by_id ]
-    auth_phone.operator: [ get_auth_phone_by_number, create_auth_phone, get_auth_phone_by_id ]
-    auth_email.id: [ resolve_verification_target, get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id, set_auth_email_status ]
-    auth_email.status: [ resolve_verification_target, get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
-    auth_email.created_at: [ get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
-    auth_email.updated_at: [ get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
-    auth_email.deleted_at: [ get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
-    auth_email.account_id: [ resolve_verification_target, get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id, soft_delete_auth_email_by_account ]
-    auth_email.username: [ resolve_verification_target, get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
-    auth_email.domain: [ resolve_verification_target, get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
-    auth_email.entity: [ get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
-    auth_email.tld: [ get_auth_email_by_username_domain, create_auth_email, get_auth_email_by_id ]
+    auth_pwd.id: [ GetAuthPwdByUsername, CreateAuthPwd, UpdateAuthPwdHash, RecordAuthPwdLoginSuccess, RecordAuthPwdLoginFailure, GetAuthPwdByID, SetAuthPwdStatus ]
+    auth_pwd.status: [ GetAuthPwdByUsername, CreateAuthPwd, GetAuthPwdByID ]
+    auth_pwd.created_at: [ GetAuthPwdByUsername, CreateAuthPwd, GetAuthPwdByID ]
+    auth_pwd.updated_at: [ GetAuthPwdByUsername, CreateAuthPwd, GetAuthPwdByID ]
+    auth_pwd.deleted_at: [ GetAuthPwdByUsername, CreateAuthPwd, GetAuthPwdByID ]
+    auth_pwd.account_id: [ GetAuthPwdByUsername, CreateAuthPwd, GetAuthPwdByID, SoftDeleteAuthPwdByAccount ]
+    auth_pwd.username: [ GetAuthPwdByUsername, CreateAuthPwd, GetAuthPwdByID ]
+    auth_pwd.password_hash: [ GetAuthPwdByUsername, CreateAuthPwd, GetAuthPwdByID ]
+    auth_pwd.failed_login_count: [ GetAuthPwdByUsername, CreateAuthPwd, GetAuthPwdByID ]
+    auth_pwd.locked_until: [ GetAuthPwdByUsername, CreateAuthPwd, GetAuthPwdByID ]
+    auth_phone.id: [ GetAuthPhoneByNumber, CreateAuthPhone, ResolveVerificationTarget, GetAuthPhoneByID, SetAuthPhoneStatus ]
+    auth_phone.status: [ GetAuthPhoneByNumber, CreateAuthPhone, ResolveVerificationTarget, GetAuthPhoneByID ]
+    auth_phone.created_at: [ GetAuthPhoneByNumber, CreateAuthPhone, GetAuthPhoneByID ]
+    auth_phone.updated_at: [ GetAuthPhoneByNumber, CreateAuthPhone, GetAuthPhoneByID ]
+    auth_phone.deleted_at: [ GetAuthPhoneByNumber, CreateAuthPhone, GetAuthPhoneByID ]
+    auth_phone.account_id: [ GetAuthPhoneByNumber, CreateAuthPhone, ResolveVerificationTarget, GetAuthPhoneByID, SoftDeleteAuthPhoneByAccount ]
+    auth_phone.code: [ GetAuthPhoneByNumber, CreateAuthPhone, ResolveVerificationTarget, GetAuthPhoneByID ]
+    auth_phone.number: [ GetAuthPhoneByNumber, CreateAuthPhone, ResolveVerificationTarget, GetAuthPhoneByID ]
+    auth_phone.operator: [ GetAuthPhoneByNumber, CreateAuthPhone, GetAuthPhoneByID ]
+    auth_email.id: [ ResolveVerificationTarget, GetAuthEmailByUsernameDomain, CreateAuthEmail, GetAuthEmailByID, SetAuthEmailStatus ]
+    auth_email.status: [ ResolveVerificationTarget, GetAuthEmailByUsernameDomain, CreateAuthEmail, GetAuthEmailByID ]
+    auth_email.created_at: [ GetAuthEmailByUsernameDomain, CreateAuthEmail, GetAuthEmailByID ]
+    auth_email.updated_at: [ GetAuthEmailByUsernameDomain, CreateAuthEmail, GetAuthEmailByID ]
+    auth_email.deleted_at: [ GetAuthEmailByUsernameDomain, CreateAuthEmail, GetAuthEmailByID ]
+    auth_email.account_id: [ ResolveVerificationTarget, GetAuthEmailByUsernameDomain, CreateAuthEmail, GetAuthEmailByID, SoftDeleteAuthEmailByAccount ]
+    auth_email.username: [ ResolveVerificationTarget, GetAuthEmailByUsernameDomain, CreateAuthEmail, GetAuthEmailByID ]
+    auth_email.domain: [ ResolveVerificationTarget, GetAuthEmailByUsernameDomain, CreateAuthEmail, GetAuthEmailByID ]
+    auth_email.entity: [ GetAuthEmailByUsernameDomain, CreateAuthEmail, GetAuthEmailByID ]
+    auth_email.tld: [ GetAuthEmailByUsernameDomain, CreateAuthEmail, GetAuthEmailByID ]
   services:
-    - cap.services.auth.services.Bind_email.steps.create_auth_email
-    - cap.services.auth.services.Bind_email.steps.disable_email_status
-    - cap.services.auth.services.Bind_email.steps.enable_email_status
-    - cap.services.auth.services.Bind_email.steps.load
-    - cap.services.auth.services.Bind_email.steps.replace_create
-    - cap.services.auth.services.Bind_email.steps.replace_soft_delete
-    - cap.services.auth.services.Bind_password.steps.create_auth_pwd
-    - cap.services.auth.services.Bind_password.steps.disable_pwd_status
-    - cap.services.auth.services.Bind_password.steps.enable_pwd_status
-    - cap.services.auth.services.Bind_password.steps.load
-    - cap.services.auth.services.Bind_password.steps.update_auth_pwd_hash
-    - cap.services.auth.services.Bind_phone.steps.create_auth_phone
-    - cap.services.auth.services.Bind_phone.steps.disable_phone_status
-    - cap.services.auth.services.Bind_phone.steps.enable_phone_status
-    - cap.services.auth.services.Bind_phone.steps.load
-    - cap.services.auth.services.Bind_phone.steps.replace_create
-    - cap.services.auth.services.Bind_phone.steps.replace_soft_delete
-    - cap.services.auth.services.Login.steps.get_auth_email_by_username_domain
-    - cap.services.auth.services.Login.steps.get_auth_phone_by_number
-    - cap.services.auth.services.Login.steps.get_auth_pwd_by_username
-    - cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_email_by_account
-    - cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_phone_by_account
-    - cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
-    - cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure
-    - cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success
-    - cap.services.verification.services.Send.steps.resolve_target
-    - cap.services.verification.services.Verify.steps.apply_email_verified
-    - cap.services.verification.services.Verify.steps.apply_phone_verified
-    - cap.services.verification.services.Verify.steps.resolve_target
+    - cap.services.auth.services.BindEmail.steps.createAuthEmail
+    - cap.services.auth.services.BindEmail.steps.disableEmailStatus
+    - cap.services.auth.services.BindEmail.steps.enableEmailStatus
+    - cap.services.auth.services.BindEmail.steps.load
+    - cap.services.auth.services.BindEmail.steps.replaceCreate
+    - cap.services.auth.services.BindEmail.steps.replaceSoftDelete
+    - cap.services.auth.services.BindPassword.steps.createAuthPwd
+    - cap.services.auth.services.BindPassword.steps.disablePwdStatus
+    - cap.services.auth.services.BindPassword.steps.enablePwdStatus
+    - cap.services.auth.services.BindPassword.steps.load
+    - cap.services.auth.services.BindPassword.steps.updateAuthPwdHash
+    - cap.services.auth.services.BindPhone.steps.createAuthPhone
+    - cap.services.auth.services.BindPhone.steps.disablePhoneStatus
+    - cap.services.auth.services.BindPhone.steps.enablePhoneStatus
+    - cap.services.auth.services.BindPhone.steps.load
+    - cap.services.auth.services.BindPhone.steps.replaceCreate
+    - cap.services.auth.services.BindPhone.steps.replaceSoftDelete
+    - cap.services.auth.services.Login.steps.getAuthEmailByUsernameDomain
+    - cap.services.auth.services.Login.steps.getAuthPhoneByNumber
+    - cap.services.auth.services.Login.steps.getAuthPwdByUsername
+    - cap.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthEmailByAccount
+    - cap.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPhoneByAccount
+    - cap.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPwdByAccount
+    - cap.services.auth.services.recordLoginFailure.steps.recordAuthPwdLoginFailure
+    - cap.services.auth.services.recordLoginSuccess.steps.recordAuthPwdLoginSuccess
+    - cap.services.verification.services.Send.steps.resolveTarget
+    - cap.services.verification.services.Verify.steps.applyEmailVerified
+    - cap.services.verification.services.Verify.steps.applyPhoneVerified
+    - cap.services.verification.services.Verify.steps.resolveTarget
 
 queries:
-  - id: get_auth_pwd_by_username
+  - id: GetAuthPwdByUsername
     description: "按登录名读取密码认证记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, password_hash, failed_login_count, locked_until ] }
@@ -178,13 +178,13 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_pwd, description: "密码认证数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AUTH_USERNAME_TAKEN
+      - platform.errors.account.errors.AuthUsernameTaken
     index_ref:
       - { index: data.tables.auth_pwd.indexes.uq_auth_pwd_username, columns: [ username ] }
     used_by:
-      - cap.services.auth.services.Login.steps.get_auth_pwd_by_username
+      - cap.services.auth.services.Login.steps.getAuthPwdByUsername
 
-  - id: create_auth_pwd
+  - id: CreateAuthPwd
     description: "创建密码认证记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: create, columns: [ id, status, created_at, updated_at, account_id, username, password_hash ] }
@@ -192,17 +192,17 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: status, type: data.enums.account.enums.auth_pwd_status, description: "状态" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: status, type: data.enums.account.enums.AuthPwdStatus, description: "状态" }
       - { id: username, type: _types.basics.string, description: "用户名或邮箱本地部分" }
-      - { id: password_hash, type: _types.basics.string, description: "口令哈希" }
+      - { id: passwordHash, type: _types.basics.string, description: "口令哈希" }
     returns:
       - { id: row, kind: entity, type: data.entities.auth_pwd, description: "密码认证数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AUTH_USERNAME_TAKEN
-      - platform.errors.account.errors.AUTH_INVALID_CREDENTIALS
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AuthUsernameTaken
+      - platform.errors.account.errors.AuthInvalidCredentials
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.auth_pwd.constraints.ck_auth_pwd_account_live
       - data.tables.auth_pwd.constraints.ck_auth_pwd_status
@@ -211,9 +211,9 @@ queries:
       - { index: data.tables.auth_pwd.indexes.uq_auth_pwd_username, columns: [ username ] }
       - { index: data.tables.auth_pwd.indexes.uq_auth_pwd_account, columns: [ account_id ] }
     used_by:
-      - cap.services.auth.services.Bind_password.steps.create_auth_pwd
+      - cap.services.auth.services.BindPassword.steps.createAuthPwd
 
-  - id: update_auth_pwd_hash
+  - id: UpdateAuthPwdHash
     description: "更新密码哈希"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: update, columns: [ updated_at, password_hash ] }
@@ -221,17 +221,17 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: password_hash, type: _types.basics.string, description: "口令哈希" }
+      - { id: passwordHash, type: _types.basics.string, description: "口令哈希" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.services.Bind_password.steps.update_auth_pwd_hash
+      - cap.services.auth.services.BindPassword.steps.updateAuthPwdHash
 
-  - id: record_auth_pwd_login_success
+  - id: RecordAuthPwdLoginSuccess
     description: "记录登录成功并清零失败计数"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: update, columns: [ updated_at, failed_login_count ] }
@@ -240,15 +240,15 @@ queries:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.services.record_login_success.steps.record_auth_pwd_login_success
+      - cap.services.auth.services.recordLoginSuccess.steps.recordAuthPwdLoginSuccess
 
-  - id: record_auth_pwd_login_failure
+  - id: RecordAuthPwdLoginFailure
     description: "记录登录失败并写入锁定时间"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: update, columns: [ updated_at, failed_login_count, locked_until ] }
@@ -256,17 +256,17 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: lock_until, type: _types.basics.timestamp.long, nullable: true, description: "锁定截止时间" }
+      - { id: lockUntil, type: _types.basics.timestamp.long, nullable: true, description: "锁定截止时间" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors: [ ]
     index_ref:
       - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.services.record_login_failure.steps.record_auth_pwd_login_failure
+      - cap.services.auth.services.recordLoginFailure.steps.recordAuthPwdLoginFailure
 
-  - id: get_auth_phone_by_number
+  - id: GetAuthPhoneByNumber
     description: "按区号与手机号读取认证记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, code, number, operator ] }
@@ -278,13 +278,13 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_phone, description: "手机号认证数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AUTH_PHONE_TAKEN
+      - platform.errors.account.errors.AuthPhoneTaken
     index_ref:
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
     used_by:
-      - cap.services.auth.services.Login.steps.get_auth_phone_by_number
+      - cap.services.auth.services.Login.steps.getAuthPhoneByNumber
 
-  - id: create_auth_phone
+  - id: CreateAuthPhone
     description: "创建手机号认证记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: create, columns: [ id, status, created_at, updated_at, account_id, code, number, operator ] }
@@ -292,8 +292,8 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: status, type: data.enums.account.enums.auth_contact_status, description: "状态" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: status, type: data.enums.account.enums.AuthContactStatus, description: "状态" }
       - { id: code, type: _types.basics.string, description: "编码或区号" }
       - { id: number, type: _types.basics.string, description: "账号编号或手机号" }
       - { id: operator, type: _types.basics.string, nullable: true, description: "运营商" }
@@ -301,8 +301,8 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_phone, description: "手机号认证数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AUTH_PHONE_TAKEN
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AuthPhoneTaken
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.auth_phone.constraints.ck_auth_phone_account_live
       - data.tables.auth_phone.constraints.ck_auth_phone_status
@@ -310,41 +310,41 @@ queries:
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_account, columns: [ account_id ] }
     used_by:
-      - cap.services.auth.services.Bind_phone.steps.create_auth_phone
-      - cap.services.auth.services.Bind_phone.steps.replace_create
+      - cap.services.auth.services.BindPhone.steps.createAuthPhone
+      - cap.services.auth.services.BindPhone.steps.replaceCreate
 
-  - id: resolve_verification_target
+  - id: ResolveVerificationTarget
     description: "按认证类型与归一化接收目标解析认证绑定、所属账号 ID 与绑定状态"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: read, columns: [ id, status, account_id, code, number ] }
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: read, columns: [ id, status, account_id, username, domain ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: auth_type, type: data.enums.account.enums.auth_type, description: "认证类型" }
-      - { id: account_id, type: _types.customs.id, nullable: true, description: "账号 ID" }
+      - { id: authType, type: data.enums.account.enums.AuthType, description: "认证类型" }
+      - { id: accountID, type: _types.customs.id, nullable: true, description: "账号 ID" }
       - { id: code, type: _types.basics.string, nullable: true, description: "编码或区号" }
       - { id: number, type: _types.basics.string, nullable: true, description: "账号编号或手机号" }
       - { id: username, type: _types.basics.string, nullable: true, description: "用户名或邮箱本地部分" }
       - { id: domain, type: _types.basics.string, nullable: true, description: "邮箱域名" }
     returns:
-      - { id: auth_id, kind: scalar, type: _types.customs.id, description: "解析得到的认证记录 ID" }
-      - { id: account_id, kind: scalar, type: _types.customs.id, description: "解析得到的账号 ID" }
-      - { id: status, kind: scalar, type: data.enums.account.enums.auth_contact_status, description: "解析得到的绑定状态" }
+      - { id: authID, kind: scalar, type: _types.customs.id, description: "解析得到的认证记录 ID" }
+      - { id: accountID, kind: scalar, type: _types.customs.id, description: "解析得到的账号 ID" }
+      - { id: status, kind: scalar, type: data.enums.account.enums.AuthContactStatus, description: "解析得到的绑定状态" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AUTH_VERIFICATION_TARGET_INVALID
-      - platform.errors.account.errors.AUTH_PHONE_INVALID
-      - platform.errors.account.errors.AUTH_EMAIL_INVALID
-      - platform.errors.account.errors.AUTH_EMAIL_TAKEN
-      - platform.errors.account.errors.AUTH_PHONE_TAKEN
+      - platform.errors.account.errors.AuthVerificationTargetInvalid
+      - platform.errors.account.errors.AuthPhoneInvalid
+      - platform.errors.account.errors.AuthEmailInvalid
+      - platform.errors.account.errors.AuthEmailTaken
+      - platform.errors.account.errors.AuthPhoneTaken
     index_ref:
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_number, columns: [ code, number ] }
       - { index: data.tables.auth_email.indexes.uq_auth_email_username_domain, columns: [ username, domain ] }
     used_by:
-      - cap.services.verification.services.Send.steps.resolve_target
-      - cap.services.verification.services.Verify.steps.resolve_target
+      - cap.services.verification.services.Send.steps.resolveTarget
+      - cap.services.verification.services.Verify.steps.resolveTarget
 
-  - id: get_auth_email_by_username_domain
+  - id: GetAuthEmailByUsernameDomain
     description: "按本地部分与域名读取邮箱认证记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, domain, entity, tld ] }
@@ -356,13 +356,13 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_email, description: "邮箱认证数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AUTH_EMAIL_TAKEN
+      - platform.errors.account.errors.AuthEmailTaken
     index_ref:
       - { index: data.tables.auth_email.indexes.uq_auth_email_username_domain, columns: [ username, domain ] }
     used_by:
-      - cap.services.auth.services.Login.steps.get_auth_email_by_username_domain
+      - cap.services.auth.services.Login.steps.getAuthEmailByUsernameDomain
 
-  - id: create_auth_email
+  - id: CreateAuthEmail
     description: "创建邮箱认证记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: create, columns: [ id, status, created_at, updated_at, account_id, username, domain, entity, tld ] }
@@ -370,8 +370,8 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
-      - { id: status, type: data.enums.account.enums.auth_contact_status, description: "状态" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
+      - { id: status, type: data.enums.account.enums.AuthContactStatus, description: "状态" }
       - { id: username, type: _types.basics.string, description: "用户名或邮箱本地部分" }
       - { id: domain, type: _types.basics.string, description: "邮箱域名" }
       - { id: entity, type: _types.basics.string, nullable: true, description: "邮箱服务商" }
@@ -380,9 +380,9 @@ queries:
       - { id: row, kind: entity, type: data.entities.auth_email, description: "邮箱认证数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AUTH_EMAIL_TAKEN
-      - platform.errors.account.errors.AUTH_EMAIL_INVALID
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.account.errors.AuthEmailTaken
+      - platform.errors.account.errors.AuthEmailInvalid
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.auth_email.constraints.ck_auth_email_account_live
       - data.tables.auth_email.constraints.ck_auth_email_domain_lowercase
@@ -392,10 +392,10 @@ queries:
       - { index: data.tables.auth_email.indexes.uq_auth_email_username_domain, columns: [ username, domain ] }
       - { index: data.tables.auth_email.indexes.uq_auth_email_account, columns: [ account_id ] }
     used_by:
-      - cap.services.auth.services.Bind_email.steps.create_auth_email
-      - cap.services.auth.services.Bind_email.steps.replace_create
+      - cap.services.auth.services.BindEmail.steps.createAuthEmail
+      - cap.services.auth.services.BindEmail.steps.replaceCreate
 
-  - id: get_auth_pwd_by_id
+  - id: GetAuthPwdByID
     description: "按 ID 读取密码认证记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, password_hash, failed_login_count, locked_until ] }
@@ -409,9 +409,9 @@ queries:
     index_ref:
       - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.services.Bind_password.steps.load
+      - cap.services.auth.services.BindPassword.steps.load
 
-  - id: get_auth_phone_by_id
+  - id: GetAuthPhoneByID
     description: "按 ID 读取手机号认证记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, code, number, operator ] }
@@ -425,9 +425,9 @@ queries:
     index_ref:
       - { index: data.tables.auth_phone.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.services.Bind_phone.steps.load
+      - cap.services.auth.services.BindPhone.steps.load
 
-  - id: get_auth_email_by_id
+  - id: GetAuthEmailByID
     description: "按 ID 读取邮箱认证记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: read, columns: [ id, status, created_at, updated_at, deleted_at, account_id, username, domain, entity, tld ] }
@@ -441,76 +441,76 @@ queries:
     index_ref:
       - { index: data.tables.auth_email.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.services.Bind_email.steps.load
+      - cap.services.auth.services.BindEmail.steps.load
 
-  - id: soft_delete_auth_pwd_by_account
+  - id: SoftDeleteAuthPwdByAccount
     description: "按账号软删全部密码认证记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: delete, columns: [ status, updated_at, deleted_at, account_id ], references: [ ] }
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: read, columns: [ account_id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.auth_pwd.constraints.ck_auth_pwd_account_live
       - data.tables.auth_pwd.constraints.ck_auth_pwd_status
     index_ref:
       - { index: data.tables.auth_pwd.indexes.uq_auth_pwd_account, columns: [ account_id ] }
     used_by:
-      - cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_pwd_by_account
+      - cap.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPwdByAccount
 
-  - id: soft_delete_auth_phone_by_account
+  - id: SoftDeleteAuthPhoneByAccount
     description: "按账号软删全部手机号认证记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: delete, columns: [ status, updated_at, deleted_at, account_id ], references: [ ] }
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: read, columns: [ account_id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-      - platform.errors.account.errors.AUTH_PHONE_TAKEN
+      - platform.errors.system.errors.InfraDbConstraintViolated
+      - platform.errors.account.errors.AuthPhoneTaken
     constraints:
       - data.tables.auth_phone.constraints.ck_auth_phone_account_live
       - data.tables.auth_phone.constraints.ck_auth_phone_status
     index_ref:
       - { index: data.tables.auth_phone.indexes.uq_auth_phone_account, columns: [ account_id ] }
     used_by:
-      - cap.services.auth.services.Bind_phone.steps.replace_soft_delete
-      - cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_phone_by_account
+      - cap.services.auth.services.BindPhone.steps.replaceSoftDelete
+      - cap.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPhoneByAccount
 
-  - id: soft_delete_auth_email_by_account
+  - id: SoftDeleteAuthEmailByAccount
     description: "按账号软删全部邮箱认证记录"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: delete, columns: [ status, updated_at, deleted_at, account_id ], references: [ ] }
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: read, columns: [ account_id ] }
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
-      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: accountID, type: _types.customs.id, description: "账号 ID" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
-      - platform.errors.account.errors.AUTH_EMAIL_TAKEN
+      - platform.errors.system.errors.InfraDbConstraintViolated
+      - platform.errors.account.errors.AuthEmailTaken
     constraints:
       - data.tables.auth_email.constraints.ck_auth_email_account_live
       - data.tables.auth_email.constraints.ck_auth_email_status
     index_ref:
       - { index: data.tables.auth_email.indexes.uq_auth_email_account, columns: [ account_id ] }
     used_by:
-      - cap.services.auth.services.Bind_email.steps.replace_soft_delete
-      - cap.services.auth.services.Revoke_all_for_account.steps.soft_delete_auth_email_by_account
+      - cap.services.auth.services.BindEmail.steps.replaceSoftDelete
+      - cap.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthEmailByAccount
 
-  - id: set_auth_phone_status
+  - id: SetAuthPhoneStatus
     description: "设置手机号认证状态"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_phone, kind: update, columns: [ status, updated_at ] }
@@ -518,22 +518,22 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: status, type: data.enums.account.enums.auth_contact_status, description: "状态" }
+      - { id: status, type: data.enums.account.enums.AuthContactStatus, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.auth_phone.constraints.ck_auth_phone_status
     index_ref:
       - { index: data.tables.auth_phone.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.services.Bind_phone.steps.disable_phone_status
-      - cap.services.auth.services.Bind_phone.steps.enable_phone_status
-      - cap.services.verification.services.Verify.steps.apply_phone_verified
+      - cap.services.auth.services.BindPhone.steps.disablePhoneStatus
+      - cap.services.auth.services.BindPhone.steps.enablePhoneStatus
+      - cap.services.verification.services.Verify.steps.applyPhoneVerified
 
-  - id: set_auth_email_status
+  - id: SetAuthEmailStatus
     description: "设置邮箱认证状态"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_email, kind: update, columns: [ status, updated_at ] }
@@ -541,22 +541,22 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: status, type: data.enums.account.enums.auth_contact_status, description: "状态" }
+      - { id: status, type: data.enums.account.enums.AuthContactStatus, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.auth_email.constraints.ck_auth_email_status
     index_ref:
       - { index: data.tables.auth_email.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.services.Bind_email.steps.disable_email_status
-      - cap.services.auth.services.Bind_email.steps.enable_email_status
-      - cap.services.verification.services.Verify.steps.apply_email_verified
+      - cap.services.auth.services.BindEmail.steps.disableEmailStatus
+      - cap.services.auth.services.BindEmail.steps.enableEmailStatus
+      - cap.services.verification.services.Verify.steps.applyEmailVerified
 
-  - id: set_auth_pwd_status
+  - id: SetAuthPwdStatus
     description: "设置密码认证状态"
     tables:
       - { table: data.storage.tables.postgres.webseed.auth_pwd, kind: update, columns: [ status, updated_at ] }
@@ -564,16 +564,16 @@ queries:
     params:
       - { id: ctx, type: context.Context, description: "请求上下文" }
       - { id: id, type: _types.customs.id, description: "主键 ID" }
-      - { id: status, type: data.enums.account.enums.auth_pwd_status, description: "状态" }
+      - { id: status, type: data.enums.account.enums.AuthPwdStatus, description: "状态" }
     returns:
-      - { id: affected_rows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
+      - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.INFRA_DB_CONSTRAINT_VIOLATED
+      - platform.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.auth_pwd.constraints.ck_auth_pwd_status
     index_ref:
       - { index: data.tables.auth_pwd.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.auth.services.Bind_password.steps.disable_pwd_status
-      - cap.services.auth.services.Bind_password.steps.enable_pwd_status
+      - cap.services.auth.services.BindPassword.steps.disablePwdStatus
+      - cap.services.auth.services.BindPassword.steps.enablePwdStatus
