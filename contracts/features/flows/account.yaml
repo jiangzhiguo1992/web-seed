@@ -86,7 +86,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.account.rules.filter_format, implemented_by: [ self ] }
+          - feature.flows.account.rules.filter_format
         goto: list
       - id: list
         summary: "读取账号分页"
@@ -100,7 +100,7 @@ operations:
         errors: [ ]
         protocol: cap.protocols.http.account.paths.admin.v1.account.get
         rules:
-          - { rule: feature.flows.account.rules.visible_only, implemented_by: [ cap.services.account.services.list.steps.paginate ] }
+          - feature.flows.account.rules.visible_only
         goto: $end
     used_by:
       - feature.pages.account_list.actions.load_list.steps.load
@@ -131,8 +131,8 @@ operations:
             sources:
               - feature.flows.account.rules.nickname_length
         rules:
-          - { rule: feature.flows.account.rules.number_format, implemented_by: [ self ] }
-          - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ self ] }
+          - feature.flows.account.rules.number_format
+          - feature.flows.account.rules.nickname_length
         goto: choose_user
       - id: choose_user
         summary: "未关联用户时跳过用户 ID 校验"
@@ -144,7 +144,7 @@ operations:
         when:
           - { input: user_id, expr: "input.user_id == null", goto: validate }
         rules:
-          - { rule: feature.flows.account.rules.user_id_optional, implemented_by: [ self ] }
+          - feature.flows.account.rules.user_id_optional
         goto: validateUser
       - id: validateUser
         summary: "校验关联用户 ID 格式"
@@ -157,7 +157,7 @@ operations:
             sources:
               - feature.flows.account.rules.account_id_format
         rules:
-          - { rule: feature.flows.account.rules.account_id_format, implemented_by: [ self ] }
+          - feature.flows.account.rules.account_id_format
         goto: validate
       - id: validate
         summary: "校验编号唯一性"
@@ -184,8 +184,8 @@ operations:
             sources:
               - self
         rules:
-          - { rule: feature.flows.account.rules.number_unique, implemented_by: [ cap.services.account.services.create.steps.check_unique ] }
-          - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ cap.services.account.services.create.steps.validate ] }
+          - feature.flows.account.rules.number_unique
+          - feature.flows.account.rules.nickname_length
         goto: create
       - id: create
         summary: "写入账号"
@@ -215,7 +215,7 @@ operations:
               - cap.protocols.http.account.paths.admin.v1.account.post.response.409
         protocol: cap.protocols.http.account.paths.admin.v1.account.post
         rules:
-          - { rule: feature.flows.account.rules.number_format, implemented_by: [ cap.services.account.services.create.steps.validate ] }
+          - feature.flows.account.rules.number_format
         goto: $end
     used_by:
       - feature.pages.account_create.actions.submit.steps.call
@@ -237,7 +237,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.account.rules.account_id_format, implemented_by: [ self ] }
+          - feature.flows.account.rules.account_id_format
         goto: read
       - id: read
         summary: "读取账号"
@@ -257,7 +257,7 @@ operations:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.get.response.403
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.get
         rules:
-          - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.get.steps.load ] }
+          - feature.flows.account.rules.self_only
         goto: authorize
       - id: authorize
         summary: "校验可见性"
@@ -275,7 +275,7 @@ operations:
             sources:
               - self
         rules:
-          - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.get.steps.load ] }
+          - feature.flows.account.rules.self_only
         goto: $end
     used_by:
       - feature.pages.account_detail.actions.load_detail.steps.load
@@ -303,8 +303,8 @@ operations:
             sources:
               - feature.flows.account.rules.nickname_length
         rules:
-          - { rule: feature.flows.account.rules.account_id_format, implemented_by: [ self ] }
-          - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ self ] }
+          - feature.flows.account.rules.account_id_format
+          - feature.flows.account.rules.nickname_length
         goto: authorize
       - id: authorize
         summary: "校验归属与删除状态"
@@ -330,8 +330,8 @@ operations:
             sources:
               - self
         rules:
-          - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.update.steps.validate ] }
-          - { rule: feature.flows.account.rules.deleted_cannot_modify, implemented_by: [ cap.services.account.services.update.steps.validate ] }
+          - feature.flows.account.rules.self_only
+          - feature.flows.account.rules.deleted_cannot_modify
         goto: validate
       - id: validate
         summary: "校验昵称长度"
@@ -357,7 +357,7 @@ operations:
             sources:
               - self
         rules:
-          - { rule: feature.flows.account.rules.nickname_length, implemented_by: [ cap.services.account.services.update.steps.validate ] }
+          - feature.flows.account.rules.nickname_length
         goto: update
       - id: update
         summary: "写入账号资料"
@@ -386,7 +386,7 @@ operations:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.403
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.put
         rules:
-          - { rule: feature.flows.account.rules.self_only, implemented_by: [ cap.services.account.services.update.steps.validate ] }
+          - feature.flows.account.rules.self_only
         goto: $end
     used_by:
       - feature.pages.account_detail.actions.edit.steps.call
@@ -408,7 +408,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.account.rules.account_id_format, implemented_by: [ self ] }
+          - feature.flows.account.rules.account_id_format
         goto: guard
       - id: guard
         summary: "校验状态机前置状态"
@@ -430,7 +430,7 @@ operations:
             sources:
               - self
         rules:
-          - { rule: feature.flows.account.rules.activate_requires_pending_or_suspended, implemented_by: [ cap.services.account.services.activate.steps.check ] }
+          - feature.flows.account.rules.activate_requires_pending_or_suspended
         goto: activate
       - id: activate
         summary: "执行状态转换"
@@ -456,7 +456,7 @@ operations:
         permissions:
           - platform.rbac.permissions.account_update
         rules:
-          - { rule: feature.flows.account.rules.activate_requires_pending_or_suspended, implemented_by: [ cap.services.account.services.activate.steps.check ] }
+          - feature.flows.account.rules.activate_requires_pending_or_suspended
         goto: $end
     used_by:
       - feature.pages.account_detail.actions.activate.steps.call
@@ -480,7 +480,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.account.rules.account_id_format, implemented_by: [ self ] }
+          - feature.flows.account.rules.account_id_format
         goto: guard
       - id: guard
         summary: "校验状态机前置状态"
@@ -502,7 +502,7 @@ operations:
             sources:
               - self
         rules:
-          - { rule: feature.flows.account.rules.suspend_requires_active, implemented_by: [ cap.services.account.services.suspend.steps.check ] }
+          - feature.flows.account.rules.suspend_requires_active
         goto: suspend
       - id: suspend
         summary: "执行状态转换"
@@ -527,7 +527,7 @@ operations:
               - cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.404
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post
         rules:
-          - { rule: feature.flows.account.rules.suspend_requires_active, implemented_by: [ cap.services.account.services.suspend.steps.check ] }
+          - feature.flows.account.rules.suspend_requires_active
         goto: $end
     used_by:
       - feature.pages.account_detail.actions.suspend.steps.call
@@ -548,7 +548,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.account.rules.account_id_format, implemented_by: [ self ] }
+          - feature.flows.account.rules.account_id_format
         goto: delete
       - id: delete
         summary: "软删账号、吊销认证并校验状态一致性"
@@ -583,10 +583,10 @@ operations:
               - cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.delete
         rules:
-          - { rule: feature.flows.account.rules.deleted_cannot_modify, implemented_by: [ cap.services.account.services.delete.steps.check ] }
-          - { rule: feature.flows.account.rules.delete_revokes_auth, implemented_by: [ cap.services.account.services.delete.steps.check ] }
-          - { rule: feature.flows.account.rules.deleted_status_consistent, implemented_by: [ cap.services.account.services.delete.steps.check ] }
-          - { rule: feature.flows.auth.rules.auth_binding_rejects_deleted_account, implemented_by: [ cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_email_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_phone_by_account, cap.services.auth.services.revoke_all_for_account.steps.soft_delete_auth_pwd_by_account ] }
+          - feature.flows.account.rules.deleted_cannot_modify
+          - feature.flows.account.rules.delete_revokes_auth
+          - feature.flows.account.rules.deleted_status_consistent
+          - feature.flows.auth.rules.auth_binding_rejects_deleted_account
         goto: $end
     used_by:
       - feature.pages.account_detail.actions.delete.steps.call
@@ -597,19 +597,15 @@ rules:
   - id: number_format
     summary: "账号编号只允许字母、数字、下划线和短横线，长度 4–64"
     used_by:
-      - cap.services.account.services.create.steps.validate
       - feature.flows.account.operations.create.steps.create
       - feature.flows.account.operations.create.steps.validateForm
   - id: number_unique
     summary: "未删除账号内编号唯一"
     used_by:
-      - cap.services.account.services.create.steps.check_unique
       - feature.flows.account.operations.create.steps.validate
   - id: nickname_length
     summary: "昵称长度 1–100"
     used_by:
-      - cap.services.account.services.create.steps.validate
-      - cap.services.account.services.update.steps.validate
       - feature.flows.account.operations.create.steps.validate
       - feature.flows.account.operations.create.steps.validateForm
       - feature.flows.account.operations.update.steps.validate
@@ -617,8 +613,6 @@ rules:
   - id: self_only
     summary: "非管理员只能查看和修改自己的账号"
     used_by:
-      - cap.services.account.services.get.steps.load
-      - cap.services.account.services.update.steps.validate
       - feature.flows.account.operations.update.steps.authorize
       - feature.flows.account.operations.update.steps.update
       - feature.flows.account.operations.view.steps.authorize
@@ -626,36 +620,29 @@ rules:
   - id: deleted_cannot_modify
     summary: "已软删账号不可修改、不可再次删除"
     used_by:
-      - cap.services.account.services.delete.steps.check
-      - cap.services.account.services.update.steps.validate
       - feature.flows.account.operations.delete.steps.delete
       - feature.flows.account.operations.update.steps.authorize
   - id: delete_revokes_auth
     summary: "软删账号必须同时软删认证绑定并作废未消费验证体；已签发 JWT 由账号状态校验失效"
     used_by:
-      - cap.services.account.services.delete.steps.check
       - feature.flows.account.operations.delete.steps.delete
   - id: deleted_status_consistent
     summary: "status=deleted 当且仅当 deleted_at 非空"
     used_by:
-      - cap.services.account.services.delete.steps.check
       - feature.flows.account.operations.delete.steps.delete
   - id: activate_requires_pending_or_suspended
     summary: "只有 pending 或 suspended 账号可以激活"
     used_by:
-      - cap.services.account.services.activate.steps.check
       - feature.flows.account.operations.activate.steps.activate
       - feature.flows.account.operations.activate.steps.guard
   - id: suspend_requires_active
     summary: "只有 active 账号可以封禁"
     used_by:
-      - cap.services.account.services.suspend.steps.check
       - feature.flows.account.operations.suspend.steps.guard
       - feature.flows.account.operations.suspend.steps.suspend
   - id: visible_only
     summary: "账号列表只返回未删除账号"
     used_by:
-      - cap.services.account.services.list.steps.paginate
       - feature.flows.account.operations.browse.steps.list
   - id: filter_format
     summary: "状态筛选与分页参数必须合法"

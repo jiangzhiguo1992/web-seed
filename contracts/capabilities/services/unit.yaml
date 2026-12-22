@@ -10,9 +10,9 @@ do_not:
 
 mount:
   handlers:
-    - cap.services.unit.services.get
-    - cap.services.unit.services.list
-    - cap.services.unit.services.list_children
+    - { service: cap.services.unit.services.get, protocol: "cap.protocols.http.unit.paths.admin.v1.unit/{code}.get" }
+    - { service: cap.services.unit.services.list, protocol: cap.protocols.http.unit.paths.admin.v1.unit.get }
+    - { service: cap.services.unit.services.list_children, protocol: "cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get" }
   publics: [ ]
   internals: [ ]
   transactions: [ ]
@@ -33,12 +33,12 @@ services:
     summary: "按编码读取计量单位"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context }
-      - { id: code, type: _types.basics.string }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: code, type: _types.basics.string, description: "编码" }
     returns:
-      - { id: unit, type: data.entities.unit, value: cap.services.unit.services.get.steps.load.output.unit, nullable: true }
-      - { id: code, type: _types.basics.string, value: params.code }
-      - { id: err, type: error, value: "*" }
+      - { id: unit, type: data.entities.unit, value: cap.services.unit.services.get.steps.load.output.unit, nullable: true, description: "unit 返回值" }
+      - { id: code, type: _types.basics.string, value: params.code, description: "编码" }
+      - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: load
         summary: "按 code 读取单位"
@@ -61,7 +61,7 @@ services:
         errors:
           - { error: platform.errors.common.errors.UNIT_NOT_FOUND, sources: [ self ] }
         rules:
-          - { rule: feature.flows.dictionary.rules.visible_only, source: [ self ] }
+          - cap.services.unit.rules.visible_only
         goto: $end
     used_by:
       - cap.protocols.http.unit.paths.admin.v1.unit/{code}.get
@@ -70,13 +70,13 @@ services:
     summary: "按量纲分页列出计量单位"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context }
-      - { id: dimension, type: _types.basics.string, nullable: true }
-      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: dimension, type: _types.basics.string, nullable: true, description: "dimension 参数" }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
     returns:
-      - { id: page, type: cap.services.unit.schemas.UnitPage, value: cap.services.unit.services.list.steps.paginate.output.page }
-      - { id: err, type: error, value: "*" }
+      - { id: page, type: cap.services.unit.schemas.UnitPage, value: cap.services.unit.services.list.steps.paginate.output.page, description: "分页结果" }
+      - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: list_units
         summary: "按量纲读取单位列表"
@@ -110,13 +110,13 @@ services:
     summary: "按父单位列出直接子单位"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context }
-      - { id: parent_id, type: _types.customs.id }
-      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0 }
-      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20 }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: parent_id, type: _types.customs.id, description: "parent_id 参数" }
+      - { id: offset, type: _types.basics.integer.32, nullable: true, default: 0, description: "分页偏移" }
+      - { id: limit, type: _types.basics.integer.32, nullable: true, default: 20, description: "分页大小" }
     returns:
-      - { id: page, type: cap.services.unit.schemas.UnitPage, value: cap.services.unit.services.list_children.steps.paginate.output.page }
-      - { id: err, type: error, value: "*" }
+      - { id: page, type: cap.services.unit.schemas.UnitPage, value: cap.services.unit.services.list_children.steps.paginate.output.page, description: "分页结果" }
+      - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: children
         summary: "按 parent_id 读取直接子单位"
@@ -145,3 +145,9 @@ services:
         goto: $end
     used_by:
       - cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get
+
+rules:
+  - id: visible_only
+    summary: "字典读取只返回未删除记录"
+    used_by:
+      - cap.services.unit.services.get.steps.check

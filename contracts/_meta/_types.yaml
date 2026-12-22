@@ -176,19 +176,6 @@ schemas:
             type: _types.basics.string
             required: true
             description: "属性说明"
-      - name: validation
-        type: _types.structures.list<_types.structures.object>
-        required: false
-        description: "对象级校验规则"
-        item_fields:
-          - name: rule
-            type: _types.basics.string
-            required: true
-            description: "受限布尔表达式；字段用 input.<属性名>，操作符 == != > >= < <= && || !"
-          - name: message
-            type: _types.basics.string
-            required: true
-            description: "违反规则时的错误文案"
   array:
     description: "数组节点；items 是元素值域"
     keys:
@@ -209,19 +196,6 @@ schemas:
         type: _types.basics.integer.32
         min: 0
         description: "数组最大长度"
-      - name: validation
-        type: _types.structures.list<_types.structures.object>
-        required: false
-        description: "数组级校验规则"
-        item_fields: &value_validation
-          - name: rule
-            type: _types.basics.string
-            required: true
-            description: "受限布尔表达式；array/map/scalar 引用 value，ref 可引用 value.<path>"
-          - name: message
-            type: _types.basics.string
-            required: true
-            description: "违反规则时的错误文案"
   map:
     description: "映射节点；键固定为 string（JSON 对象键），values 是值域；integer key 用 _types.structures.map，不进入 schema 节点"
     keys:
@@ -248,11 +222,6 @@ schemas:
         min_items: 1
         unique: true
         description: "string key 的正则列表；全部匹配"
-      - name: validation
-        type: _types.structures.list<_types.structures.object>
-        required: false
-        description: "映射级校验规则"
-        item_fields: *value_validation
   scalar:
     description: "标量节点；type 指向 _types.basics.* 或 _types.customs.*"
     keys:
@@ -261,11 +230,6 @@ schemas:
         required: true
         pattern: '^_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?$'
         description: "值类型引用 _types.basics.<name> 或 _types.customs.<name>"
-      - name: validation
-        type: _types.structures.list<_types.structures.object>
-        required: false
-        description: "标量级校验规则"
-        item_fields: *value_validation
   ref:
     description: "引用节点；type 指向 entity、enum 或全限定本地 schema"
     keys:
@@ -274,9 +238,3 @@ schemas:
         required: true
         pattern: '^((data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[a-z][a-z0-9_]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9]*)$'
         description: "全限定引用：data.entities.* / data.enums.* / cap.services.<file>.schemas.<Type>"
-      - name: validation
-        type: _types.structures.list<_types.structures.object>
-        required: false
-        description: "引用级校验规则"
-        item_fields: *value_validation
-

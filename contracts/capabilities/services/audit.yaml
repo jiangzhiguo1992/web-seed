@@ -12,7 +12,7 @@ do_not:
 
 mount:
   handlers:
-    - cap.services.audit.services.report
+    - { service: cap.services.audit.services.report, protocol: cap.protocols.http.audit.paths.admin.v1.audit/report.post }
   publics:
     - cap.services.audit.services.record
   internals: [ ]
@@ -96,11 +96,11 @@ services:
     summary: "消费 audit_event，写入后端审计日志"
     kind: public
     params:
-      - { id: ctx, type: context.Context }
-      - { id: id, type: _types.basics.string }
-      - { id: record, type: cap.services.audit.schemas.AuditEvent }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: id, type: _types.basics.string, description: "资源 ID" }
+      - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "record 参数" }
     returns:
-      - { id: err, type: error, value: "*" }
+      - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: new_id
         summary: "生成审计日志主键 ID"
@@ -162,11 +162,11 @@ services:
     summary: "接收前端审计上报并写入前端审计日志"
     kind: protocol
     params:
-      - { id: ctx, type: context.Context }
-      - { id: account_id, type: _types.customs.id }
-      - { id: input, type: cap.services.audit.schemas.AuditReportInput }
+      - { id: ctx, type: context.Context, description: "请求上下文" }
+      - { id: account_id, type: _types.customs.id, description: "账号 ID" }
+      - { id: input, type: cap.services.audit.schemas.AuditReportInput, description: "服务入参" }
     returns:
-      - { id: err, type: error, value: "*" }
+      - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: new_id
         summary: "生成审计日志主键 ID"
@@ -231,3 +231,5 @@ services:
         goto: $end
     used_by:
       - cap.protocols.http.audit.paths.admin.v1.audit/report.post
+
+rules: [ ]

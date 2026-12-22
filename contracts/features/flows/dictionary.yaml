@@ -86,7 +86,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.dictionary.rules.paging_format, implemented_by: [ self ] }
+          - feature.flows.dictionary.rules.paging_format
         goto: list
       - id: list
         summary: "读取根节点"
@@ -99,7 +99,7 @@ operations:
         errors: [ ]
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.get
         rules:
-          - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.list_roots.steps.paginate ] }
+          - feature.flows.dictionary.rules.visible_only
         goto: $end
     used_by:
       - feature.pages.dictionary_list.actions.load_list.steps.load
@@ -125,7 +125,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.dictionary.rules.children_input_format, implemented_by: [ self ] }
+          - feature.flows.dictionary.rules.children_input_format
         goto: children
       - id: children
         summary: "读取子节点"
@@ -139,7 +139,7 @@ operations:
         errors: [ ]
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get
         rules:
-          - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.list_children.steps.paginate ] }
+          - feature.flows.dictionary.rules.visible_only
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.actions.load_children.steps.load
@@ -161,7 +161,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.dictionary.rules.dictionary_id_format, implemented_by: [ self ] }
+          - feature.flows.dictionary.rules.dictionary_id_format
         goto: get
       - id: get
         summary: "按 ID 读取"
@@ -177,7 +177,7 @@ operations:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get.response.404
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
         rules:
-          - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.get_by_id.steps.check ] }
+          - feature.flows.dictionary.rules.visible_only
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.actions.load_detail.steps.load
@@ -199,7 +199,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.dictionary.rules.dictionary_code_format, implemented_by: [ self ] }
+          - feature.flows.dictionary.rules.dictionary_code_format
         goto: get
       - id: get
         summary: "按 code 读取"
@@ -219,7 +219,7 @@ operations:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get.response.409
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
         rules:
-          - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.get.steps.check ] }
+          - feature.flows.dictionary.rules.visible_only
         goto: $end
     used_by:
       - feature.pages.dictionary_code_detail.actions.load_detail.steps.load
@@ -253,7 +253,7 @@ operations:
             sources:
               - feature.flows.dictionary.rules.dictionary_input_format
         rules:
-          - { rule: feature.flows.dictionary.rules.dictionary_input_format, implemented_by: [ self ] }
+          - feature.flows.dictionary.rules.dictionary_input_format
         goto: validate
       - id: validate
         summary: "校验 code、name 与 color"
@@ -269,9 +269,9 @@ operations:
             sources:
               - self
         rules:
-          - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.check_code, cap.services.dictionary.services.create.steps.validate ] }
-          - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
-          - { rule: feature.flows.dictionary.rules.color_format, implemented_by: [ cap.services.dictionary.services.create.steps.validate ] }
+          - feature.flows.dictionary.rules.code_format
+          - feature.flows.dictionary.rules.name_length
+          - feature.flows.dictionary.rules.color_format
         goto: create
       - id: create
         summary: "写入字典"
@@ -301,7 +301,7 @@ operations:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post
         rules:
-          - { rule: feature.flows.dictionary.rules.code_format, implemented_by: [ cap.services.dictionary.services.create.steps.check_code, cap.services.dictionary.services.create.steps.validate ] }
+          - feature.flows.dictionary.rules.code_format
         goto: $end
     used_by:
       - feature.pages.dictionary_create.actions.submit.steps.call
@@ -334,8 +334,8 @@ operations:
             sources:
               - feature.flows.dictionary.rules.dictionary_update_format
         rules:
-          - { rule: feature.flows.dictionary.rules.dictionary_id_format, implemented_by: [ self ] }
-          - { rule: feature.flows.dictionary.rules.dictionary_update_format, implemented_by: [ self ] }
+          - feature.flows.dictionary.rules.dictionary_id_format
+          - feature.flows.dictionary.rules.dictionary_update_format
         goto: validate
       - id: validate
         summary: "校验 name 与 color"
@@ -350,9 +350,9 @@ operations:
             sources:
               - self
         rules:
-          - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
-          - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.update.steps.check ] }
-          - { rule: feature.flows.dictionary.rules.color_format, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
+          - feature.flows.dictionary.rules.name_length
+          - feature.flows.dictionary.rules.visible_only
+          - feature.flows.dictionary.rules.color_format
         goto: update
       - id: update
         summary: "写入字典"
@@ -377,7 +377,7 @@ operations:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put.response.404
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put
         rules:
-          - { rule: feature.flows.dictionary.rules.name_length, implemented_by: [ cap.services.dictionary.services.update.steps.validate ] }
+          - feature.flows.dictionary.rules.name_length
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.actions.update.steps.call
@@ -401,7 +401,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.dictionary.rules.move_target_format, implemented_by: [ self ] }
+          - feature.flows.dictionary.rules.move_target_format
         goto: move
       - id: move
         summary: "更新父节点"
@@ -422,8 +422,8 @@ operations:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post.response.422
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
         rules:
-          - { rule: feature.flows.dictionary.rules.move_acyclic, implemented_by: [ cap.services.dictionary.services.move.steps.validate_cycle ] }
-          - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.move.steps.check ] }
+          - feature.flows.dictionary.rules.move_acyclic
+          - feature.flows.dictionary.rules.visible_only
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.actions.move.steps.call
@@ -447,7 +447,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.dictionary.rules.status_input_format, implemented_by: [ self ] }
+          - feature.flows.dictionary.rules.status_input_format
         goto: set_status
       - id: set_status
         summary: "更新状态"
@@ -468,8 +468,8 @@ operations:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post.response.404
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
         rules:
-          - { rule: feature.flows.dictionary.rules.status_transition, implemented_by: [ cap.services.dictionary.services.set_status.steps.validate ] }
-          - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.set_status.steps.check ] }
+          - feature.flows.dictionary.rules.status_transition
+          - feature.flows.dictionary.rules.visible_only
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.actions.set_status.steps.call
@@ -490,7 +490,7 @@ operations:
         output: [ ]
         errors: [ ]
         rules:
-          - { rule: feature.flows.dictionary.rules.dictionary_id_format, implemented_by: [ self ] }
+          - feature.flows.dictionary.rules.dictionary_id_format
         goto: delete
       - id: delete
         summary: "软删字典"
@@ -509,8 +509,8 @@ operations:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete.response.404
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete
         rules:
-          - { rule: feature.flows.dictionary.rules.delete_has_children, implemented_by: [ cap.services.dictionary.services.delete.steps.check_children ] }
-          - { rule: feature.flows.dictionary.rules.visible_only, implemented_by: [ cap.services.dictionary.services.delete.steps.check ] }
+          - feature.flows.dictionary.rules.delete_has_children
+          - feature.flows.dictionary.rules.visible_only
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.actions.delete.steps.call
@@ -535,7 +535,7 @@ operations:
             sources:
               - feature.flows.dictionary.rules.import_input_format
         rules:
-          - { rule: feature.flows.dictionary.rules.import_input_format, implemented_by: [ self ] }
+          - feature.flows.dictionary.rules.import_input_format
         goto: import
       - id: import
         summary: "批量写入字典"
@@ -559,7 +559,7 @@ operations:
               - cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.422
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post
         rules:
-          - { rule: feature.flows.dictionary.rules.import_codes_unique, implemented_by: [ cap.services.dictionary.services.import.steps.validate_import ] }
+          - feature.flows.dictionary.rules.import_codes_unique
         goto: $end
     used_by:
       - feature.pages.dictionary_import.actions.submit.steps.call
@@ -568,36 +568,22 @@ rules:
   - id: code_format
     summary: "code 只允许小写字母、数字和下划线，且以字母开头"
     used_by:
-      - cap.services.dictionary.services.create.steps.check_code
-      - cap.services.dictionary.services.create.steps.validate
       - feature.flows.dictionary.operations.create.steps.create
       - feature.flows.dictionary.operations.create.steps.validate
   - id: name_length
     summary: "name 长度 1–100"
     used_by:
-      - cap.services.dictionary.services.create.steps.validate
-      - cap.services.dictionary.services.update.steps.validate
       - feature.flows.dictionary.operations.create.steps.validate
       - feature.flows.dictionary.operations.update.steps.update
       - feature.flows.dictionary.operations.update.steps.validate
   - id: color_format
     summary: "color 为 #RRGGBB；为空表示使用默认样式"
     used_by:
-      - cap.services.dictionary.services.create.steps.validate
-      - cap.services.dictionary.services.update.steps.validate
       - feature.flows.dictionary.operations.create.steps.validate
       - feature.flows.dictionary.operations.update.steps.validate
   - id: visible_only
     summary: "字典读取只返回未删除记录"
     used_by:
-      - cap.services.dictionary.services.delete.steps.check
-      - cap.services.dictionary.services.get.steps.check
-      - cap.services.dictionary.services.get_by_id.steps.check
-      - cap.services.dictionary.services.list_children.steps.paginate
-      - cap.services.dictionary.services.list_roots.steps.paginate
-      - cap.services.dictionary.services.move.steps.check
-      - cap.services.dictionary.services.set_status.steps.check
-      - cap.services.dictionary.services.update.steps.check
       - feature.flows.dictionary.operations.children.steps.children
       - feature.flows.dictionary.operations.delete.steps.delete
       - feature.flows.dictionary.operations.get.steps.get
@@ -609,22 +595,18 @@ rules:
   - id: move_acyclic
     summary: "字典不能移动到自身或其后代节点"
     used_by:
-      - cap.services.dictionary.services.move.steps.validate_cycle
       - feature.flows.dictionary.operations.move.steps.move
   - id: status_transition
     summary: "字典状态必须发生实际变化"
     used_by:
-      - cap.services.dictionary.services.set_status.steps.validate
       - feature.flows.dictionary.operations.set_status.steps.set_status
   - id: delete_has_children
     summary: "存在子节点的字典不可删除"
     used_by:
-      - cap.services.dictionary.services.delete.steps.check_children
       - feature.flows.dictionary.operations.delete.steps.delete
   - id: import_codes_unique
     summary: "批量导入的字典编码不可重复"
     used_by:
-      - cap.services.dictionary.services.import.steps.validate_import
       - feature.flows.dictionary.operations.import.steps.import
   - id: paging_format
     summary: "分页偏移与上限必须为非负整数"
