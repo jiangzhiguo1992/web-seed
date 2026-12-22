@@ -46,8 +46,8 @@ fields:
     unique_key: id
     description: "所有实现层日志都必须输出的公共信封字段"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "字段 id" }
-      - { name: type, type: _types.basics.string, required: true, pattern: '^_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?$', description: "类型 ID" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "字段 id（lowerCamelCase 参数名）" }
+      - { name: type, type: _types.basics.string, required: true, pattern: '^_types\.(basics|customs)\.[A-Za-z][A-Za-z0-9_]*(\.[a-z0-9_]+)?$', description: "类型 ID" }
       - { name: enum, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, description: "取值集合" }
 
   - name: fields
@@ -93,8 +93,8 @@ fields:
 
 nodes:
   log_field:
-    - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "字段 id（snake_case）" }
-    - { name: type, type: _types.basics.string, required: true, pattern: '^_types\.(basics|customs)\.[a-z][a-z0-9_]*(\.[a-z0-9_]+)?$', description: "类型 ID" }
+    - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "字段 id（lowerCamelCase 参数名）" }
+    - { name: type, type: _types.basics.string, required: true, pattern: '^_types\.(basics|customs)\.[A-Za-z][A-Za-z0-9_]*(\.[a-z0-9_]+)?$', description: "类型 ID" }
     - { name: enum, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, description: "取值集合" }
     - { name: pii, type: _types.basics.boolean, required: true, description: "是否 PII" }
     - { name: note, type: _types.basics.string, required: false, description: "说明" }
