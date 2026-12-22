@@ -10,7 +10,7 @@ do_not:
   - "audit_backend_log 的 Before / After 字段不得包含密码、令牌、密钥、邮箱、手机号等敏感原文"
 
 model:
-  name: auditBackendLog
+  name: AuditBackendLog
   extends:
     - data.entities.base
   tables:

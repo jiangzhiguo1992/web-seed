@@ -9,7 +9,7 @@ do_not:
   - "verification_action.inputHash 禁止进入日志、事件或普通响应"
 
 model:
-  name: verificationAction
+  name: VerificationAction
   extends:
     - data.entities.base
   tables:

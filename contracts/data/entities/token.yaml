@@ -9,7 +9,7 @@ do_not:
   - "token 实体不要写 JWT 签发或校验逻辑"
 
 model:
-  name: token
+  name: Token
   extends:
     - data.entities.base
   tables:

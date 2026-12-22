@@ -9,7 +9,7 @@ do_not:
   - "auth_pwd 不写密码强度规则；密码策略由认证代码实现"
 
 model:
-  name: authPwd
+  name: AuthPwd
   extends:
     - data.entities.base
   tables:
@@ -72,7 +72,7 @@ fields:
         to: [ data.tables.account.columns.id ]
 
 validation:
-  - id: lockConsistency
+  - id: lock_consistency
     description: "锁定截止时间与连续失败次数的软约束相关性说明；登录校验失败时返回 AUTH_LOCKED"
     on_violation: platform.errors.account.errors.AuthLocked
     used_by:

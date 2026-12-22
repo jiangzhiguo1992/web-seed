@@ -9,7 +9,7 @@ do_not:
   - "auth_email.domain_parts 校验不要搬到数据库"
 
 model:
-  name: authEmail
+  name: AuthEmail
   extends:
     - data.entities.base
   tables:
@@ -69,7 +69,7 @@ fields:
         to: [ data.tables.account.columns.id ]
 
 validation:
-  - id: domainParts
+  - id: domain_parts
     description: "顶级域与完整域名后缀的软约束相关性说明；邮箱格式校验失败时返回 AUTH_EMAIL_INVALID"
     on_violation: platform.errors.account.errors.AuthEmailInvalid
     used_by:

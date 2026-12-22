@@ -11,7 +11,7 @@ do_not:
   - "verification_body.authId 必须与 authType 指向同一种认证绑定"
 
 model:
-  name: verificationBody
+  name: VerificationBody
   extends:
     - data.entities.base
   tables:

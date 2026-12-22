@@ -9,7 +9,7 @@ do_not:
   - "auth_phone.number 不要出现在日志"
 
 model:
-  name: authPhone
+  name: AuthPhone
   extends:
     - data.entities.base
   tables:
