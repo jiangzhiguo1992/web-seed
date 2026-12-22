@@ -46,6 +46,6 @@ fields:
     min_items: 1
     description: "中间件执行顺序；列表顺序即执行顺序"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, description: "中间件 ID" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "中间件 ID（lowerCamelCase）" }
       - { name: description, type: _types.basics.string, required: true, description: "中间件职责摘要；详细执行规则写在 rules" }
       - { name: rules, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "按执行步骤拆分的中间件规则；每条规则声明一项执行约束" }

@@ -41,7 +41,7 @@ status:
   422: { when: "语义校验失败（格式正确但业务不接受）", openapi_components: UnprocessableEntity }
   423: { when: "认证锁定中；带 Retry-After 告知解锁时间", openapi_components: Locked }
   429: { when: "触发限流；带 Retry-After", openapi_components: TooManyRequests }
-  500: { when: "未预期错误，必须记日志并含 request_id 与 trace_id", openapi_components: Internal }
+  500: { when: "未预期错误，必须记日志并含 requestId 与 traceId", openapi_components: Internal }
   503: { when: "依赖暂不可用或循环预算耗尽，可稍后重试；必须带 Retry-After", openapi_components: ServiceUnavailable }
 
 codes:

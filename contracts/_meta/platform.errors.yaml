@@ -53,7 +53,7 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "错误 code（PascalCase Go 常量名）；全限定 ID 为 platform.errors.<module>.errors.<Code>" }
       - { name: kind, type: _types.basics.string, required: true, enum: [ frontend, wire, backend ], description: "错误类型：wire 是后端产生且随协议返回前端的错误；backend 是后端产生且不随协议返回前端的错误；frontend 是前端产生的错误，不返回后端但展示给用户" }
-      - { name: i18n, type: _types.basics.string, required: false, pattern: '^platform\.i18n\.[a-z][a-z0-9_]*\.strings\.[a-z][a-z0-9_.]*$', description: "wire/frontend 错误必填；全路径 i18n 引用，由 code 派生；backend 错误禁止声明" }
+      - { name: i18n, type: _types.basics.string, required: false, pattern: '^platform\.i18n\.[a-z][a-z0-9_]*\.strings\.[A-Z][A-Za-z0-9_.]*$', description: "wire/frontend 错误必填；全路径 i18n 引用，由 code 派生；backend 错误禁止声明" }
       - { name: log_level, type: _types.basics.string, required: false, enum: [ debug, info, warn, error ], description: "backend 错误必填；记录级别；wire/frontend 错误禁止声明" }
       - { name: message, type: _types.basics.string, required: false, min_len: 1, description: "backend 错误必填；仅后端的 ASCII 英文开发者文案；不进入 i18n；wire/frontend 错误禁止声明" }
       - name: used_by

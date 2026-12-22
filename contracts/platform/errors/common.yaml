@@ -11,7 +11,7 @@ do_not:
 errors:
   - id: DictionaryNotFound
     kind: wire
-    i18n: platform.i18n.common.strings.dictionary.not_found
+    i18n: platform.i18n.common.strings.Dictionary.NotFound
     used_by:
       - { id: cap.services.dictionary, count: 6 }
       - { id: feature.flows.dictionary, count: 6 }
@@ -21,7 +21,7 @@ errors:
 
   - id: DictionaryCodeTaken
     kind: wire
-    i18n: platform.i18n.common.strings.dictionary.code_taken
+    i18n: platform.i18n.common.strings.Dictionary.CodeTaken
     used_by:
       - { id: cap.services.dictionary, count: 5 }
       - { id: data.queries.dictionary, count: 4 }
@@ -34,7 +34,7 @@ errors:
 
   - id: DictionaryInvalid
     kind: wire
-    i18n: platform.i18n.common.strings.dictionary.invalid
+    i18n: platform.i18n.common.strings.Dictionary.Invalid
     used_by:
       - { id: cap.services.dictionary, count: 6 }
       - { id: data.queries.dictionary, count: 3 }
@@ -46,7 +46,7 @@ errors:
 
   - id: DictionaryParentInvalid
     kind: wire
-    i18n: platform.i18n.common.strings.dictionary.parent_invalid
+    i18n: platform.i18n.common.strings.Dictionary.ParentInvalid
     used_by:
       - { id: cap.services.dictionary, count: 6 }
       - { id: data.queries.dictionary, count: 3 }
@@ -58,7 +58,7 @@ errors:
 
   - id: DictionaryIllegalTransition
     kind: wire
-    i18n: platform.i18n.common.strings.dictionary.illegal_transition
+    i18n: platform.i18n.common.strings.Dictionary.IllegalTransition
     used_by:
       - { id: cap.services.dictionary, count: 2 }
       - { id: data.queries.dictionary, count: 1 }
@@ -68,7 +68,7 @@ errors:
 
   - id: DictionaryHasChildren
     kind: wire
-    i18n: platform.i18n.common.strings.dictionary.has_children
+    i18n: platform.i18n.common.strings.Dictionary.HasChildren
     used_by:
       - { id: cap.services.dictionary, count: 2 }
       - { id: data.queries.dictionary, count: 1 }
@@ -78,7 +78,7 @@ errors:
 
   - id: AttachmentNotFound
     kind: wire
-    i18n: platform.i18n.common.strings.attachment.not_found
+    i18n: platform.i18n.common.strings.Attachment.NotFound
     used_by:
       - { id: cap.services.attachment, count: 5 }
       - { id: feature.flows.attachment, count: 6 }
@@ -88,7 +88,7 @@ errors:
 
   - id: AttachmentObjectKeyTaken
     kind: wire
-    i18n: platform.i18n.common.strings.attachment.object_key_taken
+    i18n: platform.i18n.common.strings.Attachment.ObjectKeyTaken
     used_by:
       - { id: cap.services.attachment, count: 2 }
       - { id: data.queries.attachment, count: 1 }
@@ -99,7 +99,7 @@ errors:
 
   - id: AttachmentOwnerInvalid
     kind: wire
-    i18n: platform.i18n.common.strings.attachment.owner_invalid
+    i18n: platform.i18n.common.strings.Attachment.OwnerInvalid
     used_by:
       - { id: cap.services.attachment, count: 2 }
       - { id: data.queries.attachment, count: 1 }
@@ -109,7 +109,7 @@ errors:
 
   - id: AttachmentInvalid
     kind: wire
-    i18n: platform.i18n.common.strings.attachment.invalid
+    i18n: platform.i18n.common.strings.Attachment.Invalid
     used_by:
       - { id: cap.services.attachment, count: 3 }
       - { id: data.queries.attachment, count: 1 }
@@ -120,7 +120,7 @@ errors:
 
   - id: AttachmentIllegalTransition
     kind: wire
-    i18n: platform.i18n.common.strings.attachment.illegal_transition
+    i18n: platform.i18n.common.strings.Attachment.IllegalTransition
     used_by:
       - { id: cap.services.attachment, count: 7 }
       - { id: data.queries.attachment, count: 2 }
@@ -131,7 +131,7 @@ errors:
 
   - id: UnitNotFound
     kind: wire
-    i18n: platform.i18n.common.strings.unit.not_found
+    i18n: platform.i18n.common.strings.Unit.NotFound
     used_by:
       - { id: cap.services.unit, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }

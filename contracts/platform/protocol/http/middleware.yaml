@@ -13,28 +13,28 @@ do_not:
   - "输入验证不是注入防御的全部：SQL 必须使用参数化查询，输出必须按响应上下文编码；validate 只负责在边界拒绝畸形与恶意输入"
 
 chain:
-  - id: request_id
+  - id: requestId
     description: "请求标识：服务端生成并写入上下文"
     rules:
-      - "服务端为每个请求生成 request_id，写入 context，并作为结构化日志的 request_id 字段输出。"
+      - "服务端为每个请求生成 requestId，写入 context，并作为结构化日志的 requestId 字段输出。"
       - "忽略客户端传入的 X-Request-Id，不信任客户端提供的请求标识。"
-      - "响应不回写 request_id。"
+      - "响应不回写 requestId。"
 
-  - id: trace_id
+  - id: traceId
     description: "链路标识：服务端生成并向出站请求传播"
     rules:
-      - "服务端生成 W3C trace_id（32 位小写十六进制），写入 context 与结构化日志的 trace_id 字段。"
-      - "出站 HTTP 请求通过 traceparent 传播 trace_id。"
-      - "忽略客户端传入的 traceparent，不信任客户端追踪标识；响应不回写 trace_id。"
+      - "服务端生成 W3C traceId（32 位小写十六进制），写入 context 与结构化日志的 traceId 字段。"
+      - "出站 HTTP 请求通过 traceparent 传播 traceId。"
+      - "忽略客户端传入的 traceparent，不信任客户端追踪标识；响应不回写 traceId。"
 
-  - id: problem_writer
+  - id: problemWriter
     description: "统一错误响应信封与 Retry-After 头"
     rules:
       - "将错误响应统一为 { code, msg, data } 信封：code 为整数业务码，msg 为 platform.i18n 文案，data 为 null。"
       - "仅当响应状态已在 platform.protocol.http.response.status 中声明需要 Retry-After 时，写入 Retry-After 响应头。"
       - "错误响应体不携带堆栈或 backend 错误 ID。"
 
-  - id: real_ip
+  - id: realIp
     description: "来源 IP 解析与 HTTPS 边界"
     rules:
       - "仅在可信边缘代理之后解析来源 IP；直接暴露公网时移除 RealIP 信任，不信任客户端自报的地址。"
@@ -42,7 +42,7 @@ chain:
       - "staging/prod 强制 HTTPS（platform.env.backend[].security.require_https），明文 API 禁止。"
       - "API 不产生 3xx 重定向；HTTPS 跳转只在边缘层。"
 
-  - id: access_log
+  - id: accessLog
     description: "结构化访问日志"
     rules:
       - "请求处理完成后输出结构化访问日志，字段切面取 platform.logs.fields.protocols。"
@@ -55,7 +55,7 @@ chain:
       - "捕获 handler 链路中的 panic，并转换为 platform.errors.base.errors.CommonInternal 响应。"
       - "堆栈只写服务端日志；响应不暴露 panic 内容。"
 
-  - id: security_headers
+  - id: securityHeaders
     description: "安全响应头与响应媒体类型防线"
     rules:
       - "所有环境注入 X-Content-Type-Options: nosniff 与 Referrer-Policy: no-referrer。"
@@ -71,7 +71,7 @@ chain:
       - "允许来源取 platform.env.backend[].http_cors_origins。"
       - "处理预检请求并返回上述允许来源、允许方法与允许头，不进入业务 handler。"
 
-  - id: body_limit
+  - id: bodyLimit
     description: "请求体、上传与请求头上限"
     rules:
       - "请求体、上传与请求头上限分别取 platform.configs.backend.protocols.http.limits.*。"
@@ -104,7 +104,7 @@ chain:
       - "位于 authentication 之后、permission 之前，包裹后续链路与 handler，按 platform.access.audits.backend[].protocol 匹配当前 operation。"
       - "2xx 成功与非 2xx 失败都要构造 AuditEvent 并投递到 cap.queues.queues.AuditEvent，成功写 result=success、失败写 result=failure；消息 id 取 AuditEvent.event_id。"
       - "module/sub_module 取协议 owner_module 短名与业务路径首段；before/after 可由 handler 通过 context 提供。"
-      - "无认证入口的 actor_id 写 anonymous；认证失败的 401 不写审计，由 access_log 记录。"
+      - "无认证入口的 actor_id 写 anonymous；认证失败的 401 不写审计，由 accessLog 记录。"
       - "审计入队失败只记 error 日志，不影响响应，也不返回审计错误码。"
 
   - id: permission
@@ -115,7 +115,7 @@ chain:
       - "auth=None 的公开路径跳过权限检查。"
       - "权限要求只在 cap.routes.http 的 route_policy.permissions 声明，并与 platform.rbac.requirements.protocols 双向对账；认证方式只在 cap.routes.http 声明。"
 
-  - id: rate_limit
+  - id: rateLimit
     description: "协议入口限流"
     rules:
       - "限流在进入 handler 前执行；入口点、限流级别、计数与窗口取 platform.access.limits；protocols 为具体 HTTP operation ID 数组，数组内共享同一规则与计数。"

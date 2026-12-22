@@ -63,8 +63,8 @@ fields:
   - name: codes
     type: _types.structures.map<_types.structures.object>
     required: true
-    key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-    description: "module → 业务码区间与码表；key 集合等于 base 加 platform.registry.modules；各模块的 codes 是手工维护的第一真相源"
+    key_patterns: [ '^(base|[a-z][a-z0-9_]*)$' ]
+    description: "module → 业务码区间与码表；key 集合等于 base 加 platform.registry.modules（PascalCase）；各模块的 codes 是手工维护的第一真相源"
     item_fields:
       - name: ranges
         type: _types.structures.object
