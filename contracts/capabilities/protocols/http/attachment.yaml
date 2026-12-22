@@ -11,6 +11,7 @@ do_not:
   - "附件删除只做软删；不要物理删除对象存储中的字节"
 
 mount:
+  name: Attachment
   services:
     - cap.services.attachment.services.CompleteUpload
     - cap.services.attachment.services.CreateUpload
@@ -41,16 +42,16 @@ paths:
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             query:
               - { name: owner_table_name, type: _types.basics.string, description: "所有者物理表名", to: cap.services.attachment.services.List.params.ownerTableName }
-              - { name: owner_id, type: _types.customs.id, description: "所有者行 ID", to: cap.services.attachment.services.List.params.ownerID }
+              - { name: owner_id, type: _types.customs.Id, description: "所有者行 ID", to: cap.services.attachment.services.List.params.ownerID }
               - { name: purpose, required: false, type: _types.basics.string, description: "用途过滤", to: cap.services.attachment.services.List.params.purpose }
-              - { name: offset, required: false, type: _types.customs.page_offset, description: "分页偏移；默认 0", to: cap.services.attachment.services.List.params.offset }
-              - { name: limit, required: false, type: _types.customs.page_limit, description: "分页大小；默认 20", to: cap.services.attachment.services.List.params.limit }
+              - { name: offset, required: false, type: _types.customs.PageOffset, description: "分页偏移；默认 0", to: cap.services.attachment.services.List.params.offset }
+              - { name: limit, required: false, type: _types.customs.PageLimit, description: "分页大小；默认 20", to: cap.services.attachment.services.List.params.limit }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.ok
+                msg: platform.i18n.base.strings.Ok
                 data: { kind: json, type: cap.services.attachment.schemas.AttachmentPage, from: cap.services.attachment.services.List.returns.page }
           used_by:
             - feature.flows.attachment.operations.list.steps.list
@@ -70,13 +71,13 @@ paths:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                   - { name: Location, required: true, type: _types.basics.string, description: "新附件资源地址" }
                 code: 0
-                msg: platform.i18n.base.strings.created
+                msg: platform.i18n.base.strings.Created
                 data: { kind: json, type: cap.services.attachment.schemas.UploadTicket, from: cap.services.attachment.services.CreateUpload.returns.ticket }
             409:
-              - { code: 30008, msg: platform.i18n.common.strings.attachment.object_key_taken }
+              - { code: 30008, msg: platform.i18n.common.strings.Attachment.ObjectKeyTaken }
             422:
-              - { code: 30009, msg: platform.i18n.common.strings.attachment.owner_invalid }
-              - { code: 30010, msg: platform.i18n.common.strings.attachment.invalid }
+              - { code: 30009, msg: platform.i18n.common.strings.Attachment.OwnerInvalid }
+              - { code: 30010, msg: platform.i18n.common.strings.Attachment.Invalid }
           used_by:
             - feature.flows.attachment.operations.createUpload.steps.create
 
@@ -89,16 +90,16 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "附件 ID", to: cap.services.attachment.services.Get.params.id }
+              - { name: id, type: _types.customs.Id, description: "附件 ID", to: cap.services.attachment.services.Get.params.id }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.ok
+                msg: platform.i18n.base.strings.Ok
                 data: { kind: json, type: data.entities.attachment, from: cap.services.attachment.services.Get.returns.attachment }
             404:
-              - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
+              - { code: 30007, msg: platform.i18n.common.strings.Attachment.NotFound }
           used_by:
             - feature.flows.attachment.operations.get.steps.get
 
@@ -110,14 +111,14 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "附件 ID", to: cap.services.attachment.services.Delete.params.id }
+              - { name: id, type: _types.customs.Id, description: "附件 ID", to: cap.services.attachment.services.Delete.params.id }
           response:
             204:
-              - { code: 0, msg: platform.i18n.base.strings.no_content }
+              - { code: 0, msg: platform.i18n.base.strings.NoContent }
             404:
-              - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
+              - { code: 30007, msg: platform.i18n.common.strings.Attachment.NotFound }
             409:
-              - { code: 30011, msg: platform.i18n.common.strings.attachment.illegal_transition }
+              - { code: 30011, msg: platform.i18n.common.strings.Attachment.IllegalTransition }
           used_by:
             - feature.flows.attachment.operations.delete.steps.delete
 
@@ -130,20 +131,20 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "附件 ID", to: cap.services.attachment.services.CompleteUpload.params.id }
+              - { name: id, type: _types.customs.Id, description: "附件 ID", to: cap.services.attachment.services.CompleteUpload.params.id }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.ok
+                msg: platform.i18n.base.strings.Ok
                 data: { kind: json, type: data.entities.attachment, from: cap.services.attachment.services.CompleteUpload.returns.attachment }
             404:
-              - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
+              - { code: 30007, msg: platform.i18n.common.strings.Attachment.NotFound }
             409:
-              - { code: 30011, msg: platform.i18n.common.strings.attachment.illegal_transition }
+              - { code: 30011, msg: platform.i18n.common.strings.Attachment.IllegalTransition }
             422:
-              - { code: 30010, msg: platform.i18n.common.strings.attachment.invalid }
+              - { code: 30010, msg: platform.i18n.common.strings.Attachment.Invalid }
           used_by:
             - feature.flows.attachment.operations.complete.steps.complete
 
@@ -156,18 +157,18 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "附件 ID", to: cap.services.attachment.services.GetDownloadURL.params.id }
+              - { name: id, type: _types.customs.Id, description: "附件 ID", to: cap.services.attachment.services.GetDownloadURL.params.id }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.ok
+                msg: platform.i18n.base.strings.Ok
                 data: { kind: json, type: cap.services.attachment.schemas.SignedURL, from: cap.services.attachment.services.GetDownloadURL.returns.signed }
             404:
-              - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
+              - { code: 30007, msg: platform.i18n.common.strings.Attachment.NotFound }
             409:
-              - { code: 30011, msg: platform.i18n.common.strings.attachment.illegal_transition }
+              - { code: 30011, msg: platform.i18n.common.strings.Attachment.IllegalTransition }
           used_by:
             - feature.flows.attachment.operations.download.steps.download
 
@@ -180,17 +181,17 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
-              - { name: id, type: _types.customs.id, description: "附件 ID", to: cap.services.attachment.services.FailUpload.params.id }
+              - { name: id, type: _types.customs.Id, description: "附件 ID", to: cap.services.attachment.services.FailUpload.params.id }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.ok
+                msg: platform.i18n.base.strings.Ok
                 data: { kind: json, type: data.entities.attachment, from: cap.services.attachment.services.FailUpload.returns.attachment }
             404:
-              - { code: 30007, msg: platform.i18n.common.strings.attachment.not_found }
+              - { code: 30007, msg: platform.i18n.common.strings.Attachment.NotFound }
             409:
-              - { code: 30011, msg: platform.i18n.common.strings.attachment.illegal_transition }
+              - { code: 30011, msg: platform.i18n.common.strings.Attachment.IllegalTransition }
           used_by:
             - feature.flows.attachment.operations.fail.steps.fail

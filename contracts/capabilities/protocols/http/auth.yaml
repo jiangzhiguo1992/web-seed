@@ -11,6 +11,7 @@ do_not:
   - "JWT 只通过响应体和 Authorization header 传递"
 
 mount:
+  name: Auth
   services:
     - cap.services.auth.services.BindEmail
     - cap.services.auth.services.BindPassword
@@ -49,23 +50,23 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.ok
+                msg: platform.i18n.base.strings.Ok
                 data: { kind: json, type: cap.services.auth.schemas.AuthResult, from: cap.services.auth.services.Login.returns.result }
             401:
-              - { code: 60008, msg: platform.i18n.account.strings.auth.invalid_credentials }
-              - { code: 60020, msg: platform.i18n.account.strings.auth.token_invalid }
+              - { code: 60008, msg: platform.i18n.account.strings.Auth.InvalidCredentials }
+              - { code: 60020, msg: platform.i18n.account.strings.Auth.TokenInvalid }
             403:
-              - { code: 60005, msg: platform.i18n.account.strings.suspended }
+              - { code: 60005, msg: platform.i18n.account.strings.Suspended }
             409:
-              - { code: 60010, msg: platform.i18n.account.strings.auth.username_taken }
-              - { code: 60011, msg: platform.i18n.account.strings.auth.phone_taken }
-              - { code: 60012, msg: platform.i18n.account.strings.auth.email_taken }
+              - { code: 60010, msg: platform.i18n.account.strings.Auth.UsernameTaken }
+              - { code: 60011, msg: platform.i18n.account.strings.Auth.PhoneTaken }
+              - { code: 60012, msg: platform.i18n.account.strings.Auth.EmailTaken }
             422:
-              - { code: 60014, msg: platform.i18n.account.strings.auth.email_invalid }
+              - { code: 60014, msg: platform.i18n.account.strings.Auth.EmailInvalid }
             423:
-              - { code: 60009, msg: platform.i18n.account.strings.auth.locked }
+              - { code: 60009, msg: platform.i18n.account.strings.Auth.Locked }
             500:
-              - { code: 10007, msg: platform.i18n.base.strings.internal }
+              - { code: 10007, msg: platform.i18n.base.strings.Internal }
           used_by:
             - feature.flows.auth.operations.login.steps.login
 
@@ -83,18 +84,18 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.accepted
+                msg: platform.i18n.base.strings.Accepted
                 data: { kind: json, type: cap.services.verification.schemas.VerificationSent, from: cap.services.verification.services.Send.returns.verification }
             409:
-              - { code: 60011, msg: platform.i18n.account.strings.auth.phone_taken }
-              - { code: 60012, msg: platform.i18n.account.strings.auth.email_taken }
+              - { code: 60011, msg: platform.i18n.account.strings.Auth.PhoneTaken }
+              - { code: 60012, msg: platform.i18n.account.strings.Auth.EmailTaken }
             422:
-              - { code: 60013, msg: platform.i18n.account.strings.auth.phone_invalid }
-              - { code: 60014, msg: platform.i18n.account.strings.auth.email_invalid }
-              - { code: 60016, msg: platform.i18n.account.strings.auth.verification_invalid }
-              - { code: 60019, msg: platform.i18n.account.strings.auth.verification_target_invalid }
+              - { code: 60013, msg: platform.i18n.account.strings.Auth.PhoneInvalid }
+              - { code: 60014, msg: platform.i18n.account.strings.Auth.EmailInvalid }
+              - { code: 60016, msg: platform.i18n.account.strings.Auth.VerificationInvalid }
+              - { code: 60019, msg: platform.i18n.account.strings.Auth.VerificationTargetInvalid }
             500:
-              - { code: 10007, msg: platform.i18n.base.strings.internal }
+              - { code: 10007, msg: platform.i18n.base.strings.Internal }
           used_by:
             - feature.flows.auth.operations.sendCode.steps.send
 
@@ -112,22 +113,22 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.ok
+                msg: platform.i18n.base.strings.Ok
                 data: { kind: json, type: cap.services.verification.schemas.VerificationResult, from: cap.services.verification.services.Verify.returns.result }
             409:
-              - { code: 60006, msg: platform.i18n.account.strings.illegal_transition }
-              - { code: 60011, msg: platform.i18n.account.strings.auth.phone_taken }
-              - { code: 60012, msg: platform.i18n.account.strings.auth.email_taken }
+              - { code: 60006, msg: platform.i18n.account.strings.IllegalTransition }
+              - { code: 60011, msg: platform.i18n.account.strings.Auth.PhoneTaken }
+              - { code: 60012, msg: platform.i18n.account.strings.Auth.EmailTaken }
             422:
-              - { code: 60013, msg: platform.i18n.account.strings.auth.phone_invalid }
-              - { code: 60014, msg: platform.i18n.account.strings.auth.email_invalid }
-              - { code: 60016, msg: platform.i18n.account.strings.auth.verification_invalid }
-              - { code: 60017, msg: platform.i18n.account.strings.auth.verification_expired }
-              - { code: 60019, msg: platform.i18n.account.strings.auth.verification_target_invalid }
+              - { code: 60013, msg: platform.i18n.account.strings.Auth.PhoneInvalid }
+              - { code: 60014, msg: platform.i18n.account.strings.Auth.EmailInvalid }
+              - { code: 60016, msg: platform.i18n.account.strings.Auth.VerificationInvalid }
+              - { code: 60017, msg: platform.i18n.account.strings.Auth.VerificationExpired }
+              - { code: 60019, msg: platform.i18n.account.strings.Auth.VerificationTargetInvalid }
             423:
-              - { code: 60018, msg: platform.i18n.account.strings.auth.verification_attempts_exceeded }
+              - { code: 60018, msg: platform.i18n.account.strings.Auth.VerificationAttemptsExceeded }
             500:
-              - { code: 10007, msg: platform.i18n.base.strings.internal }
+              - { code: 10007, msg: platform.i18n.base.strings.Internal }
           used_by:
             - feature.flows.auth.operations.verifyCode.steps.verify
 
@@ -145,13 +146,13 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.ok
+                msg: platform.i18n.base.strings.Ok
                 data: { kind: json, type: cap.services.token.schemas.RefreshResult, from: cap.services.token.services.Refresh.returns.result }
             401:
-              - { code: 60020, msg: platform.i18n.account.strings.auth.token_invalid }
-              - { code: 60021, msg: platform.i18n.account.strings.auth.token_expired }
+              - { code: 60020, msg: platform.i18n.account.strings.Auth.TokenInvalid }
+              - { code: 60021, msg: platform.i18n.account.strings.Auth.TokenExpired }
             500:
-              - { code: 10007, msg: platform.i18n.base.strings.internal }
+              - { code: 10007, msg: platform.i18n.base.strings.Internal }
           used_by:
             - feature.flows.auth.operations.refresh.steps.refresh
 
@@ -166,11 +167,11 @@ paths:
             body: { kind: json, type: cap.services.token.schemas.RefreshInput, to: cap.services.token.services.Logout.params.input }
           response:
             204:
-              - { code: 0, msg: platform.i18n.base.strings.no_content }
+              - { code: 0, msg: platform.i18n.base.strings.NoContent }
             401:
-              - { code: 60020, msg: platform.i18n.account.strings.auth.token_invalid }
+              - { code: 60020, msg: platform.i18n.account.strings.Auth.TokenInvalid }
             500:
-              - { code: 10007, msg: platform.i18n.base.strings.internal }
+              - { code: 10007, msg: platform.i18n.base.strings.Internal }
           used_by:
             - feature.flows.auth.operations.logout.steps.logout
 
@@ -189,21 +190,21 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.ok
+                msg: platform.i18n.base.strings.Ok
                 data: { kind: json, type: cap.services.auth.schemas.AuthPwdBinding, from: cap.services.auth.services.BindPassword.returns.binding }
             401:
-              - { code: 60008, msg: platform.i18n.account.strings.auth.invalid_credentials }
+              - { code: 60008, msg: platform.i18n.account.strings.Auth.InvalidCredentials }
             403:
-              - { code: 60005, msg: platform.i18n.account.strings.suspended }
+              - { code: 60005, msg: platform.i18n.account.strings.Suspended }
             409:
-              - { code: 60006, msg: platform.i18n.account.strings.illegal_transition }
-              - { code: 60007, msg: platform.i18n.account.strings.already_deleted }
-              - { code: 60010, msg: platform.i18n.account.strings.auth.username_taken }
+              - { code: 60006, msg: platform.i18n.account.strings.IllegalTransition }
+              - { code: 60007, msg: platform.i18n.account.strings.AlreadyDeleted }
+              - { code: 60010, msg: platform.i18n.account.strings.Auth.UsernameTaken }
             422:
-              - { code: 60015, msg: platform.i18n.account.strings.auth.weak_password }
-              - { code: 60019, msg: platform.i18n.account.strings.auth.verification_target_invalid }
+              - { code: 60015, msg: platform.i18n.account.strings.Auth.WeakPassword }
+              - { code: 60019, msg: platform.i18n.account.strings.Auth.VerificationTargetInvalid }
             500:
-              - { code: 10007, msg: platform.i18n.base.strings.internal }
+              - { code: 10007, msg: platform.i18n.base.strings.Internal }
           used_by:
             - feature.flows.auth.operations.bindPassword.steps.bind
 
@@ -222,19 +223,19 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.ok
+                msg: platform.i18n.base.strings.Ok
                 data: { kind: json, type: cap.services.auth.schemas.AuthContactBinding, from: cap.services.auth.services.BindPhone.returns.binding }
             403:
-              - { code: 60005, msg: platform.i18n.account.strings.suspended }
+              - { code: 60005, msg: platform.i18n.account.strings.Suspended }
             409:
-              - { code: 60006, msg: platform.i18n.account.strings.illegal_transition }
-              - { code: 60007, msg: platform.i18n.account.strings.already_deleted }
-              - { code: 60011, msg: platform.i18n.account.strings.auth.phone_taken }
+              - { code: 60006, msg: platform.i18n.account.strings.IllegalTransition }
+              - { code: 60007, msg: platform.i18n.account.strings.AlreadyDeleted }
+              - { code: 60011, msg: platform.i18n.account.strings.Auth.PhoneTaken }
             422:
-              - { code: 60013, msg: platform.i18n.account.strings.auth.phone_invalid }
-              - { code: 60019, msg: platform.i18n.account.strings.auth.verification_target_invalid }
+              - { code: 60013, msg: platform.i18n.account.strings.Auth.PhoneInvalid }
+              - { code: 60019, msg: platform.i18n.account.strings.Auth.VerificationTargetInvalid }
             500:
-              - { code: 10007, msg: platform.i18n.base.strings.internal }
+              - { code: 10007, msg: platform.i18n.base.strings.Internal }
           used_by:
             - feature.flows.auth.operations.bindPhone.steps.bind
 
@@ -253,19 +254,19 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.ok
+                msg: platform.i18n.base.strings.Ok
                 data: { kind: json, type: cap.services.auth.schemas.AuthContactBinding, from: cap.services.auth.services.BindEmail.returns.binding }
             403:
-              - { code: 60005, msg: platform.i18n.account.strings.suspended }
+              - { code: 60005, msg: platform.i18n.account.strings.Suspended }
             409:
-              - { code: 60006, msg: platform.i18n.account.strings.illegal_transition }
-              - { code: 60007, msg: platform.i18n.account.strings.already_deleted }
-              - { code: 60012, msg: platform.i18n.account.strings.auth.email_taken }
+              - { code: 60006, msg: platform.i18n.account.strings.IllegalTransition }
+              - { code: 60007, msg: platform.i18n.account.strings.AlreadyDeleted }
+              - { code: 60012, msg: platform.i18n.account.strings.Auth.EmailTaken }
             422:
-              - { code: 60014, msg: platform.i18n.account.strings.auth.email_invalid }
-              - { code: 60019, msg: platform.i18n.account.strings.auth.verification_target_invalid }
+              - { code: 60014, msg: platform.i18n.account.strings.Auth.EmailInvalid }
+              - { code: 60019, msg: platform.i18n.account.strings.Auth.VerificationTargetInvalid }
             500:
-              - { code: 10007, msg: platform.i18n.base.strings.internal }
+              - { code: 10007, msg: platform.i18n.base.strings.Internal }
           used_by:
             - feature.flows.auth.operations.bindEmail.steps.bind
 
@@ -282,12 +283,12 @@ paths:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.ok
+                msg: platform.i18n.base.strings.Ok
                 data: { kind: json, type: data.entities.account, from: cap.services.token.services.Verify.returns.account }
             401:
-              - { code: 60020, msg: platform.i18n.account.strings.auth.token_invalid }
-              - { code: 60021, msg: platform.i18n.account.strings.auth.token_expired }
+              - { code: 60020, msg: platform.i18n.account.strings.Auth.TokenInvalid }
+              - { code: 60021, msg: platform.i18n.account.strings.Auth.TokenExpired }
             500:
-              - { code: 10007, msg: platform.i18n.base.strings.internal }
+              - { code: 10007, msg: platform.i18n.base.strings.Internal }
           used_by:
             - feature.flows.auth.operations.profile.steps.verify

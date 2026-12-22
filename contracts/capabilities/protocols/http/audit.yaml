@@ -11,6 +11,7 @@ do_not:
   - "审计上报固定返回 204；不得返回响应体或审计错误码"
 
 mount:
+  name: Audit
   services:
     - cap.services.audit.services.Report
   flows: [ ]
@@ -30,5 +31,5 @@ paths:
             body: { kind: json, type: cap.services.audit.schemas.AuditReportInput, to: cap.services.audit.services.Report.params.input }
           response:
             204:
-              - { code: 0, msg: platform.i18n.base.strings.no_content }
+              - { code: 0, msg: platform.i18n.base.strings.NoContent }
           used_by: [ ]
