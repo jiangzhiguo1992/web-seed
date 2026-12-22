@@ -853,11 +853,6 @@ var pageStepKindFields = map[string][]string{
 	"perm":       {"permissions", "when"},
 }
 
-var pageStepCommonFields = map[string]bool{
-	"id": true, "kind": true, "summary": true, "input": true,
-	"output": true, "errors": true, "goto": true,
-}
-
 // checkIndexPageRefs 校验唯一 index 页面：entry/exit 必须成对，且 index 页不能再声明 close_self。
 func (c *Checker) checkIndexPageRefs() {
 	var indexIn, indexOut []string

@@ -35,7 +35,7 @@ targets:
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 services:
-  - id: cleanup
+  - id: Cleanup
     steps:
       - id: run
         kind: logic
@@ -51,7 +51,7 @@ services:
         input: [ ]
         output: [ ]
         errors: [ ]
-        cron: cap.crons.crons.cleanup
+        cron: cap.crons.crons.Cleanup
         rules: [ ]
         goto: $end
       - id: stop
@@ -59,13 +59,13 @@ services:
         input: [ ]
         output: [ ]
         errors: [ ]
-        cron: cap.crons.crons.cleanup
+        cron: cap.crons.crons.Cleanup
         rules: [ ]
         goto: $end
 `)
 	writeFixture(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
 crons:
-  - id: cleanup
+  - id: Cleanup
     summary: "x"
     service: cap.services.x.services.cleanup
     start_by:
@@ -84,11 +84,11 @@ crons:
 	}
 	wantStarts := []string{"cap.services.x.services.watch.steps.start"}
 	wantStops := []string{"cap.services.x.services.watch.steps.stop"}
-	if !sameSet(a.CronStarts["cap.crons.crons.cleanup"], wantStarts) {
-		t.Fatalf("cron starts = %v, want %v", a.CronStarts["cap.crons.crons.cleanup"], wantStarts)
+	if !sameSet(a.CronStarts["cap.crons.crons.Cleanup"], wantStarts) {
+		t.Fatalf("cron starts = %v, want %v", a.CronStarts["cap.crons.crons.Cleanup"], wantStarts)
 	}
-	if !sameSet(a.CronStops["cap.crons.crons.cleanup"], wantStops) {
-		t.Fatalf("cron stops = %v, want %v", a.CronStops["cap.crons.crons.cleanup"], wantStops)
+	if !sameSet(a.CronStops["cap.crons.crons.Cleanup"], wantStops) {
+		t.Fatalf("cron stops = %v, want %v", a.CronStops["cap.crons.crons.Cleanup"], wantStops)
 	}
 	if _, err := a.Write(root); err != nil {
 		t.Fatal(err)
@@ -109,7 +109,7 @@ crons:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(svc), "        errors: [ ]\n        cron: cap.crons.crons.cleanup\n") {
+	if !strings.Contains(string(svc), "        errors: [ ]\n        cron: cap.crons.crons.Cleanup\n") {
 		t.Fatalf("cron field order changed after write:\n%s", svc)
 	}
 
@@ -131,7 +131,7 @@ targets:
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 services:
-  - id: cleanup
+  - id: Cleanup
     steps:
       - id: run
         kind: logic
@@ -143,7 +143,7 @@ services:
 `)
 	writeFixture(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
 crons:
-  - id: cleanup
+  - id: Cleanup
     summary: "x"
     service: cap.services.x.services.cleanup
     start_by:
@@ -175,7 +175,7 @@ crons:
 	}
 	writeFixture(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
 crons:
-  - id: cleanup
+  - id: Cleanup
     summary: "x"
     service: cap.services.x.services.cleanup
     start_by:
@@ -208,7 +208,7 @@ targets:
 `)
 	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
 services:
-  - id: cleanup
+  - id: Cleanup
     steps:
       - id: run
         kind: logic
@@ -224,7 +224,7 @@ services:
         input: [ ]
         output: [ ]
         errors: [ ]
-        cron: cap.crons.crons.cleanup
+        cron: cap.crons.crons.Cleanup
         rules: [ ]
         goto: $end
       - id: stop
@@ -232,13 +232,13 @@ services:
         input: [ ]
         output: [ ]
         errors: [ ]
-        cron: cap.crons.crons.cleanup
+        cron: cap.crons.crons.Cleanup
         rules: [ ]
         goto: $end
 `)
 	writeFixture(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
 crons:
-  - id: cleanup
+  - id: Cleanup
     summary: "x"
     service: cap.services.x.services.cleanup
     schedule: "*/5 * * * *"
@@ -468,7 +468,7 @@ queues:
   - id: created
     summary: "x"
     kind: event
-    payload: [ { id: id, type: _types.customs.id, required: true, description: "消息 ID" }, { id: value, type: _types.basics.integer, required: true, description: "x" } ]
+    payload: [ { id: id, type: _types.customs.Id, required: true, description: "消息 ID" }, { id: value, type: _types.basics.integer, required: true, description: "x" } ]
     emitted_by: []
     consumers:
       - id: consume
@@ -478,7 +478,7 @@ queues:
   - id: activated
     summary: "x"
     kind: event
-    payload: [ { id: id, type: _types.customs.id, required: true, description: "消息 ID" }, { id: value, type: _types.basics.integer, required: true, description: "x" } ]
+    payload: [ { id: id, type: _types.customs.Id, required: true, description: "消息 ID" }, { id: value, type: _types.basics.integer, required: true, description: "x" } ]
     emitted_by: []
     consumers:
       - id: consume
@@ -703,7 +703,7 @@ services:
 `)
 	writeFixture(t, root, "contracts/capabilities/crons.yaml", `id: cap.crons
 crons:
-  - id: cleanup
+  - id: Cleanup
     summary: "x"
     service: cap.services.x.services.init_cache
     start_by: [ ]
@@ -714,7 +714,7 @@ crons:
 	writeFixture(t, root, "contracts/platform/inits.yaml", `id: platform.inits
 backend:
   - { id: initCache, summary: "x", service: cap.services.x.services.init_cache }
-  - { id: startCleanup, summary: "x", cron: cap.crons.crons.cleanup }
+  - { id: startCleanup, summary: "x", cron: cap.crons.crons.Cleanup }
 frontend:
   admin: [ ]
 `)
@@ -726,10 +726,10 @@ frontend:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !sameSet(a.CronStarts["cap.crons.crons.cleanup"], []string{"platform.inits.backend.startCleanup"}) {
-		t.Fatalf("cron starts = %v", a.CronStarts["cap.crons.crons.cleanup"])
+	if !sameSet(a.CronStarts["cap.crons.crons.Cleanup"], []string{"platform.inits.backend.startCleanup"}) {
+		t.Fatalf("cron starts = %v", a.CronStarts["cap.crons.crons.Cleanup"])
 	}
-	if !sameSet(a.ServiceUsedBy["cap.services.x.services.init_cache"], []string{"cap.crons.crons.cleanup", "platform.inits.backend.initCache"}) {
+	if !sameSet(a.ServiceUsedBy["cap.services.x.services.init_cache"], []string{"cap.crons.crons.Cleanup", "platform.inits.backend.initCache"}) {
 		t.Fatalf("service used_by = %v", a.ServiceUsedBy["cap.services.x.services.init_cache"])
 	}
 }

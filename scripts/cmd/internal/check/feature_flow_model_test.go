@@ -1,6 +1,9 @@
 package check
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func validFlowModelYAML() string {
 	return `id: feature.flows.x
@@ -10,6 +13,7 @@ schema_version: 1
 stability: draft
 do_not: ["x"]
 info:
+  name: X
   pages: [feature.pages.x]
   iframes: []
   popups: []
@@ -72,5 +76,13 @@ func TestFlowModelFixtureValid(t *testing.T) {
 	c := newFlowModelChecker(t, validFlowModelYAML())
 	if len(c.errs) != 0 {
 		t.Fatalf("valid flow model fixture reported: %v", c.errs)
+	}
+}
+
+func TestFlowInfoNameRequired(t *testing.T) {
+	c := newFlowModelChecker(t, strings.Replace(validFlowModelYAML(), "  name: X\n", "", 1))
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, `missing required field "name"`) {
+		t.Fatalf("flow info.name must be required: %v", c.errs)
 	}
 }

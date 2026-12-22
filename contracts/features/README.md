@@ -11,7 +11,7 @@
 | `iframes/*.yaml`、`popups/*.yaml` | 嵌入框架与弹窗/抽屉容器：与 page 共用 `info`、`sources`、`actions` 模型，`ui` 是 widget 列表 |
 | `topics.yaml` | 全局 topic：payload、publishers、subscribers（由 gen-graph 写回） |
 | `widgets.yaml` | `group → widget → variant → [完整 widget 路径]` 使用注册表（由 `gen-widget-usage` 生成） |
-| `flows/*.yaml` | 业务 `operations`（params/returns/steps）、`info`（三类容器引用/协议/导出/pipeline）、`rules` |
+| `flows/*.yaml` | 业务 `operations`（params/returns/steps）、`info`（业务名/三类容器引用/协议/导出/pipeline）、`rules` |
 
 `feature.*` 之间不再使用旧的平面 routes / 内联 `props` / page `kind=perm` 模型。规则内嵌在 flow 的 `rules:` 中（`id/summary/used_by`），只承载前端流程规则；每个 flow step 的 `rules` 是 `list<string>`，只写当前 step 自身引用的 `feature.flows.<file>.rules.<id>`，不再有 `implemented_by`，也不再带入 service/lifecycle 底层规则；`rules[].used_by` 由 gen-graph 与 flow step.rules 双向对账。operation 通过 `export: true` 对外导出，并由 `info.exports` 精确登记。
 
@@ -49,7 +49,7 @@ info:
   returns: {}
   exports: []
   topics: []
-  inits: [feature.pages.account_list.actions.loadList]
+  inits: [feature.pages.account_list.actions._loadList]
   routes: { entry: [], exit: [], pages: [], iframes: [], popups: [] }
 ui:
   header: []
@@ -64,12 +64,12 @@ ui:
 sources:
   items:
     actions:
-      - action: feature.pages.account_list.actions.loadList
+      - action: feature.pages.account_list.actions._loadList
         from: params
         schema:
           type: _types.structures.object
           fields:
-            - { description: "账号编号", name: number, type: _types.customs.account_number, nullable: true }
+            - { description: "账号编号", name: number, type: _types.customs.AccountNumber, nullable: true }
     widgets: [ui.body.items_table]
 actions:
   load_list:
@@ -89,7 +89,8 @@ actions:
 
 ### 3.1 info
 
-- `info.name` 等于文件 stem；`owner_client` 必须是 `platform.registry.clients` 中登记的 client，并与路由挂载 client 一致。
+- `info.name` 是 TS 页面组件名（PascalCase 且以 `Page` 结尾），不再与文件 stem 相同；文件 ID 仍由文件 stem 派生；flow 的 `info.name` 是 PascalCase 业务名（位于 `info.pages` 前，不带统一后缀，跨全部 flow 唯一）。
+- 未导出的 page/iframe/popup action key 必须以 `_` 开头（当前全部页面动作均为未导出）；`export: true` 的 action key 不得带 `_`，flow operation 同理。`owner_client` 必须是 `platform.registry.clients` 中登记的 client，并与路由挂载 client 一致。
 - `info.params` / `info.returns`：按签名分组的 KV。`ui` 的进入/退出签名通过 `views` 的 input/output id 匹配。
 - `info.exports` 是生成字段；`info.topics` 只引用 `topics.yaml` 的 topic；`info.inits` 是容器挂载时执行的动作完整 ID。
 - `info.routes` 是五张生成表：`entry[{action,value}]`、`exit[{action,value}]`、`pages/iframes/popups[{action,target}]`。由 `gen-graph` 从全部容器的 `views` 步骤、根路由与 not_found 计算后写回，禁止手写漂移。
@@ -129,6 +130,7 @@ schema_version: 1
 stability: draft
 do_not: ["x"]
 info:
+  name: Account
   pages: [feature.pages.account_list]
   iframes: []
   popups: []
@@ -153,7 +155,7 @@ operations:
         rules:
           - feature.flows.account.rules.example
         goto: $end
-    used_by: [feature.pages.account_create.actions.submit.steps.call]
+    used_by: [feature.pages.account_create.actions._submit.steps.call]
 rules:
   - { id: example, summary: "规则说明", used_by: [feature.flows.account.operations.create.steps.create] }
 ```

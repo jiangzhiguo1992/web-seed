@@ -18,7 +18,7 @@ paths: {}
 	writeCapFile(t, root, "contracts/capabilities/services/account.yaml", `id: cap.services.account
 summary: "x"
 owner_module: platform.registry.modules.account
-description: "错误引用 platform.errors.common.errors.DictionaryInvalid；文案引用 platform.i18n.common.strings.dictionary；允许 base/system platform.errors.base.errors.CommonBadRequest platform.errors.system.errors.InfraDbUnavailable platform.i18n.base.strings.ok platform.i18n.system.strings.x"
+description: "错误引用 platform.errors.common.errors.DictionaryInvalid；文案引用 platform.i18n.common.strings.Dictionary；允许 base/system platform.errors.base.errors.CommonBadRequest platform.errors.system.errors.InfraDbUnavailable platform.i18n.base.strings.Ok platform.i18n.system.strings.X"
 schema_version: 1
 stability: draft
 do_not: []
@@ -48,7 +48,7 @@ do_not: []
 actions:
   op:
     steps:
-      - { id: call, operation: feature.flows.account.operations.op, errors: [ platform.i18n.common.strings.dictionary ] }
+      - { id: call, operation: feature.flows.account.operations.op, errors: [ platform.i18n.common.strings.Dictionary ] }
 `)
 	writeCapFile(t, root, "contracts/data/queries/account.yaml", `id: data.queries.account
 summary: "x"
@@ -74,9 +74,9 @@ errors: []
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"[error-ref-owner] contracts/capabilities/services/account.yaml (cap.services.account): error reference platform.errors.common.errors.DictionaryInvalid",
-		"[i18n-ref-owner] contracts/capabilities/services/account.yaml (cap.services.account): i18n reference platform.i18n.common.strings.dictionary",
+		"[i18n-ref-owner] contracts/capabilities/services/account.yaml (cap.services.account): i18n reference platform.i18n.common.strings.Dictionary",
 		"[error-ref-owner] contracts/features/flows/account.yaml (feature.flows.account): error reference platform.errors.common.errors.DictionaryInvalid",
-		"[i18n-ref-owner] contracts/features/pages/account.yaml (feature.pages.account): i18n reference platform.i18n.common.strings.dictionary",
+		"[i18n-ref-owner] contracts/features/pages/account.yaml (feature.pages.account): i18n reference platform.i18n.common.strings.Dictionary",
 		"[error-ref-owner] contracts/platform/errors/account.yaml (platform.errors.account): error reference platform.errors.common.errors.DictionaryInvalid",
 		"[error-ref-owner] contracts/data/queries/account.yaml (data.queries.account): error reference platform.errors.common.errors.DictionaryInvalid",
 	} {
@@ -87,8 +87,8 @@ errors: []
 	for _, disallowed := range []string{
 		"CommonBadRequest",
 		"InfraDbUnavailable",
-		"platform.i18n.base.strings.ok",
-		"platform.i18n.system.strings.x",
+		"platform.i18n.base.strings.Ok",
+		"platform.i18n.system.strings.X",
 		"platform.errors.account.errors.AccountX",
 	} {
 		if strings.Contains(got, disallowed) {

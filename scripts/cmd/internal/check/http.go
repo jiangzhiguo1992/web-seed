@@ -368,6 +368,9 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		contractid.NormalizeHTTPDoc(doc)
 		opMeta := openapispec.CollectHTTPOperationMeta(doc)
 		mount := openapispec.CollectHTTPMount(doc)
+		if mountDoc, ok := asMap(doc["mount"]); ok {
+			c.checkBusinessName(func(format string, args ...any) { c.rulef("http-mount", format, args...) }, rel, businessNameRules.HTTPMount, stringValue(mountDoc["name"]))
+		}
 		ownerClient, _ := doc["owner_client"].(string)
 		fileOwnerClient := ownerClient
 		fileModule, _ := doc["owner_module"].(string)

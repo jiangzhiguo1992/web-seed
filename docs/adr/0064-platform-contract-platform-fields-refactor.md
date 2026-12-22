@@ -7,7 +7,7 @@
 
 ## 决策
 
-1. **i18n 格式引用可对账**：`formats[].name` 改为 `formats[].id`；`strings.params[].format` 只能写 `formats.<id>`（meta 用 pattern 约束，checker 解析时刻意保留前缀并拒绝悬空/错 kind）。`formats[].used_by` 必填、`min_items: 1`，值是 strings 全路径 ID 列表；`i18n-formats` 双向对账：`used_by` 不得引用不存在的 string 或未引用该格式的 string，实际引用必须全部出现在 `used_by`，没有任何 strings 引用的格式直接报错。按新约束删除未被引用的 12 个 format，当前只保留被 `payload_too_large.max_kb` 使用的 `formats.integer`（后续需要格式时须同时新增 strings 引用与 `used_by`）。
+1. **i18n 格式引用可对账**：`formats[].name` 改为 `formats[].id`；`strings.params[].format` 只能写 `formats.<id>`（meta 用 pattern 约束，checker 解析时刻意保留前缀并拒绝悬空/错 kind）。`formats[].used_by` 必填、`min_items: 1`，值是 strings 全路径 ID 列表；`i18n-formats` 双向对账：`used_by` 不得引用不存在的 string 或未引用该格式的 string，实际引用必须全部出现在 `used_by`，没有任何 strings 引用的格式直接报错。按新约束删除未被引用的 12 个 format，当前只保留被 `payload_too_large.max_kb` 使用的 `formats.Integer`（后续需要格式时须同时新增 strings 引用与 `used_by`）。
 2. **HTTP 头位置分析**：
    - `Host` 是 HTTP/1.1 必填请求头、HTTP/2/3 由 `:authority` 表达，由 HTTP 客户端/传输层根据目标 URI 生成，浏览器 Fetch 禁止脚本改写；它不是安全策略禁用头，也不是 API operation 可声明的业务头。因此从 `forbidden` 移到 `transport`，语义为“传输层/运行时生成，禁止出现在 operation 与 headers”。
    - `User-Agent` 由浏览器/HTTP 运行时自动设置，通常不可由 Fetch 稳定声明；服务端可作为审计可选字段 `user_agent` 读取，但不应要求每个 HTTP operation 把它写成业务入参。因此也归入 `transport`，而不是作为 `source: client` 的 operation 头。`forbidden` 只保留 Cookie、Set-Cookie、X-Forwarded-* 等安全/策略禁止头。
@@ -42,5 +42,5 @@
 
 - `platform.env` 的 backend/frontend `id` 重复：由 `unique_key: id` 报 `schema.unique`，`environment-shape` 只保留两端 id 集合与 URL 对账。
 - `platform.logs` 的重复字段、缺失/空/未知切面分组：由 `schema.unique` / `schema.range` / `schema.required` / `schema.unknown-field` 报告；`log-field-groups` 只保留分组定制化、与 required 重叠和跨组 shape 一致性等语义约束。
-- `platform.i18n`：重复 format/string id 与重复 `used_by` 归 schema；`formats.used_by` 缺失/空列表归 schema；`strings.used_by` 的完全重复项在 `i18nusage.sameRefs` 中去重，只由 `schema.unique_key` 报错，语义漂移仍由 `i18n-used-by` 报。
+- `platform.i18n`：重复 format/string id 与重复 `used_by` 归 schema；`formats.UsedBy` 缺失/空列表归 schema；`strings.used_by` 的完全重复项在 `i18nusage.sameRefs` 中去重，只由 `schema.unique_key` 报错，语义漂移仍由 `i18n-used-by` 报。
 - `platform.configs` 每组重复参数 id 归 `schema.unique_key`（`config-unique` 只保留跨参数 env 名唯一）；`platform.versions` 各类列表重复 id 归 `schema.unique_key`；HTTP headers 完全重复归 `schema.unique_key`，仅大小写不同的重名仍由 `http-headers` 报。

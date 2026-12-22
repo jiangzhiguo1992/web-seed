@@ -29,12 +29,11 @@ admin:
 `)
 	writeFixture(t, root, "contracts/features/pages/host.yaml", `id: feature.pages.host
 info:
-  name: host
-  component: HostPage
+  name: HostPage
   params: {}
   returns:
     default:
-      - { id: id, type: _types.customs.id, required: true, description: "x" }
+      - { id: id, type: _types.customs.Id, required: true, description: "x" }
   routes:
     entry: []
     exit: []
@@ -49,18 +48,17 @@ actions:
   back:
     summary: "back"
     steps:
-      - { id: back, kind: views, views: { kind: page_out, target: feature.pages.host }, output: [ { id: id, type: _types.customs.id } ], goto: $end }
+      - { id: back, kind: views, views: { kind: page_out, target: feature.pages.host }, output: [ { id: id, type: _types.customs.Id } ], goto: $end }
 `)
 	writeFixture(t, root, "contracts/features/pages/dialog.yaml", `id: feature.pages.dialog
 info:
-  name: dialog
-  component: DialogPage
+  name: DialogPage
   params:
     default:
-      - { id: id, type: _types.customs.id, required: true, description: "x" }
+      - { id: id, type: _types.customs.Id, required: true, description: "x" }
   returns:
     default:
-      - { id: id, type: _types.customs.id, required: true, description: "x" }
+      - { id: id, type: _types.customs.Id, required: true, description: "x" }
   routes:
     entry: []
     exit: []
@@ -116,8 +114,7 @@ func TestRenderPageRefsUsesActionTargetOrder(t *testing.T) {
 
 func TestApplyPageRefsFollowsInitsWithTypedLists(t *testing.T) {
 	src := []byte(`info:
-  name: host
-  component: HostPage
+  name: HostPage
   params: {}
   returns: {}
   inits: []
@@ -133,8 +130,7 @@ ui:
 		t.Fatal(err)
 	}
 	want := `info:
-  name: host
-  component: HostPage
+  name: HostPage
   params: { }
   returns: { }
   inits: [ ]
@@ -157,8 +153,7 @@ ui:
 
 func TestApplyPageRefsOrderedInsertsBeforeFollowingField(t *testing.T) {
 	src := []byte(`info:
-  name: host
-  component: HostPage
+  name: HostPage
   params: {}
   returns: {}
   inits: []
@@ -193,8 +188,7 @@ ui:
 
 func TestApplyPageRefsReplacesMultilineFlowRoutes(t *testing.T) {
 	src := []byte(`info:
-  name: host
-  component: HostPage
+  name: HostPage
   params: {}
   returns: {}
   routes: {
@@ -262,8 +256,7 @@ func TestSyncPageRefsFileRejectsInvalidInputWithoutWriting(t *testing.T) {
 func TestApplyPageRefsOrderedPreservesCommentsAndUsesFollowingField(t *testing.T) {
 	infoOrder := []string{"name", "deprecated", "params", "returns", "routes", "exports", "topics", "inits"}
 	src := []byte(`info:
-  name: host
-  component: HostPage
+  name: HostPage
   params: {}
   returns: {}
   exports: [ ]
@@ -290,8 +283,7 @@ ui:
 
 	// 字段顺序中 routes 位于最后且后面没有已存在字段时，回退到前一个字段之后插入。
 	src = []byte(`info:
-  name: host
-  component: HostPage
+  name: HostPage
   params: {}
   returns: {}
   inits: []
@@ -312,8 +304,7 @@ ui:
 
 func TestApplyPageRefsReplacementPreservesTrailingComment(t *testing.T) {
 	src := []byte(`info:
-  name: host
-  component: HostPage
+  name: HostPage
   params: {}
   returns: {}
   routes:

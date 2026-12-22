@@ -93,7 +93,7 @@ type entityDoc struct {
 
 func baseColumnMeta() map[string]columnMeta {
 	return map[string]columnMeta{
-		"id":         {typ: "_types.customs.id", primaryKey: true},
+		"id":         {typ: "_types.customs.Id", primaryKey: true},
 		"status":     {typ: "_types.basics.integer.32"},
 		"created_at": {typ: "_types.basics.timestamp.long"},
 		"updated_at": {typ: "_types.basics.timestamp.long"},
@@ -384,7 +384,7 @@ func (c *Checker) applyEntityFieldDefaults(e *entityInfo) {
 			family := c.valueType(typ)
 			switch {
 			case meta.primaryKey && family == "integer":
-				typ = "_types.customs.id"
+				typ = "_types.customs.Id"
 			case strings.HasPrefix(typ, "_types.customs.") || strings.HasPrefix(typ, "_types.basics."):
 				// 已具体化，保留 variant 与自定义类型名。
 			case family != "":

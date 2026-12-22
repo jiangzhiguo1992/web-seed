@@ -1035,8 +1035,8 @@ type Attachment struct {
 	ReplacesID     *int64               `json:"replaces_id"`
 }
 
-// auditBackendLog 是 data.entities.audit_backend_log 的内部标量投影；关系字段按需加载。
-type auditBackendLog struct {
+// AuditBackendLog 是 data.entities.audit_backend_log 的标量投影；关系字段按需加载。
+type AuditBackendLog struct {
 	ID            int64           `json:"id"`
 	Status        int32           `json:"status"`
 	CreatedAt     int64           `json:"created_at"`
@@ -1077,8 +1077,8 @@ type auditBackendLog struct {
 	TargetVersion *string         `json:"target_version"`
 }
 
-// auditFrontendLog 是 data.entities.audit_frontend_log 的内部标量投影；关系字段按需加载。
-type auditFrontendLog struct {
+// AuditFrontendLog 是 data.entities.audit_frontend_log 的标量投影；关系字段按需加载。
+type AuditFrontendLog struct {
 	ID         int64           `json:"id"`
 	Status     int32           `json:"status"`
 	CreatedAt  int64           `json:"created_at"`
@@ -1117,8 +1117,8 @@ type auditFrontendLog struct {
 	ErrorCode  *string         `json:"error_code"`
 }
 
-// authEmail 是 data.entities.auth_email 的内部标量投影；关系字段按需加载。
-type authEmail struct {
+// AuthEmail 是 data.entities.auth_email 的标量投影；关系字段按需加载。
+type AuthEmail struct {
 	ID        int64             `json:"id"`
 	Status    AuthContactStatus `json:"status"`
 	CreatedAt int64             `json:"created_at"`
@@ -1131,8 +1131,8 @@ type authEmail struct {
 	TLD       *string           `json:"tld"`
 }
 
-// authPhone 是 data.entities.auth_phone 的内部标量投影；关系字段按需加载。
-type authPhone struct {
+// AuthPhone 是 data.entities.auth_phone 的标量投影；关系字段按需加载。
+type AuthPhone struct {
 	ID        int64             `json:"id"`
 	Status    AuthContactStatus `json:"status"`
 	CreatedAt int64             `json:"created_at"`
@@ -1144,8 +1144,8 @@ type authPhone struct {
 	Operator  *string           `json:"operator"`
 }
 
-// authPwd 是 data.entities.auth_pwd 的内部标量投影；关系字段按需加载。
-type authPwd struct {
+// AuthPwd 是 data.entities.auth_pwd 的标量投影；关系字段按需加载。
+type AuthPwd struct {
 	ID               int64         `json:"id"`
 	Status           AuthPwdStatus `json:"status"`
 	CreatedAt        int64         `json:"created_at"`
@@ -1174,8 +1174,8 @@ type Dictionary struct {
 	Extra     json.RawMessage  `json:"extra"`
 }
 
-// token 是 data.entities.token 的内部标量投影；关系字段按需加载。
-type token struct {
+// Token 是 data.entities.token 的标量投影；关系字段按需加载。
+type Token struct {
 	ID               int64       `json:"id"`
 	Status           TokenStatus `json:"status"`
 	CreatedAt        int64       `json:"created_at"`
@@ -1211,8 +1211,8 @@ type Unit struct {
 	Remark    *string    `json:"remark"`
 }
 
-// verificationAction 是 data.entities.verification_action 的内部标量投影；关系字段按需加载。
-type verificationAction struct {
+// VerificationAction 是 data.entities.verification_action 的标量投影；关系字段按需加载。
+type VerificationAction struct {
 	ID             int64              `json:"id"`
 	Status         int32              `json:"status"`
 	CreatedAt      int64              `json:"created_at"`
@@ -1227,8 +1227,8 @@ type verificationAction struct {
 	inputHash      string
 }
 
-// verificationBody 是 data.entities.verification_body 的内部标量投影；关系字段按需加载。
-type verificationBody struct {
+// VerificationBody 是 data.entities.verification_body 的标量投影；关系字段按需加载。
+type VerificationBody struct {
 	ID           int64               `json:"id"`
 	Status       VerificationStatus  `json:"status"`
 	CreatedAt    int64               `json:"created_at"`

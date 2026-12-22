@@ -119,15 +119,6 @@ func archMatch(pattern, name string) bool {
 	return walk(0, 0)
 }
 
-func archMatchAny(patterns []string, name string) bool {
-	for _, p := range patterns {
-		if archMatch(p, name) {
-			return true
-		}
-	}
-	return false
-}
-
 // validRepoPath 拒绝绝对路径与向上逃逸。
 func validRepoPath(p string) bool {
 	if p == "" || strings.HasPrefix(p, "/") || strings.HasPrefix(p, "\\") {
@@ -1414,11 +1405,6 @@ func ArchitectureRelationFindings(root string) []ArchRelationFinding {
 	}
 	_, findings := archAnalyzeRelations(root, doc)
 	return findings
-}
-
-func archPathExistsAt(root, p string) bool {
-	_, err := os.Stat(filepath.Join(root, p))
-	return err == nil
 }
 
 func archDirExistsAt(root, p string) bool {

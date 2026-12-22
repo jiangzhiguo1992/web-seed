@@ -158,7 +158,7 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 			return nil, fmt.Errorf("%s: %w", file.Info.Name, err)
 		}
 		out = append(out, pageComponentFile{
-			Path:      filepath.Join("apps/web/admin/src/generated", file.Info.Component+".generated.ts"),
+			Path:      filepath.Join("apps/web/admin/src/generated", file.Info.Name+".generated.ts"),
 			PageID:    file.ID,
 			RouteID:   route.ID,
 			RoutePath: route.Path,
@@ -425,6 +425,7 @@ func splitWidgetRef(ref string) (group, widget string, variants []string, ok boo
 }
 
 func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes map[string]map[string]string, fieldControls map[string]string, isRoute bool, operations map[string]pageOperationBinding, maxDepth ...int) ([]byte, error) {
+	slug := pageSlug(file)
 	limit := 0
 	if len(maxDepth) > 0 {
 		limit = maxDepth[0]
@@ -471,7 +472,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 			widget.Variants[primary] = "default"
 		}
 		delete(widget.Variants, primary)
-		widget.Page = file.Info.Name
+		widget.Page = slug
 		widgets[widget.ID] = widget
 		ordered = append(ordered, widget)
 		for _, child := range widget.Children {
@@ -624,7 +625,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	}
 	b.WriteString("]\n\n")
 	b.WriteString("const copyTexts: Record<string, string> = {\n")
-	fmt.Fprintf(&b, "  %s: %s,\n", jsString("name"), jsString(file.Info.Name))
+	fmt.Fprintf(&b, "  %s: %s,\n", jsString("name"), jsString(slug))
 	fmt.Fprintf(&b, "  %s: %s,\n", jsString("summary"), jsString(file.Summary))
 	b.WriteString("}\n\n")
 	ids := make([]string, 0, len(widgets))
@@ -702,9 +703,9 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 		return nil, err
 	}
 	b.Write(meta)
-	b.WriteString(fmt.Sprintf("\nconst PAGE_NAME = %s\n", jsString(file.Info.Name)))
+	b.WriteString(fmt.Sprintf("\nconst PAGE_NAME = %s\n", jsString(slug)))
 	b.WriteString("\nexport default defineComponent({\n")
-	fmt.Fprintf(&b, "  name: %s,\n", jsString(file.Info.Component))
+	fmt.Fprintf(&b, "  name: %s,\n", jsString(file.Info.Name))
 	b.WriteString("  props: {\n")
 	b.WriteString("    data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },\n")
 	b.WriteString("    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },\n")
@@ -801,7 +802,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 		b.WriteString(source)
 	}
 
-	sections, err := slotSections(file.UI.slots(), "      ", "        ", file.Info.Name)
+	sections, err := slotSections(file.UI.slots(), "      ", "        ", slug)
 	if err != nil {
 		return nil, fmt.Errorf("page %s: %w", file.Info.Name, err)
 	}
@@ -816,7 +817,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 		class = jsString("ui-page")
 		dataPresentation = jsString("route")
 	}
-	rootProps := fmt.Sprintf("class: %s, 'data-page': %s, 'data-presentation': %s, 'data-testid': %s", class, jsString(file.Info.Name), dataPresentation, jsString("page."+file.Info.Name))
+	rootProps := fmt.Sprintf("class: %s, 'data-page': %s, 'data-presentation': %s, 'data-testid': %s", class, jsString(slug), dataPresentation, jsString("page."+slug))
 	fmt.Fprintf(&b, "    return () => renderWidget('page', { as: %s, %s }, [\n", jsString(tag), rootProps)
 	b.WriteString(sections)
 	b.WriteString("      renderWidget('toast'),\n")
@@ -824,6 +825,13 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("  },\n")
 	b.WriteString("})\n")
 	return b.Bytes(), nil
+}
+
+func pageSlug(file pageFile) string {
+	if idx := strings.LastIndex(file.ID, "."); idx >= 0 && idx+1 < len(file.ID) {
+		return file.ID[idx+1:]
+	}
+	return file.Info.Name
 }
 
 // slotSections 按固定槽位顺序生成区域节点。

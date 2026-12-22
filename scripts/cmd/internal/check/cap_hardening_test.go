@@ -16,7 +16,7 @@ schema_version: 1
 stability: draft
 do_not: []
 crons:
-  - id: cleanup
+  - id: Cleanup
     summary: "x"
     service: cap.services.x.services.get
     start_by: [cap.services.x.services.get.steps.entry]

@@ -614,7 +614,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 						continue
 					}
 					enumSubjects[enumID] = append(enumSubjects[enumID], lifecycleSubjectValue{
-						ID:     contractspec.LowerCamel(short + "_" + contractspec.SnakeCase(fieldID)),
+						ID:     short + "_" + contractspec.SnakeCase(fieldID),
 						Entity: entityID,
 						Field:  fieldID,
 					})

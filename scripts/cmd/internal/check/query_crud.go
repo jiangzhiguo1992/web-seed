@@ -149,6 +149,9 @@ func (c *Checker) checkQueryCRUDDoc(qd queryDoc) {
 		return // 缺失由 schema.required 报出；没有 crud 无法继续对账
 	}
 	where := qd.rel
+	if crud, ok := asMap(qd.doc["crud"]); ok {
+		c.checkBusinessName(func(format string, args ...any) { c.rulef("query-crud-scope", format, args...) }, where, businessNameRules.QueryCRUD, stringValue(crud["name"]))
+	}
 
 	// 本文件的查询名：以文档为准，覆盖被重名丢弃的项。
 	names := map[string]bool{}

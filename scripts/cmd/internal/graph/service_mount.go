@@ -21,7 +21,7 @@ func sortedMountKeys(m map[string]serviceplan.Mount) []string {
 // renderServiceMount 生成挂载摘要块。简单列表非空时用 block、空时用 [ ]，
 // 事务链每条用 flow list，保持可读且便于精确定位漂移。
 func renderServiceMount(mount serviceplan.Mount, protocols map[string]string) ([]string, error) {
-	lines := []string{"mount:"}
+	lines := []string{"mount:", "  name: " + mount.Name}
 	appendList := func(name string, items []string) {
 		if len(items) == 0 {
 			lines = append(lines, "  "+name+": [ ]")

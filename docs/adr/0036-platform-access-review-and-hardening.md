@@ -77,7 +77,7 @@
 - **actor 来自 Bearer 上下文**：
   - 新增 `cap.services.audit.schemas.AuditReportInput`（**不含 actor_id**）：event_id/action/target_type/target_id/result/request_id/occurred_at 必填，before/after/ip/device_id/count 可空；
   - HTTP report body 类型改为 `AuditReportInput` → `params.input`；
-  - `report` 服务 params 增加认证注入参数 `account_id`（`_types.customs.id`，http-service-params 白名单）与 `input`；
+  - `report` 服务 params 增加认证注入参数 `account_id`（`_types.customs.Id`，http-service-params 白名单）与 `input`；
   - 新增 logic 步 `prepare_record`：输入 `account_id` + `input`，输出 `record: AuditEvent`，用 Bearer 注入的 account_id 覆盖 actor_id；
   - 查询创建审计行时 `actor_id` 取 `prepare_record.output.record.actor_id`，其余字段取 `params.input.*`；scenario 的请求体同步删掉 actor_id，期望审计行 actor_id 仍为 "1001"。
 - **固定周期/批量字段**：

@@ -176,9 +176,9 @@ func TestContractIDsIncludeFieldPath(t *testing.T) {
 	root := repoRoot(t)
 	valid := []*regexp.Regexp{
 		regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*`),
-		regexp.MustCompile(`platform\.i18n\.[a-z][a-z0-9_]*\.strings\.[a-z][a-z0-9_.]*`),
+		regexp.MustCompile(`platform\.i18n\.[a-z][a-z0-9_]*\.strings\.[A-Z][A-Za-z0-9_.]*`),
 		regexp.MustCompile(`cap\.queues\.queues\.[A-Z][A-Za-z0-9]*`),
-		regexp.MustCompile(`cap\.crons\.crons\.[a-z][a-z0-9_]*`),
+		regexp.MustCompile(`cap\.crons\.crons\.[A-Z][A-Za-z0-9]*`),
 	}
 	banned := []*regexp.Regexp{
 		regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Za-z0-9]*`),
@@ -199,6 +199,67 @@ func TestContractIDsIncludeFieldPath(t *testing.T) {
 		for _, re := range banned {
 			if match := re.FindString(body); match != "" {
 				t.Fatalf("%s contains ID without field segment: %q", file, match)
+			}
+		}
+	}
+}
+
+func TestMiddlewareAndLogIDsAreLowerCamel(t *testing.T) {
+	root := repoRoot(t)
+	lowerCamel := regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
+
+	mwSchema, _, err := contractspec.LoadSchemaByType(root, "platform.protocol.http.middleware")
+	if err != nil {
+		t.Fatal(err)
+	}
+	chain, ok := contractspec.FindField(mwSchema.Fields, "chain")
+	if !ok {
+		t.Fatal("middleware chain field missing")
+	}
+	mwID, ok := contractspec.FindField(chain.ItemFields, "id")
+	if !ok || !match(mwID.Pattern, "requestId") || match(mwID.Pattern, "request_id") {
+		t.Fatalf("middleware id pattern = %q, want lowerCamelCase", mwID.Pattern)
+	}
+	mwDoc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/middleware.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, raw := range asList(mwDoc["chain"]) {
+		item, _ := asMap(raw)
+		id := stringValue(item["id"])
+		if id == "" || !lowerCamel.MatchString(id) {
+			t.Fatalf("middleware id %q is not lowerCamelCase", id)
+		}
+	}
+
+	logSchema, _, err := contractspec.LoadSchemaByType(root, "platform.logs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	required, ok := contractspec.FindField(logSchema.Fields, "required")
+	if !ok {
+		t.Fatal("platform.logs required field missing")
+	}
+	logID, ok := contractspec.FindField(required.ItemFields, "id")
+	if !ok || !match(logID.Pattern, "requestId") || match(logID.Pattern, "request_id") {
+		t.Fatalf("platform.logs id pattern = %q, want lowerCamelCase", logID.Pattern)
+	}
+	logDoc, err := loadYAML(filepath.Join(root, "contracts/platform/logs.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, raw := range asList(logDoc["required"]) {
+		item, _ := asMap(raw)
+		if id := stringValue(item["id"]); id == "" || !lowerCamel.MatchString(id) {
+			t.Fatalf("platform.logs required id %q is not lowerCamelCase", id)
+		}
+	}
+	fields, _ := asMap(logDoc["fields"])
+	for _, group := range logFieldAspectGroups {
+		for _, raw := range asList(fields[group]) {
+			item, _ := asMap(raw)
+			if id := stringValue(item["id"]); id == "" || !lowerCamel.MatchString(id) {
+				t.Fatalf("platform.logs.fields.%s id %q is not lowerCamelCase", group, id)
 			}
 		}
 	}

@@ -82,7 +82,7 @@ const widgetLifecycle: Record<string, { created?: string; destroyed?: string; re
 export const pageMeta = {
   "id": "feature.pages.dictionary_code_detail",
   "inits": [
-    "loadDetail"
+    "_loadDetail"
   ],
   "params": {
     "default": [
@@ -97,7 +97,7 @@ export const pageMeta = {
     "detail": {
       "actions": [
         {
-          "action": "feature.pages.dictionary_code_detail.actions.loadDetail",
+          "action": "feature.pages.dictionary_code_detail.actions._loadDetail",
           "from": "returns",
           "field": "dictionary"
         }
@@ -174,7 +174,7 @@ export const pageMeta = {
   },
   "actions": [
     {
-      "name": "back",
+      "name": "_back",
       "summary": "返回字典列表",
       "steps": [
         {
@@ -190,7 +190,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "loadDetail",
+      "name": "_loadDetail",
       "summary": "加载字典详情",
       "params": [
         {
@@ -204,7 +204,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
-          "value": "feature.pages.dictionary_code_detail.actions.loadDetail.steps.load.output.dictionary",
+          "value": "feature.pages.dictionary_code_detail.actions._loadDetail.steps.load.output.dictionary",
           "nullable": false
         }
       ],
@@ -335,7 +335,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_code_detail.action.feature.pages.dictionary_code_detail.actions.back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_code_detail.actions.back") }, () => "返回字典列表") : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_code_detail.action.feature.pages.dictionary_code_detail.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_code_detail.actions._back") }, () => "返回字典列表") : null
     const render_detailWidget = () => isVisible("detailWidget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldDisplay("code", fieldValue("code", "detail"))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldDisplay("name", fieldValue("name", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldDisplay("color", fieldValue("color", "detail"))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldDisplay("sort", fieldValue("sort", "detail"))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldDisplay("remark", fieldValue("remark", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),]) : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "dictionary_code_detail", 'data-presentation': "route", 'data-testid': "page.dictionary_code_detail" }, [
       h('section', { 'data-region': "footer" }, [

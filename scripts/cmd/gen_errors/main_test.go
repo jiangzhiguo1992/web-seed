@@ -8,11 +8,11 @@ import (
 func TestRenderGo(t *testing.T) {
 	out := renderGo(
 		[]wireEntry{
-			{Module: "base", Code: "CommonBadRequest", BizCode: 1001, Status: 400, I18n: "platform.i18n.base.strings.bad_request", Message: "x"},
-			{Module: "base", Code: "CommonUnavailable", BizCode: 1010, Status: 503, I18n: "platform.i18n.base.strings.unavailable", Message: "x"},
-			{Module: "auth", Code: "AuthTokenInvalid", BizCode: 3001, Status: 401, I18n: "platform.i18n.auth.strings.token_invalid", Message: "x"},
+			{Module: "base", Code: "CommonBadRequest", BizCode: 1001, Status: 400, I18n: "platform.i18n.base.strings.BadRequest", Message: "x"},
+			{Module: "base", Code: "CommonUnavailable", BizCode: 1010, Status: 503, I18n: "platform.i18n.base.strings.Unavailable", Message: "x"},
+			{Module: "auth", Code: "AuthTokenInvalid", BizCode: 3001, Status: 401, I18n: "platform.i18n.auth.strings.TokenInvalid", Message: "x"},
 		},
-		[]frontendEntry{{Module: "account", Code: "FormInvalid", I18n: "platform.i18n.account.strings.form_invalid", Message: "x"}},
+		[]frontendEntry{{Module: "account", Code: "FormInvalid", I18n: "platform.i18n.account.strings.FormInvalid", Message: "x"}},
 		[]backendEntry{
 			{Module: "system", Code: "InfraDbUnavailable", LogLevel: "error", Message: "x", Wire: "platform.errors.base.errors.CommonUnavailable"},
 		},
@@ -40,10 +40,10 @@ func TestRenderGo(t *testing.T) {
 func TestRenderMarkdown(t *testing.T) {
 	out := renderMarkdown(
 		[]wireEntry{
-			{Module: "base", Code: "CommonBadRequest", BizCode: 1001, Status: 400, I18n: "platform.i18n.base.strings.bad_request", Message: "请求参数不合法"},
-			{Module: "account", Code: "AccountNotFound", BizCode: 2001, Status: 404, I18n: "platform.i18n.account.strings.not_found", Message: "a|b"},
+			{Module: "base", Code: "CommonBadRequest", BizCode: 1001, Status: 400, I18n: "platform.i18n.base.strings.BadRequest", Message: "请求参数不合法"},
+			{Module: "account", Code: "AccountNotFound", BizCode: 2001, Status: 404, I18n: "platform.i18n.account.strings.NotFound", Message: "a|b"},
 		},
-		[]frontendEntry{{Module: "account", Code: "FormInvalid", I18n: "platform.i18n.account.strings.form_invalid", Message: "x"}},
+		[]frontendEntry{{Module: "account", Code: "FormInvalid", I18n: "platform.i18n.account.strings.FormInvalid", Message: "x"}},
 		[]backendEntry{
 			{Module: "system", Code: "InfraDbUnavailable", LogLevel: "error", Message: "x", Wire: "platform.errors.base.errors.CommonUnavailable"},
 		},
@@ -51,7 +51,7 @@ func TestRenderMarkdown(t *testing.T) {
 	for _, want := range []string{
 		"`platform.errors.base.errors.CommonBadRequest`",
 		"`platform.errors.account.errors.AccountNotFound`",
-		"`platform.i18n.account.strings.not_found`",
+		"`platform.i18n.account.strings.NotFound`",
 		"a\\|b",
 		"仅后端错误",
 		"`platform.errors.system.errors.InfraDbUnavailable`",
@@ -64,7 +64,7 @@ func TestRenderMarkdown(t *testing.T) {
 }
 
 func TestRenderTS(t *testing.T) {
-	out := renderTS([]wireEntry{{Module: "base", Code: "CommonBadRequest", BizCode: 1001, Status: 400, I18n: "platform.i18n.base.strings.bad_request", Message: "x"}}, nil)
+	out := renderTS([]wireEntry{{Module: "base", Code: "CommonBadRequest", BizCode: 1001, Status: 400, I18n: "platform.i18n.base.strings.BadRequest", Message: "x"}}, nil)
 	for _, want := range []string{
 		`1001: { code: "platform.errors.base.errors.CommonBadRequest"`,
 		`"platform.errors.base.errors.CommonBadRequest": { code: "platform.errors.base.errors.CommonBadRequest"`,
@@ -77,7 +77,7 @@ func TestRenderTS(t *testing.T) {
 }
 
 func TestRenderFrontend(t *testing.T) {
-	frontend := []frontendEntry{{Module: "account", Code: "FrontendInvalid", I18n: "platform.i18n.account.strings.frontend_invalid", Message: "x"}}
+	frontend := []frontendEntry{{Module: "account", Code: "FrontendInvalid", I18n: "platform.i18n.account.strings.FrontendInvalid", Message: "x"}}
 	goOut := renderGo(nil, frontend, nil)
 	if !strings.Contains(goOut, "FrontendInvalid") || !strings.Contains(goOut, "Class: ClassFrontend") {
 		t.Fatalf("frontend error missing from Go catalog:\n%s", goOut)

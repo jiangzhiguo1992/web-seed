@@ -232,7 +232,7 @@ paths:
                 to: cap.services.x.services.get.params.filter.status
           response:
             204:
-              - { code: 0, msg: platform.i18n.base.strings.no_content }
+              - { code: 0, msg: platform.i18n.base.strings.NoContent }
           used_by: []
 `)
 	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues

@@ -122,6 +122,7 @@ type queryFileScaffold struct {
 
 // queryCRUDScaffold 以固定键序输出 crud，避免 Go map 的随机顺序。
 type queryCRUDScaffold struct {
+	Name     string
 	Tables   []queryCRUDTableScaffold
 	Create   []queryCRUDEntry
 	Delete   []queryCRUDEntry
@@ -176,6 +177,7 @@ func (c queryCRUDScaffold) MarshalYAML() (any, error) {
 		}})
 	}
 	return &yaml.Node{Kind: yaml.MappingNode, Content: []*yaml.Node{
+		{Kind: yaml.ScalarNode, Value: "name"}, {Kind: yaml.ScalarNode, Value: c.Name},
 		{Kind: yaml.ScalarNode, Value: "tables"}, tables,
 		{Kind: yaml.ScalarNode, Value: "create"}, crudMapNode(c.Create),
 		{Kind: yaml.ScalarNode, Value: "delete"}, crudMapNode(c.Delete),
@@ -449,7 +451,7 @@ func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
 		Summary: summary,
 		Kind:    "event",
 		Payload: []queuePayloadScaffold{
-			{ID: "id", Type: "_types.customs.id", Required: true, Description: "TODO: 载荷字段说明"},
+			{ID: "id", Type: "_types.customs.Id", Required: true, Description: "TODO: 载荷字段说明"},
 		},
 		Consumers: []queueConsumerScaffold{
 			{ID: "consume", Summary: "TODO: 消费说明", Service: contractid.ServiceID("cap.services."+module, upperCamel(name)), MaxConcurrency: 1, ExecutionTimeout: "30s"},
@@ -517,7 +519,7 @@ func RenderEntity(s *Schema, name, tableID, ownerModule, summary string) ([]byte
 		Stability:     scaffoldStability,
 		DoNot:         []string{},
 		Model: entityModelScaffold{
-			Name:       lowerCamel(name),
+			Name:       upperCamel(name),
 			Extends:    []string{"data.entities.base"},
 			Tables:     []string{tableID},
 			Includes:   []string{},
@@ -623,6 +625,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string, columns []str
 		OwnerModule:   OwnerModuleRef(module),
 		DoNot:         []string{},
 		CRUD: queryCRUDScaffold{
+			Name:   upperCamel(name),
 			Tables: []queryCRUDTableScaffold{{Table: tableID}},
 			Create: empty(),
 			Delete: empty(),
@@ -633,7 +636,7 @@ func RenderQuery(s *Schema, name, module, tableID, summary string, columns []str
 			ID:          queryName,
 			Description: "TODO: 查询语义",
 			Tables:      []queryTableScaffold{{Table: tableID, Kind: "read", Columns: []string{"id"}}},
-			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context", Description: "请求上下文"}, {Name: "id", Type: "_types.customs.id", Description: "主键 ID"}},
+			Params:      []queryParamScaffold{{Name: "ctx", Type: "context.Context", Description: "请求上下文"}, {Name: "id", Type: "_types.customs.Id", Description: "主键 ID"}},
 			Returns:     []queryReturnScaffold{{Name: "exists", Kind: "scalar", Type: "_types.basics.boolean", Description: "是否存在"}, {Name: "err", Kind: "error", Description: "错误"}},
 			Errors:      []string{},
 			IndexRef:    []queryIndexRefScaffold{{Index: tableID + ".indexes.pk", Columns: []string{"id"}}},
@@ -829,13 +832,9 @@ func intConst(fields []Field, name string, fallback int) int {
 	return fallback
 }
 
-func lowerCamel(s string) string {
-	return LowerCamel(s)
-}
-
 // upperCamel 把 snake_case 名称转换为 Go 导出的 PascalCase 标识符。
 func upperCamel(s string) string {
-	p := lowerCamel(s)
+	p := LowerCamel(s)
 	if p == "" {
 		return ""
 	}
@@ -960,6 +959,7 @@ type serviceHandlerScaffold struct {
 }
 
 type serviceMountScaffold struct {
+	Name         string                   `yaml:"name"`
 	Handlers     []serviceHandlerScaffold `yaml:"handlers"`
 	Publics      []string                 `yaml:"publics"`
 	Internals    []string                 `yaml:"internals"`
@@ -1052,6 +1052,7 @@ type flowFileScaffold struct {
 }
 
 type flowInfoScaffold struct {
+	Name      string             `yaml:"name"`
 	Pages     []string           `yaml:"pages"`
 	Iframes   []string           `yaml:"iframes"`
 	Popups    []string           `yaml:"popups"`
@@ -1190,6 +1191,7 @@ type lifecycleSubjectScaffold struct {
 }
 
 type httpMountScaffold struct {
+	Name     string   `yaml:"name"`
 	Services []string `yaml:"services"`
 	Flows    []string `yaml:"flows"`
 }
@@ -1313,6 +1315,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		OwnerModule:   OwnerModuleRef(module),
 		Mount: serviceMountScaffold{
+			Name:     upperCamel(name),
 			Handlers: []serviceHandlerScaffold{}, Publics: []string{}, Internals: []string{},
 			Transactions: [][]string{}, Crons: []string{}, Queues: []string{},
 		},
@@ -1321,7 +1324,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 				Kind: "_types.schemas.object",
 				Properties: []servicePropertyScaffold{{
 					Name:        "id",
-					Schema:      serviceSchemaScaffold{Type: "_types.customs.id"},
+					Schema:      serviceSchemaScaffold{Type: "_types.customs.Id"},
 					Required:    true,
 					Description: "TODO: 字段说明",
 				}},
@@ -1389,6 +1392,7 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 		DoNot:         []string{"TODO: 流程级负向约束"},
 		OwnerClient:   OwnerClientRef("admin"),
 		Info: flowInfoScaffold{
+			Name:      upperCamel(name),
 			Pages:     []string{},
 			Iframes:   []string{},
 			Popups:    []string{},
@@ -1466,7 +1470,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		DoNot:         []string{"TODO: 实例级负向约束"},
 		OwnerModule:   OwnerModuleRef(module),
 		Enum:          contractid.PathID("data.enums", module) + ".enums.Example",
-		Subjects:      []lifecycleSubjectScaffold{{ID: lowerCamel(name) + "Status", Entity: contractid.PathID("data.entities", name), Field: "Status"}},
+		Subjects:      []lifecycleSubjectScaffold{{ID: name + "_status", Entity: contractid.PathID("data.entities", name), Field: "Status"}},
 		States: lifecycleStatesScaffold{
 			Values:  []string{"Active"},
 			Initial: "Active",
@@ -1678,7 +1682,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	response := map[string][]httpResponseScaffold{
 		"204": {{
 			Code:    0,
-			Msg:     "platform.i18n.base.strings.no_content",
+			Msg:     "platform.i18n.base.strings.NoContent",
 			Headers: []any{},
 		}},
 	}
@@ -1686,7 +1690,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		response = map[string][]httpResponseScaffold{
 			"200": {{
 				Code: 0,
-				Msg:  "platform.i18n.base.strings.ok",
+				Msg:  "platform.i18n.base.strings.Ok",
 				Headers: []any{
 					httpHeaderScaffold{Name: "Content-Type", Value: "application/json", Description: "响应体媒体类型"},
 				},
@@ -1705,7 +1709,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	request := map[string]any{"headers": requestHeaders}
 	if strings.HasSuffix(service, ".services.Get") {
 		request["query"] = []httpQueryScaffold{
-			{Name: "id", Type: "_types.customs.id", Description: "主键", To: service + ".params.input.id"},
+			{Name: "id", Type: "_types.customs.Id", Description: "主键", To: service + ".params.input.id"},
 		}
 	}
 	op := httpOperationScaffold{
@@ -1723,7 +1727,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		Stability:     scaffoldStability,
 		DoNot:         []string{},
 		OwnerModule:   OwnerModuleRef(module),
-		Mount:         httpMountScaffold{Services: []string{service}, Flows: []string{}},
+		Mount:         httpMountScaffold{Name: upperCamel(name), Services: []string{service}, Flows: []string{}},
 		Paths: map[string]any{
 			"admin": map[string]any{
 				"v1": map[string]any{

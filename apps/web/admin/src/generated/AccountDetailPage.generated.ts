@@ -77,18 +77,18 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {"detailFields":{"created":"feature.pages.account_detail.actions.lifecycleCreated","destroyed":"feature.pages.account_detail.actions.lifecycleDestroyed","refreshed":"feature.pages.account_detail.actions.loadDetail"}}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {"detailFields":{"created":"feature.pages.account_detail.actions._lifecycleCreated","destroyed":"feature.pages.account_detail.actions._lifecycleDestroyed","refreshed":"feature.pages.account_detail.actions._loadDetail"}}
 
 export const pageMeta = {
   "id": "feature.pages.account_detail",
   "inits": [
-    "loadDetail"
+    "_loadDetail"
   ],
   "params": {
     "default": [
       {
         "id": "id",
-        "type": "_types.customs.id",
+        "type": "_types.customs.Id",
         "required": true
       }
     ]
@@ -97,7 +97,7 @@ export const pageMeta = {
     "detail": {
       "actions": [
         {
-          "action": "feature.pages.account_detail.actions.loadDetail",
+          "action": "feature.pages.account_detail.actions._loadDetail",
           "from": "returns",
           "field": "account"
         }
@@ -128,14 +128,14 @@ export const pageMeta = {
           {
             "description": "账号对外展示的昵称",
             "name": "nickname",
-            "type": "_types.customs.account_nickname",
+            "type": "_types.customs.AccountNickname",
             "nullable": false,
             "edit": true
           },
           {
             "description": "账号关联的用户标识",
             "name": "user_id",
-            "type": "_types.customs.id",
+            "type": "_types.customs.Id",
             "nullable": true,
             "edit": false
           },
@@ -159,7 +159,7 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.account_detail.actions.suspend",
+          "action": "feature.pages.account_detail.actions._suspend",
           "from": "params"
         }
       ],
@@ -172,7 +172,7 @@ export const pageMeta = {
           {
             "description": "封禁账号的业务原因，便于审计追溯",
             "name": "reason",
-            "type": "_types.customs.account_suspend_reason",
+            "type": "_types.customs.AccountSuspendReason",
             "nullable": false,
             "edit": true
           }
@@ -183,7 +183,7 @@ export const pageMeta = {
   "topics": [
     {
       "id": "accountDeleted",
-      "consumer": "feature.pages.account_detail.actions.refreshAfterDelete"
+      "consumer": "feature.pages.account_detail.actions._refreshAfterDelete"
     }
   ],
   "operations": {
@@ -232,20 +232,20 @@ export const pageMeta = {
   },
   "widgetLifecycle": {
     "detailFields": {
-      "created": "feature.pages.account_detail.actions.lifecycleCreated",
-      "destroyed": "feature.pages.account_detail.actions.lifecycleDestroyed",
-      "refreshed": "feature.pages.account_detail.actions.loadDetail"
+      "created": "feature.pages.account_detail.actions._lifecycleCreated",
+      "destroyed": "feature.pages.account_detail.actions._lifecycleDestroyed",
+      "refreshed": "feature.pages.account_detail.actions._loadDetail"
     }
   },
   "actions": [
     {
-      "name": "activate",
+      "name": "_activate",
       "summary": "激活账号",
       "returns": [
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.account_detail.actions.activate.steps.call.output.account",
+          "value": "feature.pages.account_detail.actions._activate.steps.call.output.account",
           "nullable": false
         }
       ],
@@ -303,7 +303,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "back",
+      "name": "_back",
       "summary": "返回账号列表",
       "steps": [
         {
@@ -319,7 +319,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "delete",
+      "name": "_delete",
       "summary": "删除账号",
       "steps": [
         {
@@ -399,12 +399,12 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "edit",
+      "name": "_edit",
       "summary": "保存账号资料",
       "params": [
         {
           "id": "nickname",
-          "type": "_types.customs.account_nickname",
+          "type": "_types.customs.AccountNickname",
           "nullable": false,
           "required": false
         }
@@ -413,7 +413,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.account_detail.actions.edit.steps.call.output.account",
+          "value": "feature.pages.account_detail.actions._edit.steps.call.output.account",
           "nullable": false
         }
       ],
@@ -490,7 +490,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "lifecycleCreated",
+      "name": "_lifecycleCreated",
       "summary": "详情创建后刷新 detail",
       "steps": [
         {
@@ -506,7 +506,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "lifecycleDestroyed",
+      "name": "_lifecycleDestroyed",
       "summary": "详情销毁前刷新 detail",
       "steps": [
         {
@@ -522,12 +522,12 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "loadDetail",
+      "name": "_loadDetail",
       "summary": "加载账号详情",
       "params": [
         {
           "id": "id",
-          "type": "_types.customs.id",
+          "type": "_types.customs.Id",
           "nullable": false,
           "required": false
         }
@@ -536,7 +536,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.account_detail.actions.loadDetail.steps.load.output.account",
+          "value": "feature.pages.account_detail.actions._loadDetail.steps.load.output.account",
           "nullable": false
         }
       ],
@@ -585,7 +585,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "openAttachments",
+      "name": "_openAttachments",
       "summary": "进入附件列表",
       "steps": [
         {
@@ -608,7 +608,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "openDeleteConfirm",
+      "name": "_openDeleteConfirm",
       "summary": "打开删除确认弹窗",
       "steps": [
         {
@@ -631,7 +631,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "openSecurity",
+      "name": "_openSecurity",
       "summary": "进入账号安全",
       "steps": [
         {
@@ -654,12 +654,12 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "refreshAfterDelete",
+      "name": "_refreshAfterDelete",
       "summary": "删除后重新加载详情",
       "params": [
         {
           "id": "id",
-          "type": "_types.customs.id",
+          "type": "_types.customs.Id",
           "nullable": false,
           "required": false
         }
@@ -682,7 +682,7 @@ export const pageMeta = {
               "show": "alert",
               "description": "账号不存在",
               "sources": [
-                "feature.pages.account_detail.actions.loadDetail.steps.load"
+                "feature.pages.account_detail.actions._loadDetail.steps.load"
               ]
             },
             {
@@ -690,22 +690,22 @@ export const pageMeta = {
               "show": "alert",
               "description": "无权限查看账号",
               "sources": [
-                "feature.pages.account_detail.actions.loadDetail.steps.load"
+                "feature.pages.account_detail.actions._loadDetail.steps.load"
               ]
             }
           ],
-          "action": "feature.pages.account_detail.actions.loadDetail",
+          "action": "feature.pages.account_detail.actions._loadDetail",
           "goto": "$end"
         }
       ]
     },
     {
-      "name": "suspend",
+      "name": "_suspend",
       "summary": "封禁账号",
       "params": [
         {
           "id": "reason",
-          "type": "_types.customs.account_suspend_reason",
+          "type": "_types.customs.AccountSuspendReason",
           "nullable": false,
           "required": false
         }
@@ -714,7 +714,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.account_detail.actions.suspend.steps.call.output.account",
+          "value": "feature.pages.account_detail.actions._suspend.steps.call.output.account",
           "nullable": false
         }
       ],
@@ -861,20 +861,20 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_activateBtn = () => isVisible("activateBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.activate", disabled: !isEnabled("activateBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.activate") }, () => "激活") : null
-    const render_attachmentsBtn = () => isVisible("attachmentsBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.openAttachments", disabled: !isEnabled("attachmentsBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.openAttachments") }, () => "附件") : null
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.back") }, () => "返回账号列表") : null
-    const render_deleteBtn = () => isVisible("deleteBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.delete", disabled: !isEnabled("deleteBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.delete") }, () => "删除") : null
-    const render_deleteConfirmBtn = () => isVisible("deleteConfirmBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.openDeleteConfirm", disabled: !isEnabled("deleteConfirmBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.openDeleteConfirm") }, () => "删除（弹窗确认）") : null
+    const render_activateBtn = () => isVisible("activateBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._activate", disabled: !isEnabled("activateBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._activate") }, () => "激活") : null
+    const render_attachmentsBtn = () => isVisible("attachmentsBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._openAttachments", disabled: !isEnabled("attachmentsBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._openAttachments") }, () => "附件") : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._back") }, () => "返回账号列表") : null
+    const render_deleteBtn = () => isVisible("deleteBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._delete", disabled: !isEnabled("deleteBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._delete") }, () => "删除") : null
+    const render_deleteConfirmBtn = () => isVisible("deleteConfirmBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._openDeleteConfirm", disabled: !isEnabled("deleteConfirmBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._openDeleteConfirm") }, () => "删除（弹窗确认）") : null
     const render_detailError = () => isVisible("detailError") ? renderWidget('alert', { class: alertClass("error") }, stateMessage("error")) : null
     const render_detailFields = () => isVisible("detailFields") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "nickname" }, [h('span', { class: 'ui-text-label' }, fieldLabel("nickname")), fieldDisplay("nickname", fieldValue("nickname", "detail"))]),h('div', { key: "user_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("user_id")), fieldDisplay("user_id", fieldValue("user_id", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),h('div', { key: "updated_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("updated_at")), fieldDisplay("updated_at", fieldValue("updated_at", "detail"))]),]) : null
     const render_detailForbidden = () => isVisible("detailForbidden") ? renderWidget('alert', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    const render_editForm = () => isVisible("editForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions.edit") } }, [fieldBlock("nickname"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("editForm", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.edit" }, () => '提交')]) : null
+    const render_editForm = () => isVisible("editForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions._edit") } }, [fieldBlock("nickname"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("editForm", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._edit" }, () => '提交')]) : null
     const render_loadingSkeleton = () => isVisible("loadingSkeleton") ? renderWidget('skeleton', { class: "ui-skeleton ui-skeleton--detail" }) : null
     const render_numberTitle = () => isVisible("numberTitle") ? renderWidget('field', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "detail"))]) : null
-    const render_securityBtn = () => isVisible("securityBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.openSecurity", disabled: !isEnabled("securityBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions.openSecurity") }, () => "账号安全") : null
+    const render_securityBtn = () => isVisible("securityBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._openSecurity", disabled: !isEnabled("securityBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._openSecurity") }, () => "账号安全") : null
     const render_statusBadge = () => isVisible("statusBadge") ? renderWidget('field', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "detail"))]) : null
-    const render_suspendForm = () => isVisible("suspendForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions.suspend") } }, [fieldBlock("reason"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("suspendForm", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.suspend" }, () => '提交')]) : null
+    const render_suspendForm = () => isVisible("suspendForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions._suspend") } }, [fieldBlock("reason"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("suspendForm", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._suspend" }, () => '提交')]) : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "account_detail", 'data-presentation': "route", 'data-testid': "page.account_detail" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.account_detail.element.numberTitle" }, [render_numberTitle()]),

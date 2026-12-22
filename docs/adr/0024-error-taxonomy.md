@@ -38,7 +38,7 @@
 errors:
   - id: ACCOUNT_NOT_FOUND
     kind: wire
-    i18n: platform.i18n.account.strings.not_found
+    i18n: platform.i18n.account.strings.NotFound
     used_by:
       - { id: cap.protocols.http.account, count: 1 }
   - id: ACCOUNT_NOTIFIER_UNAVAILABLE

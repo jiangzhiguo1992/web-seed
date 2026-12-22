@@ -97,10 +97,10 @@ func TestAuditRecordFieldsProjectedToGeneratedModelAndSQL(t *testing.T) {
 	sqlFiles := []string{"apps/api/schema.sql", "apps/api/migrations/0001_baseline.sql"}
 	for _, side := range accessRecordSideOrder {
 		fields := accessRecordFieldSet(records[side])
-		typeName := "auditBackendLog"
+		typeName := "AuditBackendLog"
 		tableName := "audit_backend_log"
 		if side == "frontend" {
-			typeName = "auditFrontendLog"
+			typeName = "AuditFrontendLog"
 			tableName = "audit_frontend_log"
 		}
 		start := strings.Index(model, "type "+typeName+" struct {")

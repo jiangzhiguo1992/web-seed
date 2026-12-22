@@ -178,7 +178,7 @@ topics:
   activated:
     summary: "账号已激活"
     payload:
-      - { id: id, type: _types.customs.id, required: true, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, required: true, description: "账号 ID" }
     subscribe:
       - { action: reload }
 ```
@@ -207,7 +207,7 @@ actions:
         summary: "本地校验"
         input: [ { id: number, value: form.number } ]
         output: [ ]
-        rules: [ feature.flows.account.rules.numberFormat ]
+        rules: [ feature.flows.account.rules.number_format ]
         errors: [ ]
         goto: call
       - id: call
@@ -227,14 +227,14 @@ actions:
         summary: "广播账号已创建"
         topic: created
         input:
-          - { id: id, value: "step.call.output.account.id", type: _types.customs.id, required: true }
+          - { id: id, value: "step.call.output.account.id", type: _types.customs.Id, required: true }
         goto: done
       - id: done
         kind: navigate
         summary: "进入详情"
         route: feature.routes.routes.account_detail
         input:
-          - { id: id, value: "step.call.output.account.id", type: _types.customs.id, required: true }
+          - { id: id, value: "step.call.output.account.id", type: _types.customs.Id, required: true }
         goto: $end
 ```
 

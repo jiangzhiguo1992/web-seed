@@ -26,7 +26,7 @@ v7 的页面契约仍有三类问题：
 sources:
   list:
     actions:
-      - { action: feature.pages.account_list.actions.loadList, from: returns, field: page }
+      - { action: feature.pages.account_list.actions._loadList, from: returns, field: page }
     widgets: [account_table, pager]
 ```
 
@@ -45,9 +45,9 @@ sources:
     - bind: detail
       type: data.entities.account
       fields:
-        - { name: nickname, type: _types.customs.account_nickname, nullable: false, edit: true, widget: string }
+        - { name: nickname, type: _types.customs.AccountNickname, nullable: false, edit: true, widget: string }
   triggers:
-    - { on: submit, action: feature.pages.account_detail.actions.edit, summary: "保存" }
+    - { on: submit, action: feature.pages.account_detail.actions._edit, summary: "保存" }
 ```
 
 - `binds` 改名 `props`，是 list；每条要么 `bind + type + fields`，要么 `values`（替代 `items`）。
@@ -63,7 +63,7 @@ sources:
 actions:
   submit:
     summary: "提交"
-    params: [ { id: nickname, type: _types.customs.account_nickname, required: true, description: "昵称" } ]
+    params: [ { id: nickname, type: _types.customs.AccountNickname, required: true, description: "昵称" } ]
     returns: []
     steps:
       - { id: call, kind: operations, summary: "调用接口", operation: feature.flows.account.operations.update, input: [ { id: nickname, value: form.nickname } ], goto: navigate }

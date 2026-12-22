@@ -84,7 +84,7 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.account_create.actions.submit",
+          "action": "feature.pages.account_create.actions._submit",
           "from": "params"
         }
       ],
@@ -97,21 +97,21 @@ export const pageMeta = {
           {
             "description": "账号编号",
             "name": "number",
-            "type": "_types.customs.account_number",
+            "type": "_types.customs.AccountNumber",
             "nullable": false,
             "edit": true
           },
           {
             "description": "昵称",
             "name": "nickname",
-            "type": "_types.customs.account_nickname",
+            "type": "_types.customs.AccountNickname",
             "nullable": false,
             "edit": true
           },
           {
             "description": "关联用户",
             "name": "userID",
-            "type": "_types.customs.id",
+            "type": "_types.customs.Id",
             "nullable": true,
             "edit": true
           }
@@ -132,7 +132,7 @@ export const pageMeta = {
   },
   "actions": [
     {
-      "name": "back",
+      "name": "_back",
       "summary": "返回账号列表",
       "steps": [
         {
@@ -148,24 +148,24 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "submit",
+      "name": "_submit",
       "summary": "创建账号",
       "params": [
         {
           "id": "number",
-          "type": "_types.customs.account_number",
+          "type": "_types.customs.AccountNumber",
           "nullable": false,
           "required": false
         },
         {
           "id": "nickname",
-          "type": "_types.customs.account_nickname",
+          "type": "_types.customs.AccountNickname",
           "nullable": false,
           "required": false
         },
         {
           "id": "userID",
-          "type": "_types.customs.id",
+          "type": "_types.customs.Id",
           "nullable": true,
           "required": false
         }
@@ -174,7 +174,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.account_create.actions.submit.steps.call.output.account",
+          "value": "feature.pages.account_create.actions._submit.steps.call.output.account",
           "nullable": false
         }
       ],
@@ -265,7 +265,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "feature.pages.account_create.actions.submit.steps.call.output.account.id",
+              "value": "feature.pages.account_create.actions._submit.steps.call.output.account.id",
               "description": "输入 id"
             }
           ],
@@ -362,8 +362,8 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_create.action.feature.pages.account_create.actions.back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.account_create.actions.back") }, () => "返回账号列表") : null
-    const render_createForm = () => isVisible("createForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_create.actions.submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("userID"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("createForm", 'submit'), 'data-testid': "page.account_create.action.feature.pages.account_create.actions.submit" }, () => '提交')]) : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_create.action.feature.pages.account_create.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.account_create.actions._back") }, () => "返回账号列表") : null
+    const render_createForm = () => isVisible("createForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_create.actions._submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("userID"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("createForm", 'submit'), 'data-testid': "page.account_create.action.feature.pages.account_create.actions._submit" }, () => '提交')]) : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "account_create", 'data-presentation': "route", 'data-testid': "page.account_create" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.account_create.element.backBtn" }, [render_backBtn()]),

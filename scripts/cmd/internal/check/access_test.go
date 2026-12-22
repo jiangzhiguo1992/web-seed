@@ -17,13 +17,13 @@ do_not: []
 audits:
   backend:
     - id: xPost
-      table: audit_backend_log
+      table: data.storage.tables.postgres.webseed.audit_backend_log
       record: backend
       event: cap.queues.queues.AuditEvent
       protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'
   frontend:
     - id: xFrontend
-      table: audit_frontend_log
+      table: data.storage.tables.postgres.webseed.audit_frontend_log
       record: frontend
       event: feature.topics.broadcasts.eventT
       action: feature.pages.p.actions.notify.steps.notifying
@@ -148,9 +148,9 @@ records:
         - "password_confirmation"
         - "otp"
   tables:
-    - table: audit_backend_log
+    - table: data.storage.tables.postgres.webseed.audit_backend_log
       used_by: [ xPost ]
-    - table: audit_frontend_log
+    - table: data.storage.tables.postgres.webseed.audit_frontend_log
       used_by: [ xFrontend ]
 `
 
@@ -289,8 +289,9 @@ func writeAccessSupport(t *testing.T, root string) {
 		}
 		writeCapFile(t, root, "contracts/_meta/"+name, string(b))
 	}
-	writeCapFile(t, root, "contracts/data/tables/audit_backend_log.yaml", "table:\n  name: audit_backend_log\n"+accessAuditBackendColumns)
-	writeCapFile(t, root, "contracts/data/tables/audit_frontend_log.yaml", "table:\n  name: audit_frontend_log\n"+accessAuditFrontendColumns)
+	writeCapFile(t, root, "contracts/data/tables/audit_backend_log.yaml", "id: data.tables.audit_backend_log\ntable:\n  name: audit_backend_log\n"+accessAuditBackendColumns)
+	writeCapFile(t, root, "contracts/data/tables/audit_frontend_log.yaml", "id: data.tables.audit_frontend_log\ntable:\n  name: audit_frontend_log\n"+accessAuditFrontendColumns)
+	writeCapFile(t, root, "contracts/data/storage.yaml", "id: data.storage\ntables:\n  postgres:\n    webseed:\n      audit_backend_log: { table: data.tables.audit_backend_log }\n      audit_frontend_log: { table: data.tables.audit_frontend_log }\n")
 	writeCapFile(t, root, "contracts/capabilities/services/audit.yaml", accessAuditSchema)
 	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", accessXSchema)
 	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `queues:
@@ -299,12 +300,12 @@ func writeAccessSupport(t *testing.T, root string) {
       - { id: record, type: cap.services.audit.schemas.AuditEvent, required: true }
   - id: Other
     payload:
-      - { id: account_id, type: _types.customs.id, required: true }
+      - { id: account_id, type: _types.customs.Id, required: true }
 `)
 	writeCapFile(t, root, "contracts/features/topics.yaml", `broadcasts:
   - id: eventT
     payload:
-      - { id: id, type: _types.customs.id, required: true }
+      - { id: id, type: _types.customs.Id, required: true }
     publishers:
       - feature.pages.p.actions.notify.steps.notifying
 `)
@@ -319,7 +320,7 @@ paths:
           service: cap.services.x.services.post
           request:
             path:
-              - { name: id, type: _types.customs.id, description: "x", to: cap.services.x.services.post.params.id }
+              - { name: id, type: _types.customs.Id, description: "x", to: cap.services.x.services.post.params.id }
             body: { kind: json, type: cap.services.x.schemas.CreateXInput }
       x:
         get:
@@ -354,12 +355,12 @@ chain:
   - id: audits
     description: "x"
     rules:
-      - "platform.access.audits cap.queues.queues.AuditEvent 成功 失败 anonymous access_log 不影响"
+      - "platform.access.audits cap.queues.queues.AuditEvent 成功 失败 anonymous accessLog 不影响"
   - id: permission
     description: "x"
     rules:
       - "x"
-  - id: rate_limit
+  - id: rateLimit
     description: "x"
     rules:
       - "限流取 platform.access.limits"
@@ -409,6 +410,18 @@ func accessErrorsWithSupport(t *testing.T, doc, rel, body string) []string {
 		t.Fatal(err)
 	}
 	c.validateDoc(loaded, schema.Fields, "contracts/platform/access.yaml")
+	c.loadStorageTableIndex()
+	c.tableDocs = map[string]map[string]any{}
+	for id, rel := range map[string]string{
+		"data.tables.audit_backend_log":  "contracts/data/tables/audit_backend_log.yaml",
+		"data.tables.audit_frontend_log": "contracts/data/tables/audit_frontend_log.yaml",
+	} {
+		doc, err := loadYAML(filepath.Join(root, rel))
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.tableDocs[id] = doc
+	}
 	c.pages = loadAccessPagesForTest(t, root)
 	c.httpRoutes = loadAccessHTTPRoutesForTest(t, root)
 	c.checkAccess()
@@ -506,20 +519,20 @@ func TestAccessAuditReferences(t *testing.T) {
 		},
 		{
 			name: "backend table must be audit_backend_log",
-			old:  "      table: audit_backend_log",
-			new:  "      table: audit_frontend_log",
-			want: "must be audit_backend_log for a backend audit",
+			old:  "      table: data.storage.tables.postgres.webseed.audit_backend_log",
+			new:  "      table: data.storage.tables.postgres.webseed.audit_frontend_log",
+			want: "must be data.storage.tables.postgres.webseed.audit_backend_log for a backend audit",
 		},
 		{
 			name: "frontend table must be audit_frontend_log",
-			old:  "      table: audit_frontend_log",
-			new:  "      table: audit_backend_log",
-			want: "must be audit_frontend_log for a frontend audit",
+			old:  "      table: data.storage.tables.postgres.webseed.audit_frontend_log",
+			new:  "      table: data.storage.tables.postgres.webseed.audit_backend_log",
+			want: "must be data.storage.tables.postgres.webseed.audit_frontend_log for a frontend audit",
 		},
 		{
 			name: "backend protocol must be unique",
 			old:  "  backend:\n    - id: xPost",
-			new:  "  backend:\n    - id: xPostDup\n      table: audit_backend_log\n      record: backend\n      event: cap.queues.queues.AuditEvent\n      protocol: " + postProto + "\n    - id: xPost",
+			new:  "  backend:\n    - id: xPostDup\n      table: data.storage.tables.postgres.webseed.audit_backend_log\n      record: backend\n      event: cap.queues.queues.AuditEvent\n      protocol: " + postProto + "\n    - id: xPost",
 			want: "is already used by audits.backend[0]",
 		},
 	}
@@ -550,14 +563,14 @@ func TestAccessRemovedAuditFields(t *testing.T) {
 	}{
 		{
 			name: "backend fields is gone",
-			old:  "    - id: xPost\n      table: audit_backend_log",
-			new:  "    - id: xPost\n      fields: { }\n      table: audit_backend_log",
+			old:  "    - id: xPost\n      table: data.storage.tables.postgres.webseed.audit_backend_log",
+			new:  "    - id: xPost\n      fields: { }\n      table: data.storage.tables.postgres.webseed.audit_backend_log",
 			want: "unknown field \"fields\"",
 		},
 		{
 			name: "frontend fields is gone",
-			old:  "    - id: xFrontend\n      table: audit_frontend_log",
-			new:  "    - id: xFrontend\n      fields: { }\n      table: audit_frontend_log",
+			old:  "    - id: xFrontend\n      table: data.storage.tables.postgres.webseed.audit_frontend_log",
+			new:  "    - id: xFrontend\n      fields: { }\n      table: data.storage.tables.postgres.webseed.audit_frontend_log",
 			want: "unknown field \"fields\"",
 		},
 		{
@@ -684,13 +697,13 @@ actions:
 func TestAccessFrontendActionUnique(t *testing.T) {
 	frontendBlock := `  frontend:
     - id: xFrontend
-      table: audit_frontend_log
+      table: data.storage.tables.postgres.webseed.audit_frontend_log
       record: frontend
       event: feature.topics.broadcasts.eventT
       action: feature.pages.p.actions.notify.steps.notifying
 `
 	doc := strings.Replace(validAccessDoc, frontendBlock, frontendBlock+`    - id: xFrontendDup
-      table: audit_frontend_log
+      table: data.storage.tables.postgres.webseed.audit_frontend_log
       record: frontend
       event: feature.topics.broadcasts.eventT
       action: feature.pages.p.actions.notify.steps.notifying
@@ -727,7 +740,7 @@ paths:
           service: cap.services.x.services.post
           request:
             path:
-              - { name: id, type: _types.customs.id, description: "x", to: cap.services.x.services.post.params.id }
+              - { name: id, type: _types.customs.Id, description: "x", to: cap.services.x.services.post.params.id }
             body: { kind: json, type: cap.services.x.schemas.CreateXInput }
         put:
           service: cap.services.x.services.put
@@ -770,14 +783,14 @@ func TestAccessAuditStorage(t *testing.T) {
 	}{
 		{
 			name: "used_by missing backend audit",
-			old:  "    - table: audit_backend_log\n      used_by: [ xPost ]",
-			new:  "    - table: audit_backend_log\n      used_by: [ ]",
+			old:  "    - table: data.storage.tables.postgres.webseed.audit_backend_log\n      used_by: [ xPost ]",
+			new:  "    - table: data.storage.tables.postgres.webseed.audit_backend_log\n      used_by: [ ]",
 			want: "used_by is missing audit \"xPost\"",
 		},
 		{
 			name: "used_by missing frontend audit",
-			old:  "    - table: audit_frontend_log\n      used_by: [ xFrontend ]",
-			new:  "    - table: audit_frontend_log\n      used_by: [ ]",
+			old:  "    - table: data.storage.tables.postgres.webseed.audit_frontend_log\n      used_by: [ xFrontend ]",
+			new:  "    - table: data.storage.tables.postgres.webseed.audit_frontend_log\n      used_by: [ ]",
 			want: "used_by is missing audit \"xFrontend\"",
 		},
 		{
@@ -788,7 +801,7 @@ func TestAccessAuditStorage(t *testing.T) {
 		},
 		{
 			name: "undeclared audit table",
-			old:  "      table: audit_backend_log",
+			old:  "      table: data.storage.tables.postgres.webseed.audit_backend_log",
 			new:  "      table: missing_log",
 			want: "table \"missing_log\" is not declared in records.tables",
 		},
@@ -817,9 +830,9 @@ func TestAccessStorageColumnConsistency(t *testing.T) {
 		{"frontend", "audit_frontend_log", accessAuditFrontendColumns},
 	} {
 		t.Run(tc.side, func(t *testing.T) {
-			table := "table:\n  name: " + tc.table + "\n" + strings.Replace(tc.columns, "id: occurred_at, type: _types.basics.timestamp.long, nullable: false", "id: occurred_at, type: _types.basics.timestamp.long, nullable: true", 1)
+			table := "id: data.tables." + tc.table + "\ntable:\n  name: " + tc.table + "\n" + strings.Replace(tc.columns, "id: occurred_at, type: _types.basics.timestamp.long, nullable: false", "id: occurred_at, type: _types.basics.timestamp.long, nullable: true", 1)
 			errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/data/tables/"+tc.table+".yaml", table)
-			want := "records.fields." + tc.side + ".required field occurred_at must map to a non-null column of " + tc.table
+			want := "records.fields." + tc.side + ".required field occurred_at must map to a non-null column of " + map[string]string{"backend": "data.storage.tables.postgres.webseed.audit_backend_log", "frontend": "data.storage.tables.postgres.webseed.audit_frontend_log"}[tc.side]
 			if !strings.Contains(strings.Join(errs, "\n"), want) {
 				t.Fatalf("non-null required column not enforced: %v", errs)
 			}
@@ -830,9 +843,9 @@ func TestAccessStorageColumnConsistency(t *testing.T) {
 
 func TestAccessStorageColumnsAreSideSpecific(t *testing.T) {
 	// backend 的 required 字段只对照后端审计表，不得被当成前端审计表的列。
-	table := "table:\n  name: audit_backend_log\n" + strings.Replace(accessAuditBackendColumns, "  - { id: operation, type: _types.basics.string, nullable: false }\n", "", 1)
+	table := "id: data.tables.audit_backend_log\ntable:\n  name: audit_backend_log\n" + strings.Replace(accessAuditBackendColumns, "  - { id: operation, type: _types.basics.string, nullable: false }\n", "", 1)
 	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/data/tables/audit_backend_log.yaml", table)
-	if !strings.Contains(strings.Join(errs, "\n"), "records.fields.backend.required field operation is not a column of audit_backend_log") {
+	if !strings.Contains(strings.Join(errs, "\n"), "records.fields.backend.required field operation is not a column of data.storage.tables.postgres.webseed.audit_backend_log") {
 		t.Fatalf("backend column check missing: %v", errs)
 	}
 	// frontend 的 required 字段缺失应报在 frontend 组，而不是 backend 组。
@@ -1007,19 +1020,19 @@ chain:
     rules:
       - "x"
 `)
-	if !strings.Contains(strings.Join(noMiddleware, "\n"), "limits require a rate_limit item") {
-		t.Fatalf("missing rate_limit middleware not reported: %v", noMiddleware)
+	if !strings.Contains(strings.Join(noMiddleware, "\n"), "limits require a rateLimit item") {
+		t.Fatalf("missing rateLimit middleware not reported: %v", noMiddleware)
 	}
 	mustContainRule(t, noMiddleware, "access-rate-limit-policy")
 
 	noReference := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
 chain:
-  - id: rate_limit
+  - id: rateLimit
     description: "x"
     rules:
       - "滑动窗口限流"
 `)
-	if !strings.Contains(strings.Join(noReference, "\n"), "rate_limit.rules must reference platform.access.limits") {
+	if !strings.Contains(strings.Join(noReference, "\n"), "rateLimit.rules must reference platform.access.limits") {
 		t.Fatalf("missing limits reference not reported: %v", noReference)
 	}
 	mustContainRule(t, noReference, "access-rate-limit-policy")
@@ -1036,7 +1049,7 @@ chain:
     description: "x"
     rules:
       - "x"
-  - id: rate_limit
+  - id: rateLimit
     description: "x"
     rules:
       - "platform.access.limits"
@@ -1051,7 +1064,7 @@ chain:
   - id: audits
     description: "x"
     rules:
-      - "platform.access.audits cap.queues.queues.AuditEvent 成功 失败 anonymous access_log 不影响"
+      - "platform.access.audits cap.queues.queues.AuditEvent 成功 失败 anonymous accessLog 不影响"
   - id: authentication
     description: "x"
     rules:
@@ -1060,7 +1073,7 @@ chain:
     description: "x"
     rules:
       - "x"
-  - id: rate_limit
+  - id: rateLimit
     description: "x"
     rules:
       - "platform.access.limits"
@@ -1084,7 +1097,7 @@ chain:
     description: "x"
     rules:
       - "x"
-  - id: rate_limit
+  - id: rateLimit
     description: "x"
     rules:
       - "platform.access.limits"
@@ -1105,7 +1118,7 @@ must_test:
 }
 
 func TestAccessUnknownFields(t *testing.T) {
-	extraAudit := strings.Replace(validAccessDoc, "      table: audit_backend_log\n      record: backend", "      table: audit_backend_log\n      permissions: [ ]\n      record: backend", 1)
+	extraAudit := strings.Replace(validAccessDoc, "      table: data.storage.tables.postgres.webseed.audit_backend_log\n      record: backend", "      table: data.storage.tables.postgres.webseed.audit_backend_log\n      permissions: [ ]\n      record: backend", 1)
 	errs := accessErrors(t, extraAudit)
 	if !strings.Contains(strings.Join(errs, "\n"), "unknown field \"permissions\"") {
 		t.Fatalf("unknown audit field not reported: %v", errs)
@@ -1282,5 +1295,14 @@ func TestAccessAuthsMetaDeclaresExplicitHTTP(t *testing.T) {
 	}
 	if !strings.HasPrefix(http.Pattern, "^cap\\.protocols\\.http\\.") {
 		t.Fatalf("auths.http item pattern = %q, want cap.protocols.http prefix", http.Pattern)
+	}
+}
+
+func TestAccessTableMustUseFullStorageID(t *testing.T) {
+	doc := strings.ReplaceAll(validAccessDoc, "data.storage.tables.postgres.webseed.audit_backend_log", "audit_backend_log")
+	errs := accessErrors(t, doc)
+	got := strings.Join(errs, "\n")
+	if !strings.Contains(got, "[schema.pattern]") || !strings.Contains(got, `"audit_backend_log" does not match ^data\.storage\.tables\.`) {
+		t.Fatalf("short access table reference must be rejected, got: %v", errs)
 	}
 }

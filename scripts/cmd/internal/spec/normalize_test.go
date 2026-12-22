@@ -106,7 +106,7 @@ func expandTestResponseMaps(doc map[string]any) {
 							}
 						}
 						if msg, _ := resp["msg"].(string); !strings.HasPrefix(msg, "platform.i18n.") {
-							resp["msg"] = "platform.i18n.base.strings.ok"
+							resp["msg"] = "platform.i18n.base.strings.Ok"
 						}
 						response[status] = []any{resp}
 					}
@@ -503,7 +503,7 @@ func TestNormalizeHTTPDocumentRejects2xxNonZeroCode(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request": map[string]any{},
 		"response": map[string]any{
-			"200": []any{map[string]any{"msg": "platform.i18n.base.strings.ok", "code": 2002}},
+			"200": []any{map[string]any{"msg": "platform.i18n.base.strings.Ok", "code": 2002}},
 		},
 	})
 	err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions())
@@ -529,7 +529,7 @@ func TestNormalizeHTTPDocumentResponseMsgBecomesDescription(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request": map[string]any{},
 		"response": map[string]any{
-			"200": []any{map[string]any{"msg": "platform.i18n.base.strings.ok", "code": 0}},
+			"200": []any{map[string]any{"msg": "platform.i18n.base.strings.Ok", "code": 0}},
 		},
 	})
 	if err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions()); err != nil {
@@ -537,7 +537,7 @@ func TestNormalizeHTTPDocumentResponseMsgBecomesDescription(t *testing.T) {
 	}
 	resp := asMap(asMap(asMap(asMap(doc["paths"])["/x"])["post"])["responses"])["200"]
 	respMap, _ := resp.(map[string]any)
-	if respMap["description"] != "platform.i18n.base.strings.ok" {
+	if respMap["description"] != "platform.i18n.base.strings.Ok" {
 		t.Fatalf("msg must become OpenAPI description: %v", resp)
 	}
 }
@@ -557,7 +557,7 @@ func TestNormalizeHTTPDocumentRejectsFlatErrors(t *testing.T) {
 func TestNormalizeHTTPDocumentRejectsMissingNon2xxCode(t *testing.T) {
 	doc := httpDoc(map[string]any{
 		"request":  map[string]any{},
-		"response": map[string]any{"409": []any{map[string]any{"msg": "platform.i18n.account.strings.illegal_transition"}}},
+		"response": map[string]any{"409": []any{map[string]any{"msg": "platform.i18n.account.strings.IllegalTransition"}}},
 	})
 	err := normalizeTestDocument(doc, testResolve, false, testNormalizeOptions())
 	if err == nil || !strings.Contains(err.Error(), "code must be greater than 0") {

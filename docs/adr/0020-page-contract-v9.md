@@ -59,9 +59,9 @@ topics:
   - id: account_deleted
     summary: "账号被删除后广播"
     payload:
-      - {id: id, type: _types.customs.id, required: true, description: "被删除的账号 ID"}
+      - {id: id, type: _types.customs.Id, required: true, description: "被删除的账号 ID"}
     publishers: [feature.pages.account_delete_confirm.actions.confirm]
-    subscribers: [feature.pages.account_detail.actions.refreshAfterDelete]
+    subscribers: [feature.pages.account_detail.actions._refreshAfterDelete]
 ```
 
 checker 双向核对页面 `broadcasts` 步骤、页面 `info.topics.consumer` 与 topics.yaml 的 publishers/subscribers。

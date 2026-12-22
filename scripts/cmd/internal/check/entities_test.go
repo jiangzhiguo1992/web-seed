@@ -1529,15 +1529,15 @@ func TestEntityFieldIntegerBits(t *testing.T) {
 	c := &Checker{
 		tableColumns: map[string]map[string]columnMeta{
 			"data.tables.x": {
-				"id":   {typ: "_types.customs.id", primaryKey: true},
+				"id":   {typ: "_types.customs.Id", primaryKey: true},
 				"sort": {typ: "_types.basics.integer.32"},
 			},
 		},
-		tableTypeFamilies: map[string]bool{"id": true, "integer": true},
+		tableTypeFamilies: map[string]bool{"Id": true, "integer": true},
 		valueTypes: ValueTypes{
 			TypeFamilies: map[string]ValueTypeFamily{"integer": {}},
 			CustomTypes: map[string]contractspec.CustomValueType{
-				"id": {Type: "_types.basics.integer.64"},
+				"Id": {Type: "_types.basics.integer.64"},
 			},
 		},
 	}
@@ -1554,7 +1554,7 @@ func TestEntityFieldIntegerBits(t *testing.T) {
 	}
 
 	c.errs = nil
-	c.checkScalarField(e, scalarField("ID2", "_types.customs.id", "data.tables.x", "id"), "x.yaml: fields.ID2", map[string]string{})
+	c.checkScalarField(e, scalarField("ID2", "_types.customs.Id", "data.tables.x", "id"), "x.yaml: fields.ID2", map[string]string{})
 	if len(c.errs) != 0 {
 		t.Fatalf("id (integer.64) must match column id: %v", c.errs)
 	}

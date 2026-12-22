@@ -23,18 +23,18 @@ func TestScanCounts(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
 refs:
-  - platform.i18n.common.strings.a
-  - platform.i18n.common.strings.a
-  - platform.i18n.common.strings.b
+  - platform.i18n.common.strings.A
+  - platform.i18n.common.strings.A
+  - platform.i18n.common.strings.B
 `)
 	usage, err := Scan(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := usage["platform.i18n.common.strings.a"]; len(got) != 1 || got[0].ID != "feature.x" || got[0].Count != 2 {
+	if got := usage["platform.i18n.common.strings.A"]; len(got) != 1 || got[0].ID != "feature.x" || got[0].Count != 2 {
 		t.Fatalf("common.a usage = %+v", got)
 	}
-	if got := usage["platform.i18n.common.strings.b"]; len(got) != 1 || got[0].ID != "feature.x" || got[0].Count != 1 {
+	if got := usage["platform.i18n.common.strings.B"]; len(got) != 1 || got[0].ID != "feature.x" || got[0].Count != 1 {
 		t.Fatalf("common.b usage = %+v", got)
 	}
 }
@@ -44,18 +44,18 @@ func TestSyncAndCheck(t *testing.T) {
 	write(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
 module: common
 strings:
-  - id: a
+  - id: A
     texts:
       - { locale: zh-CN, text: "a" }
 
-  - id: b
+  - id: B
     texts:
       - { locale: zh-CN, text: "b" }
 `)
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
 refs:
-  - platform.i18n.common.strings.a
-  - platform.i18n.common.strings.b
+  - platform.i18n.common.strings.A
+  - platform.i18n.common.strings.B
 `)
 	drift, err := Check(root)
 	if err != nil {
@@ -92,19 +92,19 @@ func TestSyncRejectsOrphan(t *testing.T) {
 	write(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
 module: common
 strings:
-  - id: a
+  - id: A
     texts:
       - { locale: zh-CN, text: "a" }
 
-  - id: orphan
+  - id: Orphan
     texts:
       - { locale: zh-CN, text: "x" }
 `)
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
 refs:
-  - platform.i18n.common.strings.a
+  - platform.i18n.common.strings.A
 `)
-	if _, err := Sync(root); err == nil || !strings.Contains(err.Error(), "orphan") {
+	if _, err := Sync(root); err == nil || !strings.Contains(err.Error(), "Orphan") {
 		t.Fatalf("orphan accepted: %v", err)
 	}
 }
@@ -117,19 +117,19 @@ locales: [ zh-CN ]
 fallback: zh-CN
 formats: []
 strings:
-  - id: yes
+  - id: Yes
     texts:
       - { locale: zh-CN, text: "是" }
 `)
 	write(t, root, "contracts/platform/errors/_base.yaml", `id: platform.errors.base
 refs:
-  - platform.i18n.base.strings.yes
+  - platform.i18n.base.strings.Yes
 `)
 	catalog, err := Load(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if catalog.Texts["platform.i18n.base.strings.yes"]["zh-CN"] != "是" {
+	if catalog.Texts["platform.i18n.base.strings.Yes"]["zh-CN"] != "是" {
 		t.Fatalf("base string not loaded: %+v", catalog.Texts)
 	}
 	drift, err := Check(root)
@@ -155,31 +155,31 @@ func TestScanSkipsProseCommentsAndSelf(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
 module: common
-description: "self reference platform.i18n.common.strings.a"
+description: "self reference platform.i18n.common.strings.A"
 strings:
-  - id: a
+  - id: A
     texts:
-      - { locale: zh-CN, text: "a platform.i18n.common.strings.a" }
+      - { locale: zh-CN, text: "a platform.i18n.common.strings.A" }
 `)
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
-summary: "platform.i18n.common.strings.a"
-description: "platform.i18n.common.strings.a"
+summary: "platform.i18n.common.strings.A"
+description: "platform.i18n.common.strings.A"
 do_not:
-  - "platform.i18n.common.strings.a"
-# platform.i18n.common.strings.a
+  - "platform.i18n.common.strings.A"
+# platform.i18n.common.strings.A
 refs:
-  - platform.i18n.common.strings.a
+  - platform.i18n.common.strings.A
 `)
 	write(t, root, "contracts/features/y.yaml", `id: feature.y
-# platform.i18n.common.strings.a
+# platform.i18n.common.strings.A
 do_not:
-  - "platform.i18n.common.strings.a"
+  - "platform.i18n.common.strings.A"
 `)
 	usage, err := Scan(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	refs := usage["platform.i18n.common.strings.a"]
+	refs := usage["platform.i18n.common.strings.A"]
 	if len(refs) != 1 || refs[0].ID != "feature.x" || refs[0].Count != 1 {
 		t.Fatalf("prose/comment/self references counted: %+v", refs)
 	}
@@ -189,7 +189,7 @@ do_not:
 	}
 	foundDesc := false
 	for _, file := range files {
-		if file.FileID == "feature.x" && file.Counts["platform.i18n.common.strings.a"] >= 2 {
+		if file.FileID == "feature.x" && file.Counts["platform.i18n.common.strings.A"] >= 2 {
 			foundDesc = true
 		}
 	}
@@ -211,7 +211,7 @@ func TestScanFileReferencesMultiScansBothPatternsInOnePass(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "contracts/features/x.yaml", `id: feature.x
 refs:
-  - platform.i18n.common.strings.a
+  - platform.i18n.common.strings.A
   - platform.errors.common.errors.NotFound
 `)
 	got, err := ScanFileReferencesMulti(root, []*regexp.Regexp{ErrorRefRe, I18nRefRe}, nil, true)
@@ -224,7 +224,7 @@ refs:
 	if got[0][0].Counts["platform.errors.common.errors.NotFound"] != 1 {
 		t.Fatalf("error refs = %#v", got[0])
 	}
-	if got[1][0].Counts["platform.i18n.common.strings.a"] != 1 {
+	if got[1][0].Counts["platform.i18n.common.strings.A"] != 1 {
 		t.Fatalf("i18n refs = %#v", got[1])
 	}
 }

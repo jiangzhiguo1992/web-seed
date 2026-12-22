@@ -8,7 +8,7 @@ import (
 // ErrVerificationTargetInvalid 表示认证绑定状态不允许当前验证用途。
 var ErrVerificationTargetInvalid = &Error{Code: generated.AuthVerificationTargetInvalid}
 
-// BindingStatusAllowed 实现 feature.flows.auth.rules.verificationPurposeStatus：
+// BindingStatusAllowed 实现 feature.flows.auth.rules.verification_purpose_status：
 // verified 允许全部用途；unverified 仅允许 register/bind_phone/bind_email；
 // disabled 及其他未知状态一律拒绝。
 //

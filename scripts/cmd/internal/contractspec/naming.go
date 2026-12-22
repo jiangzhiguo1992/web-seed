@@ -56,3 +56,18 @@ func LowerCamel(name string) string {
 	}
 	return out
 }
+
+// Pascal 把 snake_case 或以大写开头的标识符按段首字母大写归一；保留已有大小写。
+func Pascal(name string) string {
+	if name == "" {
+		return ""
+	}
+	parts := strings.Split(name, "_")
+	for i, p := range parts {
+		if p == "" {
+			continue
+		}
+		parts[i] = strings.ToUpper(p[:1]) + p[1:]
+	}
+	return strings.Join(parts, "")
+}

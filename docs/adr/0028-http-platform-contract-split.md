@@ -154,7 +154,7 @@ pagination: object, required
     name: string, required, pattern ^[a-z][a-z0-9_]*$
     in: string, required, enum [query]
     required: boolean, required
-    type: string, required, pattern ^_types\.customs\.[a-z][a-z0-9_]*$
+    type: string, required, pattern ^_types\.customs\.[A-Za-z][A-Za-z0-9_]*$
   response: object, required
     page_suffix: string, required, const Page
     fields: list<string>, required, unique, min_items 4
@@ -200,8 +200,8 @@ body_types:
 pagination:
   style: offset
   request:
-    - { name: offset, in: query, required: false, type: _types.customs.page_offset }
-    - { name: limit, in: query, required: false, type: _types.customs.page_limit }
+    - { name: offset, in: query, required: false, type: _types.customs.PageOffset }
+    - { name: limit, in: query, required: false, type: _types.customs.PageLimit }
   response:
     page_suffix: Page
     fields: [ items, offset, limit, has_more ]

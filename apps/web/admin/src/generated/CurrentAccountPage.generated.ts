@@ -77,7 +77,7 @@ const widgetLifecycle: Record<string, { created?: string; destroyed?: string; re
 export const pageMeta = {
   "id": "feature.pages.current_account",
   "inits": [
-    "loadCurrent"
+    "_loadCurrent"
   ],
   "params": {
     "default": []
@@ -86,7 +86,7 @@ export const pageMeta = {
     "current": {
       "actions": [
         {
-          "action": "feature.pages.current_account.actions.loadCurrent",
+          "action": "feature.pages.current_account.actions._loadCurrent",
           "from": "returns",
           "field": "account"
         }
@@ -134,7 +134,7 @@ export const pageMeta = {
   },
   "actions": [
     {
-      "name": "back",
+      "name": "_back",
       "summary": "返回上一页",
       "steps": [
         {
@@ -150,7 +150,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "backToLogin",
+      "name": "_backToLogin",
       "summary": "返回登录",
       "steps": [
         {
@@ -166,13 +166,13 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "loadCurrent",
+      "name": "_loadCurrent",
       "summary": "加载当前账号",
       "returns": [
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.current_account.actions.loadCurrent.steps.load.output.account",
+          "value": "feature.pages.current_account.actions._loadCurrent.steps.load.output.account",
           "nullable": false
         }
       ],
@@ -220,7 +220,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "logout",
+      "name": "_logout",
       "summary": "退出登录",
       "steps": [
         {
@@ -243,7 +243,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "refreshToken",
-              "value": "feature.pages.current_account.actions.logout.steps.readSession.output.refreshToken",
+              "value": "feature.pages.current_account.actions._logout.steps.readSession.output.refreshToken",
               "description": "输入 refresh_token"
             }
           ],
@@ -281,13 +281,13 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "refresh",
+      "name": "_refresh",
       "summary": "刷新 JWT",
       "returns": [
         {
           "id": "result",
           "type": "cap.services.token.schemas.RefreshResult",
-          "value": "feature.pages.current_account.actions.refresh.steps.call.output.result",
+          "value": "feature.pages.current_account.actions._refresh.steps.call.output.result",
           "nullable": false
         }
       ],
@@ -312,7 +312,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "refreshToken",
-              "value": "feature.pages.current_account.actions.refresh.steps.readSession.output.refreshToken",
+              "value": "feature.pages.current_account.actions._refresh.steps.readSession.output.refreshToken",
               "description": "输入 refresh_token"
             }
           ],
@@ -443,11 +443,11 @@ export default defineComponent({
 
     const render_accountInfo = () => isVisible("accountInfo") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "current"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "current"))]),]) : null
     const render_accountSince = () => isVisible("accountSince") ? renderWidget('date_picker', { modelValue: date_accountSince.value, 'onUpdate:modelValue': (value: string) => { date_accountSince.value = value }, label: '日期', min: "", max: "" }) : null
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions.back") }, () => "返回上一页") : null
-    const render_loginBtn = () => isVisible("loginBtn") ? renderWidget('button', { intent: "ghost", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.backToLogin", disabled: !isEnabled("loginBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions.backToLogin") }, () => "返回登录") : null
-    const render_logoutBtn = () => isVisible("logoutBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.logout", disabled: !isEnabled("logoutBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions.logout") }, () => "退出登录") : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions._back") }, () => "返回上一页") : null
+    const render_loginBtn = () => isVisible("loginBtn") ? renderWidget('button', { intent: "ghost", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions._backToLogin", disabled: !isEnabled("loginBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions._backToLogin") }, () => "返回登录") : null
+    const render_logoutBtn = () => isVisible("logoutBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions._logout", disabled: !isEnabled("logoutBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions._logout") }, () => "退出登录") : null
     const render_profileProgress = () => isVisible("profileProgress") ? renderWidget('progress', { value: 0, variant: "default" }) : null
-    const render_refreshBtn = () => isVisible("refreshBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.refresh", disabled: !isEnabled("refreshBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions.refresh") }, () => "刷新 JWT") : null
+    const render_refreshBtn = () => isVisible("refreshBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions._refresh", disabled: !isEnabled("refreshBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions._refresh") }, () => "刷新 JWT") : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "current_account", 'data-presentation': "route", 'data-testid': "page.current_account" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.current_account.element.refreshBtn" }, [render_refreshBtn()]),

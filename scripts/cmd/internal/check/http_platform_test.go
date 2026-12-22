@@ -200,7 +200,7 @@ func TestHTTPMiddlewareRulesComplete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, removed := range []string{"auth", "authorization", "rate_limit", "timeouts", "limits", "https", "cors", "security_headers", "csrf", "xss"} {
+	for _, removed := range []string{"auth", "authorization", "rateLimit", "timeouts", "limits", "https", "cors", "securityHeaders", "csrf", "xss"} {
 		if doc[removed] != nil {
 			t.Fatalf("middleware contract must not declare %s below chain", removed)
 		}
@@ -239,22 +239,22 @@ func TestHTTPMiddlewareRulesComplete(t *testing.T) {
 		t.Fatal("middleware chain must not keep legacy request_validation; use validate")
 	}
 	want := map[string][]string{
-		"request_id":       {"request_id", "X-Request-Id", "context"},
-		"trace_id":         {"trace_id", "W3C", "traceparent"},
-		"problem_writer":   {"Retry-After", "code", "platform.protocol.http.response.status", "null"},
-		"real_ip":          {"RealIP", "TLS", "staging/prod", "3xx", "min_version"},
-		"access_log":       {"Authorization", "platform.logs.fields.protocols", "路由模板"},
-		"recoverer":        {"CommonInternal", "堆栈", "panic"},
-		"security_headers": {"X-Content-Type-Options", "Content-Security-Policy", "Strict-Transport-Security", "text/html", "nosniff"},
-		"cors":             {"allow_credentials", "platform.configs.backend.protocols.http.cors", "platform.env.backend[].http_cors_origins", "headers[].cors", "预检"},
-		"body_limit":       {"platform.configs.backend.protocols.http.limits", "CommonPayloadTooLarge"},
-		"timeout":          {"platform.configs.backend.protocols.http.server", "external_call_timeout", "handler_timeout"},
-		"authentication":   {"Authorization", "accountID", "accessToken", "securityScheme", "Bearer", "Cookie", "CSRF"},
-		"authorization":    {"角色", "有效权限", "permission"},
-		"audits":           {"platform.access.audits", "cap.queues.queues.AuditEvent", "成功", "失败", "anonymous", "access_log", "不影响"},
-		"permission":       {"cap.routes", "默认拒绝", "CommonForbidden", "platform.rbac.requirements.protocols", "auth=None"},
-		"rate_limit":       {"滑动窗口", "platform.access.limits", "kind", "count", "window_seconds", "ip", "account", "失败关闭", "CommonRateLimited", "Retry-After"},
-		"validate":         {"strict-server", "400/422", "path/query/header/body/form/file", "未知字段", "路径穿越", "控制字符", "magic bytes", "不得进入 service"},
+		"requestId":       {"requestId", "X-Request-Id", "context"},
+		"traceId":         {"traceId", "W3C", "traceparent"},
+		"problemWriter":   {"Retry-After", "code", "platform.protocol.http.response.status", "null"},
+		"realIp":          {"RealIP", "TLS", "staging/prod", "3xx", "min_version"},
+		"accessLog":       {"Authorization", "platform.logs.fields.protocols", "路由模板"},
+		"recoverer":       {"CommonInternal", "堆栈", "panic"},
+		"securityHeaders": {"X-Content-Type-Options", "Content-Security-Policy", "Strict-Transport-Security", "text/html", "nosniff"},
+		"cors":            {"allow_credentials", "platform.configs.backend.protocols.http.cors", "platform.env.backend[].http_cors_origins", "headers[].cors", "预检"},
+		"bodyLimit":       {"platform.configs.backend.protocols.http.limits", "CommonPayloadTooLarge"},
+		"timeout":         {"platform.configs.backend.protocols.http.server", "external_call_timeout", "handler_timeout"},
+		"authentication":  {"Authorization", "accountID", "accessToken", "securityScheme", "Bearer", "Cookie", "CSRF"},
+		"authorization":   {"角色", "有效权限", "permission"},
+		"audits":          {"platform.access.audits", "cap.queues.queues.AuditEvent", "成功", "失败", "anonymous", "accessLog", "不影响"},
+		"permission":      {"cap.routes", "默认拒绝", "CommonForbidden", "platform.rbac.requirements.protocols", "auth=None"},
+		"rateLimit":       {"滑动窗口", "platform.access.limits", "kind", "count", "window_seconds", "ip", "account", "失败关闭", "CommonRateLimited", "Retry-After"},
+		"validate":        {"strict-server", "400/422", "path/query/header/body/form/file", "未知字段", "路径穿越", "控制字符", "magic bytes", "不得进入 service"},
 	}
 	for id, tokens := range want {
 		if _, ok := items[id]; !ok {

@@ -79,7 +79,7 @@ actions:
         summary: "调用删除接口"
         operation: feature.flows.account.operations.delete
         input:
-          - { id: id, value: route.params.id, type: _types.customs.id, required: true }
+          - { id: id, value: route.params.id, type: _types.customs.Id, required: true }
         output:
           - { id: account, type: data.entities.account, description: "删除后的账号" }
         errors:
@@ -90,7 +90,7 @@ actions:
         summary: "广播账号删除"
         broadcast: account_deleted
         input:
-          - { id: id, value: route.params.id, type: _types.customs.id, required: true }
+          - { id: id, value: route.params.id, type: _types.customs.Id, required: true }
         goto: close
       - id: close
         kind: views

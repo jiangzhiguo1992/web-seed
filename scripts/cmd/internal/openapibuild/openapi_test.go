@@ -197,7 +197,7 @@ do_not: []
 errors:
   - id: CommonBadRequest
     kind: wire
-    i18n: platform.i18n.base.strings.bad_request
+    i18n: platform.i18n.base.strings.BadRequest
     used_by: [ ]
 `)
 	writeFixture(t, root, "contracts/platform/i18n/_base.yaml", `id: platform.i18n.base
@@ -210,7 +210,7 @@ locales: [ zh-CN ]
 fallback: zh-CN
 formats: []
 strings:
-  - id: bad_request
+  - id: BadRequest
     texts:
       - { locale: zh-CN, text: "bad" }
 `)
@@ -363,7 +363,7 @@ func normalizeHTTPFixture(t *testing.T, root, body string) string {
 							resp["code"] = 0
 						}
 						if msg, _ := resp["msg"].(string); !strings.HasPrefix(msg, "platform.i18n.") {
-							resp["msg"] = "platform.i18n.base.strings.ok"
+							resp["msg"] = "platform.i18n.base.strings.Ok"
 						}
 						response[status] = []any{resp}
 					}
@@ -420,7 +420,7 @@ schema_version: 1
 stability: draft
 do_not: ["test"]
 strings:
-  - id: x
+  - id: X
     texts:
       - { locale: zh-CN, text: "conflict" }
     used_by:
@@ -432,7 +432,7 @@ schema_version: 1
 stability: draft
 do_not: ["test"]
 strings:
-  - id: number_taken
+  - id: NumberTaken
     texts:
       - { locale: zh-CN, text: "taken" }
     used_by:
@@ -444,7 +444,7 @@ schema_version: 1
 stability: draft
 do_not: ["test"]
 strings:
-  - id: internal
+  - id: Internal
     texts:
       - { locale: zh-CN, text: "internal" }
     used_by:
@@ -517,7 +517,7 @@ func TestBuildExpandsServiceTypes(t *testing.T) {
 apps:
   api:
     kind: api
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
     generated:
@@ -606,14 +606,14 @@ components:
 apps:
   v1:
     kind: api
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
     generated:
       spec: openapi/v1.yaml
   v2:
     kind: api
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
     generated:
@@ -639,7 +639,7 @@ paths:
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
-  - { id: X, kind: wire, i18n: platform.i18n.x.strings.x, used_by: [] }
+  - { id: X, kind: wire, i18n: platform.i18n.x.strings.X, used_by: [] }
 `)
 	for _, dir := range []string{"contracts/capabilities/services", "contracts/data/entities"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
@@ -678,7 +678,7 @@ func TestBuildEventPayloads(t *testing.T) {
 apps:
   api:
     kind: api
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 5000
     includes: []
     generated:
@@ -718,7 +718,7 @@ queues:
     summary: "send"
     kind: command
     payload:
-      - { id: id, type: _types.customs.id, required: true, description: "message id" }
+      - { id: id, type: _types.customs.Id, required: true, description: "message id" }
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
     emitted_by: [ cap.services.x.services.get.steps.emit ]
     consumers:
@@ -805,7 +805,7 @@ func TestBuildTextResponse(t *testing.T) {
 apps:
   api:
     kind: api
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
     generated:
@@ -865,7 +865,7 @@ func TestBuildFormBody(t *testing.T) {
 apps:
   api:
     kind: api
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
     generated:
@@ -929,7 +929,7 @@ func TestBuildMultipartBody(t *testing.T) {
 apps:
   api:
     kind: api
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 5000
     includes: [cap.protocols.http.x]
     generated:
@@ -1030,7 +1030,7 @@ components:
 apps:
   api:
     kind: api
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 5000
     includes: [cap.protocols.http.a]
     generated:
@@ -1081,7 +1081,7 @@ services: []
 `)
 	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
 errors:
-  - { id: X, kind: wire, i18n: platform.i18n.x.strings.x, used_by: [] }
+  - { id: X, kind: wire, i18n: platform.i18n.x.strings.X, used_by: [] }
 `)
 	for _, dir := range []string{"contracts/data/enums", "contracts/data/entities"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
@@ -1149,7 +1149,7 @@ components:
 apps:
   api:
     kind: api
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 5000
     includes: [cap.protocols.http.a]
     generated:
@@ -1182,7 +1182,7 @@ enums: []
 `)
 	writeFixture(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
 errors:
-  - { id: AccountNumberTaken, kind: wire, i18n: platform.i18n.account.strings.number_taken, used_by: [] }
+  - { id: AccountNumberTaken, kind: wire, i18n: platform.i18n.account.strings.NumberTaken, used_by: [] }
 `)
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
@@ -1210,7 +1210,7 @@ func TestBuildFiltersByClient(t *testing.T) {
 apps:
   admin:
     kind: api
-    client: admin
+    client: platform.registry.clients.admin
     timeout_ms: 5000
     includes: [cap.protocols.http.a, cap.protocols.http.b]
     generated:

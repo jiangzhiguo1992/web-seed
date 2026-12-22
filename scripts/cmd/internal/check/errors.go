@@ -80,12 +80,12 @@ func (c *Checker) checkErrorFileRegistry(modules moduleSet, fileSet map[string]b
 			c.rulef("error-file-registry", "contracts/platform/errors: missing %s.yaml for module %s", module, module)
 		}
 	}
-	for stem := range fileSet {
-		if stem == "_base" {
+	for module := range fileSet {
+		if module == "_base" {
 			continue
 		}
-		if !modules[stem] {
-			c.rulef("error-file-registry", "contracts/platform/errors/%s.yaml: file has no matching module in platform.registry.modules", stem)
+		if !modules[module] {
+			c.rulef("error-file-registry", "contracts/platform/errors: file for module %s has no matching module in platform.registry.modules", module)
 		}
 	}
 }
@@ -162,14 +162,18 @@ func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, module str
 	}
 	var want string
 	if module == "base" {
-		// base 承载跨模块通用错误；Common* 文案直接落在 platform.i18n.base.<code 去掉 Common 后的 snake_case>。
-		want = "platform.i18n.base.strings." + contractspec.SnakeCase(strings.TrimPrefix(code, "Common"))
+		// base 承载跨模块通用错误；Common* 文案直接落在 platform.i18n.base.strings.<code 去掉 Common 后的 PascalCase>。
+		want = "platform.i18n.base.strings." + contractspec.Pascal(strings.TrimPrefix(code, "Common"))
 	} else {
 		rest := strings.Replace(contractspec.SnakeCase(code), "_", ".", 1)
 		if module != "" && strings.HasPrefix(rest, module+".") {
 			rest = strings.TrimPrefix(rest, module+".")
 		}
-		want = "platform.i18n." + module + ".strings." + rest
+		segs := strings.Split(rest, ".")
+		for i := range segs {
+			segs[i] = contractspec.Pascal(segs[i])
+		}
+		want = "platform.i18n." + module + ".strings." + strings.Join(segs, ".")
 	}
 	if i18n != want {
 		c.rulef("error-i18n-derivation", "%s: errors[%d] (%s): i18n must be %s, got %s", rel, i, code, want, i18n)
@@ -355,7 +359,11 @@ func (c *Checker) checkErrorFiles() {
 			owner, _ := doc["owner_module"].(string)
 			c.checkErrorOwnerModule(rel, stem, owner, modules)
 		}
-		fileSet[stem] = true
+		if stem == "_base" {
+			fileSet[stem] = true
+		} else {
+			fileSet[stem] = true
+		}
 		entries := asList(doc["errors"])
 		for i, raw := range entries {
 			m, _ := asMap(raw)

@@ -41,13 +41,13 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 	}
 	cronStep := map[string]any{"id": "entry", "kind": "cron_start", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
 	stopStep := map[string]any{"id": "stop", "kind": "cron_stop", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
-	protocolStep := map[string]any{"id": "call", "kind": "protocol", "summary": "x", "protocol": "cap.protocols.external.huawei_sms.operations.sendSms", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
+	protocolStep := map[string]any{"id": "call", "kind": "protocol", "summary": "x", "protocol": "cap.protocols.external.huawei_sms.operations.SendSms", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end"}
 	run := func(step map[string]any) string {
 		c := &Checker{
-			cronIDs:      map[string]bool{"cap.crons.crons.cleanup": true},
-			cronServices: map[string]string{"cap.crons.crons.cleanup": "cap.services.x.services.other"},
+			cronIDs:      map[string]bool{"cap.crons.crons.Cleanup": true},
+			cronServices: map[string]string{"cap.crons.crons.Cleanup": "cap.services.x.services.other"},
 			externalProtocolOps: map[string]externalProtocolOperation{
-				"cap.protocols.external.huawei_sms.operations.sendSms": {},
+				"cap.protocols.external.huawei_sms.operations.SendSms": {},
 			},
 		}
 		c.checkServiceItem(base(step), "f", "cap.services.x.services.run", "x",
@@ -59,7 +59,7 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 	for k, v := range cronStep {
 		valid[k] = v
 	}
-	valid["cron"] = "cap.crons.crons.cleanup"
+	valid["cron"] = "cap.crons.crons.Cleanup"
 	if got := run(valid); strings.Contains(got, "[service-step-target]") || strings.Contains(got, "[service-ref]") {
 		t.Fatalf("valid cron target reported: %s", got)
 	}
@@ -67,7 +67,7 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 	for k, v := range stopStep {
 		stopValid[k] = v
 	}
-	stopValid["cron"] = "cap.crons.crons.cleanup"
+	stopValid["cron"] = "cap.crons.crons.Cleanup"
 	if got := run(stopValid); strings.Contains(got, "[service-step-target]") || strings.Contains(got, "[service-ref]") {
 		t.Fatalf("valid cron_stop target reported: %s", got)
 	}
@@ -94,8 +94,8 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 		}
 	}
 	crossStop := &Checker{
-		cronIDs:      map[string]bool{"cap.crons.crons.cleanup": true},
-		cronServices: map[string]string{"cap.crons.crons.cleanup": "cap.services.x.services.other"},
+		cronIDs:      map[string]bool{"cap.crons.crons.Cleanup": true},
+		cronServices: map[string]string{"cap.crons.crons.Cleanup": "cap.services.x.services.other"},
 	}
 	crossStop.checkServiceItem(base(stopValid), "f", "cap.services.x.services.run", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
@@ -109,13 +109,13 @@ func TestServiceCronAndProtocolTarget(t *testing.T) {
 	for k, v := range valid {
 		bad[k] = v
 	}
-	bad["cron"] = "cap.crons.crons.other"
+	bad["cron"] = "cap.crons.crons.Other"
 	if got := run(bad); !strings.Contains(got, "unknown cron") {
 		t.Fatalf("unknown cron not reported: %s", got)
 	}
 	handlerSame := &Checker{
-		cronIDs:      map[string]bool{"cap.crons.crons.cleanup": true},
-		cronServices: map[string]string{"cap.crons.crons.cleanup": "cap.services.x.services.run"},
+		cronIDs:      map[string]bool{"cap.crons.crons.Cleanup": true},
+		cronServices: map[string]string{"cap.crons.crons.Cleanup": "cap.services.x.services.run"},
 	}
 	handlerSame.checkServiceItem(base(valid), "f", "cap.services.x.services.run", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
@@ -464,7 +464,7 @@ func TestServiceInputTypeCompatibility(t *testing.T) {
 		map[string]any{"id": "ctx", "type": "context.Context"},
 		map[string]any{"id": "id", "type": "integer"},
 		map[string]any{"id": "name", "type": "string"},
-		map[string]any{"id": "code", "type": "page_limit"},
+		map[string]any{"id": "code", "type": "PageLimit"},
 		map[string]any{"id": "ids", "type": "List<integer>"},
 		map[string]any{"id": "status", "type": "data.enums.account.enums.AccountStatus"},
 		map[string]any{"id": "state", "type": "data.enums.account.enums.AccountStatus"},
@@ -474,7 +474,7 @@ func TestServiceInputTypeCompatibility(t *testing.T) {
 	c := &Checker{valueTypes: contractspec.ValueTypes{
 		TypeFamilies: map[string]contractspec.ValueTypeFamily{"integer": {}},
 		CustomTypes: map[string]contractspec.CustomValueType{
-			"page_limit": {Type: "_types.basics.integer.32"},
+			"PageLimit": {Type: "_types.basics.integer.32"},
 		},
 	}}
 	c.checkQueryInput(map[string]any{
@@ -1080,7 +1080,7 @@ func TestBatchParamSourceSchema(t *testing.T) {
 			schemaPrefix + "DictionaryImportItem": {
 				"kind": "_types.schemas.object",
 				"properties": []any{
-					map[string]any{"id": "parent_id", "schema": map[string]any{"type": "_types.customs.id"}, "nullable": true},
+					map[string]any{"id": "parent_id", "schema": map[string]any{"type": "_types.customs.Id"}, "nullable": true},
 					map[string]any{"id": "code", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
 				},
 			},

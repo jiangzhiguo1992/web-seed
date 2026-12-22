@@ -192,6 +192,7 @@ func Compute(root string) (*Snapshot, error) {
 	queryStorageFields := map[string][]QueryStorageFields{}
 	queryCRUDEntries := map[string][]queryCRUDQuery{}
 	queryCRUDScopes := map[string][]QueryCRUDTable{}
+	queryCRUDNames := map[string]string{}
 	queryServices := map[string]map[string]bool{}
 	validationServices := map[string]map[string]bool{}
 	constraintQueries := map[string]map[string]bool{}
@@ -355,6 +356,7 @@ func Compute(root string) (*Snapshot, error) {
 		fileRel := rel(root, f)
 		crudDoc, _ := asMap(doc["crud"])
 		queryCRUDScopes[fileRel] = queryCRUDTableEntries(crudDoc)
+		queryCRUDNames[fileRel], _ = crudDoc["name"].(string)
 		for _, raw := range asList(doc["queries"]) {
 			m, ok := asMap(raw)
 			if !ok {
@@ -476,6 +478,7 @@ func Compute(root string) (*Snapshot, error) {
 		if err != nil {
 			return nil, err
 		}
+		crud.Name = queryCRUDNames[file]
 		queryCRUD[file] = crud
 	}
 	for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {

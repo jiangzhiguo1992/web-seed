@@ -4,6 +4,7 @@ package check
 
 import (
 	"fmt"
+
 	"os"
 	"path/filepath"
 	"sort"

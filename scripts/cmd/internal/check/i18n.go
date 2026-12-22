@@ -189,9 +189,9 @@ func (c *Checker) checkI18nFileRegistry(modules moduleSet, fileSet map[string]bo
 			c.rulef("i18n-file-registry", "contracts/platform/i18n: missing %s.yaml for module %s", module, module)
 		}
 	}
-	for stem := range fileSet {
-		if !modules[stem] {
-			c.rulef("i18n-file-registry", "contracts/platform/i18n/%s.yaml: file has no matching module in platform.registry.modules", stem)
+	for module := range fileSet {
+		if !modules[module] {
+			c.rulef("i18n-file-registry", "contracts/platform/i18n: file for module %s has no matching module in platform.registry.modules", module)
 		}
 	}
 }

@@ -79,7 +79,7 @@ export const pageMeta = {
     "default": [
       {
         "id": "id",
-        "type": "_types.customs.id",
+        "type": "_types.customs.Id",
         "required": true
       }
     ]
@@ -97,7 +97,7 @@ export const pageMeta = {
   },
   "actions": [
     {
-      "name": "cancel",
+      "name": "_cancel",
       "summary": "取消删除",
       "steps": [
         {
@@ -113,7 +113,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "confirm",
+      "name": "_confirm",
       "summary": "确认删除账号",
       "steps": [
         {
@@ -291,8 +291,8 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_cancelBtn = () => isVisible("cancelBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.feature.popups.account_delete_confirm.actions.cancel", disabled: !isEnabled("cancelBtn", 'click'), onClick: () => emit('action', "feature.popups.account_delete_confirm.actions.cancel") }, () => "取消") : null
-    const render_confirmBtn = () => isVisible("confirmBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.feature.popups.account_delete_confirm.actions.confirm", disabled: !isEnabled("confirmBtn", 'click'), onClick: () => emit('action', "feature.popups.account_delete_confirm.actions.confirm") }, () => "确认删除") : null
+    const render_cancelBtn = () => isVisible("cancelBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.feature.popups.account_delete_confirm.actions._cancel", disabled: !isEnabled("cancelBtn", 'click'), onClick: () => emit('action', "feature.popups.account_delete_confirm.actions._cancel") }, () => "取消") : null
+    const render_confirmBtn = () => isVisible("confirmBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_delete_confirm.action.feature.popups.account_delete_confirm.actions._confirm", disabled: !isEnabled("confirmBtn", 'click'), onClick: () => emit('action', "feature.popups.account_delete_confirm.actions._confirm") }, () => "确认删除") : null
     const render_descriptionCopy = () => isVisible("descriptionCopy") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
     const render_dialogError = () => isVisible("dialogError") ? renderWidget('alert', { class: alertClass("error") }, stateMessage("error")) : null
     const render_dialogForbidden = () => isVisible("dialogForbidden") ? renderWidget('alert', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null

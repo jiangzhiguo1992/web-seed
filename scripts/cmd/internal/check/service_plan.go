@@ -33,6 +33,11 @@ func (c *Checker) checkServicePlan(docs []serviceplan.Document) {
 			continue // schema.required 已报；避免同一缺口重复报错
 		}
 		want := result.Mounts[doc.FileID]
+		mountName := stringValue(mount["name"])
+		if mountName != want.Name {
+			c.rulef("service-mount", "%s: mount.name must be %q, got %q", doc.Rel, want.Name, mountName)
+		}
+		c.checkBusinessName(func(format string, args ...any) { c.rulef("service-mount", format, args...) }, doc.Rel, businessNameRules.ServiceMount, mountName)
 		gotHandlers := []string{}
 		for _, raw := range asList(mount["handlers"]) {
 			handler, _ := asMap(raw)

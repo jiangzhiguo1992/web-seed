@@ -55,7 +55,7 @@ func TestTopicPayloadCoversBroadcastInput(t *testing.T) {
 	c := &Checker{
 		topicsLoaded: true,
 		topicRegistry: map[string]*topicInfo{
-			"t": {ID: "t", Payload: map[string]string{"id": "_types.customs.id"}, PayloadRequired: map[string]bool{"id": true}},
+			"t": {ID: "t", Payload: map[string]string{"id": "_types.customs.Id"}, PayloadRequired: map[string]bool{"id": true}},
 		},
 	}
 	step := pageStepInfo{

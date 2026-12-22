@@ -9,7 +9,7 @@ func TestPageInitsMustDeclarePageParams(t *testing.T) {
 	pi := &pageInfo{
 		ID: "feature.pages.x",
 		Params: map[string]map[string]string{
-			"default": {"id": "_types.customs.id"},
+			"default": {"id": "_types.customs.Id"},
 		},
 		ParamRequired: map[string]map[string]bool{
 			"default": {"id": true},
@@ -25,7 +25,7 @@ func TestPageInitsMustDeclarePageParams(t *testing.T) {
 		t.Fatalf("missing init param not reported: %v", c.errs)
 	}
 
-	pi.Actions["load"] = pageActionInfo{Params: []pageActionParam{{ID: "id", Type: "_types.customs.id", Required: true}}}
+	pi.Actions["load"] = pageActionInfo{Params: []pageActionParam{{ID: "id", Type: "_types.customs.Id", Required: true}}}
 	c.errs = nil
 	c.checkPageInits("x.yaml", pi)
 	if len(c.errs) != 0 {
@@ -41,7 +41,7 @@ func TestPageOutboundMustPointToCloseStep(t *testing.T) {
 		},
 		ParamRequired: map[string]map[string]bool{"default": {}},
 		Returns: map[string]map[string]pageReturnInfo{
-			"default": {"id": {Type: "_types.customs.id", Required: true}},
+			"default": {"id": {Type: "_types.customs.Id", Required: true}},
 		},
 		InfoDoc: map[string]any{
 			"routes": map[string]any{
@@ -56,7 +56,7 @@ func TestPageOutboundMustPointToCloseStep(t *testing.T) {
 		Actions: map[string]pageActionInfo{
 			"save": {Steps: []pageStepInfo{{
 				ID: "close", Kind: "views", Views: pageStepView{Kind: "close_self"},
-				Output: []pageStepOutput{{ID: "id", Type: "_types.customs.id"}},
+				Output: []pageStepOutput{{ID: "id", Type: "_types.customs.Id"}},
 			}}},
 		},
 	}
@@ -71,7 +71,7 @@ func TestPageOutboundMustPointToCloseStep(t *testing.T) {
 
 	pi.Actions["save"] = pageActionInfo{Steps: []pageStepInfo{{
 		ID: "close", Kind: "views", Views: pageStepView{Kind: "refresh"},
-		Output: []pageStepOutput{{ID: "id", Type: "_types.customs.id"}},
+		Output: []pageStepOutput{{ID: "id", Type: "_types.customs.Id"}},
 	}}}
 	c.errs = nil
 	c.checkPageRefs("dialog.yaml", pi)

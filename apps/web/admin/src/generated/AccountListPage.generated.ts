@@ -89,7 +89,7 @@ const columns_accountTable: TableColumn[] = [
 export const pageMeta = {
   "id": "feature.pages.account_list",
   "inits": [
-    "loadList"
+    "_loadList"
   ],
   "params": {
     "default": []
@@ -98,7 +98,7 @@ export const pageMeta = {
     "filters": {
       "actions": [
         {
-          "action": "feature.pages.account_list.actions.loadList",
+          "action": "feature.pages.account_list.actions._loadList",
           "from": "params"
         }
       ],
@@ -121,7 +121,7 @@ export const pageMeta = {
     "list": {
       "actions": [
         {
-          "action": "feature.pages.account_list.actions.loadList",
+          "action": "feature.pages.account_list.actions._loadList",
           "from": "returns",
           "field": "page"
         }
@@ -200,7 +200,7 @@ export const pageMeta = {
   },
   "actions": [
     {
-      "name": "activate",
+      "name": "_activate",
       "summary": "激活账号",
       "steps": [
         {
@@ -210,7 +210,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "status",
-              "value": "feature.pages.account_list.actions.loadList.steps.load.output.page.items.status",
+              "value": "feature.pages.account_list.actions._loadList.steps.load.output.page.items.status",
               "description": "输入 status"
             }
           ],
@@ -230,7 +230,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "feature.pages.account_list.actions.loadList.steps.load.output.page.items.id",
+              "value": "feature.pages.account_list.actions._loadList.steps.load.output.page.items.id",
               "description": "输入 id"
             }
           ],
@@ -269,7 +269,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "create",
+      "name": "_create",
       "summary": "新建账号",
       "steps": [
         {
@@ -285,7 +285,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "delete",
+      "name": "_delete",
       "summary": "删除账号",
       "steps": [
         {
@@ -295,7 +295,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "feature.pages.account_list.actions.loadList.steps.load.output.page.items.id",
+              "value": "feature.pages.account_list.actions._loadList.steps.load.output.page.items.id",
               "description": "输入 id"
             }
           ],
@@ -355,7 +355,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "loadList",
+      "name": "_loadList",
       "summary": "加载账号列表",
       "params": [
         {
@@ -366,14 +366,14 @@ export const pageMeta = {
         },
         {
           "id": "offset",
-          "type": "_types.customs.page_offset",
+          "type": "_types.customs.PageOffset",
           "nullable": false,
           "default": 0,
           "required": false
         },
         {
           "id": "limit",
-          "type": "_types.customs.page_limit",
+          "type": "_types.customs.PageLimit",
           "nullable": false,
           "default": 20,
           "required": false
@@ -383,7 +383,7 @@ export const pageMeta = {
         {
           "id": "page",
           "type": "cap.services.account.schemas.AccountPage",
-          "value": "feature.pages.account_list.actions.loadList.steps.load.output.page",
+          "value": "feature.pages.account_list.actions._loadList.steps.load.output.page",
           "nullable": false
         }
       ],
@@ -424,7 +424,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "openCurrentAccount",
+      "name": "_openCurrentAccount",
       "summary": "进入当前账号",
       "steps": [
         {
@@ -440,7 +440,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "openDictionary",
+      "name": "_openDictionary",
       "summary": "进入字典管理",
       "steps": [
         {
@@ -456,7 +456,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "openFiltersDrawer",
+      "name": "_openFiltersDrawer",
       "summary": "打开筛选抽屉",
       "steps": [
         {
@@ -556,11 +556,11 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_accountTable = () => isVisible("accountTable") ? renderWidget('table', { columns: columns_accountTable, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.account_list.row.accountTable" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value), 'cell-created_at': ({ value }: { value: unknown }) => fieldDisplay("created_at", value), 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions.activate", disabled: !isEnabled("accountTable", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions.activate", undefined, row) }, () => "激活"), renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions.delete", disabled: !isEnabled("accountTable", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions.delete", undefined, row) }, () => "删除")]) }) : null
-    const render_createBtn = () => isVisible("createBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.create", disabled: !isEnabled("createBtn", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions.create") }, () => "新建账号") : null
-    const render_currentAccountNav = () => isVisible("currentAccountNav") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.openCurrentAccount", disabled: !isEnabled("currentAccountNav", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions.openCurrentAccount") }, () => "当前账号") : null
-    const render_dictionaryNav = () => isVisible("dictionaryNav") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.openDictionary", disabled: !isEnabled("dictionaryNav", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions.openDictionary") }, () => "字典管理") : null
-    const render_filterDrawerBtn = () => isVisible("filterDrawerBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.openFiltersDrawer", disabled: !isEnabled("filterDrawerBtn", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions.openFiltersDrawer") }, () => "筛选（抽屉）") : null
+    const render_accountTable = () => isVisible("accountTable") ? renderWidget('table', { columns: columns_accountTable, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.account_list.row.accountTable" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value), 'cell-created_at': ({ value }: { value: unknown }) => fieldDisplay("created_at", value), 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions._activate", disabled: !isEnabled("accountTable", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions._activate", undefined, row) }, () => "激活"), renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions._delete", disabled: !isEnabled("accountTable", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions._delete", undefined, row) }, () => "删除")]) }) : null
+    const render_createBtn = () => isVisible("createBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions._create", disabled: !isEnabled("createBtn", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions._create") }, () => "新建账号") : null
+    const render_currentAccountNav = () => isVisible("currentAccountNav") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions._openCurrentAccount", disabled: !isEnabled("currentAccountNav", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions._openCurrentAccount") }, () => "当前账号") : null
+    const render_dictionaryNav = () => isVisible("dictionaryNav") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions._openDictionary", disabled: !isEnabled("dictionaryNav", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions._openDictionary") }, () => "字典管理") : null
+    const render_filterDrawerBtn = () => isVisible("filterDrawerBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions._openFiltersDrawer", disabled: !isEnabled("filterDrawerBtn", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions._openFiltersDrawer") }, () => "筛选（抽屉）") : null
     const render_filters = () => isVisible("filters") ? renderWidget('filters', { class: 'ui-filters' }, filterSpecs.map((filter) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, filter.label || filter.name), h('select', { class: 'ui-select' }, filter.options.map((option) => h('option', { value: option.value }, option.label)))]))) : null
     const render_pager = () => isVisible("pager") ? renderWidget('pagination', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "account_list", 'data-presentation': "route", 'data-testid': "page.account_list" }, [

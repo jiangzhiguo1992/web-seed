@@ -20,7 +20,7 @@ func TestPageFieldRenderByType(t *testing.T) {
 		"_types.basics.timestamp.long":           "date",
 		"_types.basics.date":                     "date",
 		"_types.basics.string":                   "text",
-		"_types.customs.id":                      "text",
+		"_types.customs.Id":                      "text",
 	}
 	for typ, want := range cases {
 		if got := pageFieldRender(typ); got != want {
@@ -351,7 +351,7 @@ func TestRenderWidgetFunctionRejectsUnknownVariantAxis(t *testing.T) {
 func TestPageComponentTextUsesInfoSummary(t *testing.T) {
 	source, err := pageComponentSource(pageFile{
 		Summary: "页面不存在",
-		Info:    pageInfo{Name: "not_found", Component: "NotFoundPage"},
+		Info:    pageInfo{Name: "NotFoundPage"},
 		UI: pageUI{
 			Body: []pageWidget{
 				{ID: "title", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}},
@@ -378,7 +378,7 @@ func TestEveryLayoutManagedPageWidgetIsExcluded(t *testing.T) {
 
 func TestPageComponentUsesSlotOrder(t *testing.T) {
 	source, err := pageComponentSource(pageFile{
-		Info: pageInfo{Name: "x", Component: "XPage", Summary: "x"},
+		Info: pageInfo{Name: "XPage", Summary: "x"},
 		UI: pageUI{
 			Footer: []pageWidget{{ID: "back", Widget: "_widgets.action.button.variants.secondary", Variant: "secondary", Triggers: []pageTrigger{{Event: "click", Action: "go", Summary: "返回"}}}},
 			Header: []pageWidget{{ID: "title", Widget: "_widgets.display.text.variants.body", Variant: "body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
@@ -398,7 +398,7 @@ func TestPageComponentUsesSlotOrder(t *testing.T) {
 
 func TestPageComponentRejectsDuplicateWidgetID(t *testing.T) {
 	_, err := pageComponentSource(pageFile{
-		Info: pageInfo{Name: "x", Component: "XPage", Summary: "x"},
+		Info: pageInfo{Name: "XPage", Summary: "x"},
 		UI: pageUI{
 			Body:   []pageWidget{{ID: "title", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
 			Footer: []pageWidget{{ID: "title", Widget: "_widgets.action.button.variants.secondary", Triggers: []pageTrigger{{Event: "click", Action: "go", Summary: "返回"}}}},
@@ -411,7 +411,7 @@ func TestPageComponentRejectsDuplicateWidgetID(t *testing.T) {
 
 func TestPageComponentRequiresBody(t *testing.T) {
 	_, err := pageComponentSource(pageFile{
-		Info: pageInfo{Name: "x", Component: "XPage", Summary: "x"},
+		Info: pageInfo{Name: "XPage", Summary: "x"},
 		UI: pageUI{
 			Footer: []pageWidget{{ID: "back", Widget: "_widgets.action.button.variants.secondary", Triggers: []pageTrigger{{Event: "click", Action: "go", Summary: "返回"}}}},
 		},
@@ -424,7 +424,7 @@ func TestPageComponentRequiresBody(t *testing.T) {
 func TestPageMetaOmitsEmptyCallParams(t *testing.T) {
 	file := pageFile{
 		ID:      "feature.pages.probe",
-		Info:    pageInfo{Name: "probe", Component: "ProbePage", Summary: "probe"},
+		Info:    pageInfo{Name: "ProbePage", Summary: "probe"},
 		Sources: pageSources{"list": {Actions: []pageSourceAction{{Action: "feature.pages.probe.actions.go", From: "returns", Field: "page"}}, Widgets: []string{"table"}}},
 		Action: map[string]pageAction{
 			"go": {
@@ -457,7 +457,7 @@ func TestPageMetaOmitsEmptyCallParams(t *testing.T) {
 func TestPageMetaEmitsOnRefreshed(t *testing.T) {
 	file := pageFile{
 		ID:   "feature.pages.probe",
-		Info: pageInfo{Name: "probe", Component: "ProbePage", Summary: "probe"},
+		Info: pageInfo{Name: "ProbePage", Summary: "probe"},
 		UI: pageUI{Body: []pageWidget{{
 			ID:          "detail",
 			Summary:     "detail",
@@ -589,7 +589,7 @@ func TestLoadPageMaxDepth(t *testing.T) {
 func TestPageMetaIncludesInit(t *testing.T) {
 	src, err := pageMetaSource(pageFile{
 		ID:   "feature.pages.x",
-		Info: pageInfo{Name: "x", Component: "XPage", Summary: "x", Inits: []string{"activate"}},
+		Info: pageInfo{Name: "XPage", Summary: "x", Inits: []string{"activate"}},
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -601,7 +601,7 @@ func TestPageMetaIncludesInit(t *testing.T) {
 
 func TestPageComponentEmitsItemsWithoutWidgetStates(t *testing.T) {
 	source, err := pageComponentSource(pageFile{
-		Info: pageInfo{Name: "x", Component: "XPage", Summary: "x"},
+		Info: pageInfo{Name: "XPage", Summary: "x"},
 		UI: pageUI{Body: []pageWidget{
 			{ID: "error_panel", Widget: "_widgets.feedback.alert.variants.error"},
 			{ID: "account_tabs", Widget: "_widgets.navigation.tabs.variants.default"},
@@ -632,11 +632,11 @@ func TestFieldExprsToJS(t *testing.T) {
 func TestPageMetaIncludesActionParams(t *testing.T) {
 	src, err := pageMetaSource(pageFile{
 		ID: "feature.pages.x",
-		Info: pageInfo{Name: "x", Component: "XPage", Summary: "x", Params: map[string][]pageInfoParam{
-			"default": {{ID: "id", Type: "_types.customs.id", Required: true}},
+		Info: pageInfo{Name: "XPage", Summary: "x", Params: map[string][]pageInfoParam{
+			"default": {{ID: "id", Type: "_types.customs.Id", Required: true}},
 		}},
 		Action: map[string]pageAction{
-			"load": {Summary: "load", Params: []pageParam{{ID: "id", Type: "_types.customs.id", Required: true}}},
+			"load": {Summary: "load", Params: []pageParam{{ID: "id", Type: "_types.customs.Id", Required: true}}},
 		},
 	}, nil)
 	if err != nil {
@@ -652,7 +652,7 @@ func TestPageMetaIncludesActionParams(t *testing.T) {
 
 func TestFormWidgetFiltersNonEditableFields(t *testing.T) {
 	source, err := pageComponentSource(pageFile{
-		Info: pageInfo{Name: "x", Component: "XPage", Summary: "x"},
+		Info: pageInfo{Name: "XPage", Summary: "x"},
 		UI: pageUI{Body: []pageWidget{{
 			ID: "form", Summary: "form", Widget: "_widgets.input.form.variants.default",
 			Props: []pageProp{{Bind: "form", Type: "_types.structures.object", Fields: []pagePropField{

@@ -110,7 +110,7 @@ func TestRenderEntity(t *testing.T) {
 		t.Fatalf("do_not is required and must be scaffolded: %#v", doc)
 	}
 	model, _ := doc["model"].(map[string]any)
-	if model["name"] != "accountPreview" {
+	if model["name"] != "AccountPreview" {
 		t.Fatalf("model.name not scaffolded: %#v", model)
 	}
 	tables, _ := model["tables"].([]any)
@@ -190,7 +190,7 @@ func TestRenderQuery(t *testing.T) {
 		t.Fatalf("query ctx param not scaffolded: %#v", q["params"])
 	}
 	param, _ := params[1].(map[string]any)
-	if param["type"] != "_types.customs.id" {
+	if param["type"] != "_types.customs.Id" {
 		t.Fatalf("query id param must bind the 64-bit primary key: %#v", param)
 	}
 	ret, _ := returns[0].(map[string]any)
@@ -549,8 +549,8 @@ func TestRenderPage(t *testing.T) {
 		t.Fatalf("id = %v", doc["id"])
 	}
 	info, _ := doc["info"].(map[string]any)
-	if info["name"] != "note_list" || doc["summary"] != "备注列表页" {
-		t.Fatalf("info = %#v summary = %#v, want note_list/备注列表页", info, doc["summary"])
+	if info["name"] != "NoteListPage" || doc["summary"] != "备注列表页" {
+		t.Fatalf("info = %#v summary = %#v, want NoteListPage/备注列表页", info, doc["summary"])
 	}
 	refs, _ := info["routes"].(map[string]any)
 	if _, ok := refs["entry"].([]any); !ok {
@@ -647,7 +647,7 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 				}
 			}
 			info, _ := doc["info"].(map[string]any)
-			if info["name"] != "probe_"+preset {
+			if info["name"] != Pascal("probe_"+preset)+"Page" {
 				t.Fatalf("preset %s: info = %#v", preset, info)
 			}
 			if doc["summary"] != "probe" {
@@ -691,7 +691,7 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 			}
 			if preset == "dialog" {
 				actions, _ := doc["actions"].(map[string]any)
-				cancel, _ := actions["cancel"].(map[string]any)
+				cancel, _ := actions["_cancel"].(map[string]any)
 				if cancel == nil {
 					t.Fatalf("dialog scaffold must declare cancel action")
 				}

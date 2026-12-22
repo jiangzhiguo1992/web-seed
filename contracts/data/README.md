@@ -75,7 +75,7 @@ tables / entities / queries ──type──> types
 | service → entity validation | capabilities | `steps[].validations[]` |
 | rule / lifecycle → entity | features / capabilities | `entity`（constraint）/ `subjects[].entity` |
 | capability / feature → enum | capabilities / features | 参数 / 返回 / schema 的类型；页面 `enum` |
-| query → table | queries | `tables`（kind/columns/join/references/redundancy）/ `crud` / `index_ref` |
+| query → table | queries | `tables`（kind/columns/join/references/redundancy）/ `crud`（`name` 为 PascalCase 业务名，不带统一 Queries 后缀，排在 `tables` 前）/ `index_ref` |
 | query → entity | queries | `params[].type` / `returns[].type`（含 `kind: entity`） |
 | query → enum | queries | `params[].type` / `returns[].type` |
 | query → storage | queries | `caches` / `archive` |
@@ -140,7 +140,7 @@ tables / entities / queries ──type──> types
 - 表达力不足时先扩展本层字段或规则，不新增平行契约类型。
 - 模块名用单数（`account`）；集合响应字段与动作名按语义保留复数（`accounts` / `listAccounts`）。`[评审]`
 - 时间列统一用 `_types.basics.timestamp.*`（具体 variant 按 `contracts/_meta/_types.yaml`；应用层只处理 UTC）；不使用 `datetime` 族。`[评审]`
-- 实体 ID 与外键 ID 统一用 `_types.customs.id`；分页偏移、计数、状态码等非 ID 整数用 `_types.basics.integer.32`。`[评审]`
+- 实体 ID 与外键 ID 统一用 `_types.customs.Id`；分页偏移、计数、状态码等非 ID 整数用 `_types.basics.integer.32`。`[评审]`
 
 ---
 

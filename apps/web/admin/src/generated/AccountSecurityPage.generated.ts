@@ -84,13 +84,13 @@ const widgetLifecycle: Record<string, { created?: string; destroyed?: string; re
 export const pageMeta = {
   "id": "feature.pages.account_security",
   "inits": [
-    "loadAccount"
+    "_loadAccount"
   ],
   "params": {
     "default": [
       {
         "id": "id",
-        "type": "_types.customs.id",
+        "type": "_types.customs.Id",
         "required": true
       }
     ]
@@ -99,7 +99,7 @@ export const pageMeta = {
     "account": {
       "actions": [
         {
-          "action": "feature.pages.account_security.actions.loadAccount",
+          "action": "feature.pages.account_security.actions._loadAccount",
           "from": "returns",
           "field": "account"
         }
@@ -130,7 +130,7 @@ export const pageMeta = {
     "bind_email_form": {
       "actions": [
         {
-          "action": "feature.pages.account_security.actions.bindEmail",
+          "action": "feature.pages.account_security.actions._bindEmail",
           "from": "params"
         }
       ],
@@ -150,14 +150,14 @@ export const pageMeta = {
           {
             "description": "登录用户名",
             "name": "username",
-            "type": "_types.customs.email_username",
+            "type": "_types.customs.EmailUsername",
             "nullable": true,
             "edit": true
           },
           {
             "description": "待绑定的邮箱地址",
             "name": "email",
-            "type": "_types.customs.email_domain",
+            "type": "_types.customs.EmailDomain",
             "nullable": true,
             "edit": true
           }
@@ -167,7 +167,7 @@ export const pageMeta = {
     "bind_phone_form": {
       "actions": [
         {
-          "action": "feature.pages.account_security.actions.bindPhone",
+          "action": "feature.pages.account_security.actions._bindPhone",
           "from": "params"
         }
       ],
@@ -187,7 +187,7 @@ export const pageMeta = {
           {
             "description": "收到的短信验证码",
             "name": "code",
-            "type": "_types.customs.phone_code",
+            "type": "_types.customs.PhoneCode",
             "nullable": true,
             "edit": true,
             "autocomplete": "one-time-code"
@@ -195,7 +195,7 @@ export const pageMeta = {
           {
             "description": "待绑定的手机号",
             "name": "phone",
-            "type": "_types.customs.phone_number",
+            "type": "_types.customs.PhoneNumber",
             "nullable": true,
             "edit": true
           }
@@ -205,7 +205,7 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.account_security.actions.bindPassword",
+          "action": "feature.pages.account_security.actions._bindPassword",
           "from": "params"
         }
       ],
@@ -225,7 +225,7 @@ export const pageMeta = {
           {
             "description": "登录用户名",
             "name": "username",
-            "type": "_types.customs.auth_username",
+            "type": "_types.customs.AuthUsername",
             "nullable": true,
             "edit": true
           },
@@ -282,7 +282,7 @@ export const pageMeta = {
   },
   "actions": [
     {
-      "name": "back",
+      "name": "_back",
       "summary": "返回账号详情",
       "steps": [
         {
@@ -298,7 +298,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "bindEmail",
+      "name": "_bindEmail",
       "summary": "绑定邮箱",
       "params": [
         {
@@ -309,13 +309,13 @@ export const pageMeta = {
         },
         {
           "id": "username",
-          "type": "_types.customs.email_username",
+          "type": "_types.customs.EmailUsername",
           "nullable": true,
           "required": false
         },
         {
           "id": "email",
-          "type": "_types.customs.email_domain",
+          "type": "_types.customs.EmailDomain",
           "nullable": true,
           "required": false
         }
@@ -324,7 +324,7 @@ export const pageMeta = {
         {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthContactBinding",
-          "value": "feature.pages.account_security.actions.bindEmail.steps.call.output.binding",
+          "value": "feature.pages.account_security.actions._bindEmail.steps.call.output.binding",
           "nullable": false
         }
       ],
@@ -431,7 +431,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "bindPassword",
+      "name": "_bindPassword",
       "summary": "设置密码",
       "params": [
         {
@@ -442,7 +442,7 @@ export const pageMeta = {
         },
         {
           "id": "username",
-          "type": "_types.customs.auth_username",
+          "type": "_types.customs.AuthUsername",
           "nullable": true,
           "required": false
         },
@@ -457,7 +457,7 @@ export const pageMeta = {
         {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthPwdBinding",
-          "value": "feature.pages.account_security.actions.bindPassword.steps.call.output.binding",
+          "value": "feature.pages.account_security.actions._bindPassword.steps.call.output.binding",
           "nullable": false
         }
       ],
@@ -572,7 +572,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "bindPhone",
+      "name": "_bindPhone",
       "summary": "绑定手机号",
       "params": [
         {
@@ -583,13 +583,13 @@ export const pageMeta = {
         },
         {
           "id": "code",
-          "type": "_types.customs.phone_code",
+          "type": "_types.customs.PhoneCode",
           "nullable": true,
           "required": false
         },
         {
           "id": "phone",
-          "type": "_types.customs.phone_number",
+          "type": "_types.customs.PhoneNumber",
           "nullable": true,
           "required": false
         }
@@ -598,7 +598,7 @@ export const pageMeta = {
         {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthContactBinding",
-          "value": "feature.pages.account_security.actions.bindPhone.steps.call.output.binding",
+          "value": "feature.pages.account_security.actions._bindPhone.steps.call.output.binding",
           "nullable": false
         }
       ],
@@ -705,12 +705,12 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "loadAccount",
+      "name": "_loadAccount",
       "summary": "加载账号",
       "params": [
         {
           "id": "id",
-          "type": "_types.customs.id",
+          "type": "_types.customs.Id",
           "nullable": false,
           "required": false
         }
@@ -719,7 +719,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.account_security.actions.loadAccount.steps.load.output.account",
+          "value": "feature.pages.account_security.actions._loadAccount.steps.load.output.account",
           "nullable": false
         }
       ],
@@ -853,10 +853,10 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_accountInfo = () => isVisible("accountInfo") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "account"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "account"))]),]) : null
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_security.action.feature.pages.account_security.actions.back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.account_security.actions.back") }, () => "返回账号详情") : null
-    const render_emailForm = () => isVisible("emailForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bindEmail") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("email"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("emailForm", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bindEmail" }, () => '提交')]) : null
-    const render_passwordForm = () => isVisible("passwordForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bindPassword") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("password"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("passwordForm", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bindPassword" }, () => '提交')]) : null
-    const render_phoneForm = () => isVisible("phoneForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bindPhone") } }, [fieldBlock("action"), fieldBlock("code"), fieldBlock("phone"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("phoneForm", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bindPhone" }, () => '提交')]) : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_security.action.feature.pages.account_security.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.account_security.actions._back") }, () => "返回账号详情") : null
+    const render_emailForm = () => isVisible("emailForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions._bindEmail") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("email"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("emailForm", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions._bindEmail" }, () => '提交')]) : null
+    const render_passwordForm = () => isVisible("passwordForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions._bindPassword") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("password"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("passwordForm", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions._bindPassword" }, () => '提交')]) : null
+    const render_phoneForm = () => isVisible("phoneForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions._bindPhone") } }, [fieldBlock("action"), fieldBlock("code"), fieldBlock("phone"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("phoneForm", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions._bindPhone" }, () => '提交')]) : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "account_security", 'data-presentation': "route", 'data-testid': "page.account_security" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.account_security.element.accountInfo" }, [render_accountInfo()]),

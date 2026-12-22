@@ -3,6 +3,8 @@ package check
 import (
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 func TestPageOwnerClientRegistered(t *testing.T) {
@@ -31,7 +33,7 @@ schema_version: 1
 stability: draft
 do_not: []
 info:
-  name: `+name+`
+  name: `+contractspec.Pascal(name)+`Page
   params: {}
   returns: {}
   exports: []

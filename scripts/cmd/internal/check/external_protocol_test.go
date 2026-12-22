@@ -20,7 +20,7 @@ func TestExternalProtocolContractOnRepo(t *testing.T) {
 	if len(c.errs) != 0 {
 		t.Fatalf("external protocol contracts rejected: %v", c.errs)
 	}
-	const opID = "cap.protocols.external.huawei_sms.operations.sendSms"
+	const opID = "cap.protocols.external.huawei_sms.operations.SendSms"
 	op, ok := c.externalProtocolOps[opID]
 	if !ok {
 		t.Fatalf("external protocol operation %s not registered: %v", opID, c.externalProtocolOps)
@@ -43,7 +43,7 @@ func TestExternalProtocolContractOnRepo(t *testing.T) {
 		t.Fatalf("huawei_sms endpoint = %v", transport["endpoint"])
 	}
 	auth, _ := asMap(doc["auth"])
-	if auth["id"] != "huaweiWsse" || !strings.Contains(strings.Join(stringList(auth["rules"]), "\n"), "PasswordDigest") {
+	if auth["id"] != "huawei_wsse" || !strings.Contains(strings.Join(stringList(auth["rules"]), "\n"), "PasswordDigest") {
 		t.Fatalf("huawei_sms auth = %#v", auth)
 	}
 	if got := len(asList(doc["constraints"])); got < 5 {
@@ -84,7 +84,7 @@ func TestExternalProtocolRejectsDuplicateOperation(t *testing.T) {
 	if idx < 0 {
 		t.Fatal("constraints section missing")
 	}
-	dup := strings.Replace(src[:idx], "  - id: sendSms\n", "  - id: sendSms\n    summary: duplicate\n    request: { fields: [] }\n    response: { fields: [] }\n  - id: sendSms\n", 1) + src[idx:]
+	dup := strings.Replace(src[:idx], "  - id: SendSms\n", "  - id: SendSms\n    summary: duplicate\n    request: { fields: [] }\n    response: { fields: [] }\n  - id: SendSms\n", 1) + src[idx:]
 	writeCapFile(t, root, "contracts/capabilities/protocols/external/huawei_sms.yaml", dup)
 	schema, _, err := contractspec.LoadSchemaByType(repo, "cap.protocols.external")
 	if err != nil {
@@ -166,19 +166,19 @@ func TestExternalProtocolStepWireMapping(t *testing.T) {
 	}
 	validInput := map[string]any{"from": "params.from", "to": "params.to", "templateID": "params.templateId"}
 	c := &Checker{}
-	c.checkExternalProtocolStep(op, validInput, step(map[string]any{"id": "code", "type": "_types.basics.string"}), "rel", "send_sms", "cap.services.x.services.send", serviceMeta{})
+	c.checkExternalProtocolStep(op, validInput, step(map[string]any{"id": "code", "type": "_types.basics.string"}), "rel", "send_sms")
 	if len(c.errs) != 0 {
 		t.Fatalf("valid protocol wire mapping reported: %v", c.errs)
 	}
 
 	c = &Checker{}
-	c.checkExternalProtocolStep(op, map[string]any{"from": "params.from", "to": "params.to"}, step(map[string]any{"id": "code", "type": "_types.basics.string"}), "rel", "send_sms", "cap.services.x.services.send", serviceMeta{})
+	c.checkExternalProtocolStep(op, map[string]any{"from": "params.from", "to": "params.to"}, step(map[string]any{"id": "code", "type": "_types.basics.string"}), "rel", "send_sms")
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[external-protocol-ref]") || !strings.Contains(got, "missing required request field templateID") {
 		t.Fatalf("missing required protocol input not reported: %s", got)
 	}
 
 	c = &Checker{}
-	c.checkExternalProtocolStep(op, map[string]any{"from": "params.from", "to": "params.to", "templateID": "params.templateId", "unknown": "x"}, step(map[string]any{"id": "code", "type": "_types.basics.string"}), "rel", "send_sms", "cap.services.x.services.send", serviceMeta{})
+	c.checkExternalProtocolStep(op, map[string]any{"from": "params.from", "to": "params.to", "templateID": "params.templateId", "unknown": "x"}, step(map[string]any{"id": "code", "type": "_types.basics.string"}), "rel", "send_sms")
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[external-protocol-ref]") || !strings.Contains(got, "protocol input \"unknown\" is not declared") {
 		t.Fatalf("unknown protocol input not reported: %s", got)
 	}
@@ -187,89 +187,11 @@ func TestExternalProtocolStepWireMapping(t *testing.T) {
 	c.checkExternalProtocolStep(op, validInput, step(
 		map[string]any{"id": "code", "type": "_types.basics.integer.32"},
 		map[string]any{"id": "ghost", "type": "_types.basics.string"},
-	), "rel", "send_sms", "cap.services.x.services.send", serviceMeta{})
+	), "rel", "send_sms")
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{"does not match response field type", "protocol output \"ghost\" is not declared"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
-		}
-	}
-}
-
-func TestExternalProtocolRequestParamMappings(t *testing.T) {
-	serviceID := "cap.services.x.services.send"
-	op := externalProtocolOperation{
-		RequestFields:  map[string]externalProtocolField{},
-		ResponseFields: map[string]externalProtocolField{},
-		ParamMappings: []externalProtocolParamMapping{
-			{Section: "query", Name: "tenant", To: serviceID + ".params.tenant", Type: "_types.basics.string", Required: true},
-			{Section: "header", Name: "X-Trace", To: serviceID + ".params.traceID", Type: "_types.basics.string", Required: true},
-		},
-	}
-	target := serviceMeta{id: serviceID, paramDecls: map[string]string{
-		"tenant":  "_types.basics.string",
-		"traceID": "_types.basics.string",
-	}}
-	c := &Checker{}
-	c.checkExternalProtocolStep(op, map[string]any{}, map[string]any{"output": []any{}}, "rel", "send", serviceID, target)
-	if len(c.errs) != 0 {
-		t.Fatalf("valid request param mappings reported: %v", c.errs)
-	}
-
-	bad := op
-	bad.ParamMappings = []externalProtocolParamMapping{{Section: "query", Name: "tenant", To: serviceID + ".params.missing", Type: "_types.basics.string", Required: true}}
-	c = &Checker{}
-	c.checkExternalProtocolStep(bad, map[string]any{}, map[string]any{"output": []any{}}, "rel", "send", serviceID, target)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[external-protocol-ref]") || !strings.Contains(got, "references unknown service param") {
-		t.Fatalf("dangling request param mapping not reported: %s", got)
-	}
-
-	bad = op
-	bad.ParamMappings = []externalProtocolParamMapping{{Section: "header", Name: "X-Tenant", To: "cap.services.other.services.send.params.tenant", Type: "_types.basics.string", Required: true}}
-	c = &Checker{}
-	c.checkExternalProtocolStep(bad, map[string]any{}, map[string]any{"output": []any{}}, "rel", "send", serviceID, target)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[external-protocol-ref]") || !strings.Contains(got, "must map to service param") {
-		t.Fatalf("mismatched service param mapping not reported: %s", got)
-	}
-
-	bad = op
-	bad.ParamMappings = []externalProtocolParamMapping{{Section: "query", Name: "tenant", To: serviceID + ".params.tenant", Type: "_types.basics.integer.32", Required: true}}
-	c = &Checker{}
-	c.checkExternalProtocolStep(bad, map[string]any{}, map[string]any{"output": []any{}}, "rel", "send", serviceID, target)
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[external-protocol-ref]") || !strings.Contains(got, "differs from service param") {
-		t.Fatalf("incompatible request param type not reported: %s", got)
-	}
-}
-
-func TestExternalProtocolBodyFieldParamMapping(t *testing.T) {
-	serviceID := "cap.services.x.services.Send"
-	target := serviceMeta{id: serviceID, paramDecls: map[string]string{"templateID": "_types.basics.string"}}
-	makeOp := func(to, typ string) externalProtocolOperation {
-		return externalProtocolOperation{
-			RequestFields: map[string]externalProtocolField{
-				"templateID": {WireName: "templateId", Type: typ, To: to},
-			},
-			ResponseFields: map[string]externalProtocolField{},
-		}
-	}
-	step := map[string]any{"output": []any{}}
-	c := &Checker{}
-	c.checkExternalProtocolStep(makeOp(serviceID+".params.templateID", "_types.basics.string"), map[string]any{}, step, "rel", "send", serviceID, target)
-	if len(c.errs) != 0 {
-		t.Fatalf("valid body field to mapping reported: %v", c.errs)
-	}
-	for _, tc := range []struct {
-		name, to, typ, want string
-	}{
-		{"dangling", serviceID + ".params.missing", "_types.basics.string", "references unknown service param"},
-		{"wrong service", "cap.services.other.services.Send.params.templateID", "_types.basics.string", "must map to service param"},
-		{"type mismatch", serviceID + ".params.templateID", "_types.basics.integer.32", "differs from service param"},
-	} {
-		c := &Checker{}
-		c.checkExternalProtocolStep(makeOp(tc.to, tc.typ), map[string]any{}, step, "rel", "send", serviceID, target)
-		got := strings.Join(c.errs, "\n")
-		if !strings.Contains(got, "[external-protocol-ref]") || !strings.Contains(got, tc.want) {
-			t.Fatalf("%s body field to mapping not reported: %s", tc.name, got)
 		}
 	}
 }

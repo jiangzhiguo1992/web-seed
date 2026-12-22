@@ -77,7 +77,7 @@ schema_version: 1
 stability: draft
 do_not: []
 crons:
-  - id: cleanup
+  - id: Cleanup
     summary: "x"
     service: cap.services.x.services.get
     start_by: [ cap.services.x.services.entry.steps.start ]
@@ -122,7 +122,7 @@ crons:
 
 func TestProtocolErrorsFlowIntoServiceSteps(t *testing.T) {
 	queueID := "cap.queues.queues.Q"
-	cronID := "cap.crons.crons.c"
+	cronID := "cap.crons.crons.C"
 	protocolID := "cap.protocols.external.ext.operations.op"
 	queueErr := "platform.errors.x.errors.QueueSync"
 	cronErr := "platform.errors.x.errors.CronSync"
@@ -212,7 +212,7 @@ func TestServiceQueryLifecycleBindings(t *testing.T) {
 	mustContainRule(t, c.errs, "service-query-lifecycle")
 
 	c.errs = nil
-	c.checkStepQueryLifecycleBindings("f", "increment", updateQuery, refs("cap.lifecycles.verification.gates.fromSent"))
+	c.checkStepQueryLifecycleBindings("f", "increment", updateQuery, refs("cap.lifecycles.verification.gates.from_sent"))
 	if len(c.errs) != 0 {
 		t.Fatalf("valid update lifecycle gate reported: %v", c.errs)
 	}
@@ -224,7 +224,7 @@ func TestServiceQueryLifecycleBindings(t *testing.T) {
 		}},
 	}
 	c.errs = nil
-	c.checkStepQueryLifecycleBindings("f", "create", createQuery, refs("cap.lifecycles.verification.gates.fromSent"))
+	c.checkStepQueryLifecycleBindings("f", "create", createQuery, refs("cap.lifecycles.verification.gates.from_sent"))
 	mustContainRule(t, c.errs, "service-query-lifecycle")
 	c.errs = nil
 	c.checkStepQueryLifecycleBindings("f", "create", createQuery, refs("cap.lifecycles.verification.create"))

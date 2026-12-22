@@ -2,7 +2,6 @@
 package check
 
 import (
-	"fmt"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"path/filepath"
 	"regexp"
@@ -14,16 +13,6 @@ import (
 type externalProtocolField struct {
 	WireName string
 	Type     string
-	To       string
-	Required bool
-}
-
-// externalProtocolParamMapping 是 request.headers/path/query 到调用方 service params 的映射。
-type externalProtocolParamMapping struct {
-	Section  string
-	Name     string
-	To       string
-	Type     string
 	Required bool
 }
 
@@ -31,7 +20,6 @@ type externalProtocolParamMapping struct {
 type externalProtocolOperation struct {
 	RequestFields  map[string]externalProtocolField // snake_case(wire name) -> field
 	ResponseFields map[string]externalProtocolField // snake_case(wire name) -> field
-	ParamMappings  []externalProtocolParamMapping   // request.headers/path/query → service params
 	PlatformErrors map[string]bool                  // errors[].platform_error
 }
 
@@ -87,7 +75,6 @@ func (c *Checker) checkExternalProtocols(schema *Schema) {
 			op := externalProtocolOperation{
 				RequestFields:  c.checkExternalRequestFields(rel, fullID, item),
 				ResponseFields: c.checkExternalResponseFields(rel, fullID, item),
-				ParamMappings:  c.checkExternalProtocolParamMappings(rel, fullID, item),
 				PlatformErrors: c.externalProtocolPlatformErrors(rel, fullID, item),
 			}
 			c.externalProtocolOps[fullID] = op
@@ -168,40 +155,6 @@ func (c *Checker) checkExternalProtocolAuth(rel string, doc map[string]any) {
 	}
 }
 
-// checkExternalProtocolParamMappings 收集 request.headers/path/query 到 service params 的映射。
-func (c *Checker) checkExternalProtocolParamMappings(rel, opID string, op map[string]any) []externalProtocolParamMapping {
-	request, _ := asMap(op["request"])
-	var out []externalProtocolParamMapping
-	for _, section := range []string{"headers", "path", "query"} {
-		for i, raw := range asList(request[section]) {
-			item, _ := asMap(raw)
-			if item == nil {
-				continue
-			}
-			name := stringValue(item["name"])
-			to := stringValue(item["to"])
-			if section == "headers" && to == "" {
-				continue // 协议级 header 不要求映射到 service param
-			}
-			if section != "headers" && to == "" {
-				c.rulef("external-protocol-ref", "%s: %s request.%s[%d] %s requires to mapping to a service param", rel, opID, section, i, name)
-				continue
-			}
-			required := true
-			if rawRequired, present := item["required"]; present {
-				if value, ok := rawRequired.(bool); ok {
-					required = value
-				}
-			}
-			out = append(out, externalProtocolParamMapping{
-				Section: section, Name: name, To: to,
-				Type: stringValue(item["type"]), Required: required,
-			})
-		}
-	}
-	return out
-}
-
 // checkExternalRequestFields 校验 request.body.fields 的 wire 字段并返回 step input 映射索引。
 func (c *Checker) checkExternalRequestFields(rel, opID string, op map[string]any) map[string]externalProtocolField {
 	section, _ := asMap(op["request"])
@@ -274,15 +227,14 @@ func (c *Checker) checkExternalWireFields(rel, opID, where string, fields []any)
 			continue
 		}
 		seen[normalized] = wireName
-		to, _ := field["to"].(string)
-		out[normalized] = externalProtocolField{WireName: wireName, Type: typ, To: to, Required: required}
+		out[normalized] = externalProtocolField{WireName: wireName, Type: typ, Required: required}
 	}
 	return out
 }
 
 // checkExternalProtocolStep 校验 service step kind=protocol 与外部 operation 的 wire 映射：
 // input 名必须是 request 字段的 lowerCamelCase 名且覆盖全部 required 字段；output 名必须来自 response 字段且类型一致。
-func (c *Checker) checkExternalProtocolStep(op externalProtocolOperation, input map[string]any, step map[string]any, rel, stepID, serviceID string, target serviceMeta) {
+func (c *Checker) checkExternalProtocolStep(op externalProtocolOperation, input map[string]any, step map[string]any, rel, stepID string) {
 	for name := range input {
 		if _, ok := op.RequestFields[name]; !ok {
 			c.rulef("external-protocol-ref", "%s: step %s protocol input %q is not declared in operation request.body.fields", rel, stepID, name)
@@ -313,47 +265,4 @@ func (c *Checker) checkExternalProtocolStep(op externalProtocolOperation, input 
 		}
 		_ = i
 	}
-	for _, mapping := range op.ParamMappings {
-		where := fmt.Sprintf("request.%s[%s]", mapping.Section, mapping.Name)
-		c.checkExternalParamTarget(rel, stepID, serviceID, target, where, mapping.To, mapping.Type)
-	}
-	for _, field := range op.RequestFields {
-		if field.To == "" {
-			continue
-		}
-		where := fmt.Sprintf("request.body.fields[%s]", field.WireName)
-		c.checkExternalParamTarget(rel, stepID, serviceID, target, where, field.To, field.Type)
-	}
-}
-
-// checkExternalParamTarget 校验外部协议映射 to 必须指向当前 service 已声明且类型兼容的 params。
-func (c *Checker) checkExternalParamTarget(rel, stepID, serviceID string, target serviceMeta, where, to, typ string) {
-	paramPath, ok := serviceParamPath(to, serviceID)
-	if !ok {
-		c.rulef("external-protocol-ref", "%s: step %s %s.to must map to service param %s.params.<path>, got %s", rel, stepID, where, serviceID, to)
-		return
-	}
-	decl, ok := c.serviceParamType(target, paramPath)
-	if !ok {
-		c.rulef("external-protocol-ref", "%s: step %s %s.to references unknown service param %s.params.%s", rel, stepID, where, serviceID, paramPath)
-		return
-	}
-	if typ != "" && !c.externalWireParamTypeCompatible(typ, decl) {
-		c.rulef("external-protocol-ref", "%s: step %s %s type %s differs from service param %s.params.%s (%s)", rel, stepID, where, typ, serviceID, paramPath, decl)
-	}
-}
-
-// externalWireParamTypeCompatible 判断外部 wire 字段类型能否映射为 service 参数类型。
-func (c *Checker) externalWireParamTypeCompatible(wireType, serviceType string) bool {
-	if wireType == "" || serviceType == "" {
-		return true
-	}
-	if c.serviceTypesCompatible(wireType, serviceType) {
-		return true
-	}
-	// enum 在 JSON wire 上以整数码传输
-	if strings.HasPrefix(serviceType, "data.enums.") && c.httpServiceFamily(wireType) == "integer" {
-		return true
-	}
-	return false
 }

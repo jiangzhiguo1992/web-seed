@@ -14,7 +14,7 @@ func TestSyncErrorUsedByBlock(t *testing.T) {
 	body := `errors:
   - id: ACCOUNT_X
     kind: wire
-    i18n: platform.i18n.account.strings.x
+    i18n: platform.i18n.account.strings.X
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -49,7 +49,7 @@ func TestSyncErrorUsedByWritesBase(t *testing.T) {
 	body := `errors:
   - id: COMMON_INTERNAL
     kind: wire
-    i18n: platform.i18n.base.strings.internal
+    i18n: platform.i18n.base.strings.Internal
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -72,13 +72,13 @@ func TestSyncErrorUsedByPreservesBlankLines(t *testing.T) {
 	body := `errors:
   - id: ACCOUNT_X
     kind: wire
-    i18n: platform.i18n.account.strings.x
+    i18n: platform.i18n.account.strings.X
     used_by:
       - { id: cap.protocols.http.account, count: 1 }
 
   - id: ACCOUNT_Y
     kind: wire
-    i18n: platform.i18n.account.strings.y
+    i18n: platform.i18n.account.strings.Y
     used_by:
       - { id: cap.protocols.http.account, count: 1 }
 `

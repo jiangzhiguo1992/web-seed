@@ -448,8 +448,7 @@ schema_version: 1
 stability: draft
 do_not: ["page"]
 info:
-  name: scaffold
-  component: ScaffoldPage
+  name: ScaffoldPage
   params: {}
   returns: {}
   routes:
@@ -461,7 +460,7 @@ info:
   exports: []
   topics: []
   inits:
-    - feature.pages.scaffold.actions.load
+    - feature.pages.scaffold.actions._load
 ui:
   header: []
   footer:
@@ -470,13 +469,13 @@ ui:
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: feature.pages.scaffold.actions.open, summary: "打开自身" }
+        - { event: click, action: feature.pages.scaffold.actions._open, summary: "打开自身" }
     - id: closeBtn
       summary: "关闭自身"
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: feature.pages.scaffold.actions.close, summary: "关闭自身" }
+        - { event: click, action: feature.pages.scaffold.actions._close, summary: "关闭自身" }
   nav: []
   aside: []
   body:
@@ -487,7 +486,7 @@ ui:
         - info
 sources: {}
 actions:
-  load:
+  _load:
     summary: "加载"
     params: []
     returns: []
@@ -500,7 +499,7 @@ actions:
         errors: []
         operation: feature.flows.scaffold.operations.example
         goto: $end
-  open:
+  _open:
     summary: "打开自身"
     params: []
     returns: []
@@ -513,7 +512,7 @@ actions:
         errors: []
         views: {kind: page_in, target: feature.pages.scaffold}
         goto: $end
-  close:
+  _close:
     summary: "关闭自身"
     params: []
     returns: []
@@ -628,7 +627,7 @@ schema_version: 1
 stability: draft
 do_not: [ ]
 model:
-  name: scaffoldNote
+  name: ScaffoldNote
   extends:
     - data.entities.base
   tables:
@@ -769,8 +768,7 @@ schema_version: 1
 stability: draft
 do_not: ["page"]
 info:
-  name: scaffold
-  component: ScaffoldPage
+  name: ScaffoldPage
   params: {}
   returns: {}
   routes:
@@ -782,7 +780,7 @@ info:
   exports: []
   topics: []
   inits:
-    - feature.pages.scaffold.actions.load
+    - feature.pages.scaffold.actions._load
 ui:
   header: []
   footer:
@@ -791,13 +789,13 @@ ui:
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: feature.pages.scaffold.actions.open, summary: "打开自身" }
+        - { event: click, action: feature.pages.scaffold.actions._open, summary: "打开自身" }
     - id: closeBtn
       summary: "关闭自身"
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: feature.pages.scaffold.actions.close, summary: "关闭自身" }
+        - { event: click, action: feature.pages.scaffold.actions._close, summary: "关闭自身" }
   nav: []
   aside: []
   body:
@@ -808,7 +806,7 @@ ui:
         - info
 sources: {}
 actions:
-  load:
+  _load:
     summary: "加载"
     params: []
     returns: []
@@ -821,7 +819,7 @@ actions:
         errors: []
         operation: feature.flows.scaffold.operations.example
         goto: $end
-  open:
+  _open:
     summary: "打开自身"
     params: []
     returns: []
@@ -834,7 +832,7 @@ actions:
         errors: []
         views: {kind: page_in, target: feature.pages.scaffold}
         goto: $end
-  close:
+  _close:
     summary: "关闭自身"
     params: []
     returns: []
@@ -859,11 +857,13 @@ owner_module: platform.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: ["service"]
+mount:
+  name: Scaffold
 schemas:
   GetInput:
     kind: _types.schemas.object
     properties:
-      - { id: id, schema: { type: _types.customs.id }, required: true, description: "主键" }
+      - { id: id, schema: { type: _types.customs.Id }, required: true, description: "主键" }
   GetOutput:
     kind: _types.schemas.object
     properties:
@@ -926,6 +926,7 @@ stability: draft
 do_not:
   - "只用于脚手架校验；不要暴露写操作"
 mount:
+  name: Scaffold
   services:
     - cap.services.scaffold.services.Get
   flows: [ ]
@@ -941,13 +942,13 @@ paths:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌" }
               - { name: Accept, value: application/json, description: "期望响应媒体类型" }
             query:
-              - { name: id, type: _types.customs.id, description: "主键", to: cap.services.scaffold.services.Get.params.input.id }
+              - { name: id, type: _types.customs.Id, description: "主键", to: cap.services.scaffold.services.Get.params.input.id }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.ok
+                msg: platform.i18n.base.strings.Ok
                 data:
                   kind: json
                   type: cap.services.scaffold.schemas.GetOutput
@@ -1159,7 +1160,7 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 			t.Fatalf("%s: %v", tc.preset, err)
 		}
 		info, _ := scaffold["info"].(map[string]any)
-		if info["name"] != tc.name || scaffold["summary"] != "临时页面" {
+		if info["name"] != contractspec.Pascal(tc.name)+"Page" || scaffold["summary"] != "临时页面" {
 			t.Fatalf("%s: info = %#v summary = %#v", tc.preset, info, scaffold["summary"])
 		}
 		if _, ok := info["summary"]; ok {

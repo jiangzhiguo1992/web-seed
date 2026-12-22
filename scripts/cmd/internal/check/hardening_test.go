@@ -51,8 +51,8 @@ func TestCustomDecimalColumnDoesNotRequireParams(t *testing.T) {
 	}
 	c := &Checker{root: root, valueTypes: schema.ValueTypes}
 	c.checkFamilyParams(map[string]any{
-		"id": "amount", "type": "_types.customs.money", "nullable": false,
-	}, "_types.customs.money", "x", 0, "amount", schema)
+		"id": "amount", "type": "_types.customs.Money", "nullable": false,
+	}, "_types.customs.Money", "x", 0, "amount", schema)
 	if len(c.errs) != 0 {
 		t.Fatalf("custom decimal must inherit params: %v", c.errs)
 	}
@@ -135,11 +135,11 @@ func TestColumnBitsResolvesCustomInteger(t *testing.T) {
 	c := &Checker{
 		baseID: "data.tables.base",
 		valueTypes: ValueTypes{CustomTypes: map[string]contractspec.CustomValueType{
-			"id": {Type: "_types.basics.integer.64"},
+			"Id": {Type: "_types.basics.integer.64"},
 		}},
 		tableDocs: map[string]map[string]any{
 			"data.tables.x": {"columns": []any{
-				map[string]any{"id": "id", "type": "_types.customs.id"},
+				map[string]any{"id": "id", "type": "_types.customs.Id"},
 			}},
 		},
 	}
@@ -151,9 +151,9 @@ func TestColumnBitsResolvesCustomInteger(t *testing.T) {
 
 func TestQueryPaginationAcceptsCustomInteger(t *testing.T) {
 	c := &Checker{valueTypes: ValueTypes{CustomTypes: map[string]contractspec.CustomValueType{
-		"page_limit": {Type: "_types.basics.integer.32"},
+		"PageLimit": {Type: "_types.basics.integer.32"},
 	}}}
-	c.checkPaginationParam("limit", queryParam{Type: "_types.customs.page_limit", Nullable: true, HasDefault: true, DefaultValue: 20}, "x")
+	c.checkPaginationParam("limit", queryParam{Type: "_types.customs.PageLimit", Nullable: true, HasDefault: true, DefaultValue: 20}, "x")
 	if len(c.errs) != 0 {
 		t.Fatalf("custom integer pagination param reported: %v", c.errs)
 	}

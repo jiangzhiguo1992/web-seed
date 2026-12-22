@@ -45,6 +45,7 @@ type Document struct {
 
 // Mount 是 cap.services 文件顶部的生成型挂载摘要。
 type Mount struct {
+	Name         string
 	Handlers     []string
 	Publics      []string
 	Internals    []string
@@ -130,7 +131,9 @@ func Analyze(docs []Document, queryWrites map[string]bool) *Result {
 		if fileID == "" {
 			fileID = stringValue(doc.Doc["id"])
 		}
+		mountDoc, _ := asMap(doc.Doc["mount"])
 		mount := Mount{
+			Name:         stringValue(mountDoc["name"]),
 			Handlers:     []string{},
 			Publics:      []string{},
 			Internals:    []string{},

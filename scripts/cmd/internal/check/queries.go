@@ -610,13 +610,6 @@ func paramFamily(typ string) (family string, ok bool) {
 	return "", false
 }
 
-func familyCompatible(param, column string) bool {
-	if param == column {
-		return true
-	}
-	return (param == "timestamp" && column == "datetime") || (param == "datetime" && column == "timestamp")
-}
-
 // checkQueryReturns 校验 returns 每项的 kind、专属字段、互斥字段与 list 一致性。
 func (c *Checker) checkQueryReturns(q *queryInfo) {
 	where := fmt.Sprintf("%s: query %s", q.File, q.ID)

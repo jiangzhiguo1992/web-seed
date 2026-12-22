@@ -86,6 +86,12 @@ func (c *Checker) checkFeatureFlows() {
 		c.flowOperations[f.ID] = map[string]bool{}
 		c.flowOwnerClient[f.ID] = f.Owner
 		for _, op := range f.Ops {
+			if op.Export && strings.HasPrefix(op.ID, "_") {
+				c.rulef("flow-structure", "%s: exported operation %q must not use the private _ prefix", f.Rel, op.ID)
+			}
+			if !op.Export && !strings.HasPrefix(op.ID, "_") {
+				c.rulef("flow-structure", "%s: unexported operation %q must use the private _ prefix", f.Rel, op.ID)
+			}
 			allOps[op.FullID] = op
 			c.flowOperations[f.ID][op.ID] = true
 			params := map[string]string{}
@@ -152,7 +158,9 @@ func (c *Checker) checkFeatureFlows() {
 				case "popups":
 					expected[flowID].popups[fd.ID] = true
 				}
-				opUsed[s.Operation][fd.ID+".actions."+actionName+".steps."+s.ID] = true
+				if opUsed[s.Operation] != nil {
+					opUsed[s.Operation][fd.ID+".actions."+actionName+".steps."+s.ID] = true
+				}
 			}
 		}
 	}
@@ -180,8 +188,17 @@ func (c *Checker) checkFeatureFlows() {
 		}
 	}
 	// Per-flow info + per-operation used_by + structural checks.
+	flowNames := map[string]string{}
 	for _, f := range flows {
 		info, _ := asMap(f.Doc["info"])
+		if name := stringValue(info["name"]); name != "" {
+			c.checkBusinessName(func(format string, args ...any) { c.rulef("flow-info", format, args...) }, f.Rel, businessNameRules.FlowInfo, name)
+			if prev, exists := flowNames[name]; exists {
+				c.rulef("flow-info", "%s: info.name %q duplicates %s", f.Rel, name, prev)
+			} else {
+				flowNames[name] = f.Rel
+			}
+		}
 		exp := expected[f.ID]
 		checkList := func(key string, want map[string]bool) {
 			got := stringList(info[key])

@@ -166,7 +166,7 @@ contracts/
 | 组 | 示例 |
 |---|---|
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.AccountStatus`、`data.queries.account.queries.GetAccount`、`data.storage`、`data.tables.base` |
-| capabilities | `cap.services.account.services.Get`、`cap.lifecycles.account`、`cap.crons.crons.purgeExpired`、`feature.flows.account.rules.numberFormat`、`cap.queues.queues.TokenIssued`、`cap.routes`、`cap.protocols.http.account.paths.admin.v1.account.post` |
+| capabilities | `cap.services.account.services.Get`、`cap.lifecycles.account`、`cap.crons.crons.PurgeExpired`、`feature.flows.account.rules.number_format`、`cap.queues.queues.TokenIssued`、`cap.routes`、`cap.protocols.http.account.paths.admin.v1.account.post` |
 | features | `feature.routes.admin.account_list`、`feature.pages.account_list` |
 | platform | `platform.errors.account.errors.AccountNotFound`、`platform.rbac.permissions.accountRead`、`platform.rbac.permissions.accountCreate` |
 

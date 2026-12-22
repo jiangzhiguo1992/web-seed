@@ -218,8 +218,8 @@ func (c *Checker) checkPageSchemas(types map[string]any, rel string) {
 			}
 		}
 		want := map[string]string{
-			"items": "_types.schemas.array", "offset": "_types.customs.page_offset",
-			"limit": "_types.customs.page_limit", "has_more": "_types.basics.boolean",
+			"items": "_types.schemas.array", "offset": "_types.customs.PageOffset",
+			"limit": "_types.customs.PageLimit", "has_more": "_types.basics.boolean",
 		}
 		for field, typ := range want {
 			p := props[field]
@@ -433,7 +433,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 						c.rulef("service-ref", "%s: step %s unknown external protocol operation %s", rel, stepID, ref)
 					}
 				} else {
-					c.checkExternalProtocolStep(op, input, step, rel, stepID, id, serviceMeta[id])
+					c.checkExternalProtocolStep(op, input, step, rel, stepID)
 					for code := range op.PlatformErrors {
 						addExpected(code, ref)
 					}

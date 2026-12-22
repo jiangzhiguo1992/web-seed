@@ -22,19 +22,19 @@ func buildTestPage(t *testing.T, body string) map[string]any {
 
 func TestPageTypeCompatibleIntegerWidth(t *testing.T) {
 	c := &Checker{
-		pageTypeFamilies: map[string]string{"page_limit": "integer", "id": "integer"},
+		pageTypeFamilies: map[string]string{"PageLimit": "integer", "Id": "integer"},
 		valueTypes: ValueTypes{CustomTypes: map[string]contractspec.CustomValueType{
-			"id":         {Type: "_types.basics.integer.64"},
-			"page_limit": {Type: "_types.basics.integer.32"},
+			"Id":        {Type: "_types.basics.integer.64"},
+			"PageLimit": {Type: "_types.basics.integer.32"},
 		}},
 	}
-	if c.pageTypeCompatible("_types.basics.integer.32", "_types.customs.id") {
+	if c.pageTypeCompatible("_types.basics.integer.32", "_types.customs.Id") {
 		t.Fatal("integer.32 must not bind to id (integer.64)")
 	}
-	if !c.pageTypeCompatible("_types.basics.integer.64", "_types.customs.id") {
+	if !c.pageTypeCompatible("_types.basics.integer.64", "_types.customs.Id") {
 		t.Fatal("integer.64 must bind to id")
 	}
-	if !c.pageTypeCompatible("_types.customs.page_limit", "_types.basics.integer.32") {
+	if !c.pageTypeCompatible("_types.customs.PageLimit", "_types.basics.integer.32") {
 		t.Fatal("page_limit (integer.32) must bind to integer.32")
 	}
 }
@@ -93,8 +93,7 @@ actions:
 func TestPageBroadcastRequiresDeclaredTopic(t *testing.T) {
 	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
 info:
-  name: x
-  component: XPage
+  name: XPage
   topics: [changed]
 actions:
   go:
@@ -214,7 +213,7 @@ actions:
   load:
     summary: "load"
     params:
-      - {id: id, type: _types.customs.id, required: true, description: "ID"}
+      - {id: id, type: _types.customs.Id, required: true, description: "ID"}
       - {id: access_token, type: _types.basics.string, required: true, description: "令牌"}
     steps:
       - id: load
@@ -224,12 +223,12 @@ actions:
 `+input+`
 `))
 		c := &Checker{pageFlowOps: map[string]pageFlowOp{
-			"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get", Params: map[string]string{"id": "_types.customs.id", "access_token": "_types.basics.string"}, ParamRequired: map[string]bool{"id": true, "access_token": true}},
+			"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get", Params: map[string]string{"id": "_types.customs.Id", "access_token": "_types.basics.string"}, ParamRequired: map[string]bool{"id": true, "access_token": true}},
 		}}
 		c.checkPageActionSteps("x.yaml", pi)
 		return strings.Join(c.errs, "\n")
 	}
-	if got := check("        input:\n          - {id: id, value: params.id, type: _types.customs.id, required: true}\n        goto: $end"); strings.Contains(got, "missing required input access_token") {
+	if got := check("        input:\n          - {id: id, value: params.id, type: _types.customs.Id, required: true}\n        goto: $end"); strings.Contains(got, "missing required input access_token") {
 		t.Fatalf("access_token should be auth-injected: %s", got)
 	}
 	if got := check("        input:\n          - {id: access_token, value: params.access_token, type: _types.basics.string, required: true}\n        goto: $end"); !strings.Contains(got, "missing required input id") {
@@ -355,12 +354,11 @@ actions:
 func TestPageReturnsRequiresCloseOutput(t *testing.T) {
 	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
 info:
-  name: x
-  component: XPage
+  name: XPage
   summary: x
   returns:
     default:
-      - {id: id, type: _types.customs.id, required: true}
+      - {id: id, type: _types.customs.Id, required: true}
 actions:
   close:
     summary: "close"
@@ -461,12 +459,11 @@ ui:
 func TestPageRoutesRequireExactInputSignature(t *testing.T) {
 	target := buildPageInfo("feature.pages.target", buildTestPage(t, `
 info:
-  name: target
-  component: TargetPage
+  name: TargetPage
   summary: "target"
   params:
     default:
-      - {id: id, type: _types.customs.id, required: true, description: "id"}
+      - {id: id, type: _types.customs.Id, required: true, description: "id"}
 ui:
   body:
     - {id: title, widget: _widgets.display.text.variants.body, props: [{bind: info, type: _types.structures.object, fields: [{description: "标题", name: summary, type: _types.basics.string, nullable: false, edit: false}]}]}
@@ -480,7 +477,7 @@ actions:
   open:
     summary: "open"
     params:
-      - {id: id, type: _types.customs.id, nullable: false, description: "id"}
+      - {id: id, type: _types.customs.Id, nullable: false, description: "id"}
       - {id: extra, type: _types.basics.string, nullable: true, description: "extra"}
     returns: []
     steps:
@@ -505,13 +502,12 @@ actions:
 func TestPageRoutesRequireExactOutputSignature(t *testing.T) {
 	dialog := buildPageInfo("feature.pages.dialog", buildTestPage(t, `
 info:
-  name: dialog
-  component: DialogPage
+  name: DialogPage
   summary: "dialog"
   params: {default: []}
   returns:
     default:
-      - {id: id, type: _types.customs.id, required: true, description: "id"}
+      - {id: id, type: _types.customs.Id, required: true, description: "id"}
 ui:
   body:
     - {id: title, widget: _widgets.display.text.variants.body, props: [{bind: info, type: _types.structures.object, fields: [{description: "标题", name: summary, type: _types.basics.string, nullable: false, edit: false}]}]}
@@ -531,7 +527,7 @@ actions:
         kind: views
         summary: "open"
         input: []
-        output: [{id: id, type: _types.customs.id, nullable: false}, {id: extra, type: _types.basics.string, nullable: true}]
+        output: [{id: id, type: _types.customs.Id, nullable: false}, {id: extra, type: _types.basics.string, nullable: true}]
         errors: []
         views: {kind: open_page, target: feature.pages.dialog}
         goto: $end
@@ -586,10 +582,10 @@ func TestPageWhenExprMustReferenceBranchInput(t *testing.T) {
 func TestClosePageInputMustBeReturn(t *testing.T) {
 	target := &pageInfo{
 		ID:      "feature.pages.dialog",
-		Returns: map[string]map[string]pageReturnInfo{"default": {"id": {Type: "_types.customs.id", Required: true}}},
+		Returns: map[string]map[string]pageReturnInfo{"default": {"Id": {Type: "_types.customs.Id", Required: true}}},
 	}
 	c := &Checker{}
-	c.checkStepReturnsByOutputs("x.yaml", target, []pageStepOutput{{ID: "id", Type: "_types.customs.id"}},
+	c.checkStepReturnsByOutputs("x.yaml", target, []pageStepOutput{{ID: "id", Type: "_types.customs.Id"}},
 		[]pageStepInput{{ID: "other", Value: "params.other"}}, true, nil, "", nil, 0)
 	mustContainRule(t, c.errs, "page-returns")
 }
@@ -806,9 +802,9 @@ func TestPageSourceRootTypeUsesParamField(t *testing.T) {
 
 func TestPageStepInputTypeResolvesStepOutput(t *testing.T) {
 	pi := &pageInfo{ID: "feature.pages.x", Actions: map[string]pageActionInfo{"submit": {}}}
-	steps := []pageStepInfo{{ID: "call", Output: []pageStepOutput{{ID: "id", Type: "_types.customs.id"}}}}
+	steps := []pageStepInfo{{ID: "call", Output: []pageStepOutput{{ID: "id", Type: "_types.customs.Id"}}}}
 	in := pageStepInput{ID: "id", Value: "feature.pages.x.actions.submit.steps.call.output.id"}
-	if got := (&Checker{}).pageStepInputType(in, pi, "submit", steps, 1); got != "_types.customs.id" {
+	if got := (&Checker{}).pageStepInputType(in, pi, "submit", steps, 1); got != "_types.customs.Id" {
 		t.Fatalf("step input type = %q", got)
 	}
 	if got := (&Checker{}).pageStepInputType(in, pi, "submit", steps, 0); got != "" {

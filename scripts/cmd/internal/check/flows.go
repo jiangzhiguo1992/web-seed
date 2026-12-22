@@ -64,11 +64,6 @@ var flowStepKindFields = map[string][]string{
 	"when":     {"when"},
 }
 
-var flowStepCommonFields = map[string]bool{
-	"id": true, "summary": true, "kind": true, "input": true,
-	"output": true, "errors": true, "rules": true, "goto": true,
-}
-
 // parseFlowStepRules 读取 step.rules 的字符串规则 ID 列表。
 func (c *Checker) parseFlowStepRules(where, stepID, kind string, step map[string]any) []string {
 	var out []string

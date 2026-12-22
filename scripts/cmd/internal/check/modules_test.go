@@ -13,7 +13,7 @@ schema_version: 1
 stability: draft
 do_not: [ "x" ]
 modules:
-  account:
+  Account:
     summary: "x"
 `)
 	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", "owner_module: platform.registry.modules.ghost\n")

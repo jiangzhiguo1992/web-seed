@@ -28,7 +28,7 @@ type Catalog struct {
 }
 
 // I18nRefRe 匹配 platform.i18n 全路径文案 ID。
-var I18nRefRe = regexp.MustCompile(`platform\.i18n\.([a-z][a-z0-9_]*)\.strings\.([a-z][a-z0-9_.]*)`)
+var I18nRefRe = regexp.MustCompile(`platform\.i18n\.([a-z][a-z0-9_]*)\.strings\.([A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*)`)
 
 // ErrorRefRe 匹配 platform.errors 全路径错误 ID。
 var ErrorRefRe = regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*`)

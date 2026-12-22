@@ -2,7 +2,6 @@
 package check
 
 import (
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -122,7 +121,7 @@ func (c *Checker) expectedLifecycleSubjects(enumID string) []lifecycleSubject {
 				continue
 			}
 			out = append(out, lifecycleSubject{
-				ID:        contractspec.LowerCamel(strings.TrimPrefix(eid, "data.entities.") + "_" + snakeCase(f.Name)),
+				ID:        strings.TrimPrefix(eid, "data.entities.") + "_" + snakeCase(f.Name),
 				Entity:    eid,
 				Field:     f.Name,
 				Table:     ent.Primary,

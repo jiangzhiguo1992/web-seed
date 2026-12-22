@@ -80,7 +80,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {"childrenTable":{"refreshed":"feature.pages.dictionary_detail.actions.loadChildren"},"detailWidget":{"refreshed":"feature.pages.dictionary_detail.actions.loadDetail"}}
+const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {"childrenTable":{"refreshed":"feature.pages.dictionary_detail.actions._loadChildren"},"detailWidget":{"refreshed":"feature.pages.dictionary_detail.actions._loadDetail"}}
 
 const columns_childrenTable: TableColumn[] = [
   { key: "items", label: fieldSpecs["items"]?.label || "items" },
@@ -92,14 +92,14 @@ const columns_childrenTable: TableColumn[] = [
 export const pageMeta = {
   "id": "feature.pages.dictionary_detail",
   "inits": [
-    "loadDetail",
-    "loadChildren"
+    "_loadDetail",
+    "_loadChildren"
   ],
   "params": {
     "default": [
       {
         "id": "id",
-        "type": "_types.customs.id",
+        "type": "_types.customs.Id",
         "required": true
       }
     ]
@@ -108,7 +108,7 @@ export const pageMeta = {
     "children": {
       "actions": [
         {
-          "action": "feature.pages.dictionary_detail.actions.loadChildren",
+          "action": "feature.pages.dictionary_detail.actions._loadChildren",
           "from": "returns",
           "field": "page"
         }
@@ -161,7 +161,7 @@ export const pageMeta = {
     "detail": {
       "actions": [
         {
-          "action": "feature.pages.dictionary_detail.actions.loadDetail",
+          "action": "feature.pages.dictionary_detail.actions._loadDetail",
           "from": "returns",
           "field": "dictionary"
         }
@@ -220,7 +220,7 @@ export const pageMeta = {
           {
             "description": "父节点标识，空表示根节点",
             "name": "parent_id",
-            "type": "_types.customs.id",
+            "type": "_types.customs.Id",
             "nullable": true,
             "edit": true
           },
@@ -237,7 +237,7 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.dictionary_detail.actions.update",
+          "action": "feature.pages.dictionary_detail.actions._update",
           "from": "params",
           "field": "extra"
         }
@@ -314,15 +314,15 @@ export const pageMeta = {
   },
   "widgetLifecycle": {
     "childrenTable": {
-      "refreshed": "feature.pages.dictionary_detail.actions.loadChildren"
+      "refreshed": "feature.pages.dictionary_detail.actions._loadChildren"
     },
     "detailWidget": {
-      "refreshed": "feature.pages.dictionary_detail.actions.loadDetail"
+      "refreshed": "feature.pages.dictionary_detail.actions._loadDetail"
     }
   },
   "actions": [
     {
-      "name": "back",
+      "name": "_back",
       "summary": "返回字典列表",
       "steps": [
         {
@@ -338,7 +338,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "delete",
+      "name": "_delete",
       "summary": "删除字典节点",
       "steps": [
         {
@@ -386,25 +386,25 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "loadChildren",
+      "name": "_loadChildren",
       "summary": "加载子节点",
       "params": [
         {
           "id": "id",
-          "type": "_types.customs.id",
+          "type": "_types.customs.Id",
           "nullable": false,
           "required": false
         },
         {
           "id": "offset",
-          "type": "_types.customs.page_offset",
+          "type": "_types.customs.PageOffset",
           "nullable": false,
           "default": 0,
           "required": false
         },
         {
           "id": "limit",
-          "type": "_types.customs.page_limit",
+          "type": "_types.customs.PageLimit",
           "nullable": false,
           "default": 20,
           "required": false
@@ -414,7 +414,7 @@ export const pageMeta = {
         {
           "id": "page",
           "type": "cap.services.dictionary.schemas.DictionaryPage",
-          "value": "feature.pages.dictionary_detail.actions.loadChildren.steps.load.output.page",
+          "value": "feature.pages.dictionary_detail.actions._loadChildren.steps.load.output.page",
           "nullable": false
         }
       ],
@@ -455,12 +455,12 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "loadDetail",
+      "name": "_loadDetail",
       "summary": "加载字典详情",
       "params": [
         {
           "id": "id",
-          "type": "_types.customs.id",
+          "type": "_types.customs.Id",
           "nullable": false,
           "required": false
         }
@@ -469,7 +469,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
-          "value": "feature.pages.dictionary_detail.actions.loadDetail.steps.load.output.dictionary",
+          "value": "feature.pages.dictionary_detail.actions._loadDetail.steps.load.output.dictionary",
           "nullable": false
         }
       ],
@@ -508,12 +508,12 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "move",
+      "name": "_move",
       "summary": "移动字典节点",
       "params": [
         {
           "id": "parentID",
-          "type": "_types.customs.id",
+          "type": "_types.customs.Id",
           "nullable": true,
           "required": false
         }
@@ -522,7 +522,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
-          "value": "feature.pages.dictionary_detail.actions.move.steps.call.output.dictionary",
+          "value": "feature.pages.dictionary_detail.actions._move.steps.call.output.dictionary",
           "nullable": false
         }
       ],
@@ -594,7 +594,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "setStatus",
+      "name": "_setStatus",
       "summary": "切换字典状态",
       "params": [
         {
@@ -608,7 +608,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
-          "value": "feature.pages.dictionary_detail.actions.setStatus.steps.call.output.dictionary",
+          "value": "feature.pages.dictionary_detail.actions._setStatus.steps.call.output.dictionary",
           "nullable": false
         }
       ],
@@ -680,7 +680,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "update",
+      "name": "_update",
       "summary": "更新字典节点",
       "params": [
         {
@@ -718,7 +718,7 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
-          "value": "feature.pages.dictionary_detail.actions.update.steps.call.output.dictionary",
+          "value": "feature.pages.dictionary_detail.actions._update.steps.call.output.dictionary",
           "nullable": false
         }
       ],
@@ -896,14 +896,14 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_detail.actions.back") }, () => "返回字典列表") : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_detail.actions._back") }, () => "返回字典列表") : null
     const render_childrenPager = () => isVisible("childrenPager") ? renderWidget('pagination', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["children"]) ? (props.data["children"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     const render_childrenTable = () => isVisible("childrenTable") ? renderWidget('table', { columns: columns_childrenTable, rows: (Array.isArray(props.data["children"]) ? (props.data["children"] as TableRow[]) : ((props.data["children"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.dictionary_detail.row.childrenTable" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value) }) : null
-    const render_deleteBtn = () => isVisible("deleteBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.delete", disabled: !isEnabled("deleteBtn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_detail.actions.delete") }, () => "删除") : null
+    const render_deleteBtn = () => isVisible("deleteBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions._delete", disabled: !isEnabled("deleteBtn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_detail.actions._delete") }, () => "删除") : null
     const render_detailWidget = () => isVisible("detailWidget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "code" }, [h('span', { class: 'ui-text-label' }, fieldLabel("code")), fieldDisplay("code", fieldValue("code", "detail"))]),h('div', { key: "name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("name")), fieldDisplay("name", fieldValue("name", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "color" }, [h('span', { class: 'ui-text-label' }, fieldLabel("color")), fieldDisplay("color", fieldValue("color", "detail"))]),h('div', { key: "sort" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sort")), fieldDisplay("sort", fieldValue("sort", "detail"))]),h('div', { key: "remark" }, [h('span', { class: 'ui-text-label' }, fieldLabel("remark")), fieldDisplay("remark", fieldValue("remark", "detail"))]),h('div', { key: "parent_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("parent_id")), fieldDisplay("parent_id", fieldValue("parent_id", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),]) : null
-    const render_moveForm = () => isVisible("moveForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_detail.actions.move") } }, [fieldBlock("name"), fieldBlock("status"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("parent_id"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("moveForm", 'submit'), 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.move" }, () => '提交')]) : null
-    const render_statusForm = () => isVisible("statusForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_detail.actions.setStatus") } }, [fieldBlock("name"), fieldBlock("status"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("parent_id"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("statusForm", 'submit'), 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.setStatus" }, () => '提交')]) : null
-    const render_updateForm = () => isVisible("updateForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_detail.actions.update") } }, [fieldBlock("name"), fieldBlock("status"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("parent_id"), fieldBlock("extra"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("updateForm", 'submit'), 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions.update" }, () => '提交')]) : null
+    const render_moveForm = () => isVisible("moveForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_detail.actions._move") } }, [fieldBlock("name"), fieldBlock("status"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("parent_id"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("moveForm", 'submit'), 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions._move" }, () => '提交')]) : null
+    const render_statusForm = () => isVisible("statusForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_detail.actions._setStatus") } }, [fieldBlock("name"), fieldBlock("status"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("parent_id"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("statusForm", 'submit'), 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions._setStatus" }, () => '提交')]) : null
+    const render_updateForm = () => isVisible("updateForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_detail.actions._update") } }, [fieldBlock("name"), fieldBlock("status"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("parent_id"), fieldBlock("extra"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("updateForm", 'submit'), 'data-testid': "page.dictionary_detail.action.feature.pages.dictionary_detail.actions._update" }, () => '提交')]) : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "dictionary_detail", 'data-presentation': "route", 'data-testid': "page.dictionary_detail" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.dictionary_detail.element.childrenPager" }, [render_childrenPager()]),

@@ -8,7 +8,7 @@
 
 ## 步骤
 
-1. 确认告警对应的环境、SLI 与时间窗口；记录 `request_id` 与 `trace_id`。
+1. 确认告警对应的环境、SLI 与时间窗口；记录 `requestId` 与 `traceId`。
 2. 查 `http_requests_total` / `http_request_duration_seconds` 的 `route`/`status` 维度，定位受影响端点。
 3. 查 `db_query_duration_seconds` / `db_errors_total`，区分应用错误与数据库错误。
 4. 若最近有发布，先回滚到上一个通过 `make contract-compat` 的版本；回滚前确认迁移可逆。
@@ -18,4 +18,4 @@
 ## 禁止
 
 - 不要在未确认影响面时直接重启数据库。
-- 不要把审计日志或 PII 粘进事故记录；只记录 `request_id`、`trace_id` 与错误码。
+- 不要把审计日志或 PII 粘进事故记录；只记录 `requestId`、`traceId` 与错误码。

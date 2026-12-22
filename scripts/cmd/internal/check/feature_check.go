@@ -53,16 +53,6 @@ type featureContainerDoc struct {
 }
 
 func featureTypeOfFamily(family string) string { return "feature." + family }
-func featureRuleOfFamily(family string) string {
-	switch family {
-	case "iframes":
-		return "iframe-structure"
-	case "popups":
-		return "popup-structure"
-	}
-	return "page-structure"
-}
-
 func (c *Checker) featureStructuref(family, format string, args ...any) {
 	switch family {
 	case "iframes":
@@ -253,14 +243,9 @@ func (c *Checker) checkFeatureContainerDocs(family string) {
 		c.checkFieldOrder(rel, schema.Fields, orderRules{})
 		c.checkTargetFileName(schema, filepath.Base(file), rel)
 		c.checkStability(doc, rel)
-		stem := strings.TrimSuffix(filepath.Base(file), ".yaml")
 		id := stringValue(doc["id"])
 		if want := schema.Targets.FileID(filepath.Base(file)); id != want {
 			c.featureStructuref(family, "%s: id %q must be %q", rel, id, want)
-		}
-		info, _ := asMap(doc["info"])
-		if name := stringValue(info["name"]); name != stem {
-			c.featureStructuref(family, "%s: info.name %q must be %q", rel, name, stem)
 		}
 	}
 }
@@ -936,6 +921,12 @@ func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
 	var flowOps map[string]*rawFlowOp
 	for name, rawAction := range fd.Actions {
 		action, _ := asMap(rawAction)
+		if boolValue(action["export"]) && strings.HasPrefix(name, "_") {
+			c.featureStructuref(fd.Family, "%s: exported action %s must not use the private _ prefix", fd.Rel, name)
+		}
+		if !boolValue(action["export"]) && !strings.HasPrefix(name, "_") {
+			c.featureStructuref(fd.Family, "%s: unexported action %s must use the private _ prefix", fd.Rel, name)
+		}
 		steps := c.featureStepList(fd, rawAction)
 		if len(steps) == 0 {
 			c.rulef("page-action-steps", "%s: actions.%s.steps must not be empty", fd.Rel, name)

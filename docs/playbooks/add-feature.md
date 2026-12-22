@@ -58,13 +58,13 @@ ui:
 sources:
   list:
     actions:
-      - action: feature.pages.account_list.actions.loadList
+      - action: feature.pages.account_list.actions._loadList
         from: returns
         field: page
         schema:
           type: _types.structures.object
           fields:
-            - { description: "账号编号", name: number, type: _types.customs.account_number, nullable: false }
+            - { description: "账号编号", name: number, type: _types.customs.AccountNumber, nullable: false }
     widgets: [ui.body.data_table]
 actions:
   load_list:

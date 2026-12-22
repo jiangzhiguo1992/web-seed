@@ -255,17 +255,17 @@ func upgradeHTTPResponseList(body string) string {
 			fmt.Sscanf(status, "%d", &statusCode)
 			if idx := strings.Index(statusLine, "{"); idx >= 0 {
 				out = append(out, strings.TrimRight(statusLine[:idx], " "))
-				msgRef := "platform.i18n.base.strings.bad_request"
+				msgRef := "platform.i18n.base.strings.BadRequest"
 				code := 1
 				switch statusCode {
 				case 200:
-					msgRef, code = "platform.i18n.base.strings.ok", 0
+					msgRef, code = "platform.i18n.base.strings.Ok", 0
 				case 201:
-					msgRef, code = "platform.i18n.base.strings.created", 0
+					msgRef, code = "platform.i18n.base.strings.Created", 0
 				case 202:
-					msgRef, code = "platform.i18n.base.strings.accepted", 0
+					msgRef, code = "platform.i18n.base.strings.Accepted", 0
 				case 204:
-					msgRef, code = "platform.i18n.base.strings.no_content", 0
+					msgRef, code = "platform.i18n.base.strings.NoContent", 0
 				}
 				out = append(out, strings.Repeat(" ", respIndent+4)+fmt.Sprintf("- { code: %d, msg: %s }", code, msgRef))
 				j++
@@ -311,16 +311,16 @@ func upgradeHTTPResponseList(body string) string {
 				}
 				block = append([]string{strings.Repeat(" ", respIndent+4) + "code: " + fmt.Sprint(code)}, block...)
 			}
-			msgRef := "platform.i18n.base.strings.bad_request"
+			msgRef := "platform.i18n.base.strings.BadRequest"
 			switch statusCode {
 			case 200:
-				msgRef = "platform.i18n.base.strings.ok"
+				msgRef = "platform.i18n.base.strings.Ok"
 			case 201:
-				msgRef = "platform.i18n.base.strings.created"
+				msgRef = "platform.i18n.base.strings.Created"
 			case 202:
-				msgRef = "platform.i18n.base.strings.accepted"
+				msgRef = "platform.i18n.base.strings.Accepted"
 			case 204:
-				msgRef = "platform.i18n.base.strings.no_content"
+				msgRef = "platform.i18n.base.strings.NoContent"
 			}
 			wrapped := []string{}
 			firstField := true
@@ -630,7 +630,7 @@ states:
   initial: Pending
   final: [Deleted]
 subjects:
-  - { id: xStatus, entity: data.entities.x, field: Status }
+  - { id: x_status, entity: data.entities.x, field: Status }
 create:
   requires: [ ]
   implemented_by: [cap.services.x.services.create.steps.create]
@@ -701,7 +701,7 @@ states:
   initial: Active
   final: [Active]
 subjects:
-  - { id: xStatus, entity: data.entities.x, field: Status }
+  - { id: x_status, entity: data.entities.x, field: Status }
 create:
   requires: []
   implemented_by: []
@@ -999,16 +999,16 @@ schema_version: 1
 stability: "draft"
 do_not: []
 paths:
-  /x:
-    post:
-      id: "postX"
-      contract:
-        id: "cap.protocols.http.x.post"
-        service: "cap.services.x.services.post"
-      request: {}
-      response:
-        "204":
-          msg: "OK"
+  admin:
+    v1:
+      x:
+        post:
+          summary: "x"
+          service: cap.services.x.services.post
+          request: {}
+          response:
+            "204":
+              msg: "OK"
 `)
 	schema := copyMeta(t, root, "cap.protocols.http")
 	c := &Checker{root: root, httpRouteVersion: "v1", httpRouteVersions: map[string]map[string]bool{"admin": {"v1": true}}, httpRoutes: map[string]httpRoutePolicy{routeEntryKey("admin", "v1", "x", "post"): {Auth: "Bearer"}}}
@@ -1148,7 +1148,7 @@ states:
   initial: Pending
   final: [Deleted]
 subjects:
-  - { id: xStatus, entity: data.entities.x, field: Status }
+  - { id: x_status, entity: data.entities.x, field: Status }
 create:
   requires: [ ]
   implemented_by: [cap.services.x.services.create.steps.create]
@@ -1242,7 +1242,7 @@ states:
   initial: Pending
   final: [ ]
 subjects:
-  - { id: xStatus, entity: data.entities.x, field: Status }
+  - { id: x_status, entity: data.entities.x, field: Status }
 create:
   requires: [ ]
   implemented_by: [cap.services.x.services.create.steps.create]
@@ -1251,7 +1251,7 @@ transitions:
     description: "a"
     from: [Pending]
     to: Active
-    requires: [ { lifecycle: cap.lifecycles.y, description: "前置状态必须为 Active", subject: [ xStatus ], states: [Active], on_violation: platform.errors.base.errors.CommonInternal } ]
+    requires: [ { lifecycle: cap.lifecycles.y, description: "前置状态必须为 Active", subject: [ x_status ], states: [Active], on_violation: platform.errors.base.errors.CommonInternal } ]
     implemented_by: [cap.services.x.services.activate.steps.transition]
 `
 	check := func(body string) string {
@@ -1268,7 +1268,7 @@ transitions:
 				"cap.lifecycles.y": {"data.entities.x\x00status": true},
 			},
 			lifecycleSubjectIDs: map[string]map[string]bool{
-				"cap.lifecycles.y": {"xStatus": true},
+				"cap.lifecycles.y": {"x_status": true},
 			},
 			entities: map[string]*entityInfo{"data.entities.x": {OwnerModule: "platform.registry.modules.x", Primary: "data.tables.x", Fields: []entityFieldInfo{{
 				Name: "Status", JSONName: "status", Type: "data.enums.x.enums.XStatus", SourceColumnRef: "data.tables.x.columns.status",
@@ -1293,15 +1293,15 @@ transitions:
 	if got := check(strings.Replace(valid, "cap.lifecycles.y", "cap.lifecycles.x", 1)); !strings.Contains(got, "requires itself") {
 		t.Fatalf("self requires not reported: %s", got)
 	}
-	if got := check(strings.Replace(valid, "subject: [ xStatus ]", "subject: [ missing_status ]", 1)); !strings.Contains(got, "not declared by cap.lifecycles.y") {
+	if got := check(strings.Replace(valid, "subject: [ x_status ]", "subject: [ missing_status ]", 1)); !strings.Contains(got, "not declared by cap.lifecycles.y") {
 		t.Fatalf("requires subject not declared by target lifecycle not reported: %s", got)
 	}
-	if got := check(strings.Replace(valid, "subject: [ xStatus ], ", "", 1)); !strings.Contains(got, "requires subject") {
+	if got := check(strings.Replace(valid, "subject: [ x_status ], ", "", 1)); !strings.Contains(got, "requires subject") {
 		t.Fatalf("missing requires subject not reported: %s", got)
 	}
-	repeatReq := `requires: [ { lifecycle: cap.lifecycles.y, description: "前置状态必须为 Active", subject: [ xStatus ], states: [Active], on_violation: platform.errors.base.errors.CommonInternal } ]`
+	repeatReq := `requires: [ { lifecycle: cap.lifecycles.y, description: "前置状态必须为 Active", subject: [ x_status ], states: [Active], on_violation: platform.errors.base.errors.CommonInternal } ]`
 	repeat := strings.Replace(valid, repeatReq,
-		`requires: [ { lifecycle: cap.lifecycles.y, description: "前置状态必须为 Active", subject: [ xStatus ], states: [Active], on_violation: platform.errors.base.errors.CommonInternal }, { lifecycle: cap.lifecycles.y, description: "前置状态必须为 Active", subject: [ xStatus ], states: [Active], on_violation: platform.errors.base.errors.CommonInternal } ]`, 1)
+		`requires: [ { lifecycle: cap.lifecycles.y, description: "前置状态必须为 Active", subject: [ x_status ], states: [Active], on_violation: platform.errors.base.errors.CommonInternal }, { lifecycle: cap.lifecycles.y, description: "前置状态必须为 Active", subject: [ x_status ], states: [Active], on_violation: platform.errors.base.errors.CommonInternal } ]`, 1)
 	if got := check(repeat); !strings.Contains(got, "repeats lifecycle") {
 		t.Fatalf("repeated requires lifecycle not reported: %s", got)
 	}
@@ -1325,7 +1325,7 @@ states:
   initial: Active
   final: [Active]
 subjects:
-  - { id: xStatus, entity: data.entities.x, field: Status }
+  - { id: x_status, entity: data.entities.x, field: Status }
 create:
   requires: [ ]
   implemented_by: [cap.services.x.services.create.steps.create]
@@ -1361,31 +1361,31 @@ func TestServiceTypesCompatibleIntegerBits(t *testing.T) {
 	c := &Checker{valueTypes: ValueTypes{
 		TypeFamilies: map[string]ValueTypeFamily{"integer": {}},
 		CustomTypes: map[string]contractspec.CustomValueType{
-			"id": {Type: "_types.basics.integer.64"},
+			"Id": {Type: "_types.basics.integer.64"},
 		},
 	}}
-	if c.serviceTypesCompatible("_types.basics.integer", "_types.customs.id") {
+	if c.serviceTypesCompatible("_types.basics.integer", "_types.customs.Id") {
 		t.Fatal("32-bit integer accepted as 64-bit id")
 	}
-	if c.serviceTypesCompatible("_types.customs.id", "_types.basics.integer") {
+	if c.serviceTypesCompatible("_types.customs.Id", "_types.basics.integer") {
 		t.Fatal("64-bit id accepted as 32-bit integer")
 	}
-	if !c.serviceTypesCompatible("_types.customs.id", "_types.customs.id") {
+	if !c.serviceTypesCompatible("_types.customs.Id", "_types.customs.Id") {
 		t.Fatal("matching id types rejected")
 	}
 	if !c.serviceTypesCompatible("_types.basics.integer", "_types.basics.integer") {
 		t.Fatal("matching integer types rejected")
 	}
-	if c.serviceTypesCompatible("_types.basics.integer.32", "_types.customs.id") {
+	if c.serviceTypesCompatible("_types.basics.integer.32", "_types.customs.Id") {
 		t.Fatal("integer.32 accepted as id (integer.64)")
 	}
-	if !c.serviceTypesCompatible("_types.basics.integer.64", "_types.customs.id") {
+	if !c.serviceTypesCompatible("_types.basics.integer.64", "_types.customs.Id") {
 		t.Fatal("integer.64 rejected as id (integer.64)")
 	}
 	if c.sameServiceType("_types.basics.integer.32", "_types.basics.integer.64") {
 		t.Fatal("sameServiceType treats integer.32 and integer.64 as equal")
 	}
-	if !c.sameServiceType("_types.customs.id", "_types.basics.integer.64") {
+	if !c.sameServiceType("_types.customs.Id", "_types.basics.integer.64") {
 		t.Fatal("sameServiceType does not resolve custom id to integer.64")
 	}
 }
@@ -1901,7 +1901,7 @@ schema_version: 1
 stability: draft
 do_not: []
 crons:
-  - id: cleanup
+  - id: Cleanup
     summary: "x"
     service: cap.services.x.services.get
     start_by: [cap.services.x.services.get.steps.entry]
@@ -1938,7 +1938,7 @@ crons:
 		t.Fatalf("unknown cron service not reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, rel, valid+`  - id: cleanup_again
+	writeCapFile(t, root, rel, valid+`  - id: CleanupAgain
     summary: "x"
     service: cap.services.x.services.get
     schedule: "0 * * * *"
@@ -3144,6 +3144,7 @@ func TestHTTPStatusCodes(t *testing.T) {
 }
 
 func TestCustomTypeNameCollision(t *testing.T) {
+	// 故意用历史小写结构名构造冲突，验证共享类型冲突检查本身仍能报错（schema pattern 另行拒绝该 key）。
 	root := t.TempDir()
 	schema := copyMeta(t, root, "data.tables")
 	if schema.ValueTypes.CustomTypes == nil {
@@ -3309,9 +3310,9 @@ tables:
 
 func TestCanonicalTypeRef(t *testing.T) {
 	c := &Checker{valueTypes: ValueTypes{CustomTypes: map[string]contractspec.CustomValueType{
-		"id":         {Type: "_types.basics.integer.64"},
-		"page_limit": {Type: "_types.basics.integer.32"},
-		"money":      {Type: "_types.basics.decimal"},
+		"Id":        {Type: "_types.basics.integer.64"},
+		"PageLimit": {Type: "_types.basics.integer.32"},
+		"Money":     {Type: "_types.basics.decimal"},
 	}}}
 	cases := []struct {
 		in   string
@@ -3325,8 +3326,8 @@ func TestCanonicalTypeRef(t *testing.T) {
 		{"_types.structures.array<_types.basics.integer.64>", "array<integer.64>"},
 		{"_types.structures.map<_types.basics.integer.64>", "map<integer.64>"},
 		{"_types.basics.integer.32", "integer.32"},
-		{"_types.customs.page_limit", "integer.32"},
-		{"_types.customs.money", "decimal"},
+		{"_types.customs.PageLimit", "integer.32"},
+		{"_types.customs.Money", "decimal"},
 		{"data.enums.x.enums.X", "data.enums.x.enums.X"},
 		{"_types.schemas.object", "object"},
 		{"data.tables.x.columns.id", "data.tables.x.columns.id"},
@@ -3364,8 +3365,8 @@ func TestHTTPIntegerBits(t *testing.T) {
 	c := &Checker{valueTypes: ValueTypes{
 		TypeFamilies: map[string]ValueTypeFamily{"integer": {}, "string": {}},
 		CustomTypes: map[string]contractspec.CustomValueType{
-			"id":          {Type: "_types.basics.integer.64"},
-			"page_offset": {Type: "_types.basics.integer.32"},
+			"Id":         {Type: "_types.basics.integer.64"},
+			"PageOffset": {Type: "_types.basics.integer.32"},
 		},
 	}}
 	cases := []struct {
@@ -3377,8 +3378,8 @@ func TestHTTPIntegerBits(t *testing.T) {
 	}{
 		{"_types.basics.integer.32", "_types.basics.integer.64", true, 32, 64},
 		{"_types.basics.integer.64", "_types.basics.integer.64", false, 64, 64},
-		{"_types.customs.page_offset", "_types.basics.integer.32", false, 32, 32},
-		{"_types.customs.page_offset", "_types.basics.integer.64", true, 32, 64},
+		{"_types.customs.PageOffset", "_types.basics.integer.32", false, 32, 32},
+		{"_types.customs.PageOffset", "_types.basics.integer.64", true, 32, 64},
 		{"_types.basics.string", "_types.basics.integer.32", false, 0, 0},
 		{"_types.basics.integer.32", "_types.basics.timestamp.long", false, 0, 0},
 	}
@@ -3414,7 +3415,7 @@ paths:
 	c := &Checker{root: root, valueTypes: ValueTypes{
 		TypeFamilies: map[string]ValueTypeFamily{"integer": {}},
 		CustomTypes: map[string]contractspec.CustomValueType{
-			"id": {Type: "_types.basics.integer.64"},
+			"Id": {Type: "_types.basics.integer.64"},
 		},
 	}}
 	c.checkHTTPBindings(schema, map[string]serviceMeta{
@@ -3518,7 +3519,7 @@ schema_version: 1
 stability: draft
 do_not: []
 crons:
-  - id: cleanup
+  - id: Cleanup
     summary: "x"
     service: %s
     start_by: %s
@@ -3539,7 +3540,7 @@ crons:
 		}
 		return out
 	}
-	cronKey := "cap.crons.crons.cleanup"
+	cronKey := "cap.crons.crons.Cleanup"
 	check := func(startBy, stopBy string, startSteps, stopSteps map[string]map[string]bool, ids map[string]bool) []string {
 		t.Helper()
 		writeCapFile(t, root, "contracts/capabilities/crons.yaml", doc(startBy, stopBy))

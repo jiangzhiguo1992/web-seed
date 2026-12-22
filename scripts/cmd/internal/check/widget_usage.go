@@ -149,17 +149,6 @@ func stringSetFromAny(raw any) map[string]bool {
 	return out
 }
 
-func duplicateString(items []string) string {
-	seen := map[string]bool{}
-	for _, item := range items {
-		if seen[item] {
-			return item
-		}
-		seen[item] = true
-	}
-	return ""
-}
-
 func widgetGroupNames(group map[string]any) []string {
 	out := make([]string, 0, len(group))
 	for name := range group {

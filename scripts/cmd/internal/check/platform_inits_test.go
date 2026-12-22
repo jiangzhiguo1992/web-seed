@@ -11,13 +11,13 @@ func validInitsDoc() map[string]any {
 	return map[string]any{
 		"backend": []any{
 			map[string]any{"id": "initLogging", "summary": "x", "rule": "初始化日志"},
-			map[string]any{"id": "startX", "summary": "x", "cron": "cap.crons.crons.x"},
+			map[string]any{"id": "startX", "summary": "x", "cron": "cap.crons.crons.X"},
 			map[string]any{"id": "init_token", "summary": "x", "service": "cap.services.token.services.init"},
 		},
 		"frontend": map[string]any{
 			"admin": []any{
-				map[string]any{"id": "prepare", "summary": "x", "rule": "初始化本地状态"},
-				map[string]any{"id": "profile", "summary": "x", "flow": "feature.flows.auth.operations.profile"},
+				map[string]any{"id": "_prepare", "summary": "x", "rule": "初始化本地状态"},
+				map[string]any{"id": "_profile", "summary": "x", "flow": "feature.flows.auth.operations.profile"},
 			},
 		},
 	}
@@ -27,7 +27,7 @@ func initsChecker(doc map[string]any) *Checker {
 	return &Checker{
 		initsDoc:   doc,
 		initsRel:   "contracts/platform/inits.yaml",
-		cronIDs:    map[string]bool{"cap.crons.crons.x": true},
+		cronIDs:    map[string]bool{"cap.crons.crons.X": true},
 		serviceIDs: map[string]bool{"cap.services.token.services.init": true},
 		serviceParamDecls: map[string]map[string]string{
 			"cap.services.token.services.init": {"ctx": "context.Context"},
@@ -60,7 +60,7 @@ func TestPlatformInitsRejectsUnknownService(t *testing.T) {
 func TestPlatformInitsRejectsUnknownCron(t *testing.T) {
 	doc := validInitsDoc()
 	method := doc["backend"].([]any)[1].(map[string]any)
-	method["cron"] = "cap.crons.crons.missing"
+	method["cron"] = "cap.crons.crons.Missing"
 	c := initsChecker(doc)
 	c.checkPlatformInits()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[inits-refs]") {
@@ -83,7 +83,7 @@ func TestPlatformInitsRejectsDuplicateCron(t *testing.T) {
 	doc := validInitsDoc()
 	backend := doc["backend"].([]any)
 	backend[2].(map[string]any)["service"] = ""
-	backend[2].(map[string]any)["cron"] = "cap.crons.crons.x"
+	backend[2].(map[string]any)["cron"] = "cap.crons.crons.X"
 	c := initsChecker(doc)
 	c.checkPlatformInits()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "started more than once") {
@@ -94,7 +94,7 @@ func TestPlatformInitsRejectsDuplicateCron(t *testing.T) {
 func TestPlatformInitsRejectsMultipleBackendTargets(t *testing.T) {
 	doc := validInitsDoc()
 	method := doc["backend"].([]any)[0].(map[string]any)
-	method["cron"] = "cap.crons.crons.x"
+	method["cron"] = "cap.crons.crons.X"
 	c := initsChecker(doc)
 	c.checkPlatformInits()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[inits-structure]") {
@@ -135,7 +135,7 @@ func TestPlatformInitsRejectsClientMismatch(t *testing.T) {
 func TestPlatformInitsRejectsDuplicateBackendMethod(t *testing.T) {
 	doc := validInitsDoc()
 	backend := doc["backend"].([]any)
-	backend = append(backend, map[string]any{"id": "startX", "summary": "x", "cron": "cap.crons.crons.x"})
+	backend = append(backend, map[string]any{"id": "startX", "summary": "x", "cron": "cap.crons.crons.X"})
 	doc["backend"] = backend
 	c := initsChecker(doc)
 	c.checkPlatformInits()
@@ -147,7 +147,7 @@ func TestPlatformInitsRejectsDuplicateBackendMethod(t *testing.T) {
 func TestPlatformInitsRejectsDuplicateFrontendMethod(t *testing.T) {
 	doc := validInitsDoc()
 	methods := doc["frontend"].(map[string]any)["admin"].([]any)
-	methods = append(methods, map[string]any{"id": "prepare", "summary": "x", "rule": "初始化状态"})
+	methods = append(methods, map[string]any{"id": "_prepare", "summary": "x", "rule": "初始化状态"})
 	doc["frontend"].(map[string]any)["admin"] = methods
 	c := initsChecker(doc)
 	c.checkPlatformInits()
@@ -167,10 +167,10 @@ schema_version: 1
 stability: draft
 do_not: [ "x" ]
 backend:
-  - { id: startX, summary: "x", cron: cap.crons.crons.x }
+  - { id: startX, summary: "x", cron: cap.crons.crons.X }
 frontend:
   admin:
-    - { id: profile, summary: "x", flow: feature.flows.auth.operations.profile }
+    - { id: _profile, summary: "x", flow: feature.flows.auth.operations.profile }
 `
 	if errs := ValidateScaffold(root, "platform.inits", []byte(body), "inits.yaml"); len(errs) != 0 {
 		t.Fatalf("platform.inits schema rejected: %v", errs)
@@ -180,7 +180,7 @@ frontend:
 func TestPlatformInitsRejectsServiceParams(t *testing.T) {
 	c := initsChecker(validInitsDoc())
 	c.serviceParamDecls = map[string]map[string]string{
-		"cap.services.token.services.init": {"ctx": "context.Context", "account_id": "_types.customs.id"},
+		"cap.services.token.services.init": {"ctx": "context.Context", "account_id": "_types.customs.Id"},
 	}
 	c.checkPlatformInits()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[inits-params]") {
@@ -190,9 +190,9 @@ func TestPlatformInitsRejectsServiceParams(t *testing.T) {
 
 func TestPlatformInitsRejectsCronHandlerParams(t *testing.T) {
 	c := initsChecker(validInitsDoc())
-	c.cronServices = map[string]string{"cap.crons.crons.x": "cap.services.token.services.init"}
+	c.cronServices = map[string]string{"cap.crons.crons.X": "cap.services.token.services.init"}
 	c.serviceParamDecls = map[string]map[string]string{
-		"cap.services.token.services.init": {"ctx": "context.Context", "account_id": "_types.customs.id"},
+		"cap.services.token.services.init": {"ctx": "context.Context", "account_id": "_types.customs.Id"},
 	}
 	c.checkPlatformInits()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[inits-params]") {
@@ -225,8 +225,8 @@ func TestPlatformInitsParamsIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(body)
-	text = strings.Replace(text, "backend:\n", "backend:\n  - { id: bad_service, summary: \"x\", service: cap.services.token.services.Issue }\n  - { id: bad_cron, summary: \"x\", cron: cap.crons.crons.cleanup }\n", 1)
-	text = strings.Replace(text, "  admin:\n", "  admin:\n    - { id: bad_flow, summary: \"x\", flow: feature.flows.auth.operations.login }\n", 1)
+	text = strings.Replace(text, "backend:\n", "backend:\n  - { id: badService, summary: \"x\", service: cap.services.token.services.Issue }\n  - { id: badCron, summary: \"x\", cron: cap.crons.crons.Cleanup }\n", 1)
+	text = strings.Replace(text, "  admin:\n", "  admin:\n    - { id: _badFlow, summary: \"x\", flow: feature.flows.auth.operations.login }\n", 1)
 	if err := os.WriteFile(initsPath, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +241,7 @@ func TestPlatformInitsParamsIntegration(t *testing.T) {
 	}
 	errs := RunWithOptions(tmp, Options{AllowMissingRuleTests: true, SkipCodeLayout: true})
 	got := strings.Join(errs, "\n")
-	for _, want := range []string{"bad_service", "bad_cron", "bad_flow"} {
+	for _, want := range []string{"badService", "badCron", "_badFlow"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing inits-params error for %s:\n%s", want, got)
 		}
@@ -254,7 +254,7 @@ func TestPlatformInitsParamsIntegration(t *testing.T) {
 func TestPlatformInitsRejectsDuplicateFrontendFlow(t *testing.T) {
 	doc := validInitsDoc()
 	methods := doc["frontend"].(map[string]any)["admin"].([]any)
-	methods = append(methods, map[string]any{"id": "profile2", "summary": "x", "flow": "feature.flows.auth.operations.profile"})
+	methods = append(methods, map[string]any{"id": "_profile2", "summary": "x", "flow": "feature.flows.auth.operations.profile"})
 	doc["frontend"].(map[string]any)["admin"] = methods
 	c := initsChecker(doc)
 	c.checkPlatformInits()

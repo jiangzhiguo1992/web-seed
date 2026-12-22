@@ -36,7 +36,7 @@
 5. **删除无用声明**：删除 `role_model`、顶层 `protocols`、顶层 `actions` 以及仅服务于它们的 `permission-entry-points` / `role-model` / `rbac-static-roles` 规则；删除配置 `platform.configs.backend.security.roles.max_inheritance_depth`（`role_model` 已无）。权限点目录保留 `permissions[].resource` / `action` 字段，`action` 用 schema enum 固定为 `create/read/update/delete`。
 6. **脚本与消费方同步**：`gen_pages` 与 `gen_http_routes` 读取 `requirements.protocols`；`gen_rbac` 按 permissions + requirements 三组输出统计总览；`platform.logs` 的 `step_kind` / `action_step_kind` 枚举加入 `perm`；测试覆盖 `requirements` 双向三组、perm step 与 `permission-coverage`。
 
-7. **边界加固与真实实例**：`checkRbac` / `checkRbacRequirements` 对重复 requirement 目标、空 permissions、重复 permission、`when` 分支未声明 input/非法引用做硬校验并补测试；新增真实 `kind: perm` 实例——`feature.pages.account_list.actions.activate.steps.require_permission` 与 `cap.services.account.services.Update.steps.require_permission`，并同步登记 `requirements.actions` / `requirements.services`。
+7. **边界加固与真实实例**：`checkRbac` / `checkRbacRequirements` 对重复 requirement 目标、空 permissions、重复 permission、`when` 分支未声明 input/非法引用做硬校验并补测试；新增真实 `kind: perm` 实例——`feature.pages.account_list.actions._activate.steps.require_permission` 与 `cap.services.account.services.Update.steps.require_permission`，并同步登记 `requirements.actions` / `requirements.services`。
 8. **运行时复核（已证实）**：`apps/api/internal/platform/httpserver/server.go` 与 `apps/api/internal/composition/adminapi/app.go` 当前没有 `authentication` / `authorization` / `permission` 中间件，也没有 `Authorization` / `Bearer` / `permission` 的 Go 实现；因此契约中的权限链尚未运行时落地，不把 `make contract-check` 的通过当作运行时证据。`apps/api/internal/generated/errors_gen.go` 已有 `COMMON_FORBIDDEN` → 10003 / 403 的映射，本次补 `problem_test.go` 的 403 映射断言，并在 `platform.quality.must_test` 登记 `permission_middleware`（status=planned）跟踪实现缺口。
 
 ## 否决方案

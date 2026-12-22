@@ -89,7 +89,7 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.login.actions.submit",
+          "action": "feature.pages.login.actions._submit",
           "from": "params"
         }
       ],
@@ -109,7 +109,7 @@ export const pageMeta = {
           {
             "description": "账号标识",
             "name": "identifier",
-            "type": "_types.customs.auth_identifier",
+            "type": "_types.customs.AuthIdentifier",
             "nullable": false,
             "edit": true,
             "autocomplete": "username"
@@ -129,7 +129,7 @@ export const pageMeta = {
     "verify_code_form": {
       "actions": [
         {
-          "action": "feature.pages.login.actions.verifyCode",
+          "action": "feature.pages.login.actions._verifyCode",
           "from": "params"
         }
       ],
@@ -149,7 +149,7 @@ export const pageMeta = {
           {
             "description": "账号标识",
             "name": "identifier",
-            "type": "_types.customs.verification_target",
+            "type": "_types.customs.VerificationTarget",
             "nullable": false,
             "edit": true,
             "autocomplete": "username"
@@ -164,14 +164,14 @@ export const pageMeta = {
           {
             "description": "账号 ID",
             "name": "accountID",
-            "type": "_types.customs.id",
+            "type": "_types.customs.Id",
             "nullable": true,
             "edit": true
           },
           {
             "description": "验证码",
             "name": "code",
-            "type": "_types.customs.verification_code",
+            "type": "_types.customs.VerificationCode",
             "nullable": false,
             "edit": true,
             "autocomplete": "one-time-code",
@@ -203,7 +203,7 @@ export const pageMeta = {
   },
   "actions": [
     {
-      "name": "back",
+      "name": "_back",
       "summary": "返回上一页",
       "steps": [
         {
@@ -219,7 +219,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "sendCode",
+      "name": "_sendCode",
       "summary": "发送验证码",
       "params": [
         {
@@ -230,7 +230,7 @@ export const pageMeta = {
         },
         {
           "id": "identifier",
-          "type": "_types.customs.verification_target",
+          "type": "_types.customs.VerificationTarget",
           "nullable": false,
           "required": false
         },
@@ -242,7 +242,7 @@ export const pageMeta = {
         },
         {
           "id": "accountID",
-          "type": "_types.customs.id",
+          "type": "_types.customs.Id",
           "nullable": true,
           "required": false
         }
@@ -251,7 +251,7 @@ export const pageMeta = {
         {
           "id": "verification",
           "type": "cap.services.verification.schemas.VerificationSent",
-          "value": "feature.pages.login.actions.sendCode.steps.call.output.verification",
+          "value": "feature.pages.login.actions._sendCode.steps.call.output.verification",
           "nullable": false
         }
       ],
@@ -362,7 +362,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "submit",
+      "name": "_submit",
       "summary": "登录",
       "params": [
         {
@@ -373,7 +373,7 @@ export const pageMeta = {
         },
         {
           "id": "identifier",
-          "type": "_types.customs.auth_identifier",
+          "type": "_types.customs.AuthIdentifier",
           "nullable": false,
           "required": false
         },
@@ -388,7 +388,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.auth.schemas.AuthResult",
-          "value": "feature.pages.login.actions.submit.steps.call.output.result",
+          "value": "feature.pages.login.actions._submit.steps.call.output.result",
           "nullable": false
         }
       ],
@@ -428,7 +428,7 @@ export const pageMeta = {
             },
             {
               "id": "deviceID",
-              "value": "feature.pages.login.actions.submit.steps.readDevice.output.deviceID",
+              "value": "feature.pages.login.actions._submit.steps.readDevice.output.deviceID",
               "description": "输入 device_id"
             }
           ],
@@ -533,7 +533,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "verifyCode",
+      "name": "_verifyCode",
       "summary": "校验验证码",
       "params": [
         {
@@ -544,7 +544,7 @@ export const pageMeta = {
         },
         {
           "id": "identifier",
-          "type": "_types.customs.verification_target",
+          "type": "_types.customs.VerificationTarget",
           "nullable": false,
           "required": false
         },
@@ -556,13 +556,13 @@ export const pageMeta = {
         },
         {
           "id": "code",
-          "type": "_types.customs.verification_code",
+          "type": "_types.customs.VerificationCode",
           "nullable": false,
           "required": false
         },
         {
           "id": "accountID",
-          "type": "_types.customs.id",
+          "type": "_types.customs.Id",
           "nullable": true,
           "required": false
         }
@@ -571,7 +571,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.verification.schemas.VerificationResult",
-          "value": "feature.pages.login.actions.verifyCode.steps.call.output.result",
+          "value": "feature.pages.login.actions._verifyCode.steps.call.output.result",
           "nullable": false
         }
       ],
@@ -793,10 +793,10 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions.back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.login.actions.back") }, () => "返回上一页") : null
-    const render_codeForm = () => isVisible("codeForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions.verifyCode") } }, [fieldBlock("authType"), fieldBlock("identifier"), fieldBlock("purpose"), fieldBlock("accountID"), fieldBlock("code"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("codeForm", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions.verifyCode" }, () => '提交')]) : null
-    const render_passwordForm = () => isVisible("passwordForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions.submit") } }, [fieldBlock("authType"), fieldBlock("identifier"), fieldBlock("password"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("passwordForm", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions.submit" }, () => '提交')]) : null
-    const render_sendCodeBtn = () => isVisible("sendCodeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions.sendCode", disabled: !isEnabled("sendCodeBtn", 'click'), onClick: () => emit('action', "feature.pages.login.actions.sendCode") }, () => "发送验证码") : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.login.actions._back") }, () => "返回上一页") : null
+    const render_codeForm = () => isVisible("codeForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions._verifyCode") } }, [fieldBlock("authType"), fieldBlock("identifier"), fieldBlock("purpose"), fieldBlock("accountID"), fieldBlock("code"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("codeForm", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions._verifyCode" }, () => '提交')]) : null
+    const render_passwordForm = () => isVisible("passwordForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions._submit") } }, [fieldBlock("authType"), fieldBlock("identifier"), fieldBlock("password"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("passwordForm", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions._submit" }, () => '提交')]) : null
+    const render_sendCodeBtn = () => isVisible("sendCodeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions._sendCode", disabled: !isEnabled("sendCodeBtn", 'click'), onClick: () => emit('action', "feature.pages.login.actions._sendCode") }, () => "发送验证码") : null
     return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "login", 'data-presentation': "route", 'data-testid': "page.login" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.login.element.backBtn" }, [render_backBtn()]),

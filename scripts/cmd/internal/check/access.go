@@ -25,8 +25,8 @@ const (
 var accessRecordSideOrder = []string{"backend", "frontend"}
 
 var accessRecordSideTable = map[string]string{
-	"backend":  "audit_backend_log",
-	"frontend": "audit_frontend_log",
+	"backend":  "data.storage.tables.postgres.webseed.audit_backend_log",
+	"frontend": "data.storage.tables.postgres.webseed.audit_frontend_log",
 }
 
 var accessRequiredRecordFields = map[string][]string{
@@ -51,11 +51,6 @@ var accessForbiddenRecordFields = map[string][]string{
 		"verification_code", "email", "phone", "local_storage", "session_storage", "clipboard", "form_data",
 		"input_value", "captcha", "geolocation", "password_confirmation", "otp",
 	},
-}
-
-type accessColumn struct {
-	typ      string
-	nullable bool
 }
 
 type accessAudit struct {
@@ -183,19 +178,6 @@ func accessAuditWriteStep(doc map[string]any, serviceID, queryID string) map[str
 		}
 	}
 	return nil
-}
-
-func accessAddedRows(db map[string]any) []map[string]any {
-	var rows []map[string]any
-	added, _ := asMap(db["added"])
-	for _, rawRows := range added {
-		for _, raw := range asList(rawRows) {
-			if row, ok := asMap(raw); ok {
-				rows = append(rows, row)
-			}
-		}
-	}
-	return rows
 }
 
 // checkAccessRecordWiring 校验 records.fields 字段到 schema、service step input 与 insert query 的赋值链。
@@ -422,13 +404,13 @@ func (c *Checker) checkAccessAudits(rel string, doc map[string]any, queueIDs map
 		}
 		if backend {
 			audit.protocol = c.accessAuditString(rel, where, "protocol", item["protocol"])
-			if audit.table != "" && audit.table != "audit_backend_log" {
-				c.rulef("access-audit", "%s: %s.table %q must be audit_backend_log for a backend audit", rel, where, audit.table)
+			if audit.table != "" && audit.table != accessRecordSideTable["backend"] {
+				c.rulef("access-audit", "%s: %s.table %q must be %s for a backend audit", rel, where, audit.table, accessRecordSideTable["backend"])
 			}
 		} else {
 			audit.action = c.accessAuditString(rel, where, "action", item["action"])
-			if audit.table != "" && audit.table != "audit_frontend_log" {
-				c.rulef("access-audit", "%s: %s.table %q must be audit_frontend_log for a frontend audit", rel, where, audit.table)
+			if audit.table != "" && audit.table != accessRecordSideTable["frontend"] {
+				c.rulef("access-audit", "%s: %s.table %q must be %s for a frontend audit", rel, where, audit.table, accessRecordSideTable["frontend"])
 			}
 		}
 		if audit.table != "" {
@@ -589,7 +571,7 @@ func (c *Checker) checkAccessAuditPolicy(rel string) {
 		if idxPermission, ok := order["permission"]; ok && order["audits"] >= idxPermission {
 			c.rulef("access-audit-policy", "%s: audits middleware must run before permission", rel)
 		}
-		for _, token := range []string{"platform.access.audits", "cap.queues.queues.AuditEvent", "成功", "失败", "anonymous", "access_log", "不影响"} {
+		for _, token := range []string{"platform.access.audits", "cap.queues.queues.AuditEvent", "成功", "失败", "anonymous", "accessLog", "不影响"} {
 			if !strings.Contains(rulesText, token) {
 				c.rulef("access-audit-policy", "%s: audits middleware rules must contain %q", rel, token)
 			}
@@ -598,30 +580,26 @@ func (c *Checker) checkAccessAuditPolicy(rel string) {
 	c.checkAuditFailureQuality(rel)
 }
 
-// loadAccessTableColumns 收集 data.tables 物理表的列（类型/可空），供 records.fields 对账。
-func (c *Checker) loadAccessTableColumns() map[string]map[string]accessColumn {
-	out := map[string]map[string]accessColumn{}
-	for _, file := range glob(c.root, "contracts/data/tables/*.yaml") {
-		doc, err := c.loadYAML(file)
-		if err != nil {
+// loadAccessTableColumns 把 storage 表全路径映射到其 data.tables 文件的显式列；
+// 复用 checkTables 缓存的 tableDocs，不重复读盘，也不把 base 继承列算进审计字段对账。
+func (c *Checker) loadAccessTableColumns() map[string]map[string]columnMeta {
+	out := map[string]map[string]columnMeta{}
+	for storageID, tableID := range c.storageTables {
+		doc, ok := c.tableDocs[tableID]
+		if !ok {
 			continue
 		}
-		table, _ := asMap(doc["table"])
-		name := stringValue(table["name"])
-		if name == "" {
-			continue
-		}
-		cols := map[string]accessColumn{}
+		cols := map[string]columnMeta{}
 		for _, raw := range asList(doc["columns"]) {
 			col, _ := asMap(raw)
-			colName := stringValue(col["id"])
-			if colName == "" {
+			name := stringValue(col["id"])
+			if name == "" {
 				continue
 			}
 			nullable, _ := col["nullable"].(bool)
-			cols[colName] = accessColumn{typ: stringValue(col["type"]), nullable: nullable}
+			cols[name] = columnMeta{typ: stringValue(col["type"]), nullable: nullable}
 		}
-		out[name] = cols
+		out[storageID] = cols
 	}
 	return out
 }
@@ -644,7 +622,7 @@ func (c *Checker) checkAccessStorageTables(rel string, recordsRoot map[string]an
 }
 
 // checkAccessStorageColumns 校验 records.tables 的物理表存在，且 records 的 backend/frontend 字段分别与各自审计表的列自洽。
-func (c *Checker) checkAccessStorageColumns(rel string, recordsRoot map[string]any, records accessRecordsBySide, tableColumns map[string]map[string]accessColumn) {
+func (c *Checker) checkAccessStorageColumns(rel string, recordsRoot map[string]any, records accessRecordsBySide, tableColumns map[string]map[string]columnMeta) {
 	for _, side := range accessRecordSideOrder {
 		table := accessRecordSideTable[side]
 		cols, ok := tableColumns[table]
@@ -934,7 +912,7 @@ func (c *Checker) checkAccessAuths(rel string, doc map[string]any, protocolOps m
 	}
 }
 
-// checkAccessRateLimitMiddleware 校验 limits 与 middleware 的 rate_limit 项双向引用。
+// checkAccessRateLimitMiddleware 校验 limits 与 middleware 的 rateLimit 项双向引用。
 func (c *Checker) checkAccessRateLimitMiddleware(rel string) {
 	doc, err := c.loadYAML(filepath.Join(c.root, accessMiddlewareRel))
 	if err != nil {
@@ -945,18 +923,18 @@ func (c *Checker) checkAccessRateLimitMiddleware(rel string) {
 	rulesText := ""
 	for _, raw := range asList(doc["chain"]) {
 		item, _ := asMap(raw)
-		if stringValue(item["id"]) == "rate_limit" {
+		if stringValue(item["id"]) == "rateLimit" {
 			found = true
 			rulesText = middlewareRulesText(item)
 			break
 		}
 	}
 	if !found {
-		c.rulef("access-rate-limit-policy", "%s: limits require a rate_limit item in %s.chain", rel, accessMiddlewareRel)
+		c.rulef("access-rate-limit-policy", "%s: limits require a rateLimit item in %s.chain", rel, accessMiddlewareRel)
 		return
 	}
 	if !strings.Contains(rulesText, accessLimitsReferenceToken) {
-		c.rulef("access-rate-limit-policy", "%s: %s rate_limit.rules must reference %s", rel, accessMiddlewareRel, accessLimitsReferenceToken)
+		c.rulef("access-rate-limit-policy", "%s: %s rateLimit.rules must reference %s", rel, accessMiddlewareRel, accessLimitsReferenceToken)
 	}
 }
 

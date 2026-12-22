@@ -85,7 +85,7 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.dictionary_import.actions.submit",
+          "action": "feature.pages.dictionary_import.actions._submit",
           "from": "params"
         }
       ],
@@ -119,7 +119,7 @@ export const pageMeta = {
   },
   "actions": [
     {
-      "name": "submit",
+      "name": "_submit",
       "summary": "批量导入字典",
       "params": [
         {
@@ -133,7 +133,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.dictionary.schemas.ImportResult",
-          "value": "feature.pages.dictionary_import.actions.submit.steps.call.output.result",
+          "value": "feature.pages.dictionary_import.actions._submit.steps.call.output.result",
           "nullable": false
         }
       ],
@@ -283,7 +283,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_importForm = () => isVisible("importForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_import.actions.submit") } }, [fieldBlock("input"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("importForm", 'submit'), 'data-testid': "page.dictionary_import.action.feature.pages.dictionary_import.actions.submit" }, () => '提交')]) : null
+    const render_importForm = () => isVisible("importForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_import.actions._submit") } }, [fieldBlock("input"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("importForm", 'submit'), 'data-testid': "page.dictionary_import.action.feature.pages.dictionary_import.actions._submit" }, () => '提交')]) : null
     return () => renderWidget('page', { as: "div", class: "ui-dialog", 'data-page': "dictionary_import", 'data-presentation': "dialog", 'data-testid': "page.dictionary_import" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_import.element.importForm" }, [render_importForm()]),

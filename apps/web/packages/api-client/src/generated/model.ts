@@ -178,6 +178,123 @@ export interface Attachment {
   replaces_id?: number | null
 }
 
+export interface AuditBackendLog {
+  id: number
+  status: number
+  created_at: number
+  updated_at: number
+  deleted_at?: number | null
+  event_id: string
+  actor_id: string
+  action: string
+  module: string
+  sub_module: string
+  target_type: string
+  target_id: string
+  result: string
+  request_id: string
+  occurred_at: number
+  before?: unknown
+  after?: unknown
+  ip?: string | null
+  device_id?: string | null
+  count?: number | null
+  trace_id: string
+  operation: string
+  method: string
+  path: string
+  http_status: number
+  duration_ms: number
+  client: string
+  auth_mode: string
+  actor_type?: string | null
+  user_agent?: string | null
+  referer?: string | null
+  role?: string | null
+  permissions?: unknown
+  error_code?: string | null
+  request_bytes?: number | null
+  response_bytes?: number | null
+  app?: string | null
+  target_version?: string | null
+}
+
+export interface AuditFrontendLog {
+  id: number
+  status: number
+  created_at: number
+  updated_at: number
+  deleted_at?: number | null
+  event_id: string
+  actor_id: string
+  action: string
+  module: string
+  sub_module: string
+  target_type: string
+  target_id: string
+  result: string
+  request_id: string
+  occurred_at: number
+  before?: unknown
+  after?: unknown
+  ip?: string | null
+  device_id?: string | null
+  count: number
+  trace_id?: string | null
+  page: string
+  page_action: string
+  action_step: string
+  trigger?: string | null
+  client: string
+  page_route?: string | null
+  app_version?: string | null
+  platform?: string | null
+  locale?: string | null
+  timezone?: string | null
+  role?: string | null
+  user_agent?: string | null
+  referer?: string | null
+  duration_ms?: number | null
+  error_code?: string | null
+}
+
+export interface AuthEmail {
+  id: number
+  status: AuthContactStatus
+  created_at: number
+  updated_at: number
+  deleted_at?: number | null
+  account_id?: number | null
+  username: string
+  domain: string
+  entity?: string | null
+  tld?: string | null
+}
+
+export interface AuthPhone {
+  id: number
+  status: AuthContactStatus
+  created_at: number
+  updated_at: number
+  deleted_at?: number | null
+  account_id?: number | null
+  code: string
+  number: string
+  operator?: string | null
+}
+
+export interface AuthPwd {
+  id: number
+  status: AuthPwdStatus
+  created_at: number
+  updated_at: number
+  deleted_at?: number | null
+  account_id?: number | null
+  username: string
+  failed_login_count: number
+  locked_until?: number | null
+}
+
 export interface Dictionary {
   id: number
   status: DictionaryStatus
@@ -191,6 +308,22 @@ export interface Dictionary {
   sort: number
   remark?: string | null
   extra?: unknown
+}
+
+export interface Token {
+  id: number
+  status: TokenStatus
+  created_at: number
+  updated_at: number
+  deleted_at?: number | null
+  account_id: number
+  user_id?: number | null
+  device_id?: string | null
+  access_expire_at: number
+  refresh_expire_at: number
+  revoked_at?: number | null
+  revoke_reason?: TokenRevokeReason | null
+  replaced_by_id?: number | null
 }
 
 export interface Unit {
@@ -208,5 +341,35 @@ export interface Unit {
   step: number
   sort: number
   remark?: string | null
+}
+
+export interface VerificationAction {
+  id: number
+  status: number
+  created_at: number
+  updated_at: number
+  deleted_at?: number | null
+  verification_id: number
+  account_id: number
+  result: VerificationResult
+  request_ip?: string | null
+  device_id?: string | null
+  location?: string | null
+}
+
+export interface VerificationBody {
+  id: number
+  status: VerificationStatus
+  created_at: number
+  updated_at: number
+  deleted_at?: number | null
+  account_id: number
+  auth_type: AuthType
+  auth_id: number
+  purpose: VerificationPurpose
+  sent_at?: number | null
+  expire_at: number
+  consumed_at?: number | null
+  attempt_count: number
 }
 

@@ -26,7 +26,7 @@ operations:
   - id: create
     summary: "x"
     params:
-      - { id: id, type: _types.customs.id, description: "x" }
+      - { id: id, type: _types.customs.Id, description: "x" }
     returns:
       - { id: result, type: _types.basics.string, value: feature.flows.x.operations.create.steps.create.output.result, nullable: false, description: "x" }
       - { id: err, type: error, value: '*', nullable: false, description: "x" }
@@ -102,7 +102,7 @@ func newFlowChecker(t *testing.T, flow, page string) *Checker {
 			},
 		},
 		pageParamTypes: map[string]map[string]string{
-			"cap.services.x.services.create": {"id": "_types.customs.id"},
+			"cap.services.x.services.create": {"id": "_types.customs.Id"},
 		},
 		methodReturns: map[string]map[string]returnType{
 			"cap.services.x.services.create": {"result": {typ: "_types.basics.string"}},
@@ -833,7 +833,7 @@ func TestFlowModelProtocolsInfo(t *testing.T) {
 }
 
 func TestFlowModelErrorSourceCode(t *testing.T) {
-	flow := mustReplace(t, validFlowModelYAML(), "        errors: []", "        errors:\n          - error: platform.errors.account.errors.AccountNotFound\n            sources:\n              - code: 99999\n                err: platform.i18n.account.strings.not_found")
+	flow := mustReplace(t, validFlowModelYAML(), "        errors: []", "        errors:\n          - error: platform.errors.account.errors.AccountNotFound\n            sources:\n              - code: 99999\n                err: platform.i18n.account.strings.NotFound")
 	// Backend step with a protocol and code-bearing error source.
 	flow = mustReplace(t, flow, "        kind: frontend", "        kind: backend\n        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.get")
 	c := newFlowModelChecker(t, flow)

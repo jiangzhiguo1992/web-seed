@@ -95,7 +95,7 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.attachment_upload.actions.submit",
+          "action": "feature.pages.attachment_upload.actions._submit",
           "from": "params"
         }
       ],
@@ -115,7 +115,7 @@ export const pageMeta = {
           {
             "description": "所有者 ID",
             "name": "ownerID",
-            "type": "_types.customs.id",
+            "type": "_types.customs.Id",
             "nullable": false,
             "edit": true
           },
@@ -150,7 +150,7 @@ export const pageMeta = {
           {
             "description": "大小（字节）",
             "name": "sizeBytes",
-            "type": "_types.customs.byte_size",
+            "type": "_types.customs.ByteSize",
             "nullable": false,
             "edit": true
           },
@@ -171,7 +171,7 @@ export const pageMeta = {
           {
             "description": "替换附件 ID",
             "name": "replacesID",
-            "type": "_types.customs.id",
+            "type": "_types.customs.Id",
             "nullable": true,
             "edit": true
           }
@@ -192,7 +192,7 @@ export const pageMeta = {
   },
   "actions": [
     {
-      "name": "submit",
+      "name": "_submit",
       "summary": "创建附件上传",
       "params": [
         {
@@ -203,7 +203,7 @@ export const pageMeta = {
         },
         {
           "id": "ownerID",
-          "type": "_types.customs.id",
+          "type": "_types.customs.Id",
           "nullable": false,
           "required": false
         },
@@ -233,7 +233,7 @@ export const pageMeta = {
         },
         {
           "id": "sizeBytes",
-          "type": "_types.customs.byte_size",
+          "type": "_types.customs.ByteSize",
           "nullable": false,
           "required": false
         },
@@ -251,7 +251,7 @@ export const pageMeta = {
         },
         {
           "id": "replacesID",
-          "type": "_types.customs.id",
+          "type": "_types.customs.Id",
           "nullable": true,
           "required": false
         }
@@ -260,7 +260,7 @@ export const pageMeta = {
         {
           "id": "ticket",
           "type": "cap.services.attachment.schemas.UploadTicket",
-          "value": "feature.pages.attachment_upload.actions.submit.steps.call.output.ticket",
+          "value": "feature.pages.attachment_upload.actions._submit.steps.call.output.ticket",
           "nullable": false
         }
       ],
@@ -457,7 +457,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_uploadForm = () => isVisible("uploadForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.attachment_upload.actions.submit") } }, [fieldBlock("ownerTableName"), fieldBlock("ownerID"), fieldBlock("purpose"), fieldBlock("sort"), fieldBlock("originalName"), fieldBlock("contentType"), fieldBlock("sizeBytes"), fieldBlock("sha256"), fieldBlock("visibility"), fieldBlock("replacesID"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("uploadForm", 'submit'), 'data-testid': "page.attachment_upload.action.feature.pages.attachment_upload.actions.submit" }, () => '提交')]) : null
+    const render_uploadForm = () => isVisible("uploadForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.attachment_upload.actions._submit") } }, [fieldBlock("ownerTableName"), fieldBlock("ownerID"), fieldBlock("purpose"), fieldBlock("sort"), fieldBlock("originalName"), fieldBlock("contentType"), fieldBlock("sizeBytes"), fieldBlock("sha256"), fieldBlock("visibility"), fieldBlock("replacesID"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("uploadForm", 'submit'), 'data-testid': "page.attachment_upload.action.feature.pages.attachment_upload.actions._submit" }, () => '提交')]) : null
     return () => renderWidget('page', { as: "div", class: "ui-dialog", 'data-page': "attachment_upload", 'data-presentation': "dialog", 'data-testid': "page.attachment_upload" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.attachment_upload.element.uploadForm" }, [render_uploadForm()]),

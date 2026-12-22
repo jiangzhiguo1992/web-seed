@@ -51,7 +51,7 @@
 ### 3. 删除 `event_naming`、`failure_policy`、`failure_error`
 
 - 审计失败不再影响业务：`access.yaml` 的 `do_not` 明确“审计写入失败只记录 error 日志，不得影响正常业务，也不得返回审计错误码”；
-- 删除 `COMMON_AUDIT_FAILED` 错误、`platform.i18n.base.strings.audit_failed` 文案、`response.yaml` 中 10008 的响应码映射与 `code_mapping_rules` 描述，并重生成所有生成物及前端 locale；
+- 删除 `COMMON_AUDIT_FAILED` 错误、`platform.i18n.base.strings.AuditFailed` 文案、`response.yaml` 中 10008 的响应码映射与 `code_mapping_rules` 描述，并重生成所有生成物及前端 locale；
 - 保留 `platform.configs.backend.security.audit.retention_days`，并在 `access.yaml` 的 `do_not` 与 meta 的 `storage` 描述中显式引用；`storage.records` 的 forbidden 仍覆盖核心凭据字段。
 
 ### 4. `record` + `storage` + `redaction` → `storage`

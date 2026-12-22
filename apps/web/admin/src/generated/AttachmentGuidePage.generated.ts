@@ -77,7 +77,7 @@ export const pageMeta = {
   "inits": [],
   "actions": [
     {
-      "name": "close",
+      "name": "_close",
       "summary": "关闭上传规范",
       "steps": [
         {
@@ -177,7 +177,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_closeBtn = () => isVisible("closeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_guide.action.feature.iframes.attachment_guide.actions.close", disabled: !isEnabled("closeBtn", 'click'), onClick: () => emit('action', "feature.iframes.attachment_guide.actions.close") }, () => "关闭") : null
+    const render_closeBtn = () => isVisible("closeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_guide.action.feature.iframes.attachment_guide.actions._close", disabled: !isEnabled("closeBtn", 'click'), onClick: () => emit('action', "feature.iframes.attachment_guide.actions._close") }, () => "关闭") : null
     const render_guideText = () => isVisible("guideText") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
     return () => renderWidget('page', { as: "div", class: "ui-dialog", 'data-page': "attachment_guide", 'data-presentation': "iframe", 'data-testid': "page.attachment_guide" }, [
       h('section', { 'data-region': "body" }, [
