@@ -27,18 +27,18 @@ table:
 
 columns:
   - id: account_id
-    type: _types.customs.id
+    type: _types.customs.Id
     nullable: true
     comment: "关联账号"
     references: { column: data.tables.account.columns.id, group: auth_phone_account, on_delete: cascade }
 
   - id: code
-    type: _types.customs.phone_code
+    type: _types.customs.PhoneCode
     nullable: false
     comment: "国际区号，例如 +86"
 
   - id: number
-    type: _types.customs.phone_number
+    type: _types.customs.PhoneNumber
     nullable: false
     sensitivity: pii
     comment: "手机号；只允许数字，与 code 拼成 E.164 快照"

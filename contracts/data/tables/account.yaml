@@ -34,18 +34,18 @@ table:
 
 columns:
   - id: number
-    type: _types.customs.account_number
+    type: _types.customs.AccountNumber
     nullable: false
     comment: "账号编号"
 
   - id: nickname
-    type: _types.customs.account_nickname
+    type: _types.customs.AccountNickname
     nullable: false
     sensitivity: pii
     comment: "昵称"
 
   - id: user_id
-    type: _types.customs.id
+    type: _types.customs.Id
     nullable: true
     comment: "关联用户 ID；不做数据库外键"
     redundancy:

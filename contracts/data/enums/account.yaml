@@ -160,9 +160,9 @@ enums:
       - feature.flows.auth.operations.sendCode.steps.validateTarget
       - feature.flows.auth.operations.verifyCode.steps.validate
       - feature.flows.auth.operations.verifyCode.steps.verify
-      - feature.pages.login.actions.sendCode.steps.call
-      - feature.pages.login.actions.submit.steps.call
-      - feature.pages.login.actions.verifyCode.steps.call
+      - feature.pages.login.actions._sendCode.steps.call
+      - feature.pages.login.actions._submit.steps.call
+      - feature.pages.login.actions._verifyCode.steps.call
 
   - id: VerificationStatus
     description: "验证体状态"
@@ -227,8 +227,8 @@ enums:
       - feature.flows.auth.operations.sendCode.steps.validate
       - feature.flows.auth.operations.verifyCode.steps.validate
       - feature.flows.auth.operations.verifyCode.steps.verify
-      - feature.pages.login.actions.sendCode.steps.call
-      - feature.pages.login.actions.verifyCode.steps.call
+      - feature.pages.login.actions._sendCode.steps.call
+      - feature.pages.login.actions._verifyCode.steps.call
 
   - id: VerificationResult
     description: "验证动作结果"
@@ -267,8 +267,8 @@ enums:
       - cap.services.auth.services.BindPhone.steps.replacePhoneTarget
       - cap.services.auth.services.BindPhone.steps.resolve
       - cap.services.auth.services.BindPhone.steps.revokeBranch
-      - feature.pages.account_security.actions.bindEmail.steps.call
-      - feature.pages.account_security.actions.bindPhone.steps.call
+      - feature.pages.account_security.actions._bindEmail.steps.call
+      - feature.pages.account_security.actions._bindPhone.steps.call
 
   - id: AuthPasswordAction
     description: "密码认证绑定动作"
@@ -288,7 +288,7 @@ enums:
       - cap.services.auth.services.BindPassword.steps.hashUpdate
       - cap.services.auth.services.BindPassword.steps.resolve
       - cap.services.auth.services.BindPassword.steps.revokeBranch
-      - feature.pages.account_security.actions.bindPassword.steps.call
+      - feature.pages.account_security.actions._bindPassword.steps.call
 
   - id: LoginFailedReason
     description: "登录失败原因"

@@ -30,13 +30,13 @@ table:
 
 columns:
   - id: account_id
-    type: _types.customs.id
+    type: _types.customs.Id
     nullable: false
     comment: "关联账号"
     references: { column: data.tables.account.columns.id, group: token_account, on_delete: cascade }
 
   - id: user_id
-    type: _types.customs.id
+    type: _types.customs.Id
     nullable: true
     comment: "关联用户 ID"
     redundancy:
@@ -44,7 +44,7 @@ columns:
       - { column: data.tables.token.columns.user_id, group: account_user_id, source: false }
 
   - id: device_id
-    type: _types.customs.device_id
+    type: _types.customs.DeviceId
     nullable: true
     comment: "设备标识；多端登录时区分设备"
 
@@ -85,7 +85,7 @@ columns:
     comment: "吊销原因整数码；映射 data.enums.account.enums.TokenRevokeReason"
 
   - id: replaced_by_id
-    type: _types.customs.id
+    type: _types.customs.Id
     nullable: true
     comment: "轮换后新令牌 ID（旧→新的前向指针）；不是吊销者 ID"
 

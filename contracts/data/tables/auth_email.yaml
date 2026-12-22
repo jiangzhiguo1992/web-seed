@@ -27,19 +27,19 @@ table:
 
 columns:
   - id: account_id
-    type: _types.customs.id
+    type: _types.customs.Id
     nullable: true
     comment: "关联账号"
     references: { column: data.tables.account.columns.id, group: auth_email_account, on_delete: cascade }
 
   - id: username
-    type: _types.customs.email_username
+    type: _types.customs.EmailUsername
     nullable: false
     sensitivity: pii
     comment: "邮箱 @ 前的本地部分；小写归一"
 
   - id: domain
-    type: _types.customs.email_domain
+    type: _types.customs.EmailDomain
     nullable: false
     comment: "完整域名，例如 example.com；小写归一"
 
