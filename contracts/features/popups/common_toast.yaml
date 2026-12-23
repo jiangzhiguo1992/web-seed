@@ -1,0 +1,93 @@
+id: feature.popups.common_toast
+summary: "通用轻提示"
+owner_client: platform.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "所有 toast 类展示都必须打开本弹框，不得在页面内直接实现轻提示"
+  - "message 必须是完整可读的提示文案，tone 只能表达提示语气，不要写交互逻辑"
+
+info:
+  name: CommonToastPage
+  params:
+    default:
+      - { id: message, type: _types.basics.string, required: true, description: "要展示的轻提示文案" }
+      - { id: tone, type: _types.basics.string, required: true, description: "轻提示语气：default、success、warning 或 error" }
+  returns:
+    default: [ ]
+  routes:
+    entry:
+      - { action: feature.pages.current_account.actions._refresh.steps.notify, value: default }
+    exit:
+      - { action: feature.popups.common_toast.actions._close.steps.close, value: default }
+    pages: [ ]
+    iframes: [ ]
+    popups: [ ]
+  topics: [ ]
+  exports: [ ]
+  inits:
+    - feature.popups.common_toast.actions._present
+
+ui:
+  - id: messageCopy
+    summary: "轻提示正文"
+    kind: input
+    widget: _widgets.input.field.variants.default
+    bind: [ toast ]
+  - id: closeBtn
+    summary: "关闭轻提示"
+    kind: action
+    widget: _widgets.action.button.variants.secondary
+    triggers:
+      - { event: click, action: feature.popups.common_toast.actions._close, summary: "关闭轻提示" }
+
+sources:
+  toast:
+    schemas:
+      - type: _types.structures.object
+        fields:
+          - { description: "要展示的轻提示文案", id: message, value: _types.structures.object.message, type: _types.basics.string, nullable: false }
+          - { description: "轻提示语气：default、success、warning 或 error", id: tone, value: _types.structures.object.tone, type: _types.basics.string, nullable: false }
+    actions:
+      - { action: feature.popups.common_toast.actions._present, from: params }
+    widgets:
+      - ui.messageCopy
+
+actions:
+  _present:
+    summary: "接收并确认轻提示参数"
+    params:
+      - { id: message, type: _types.basics.string, nullable: false, description: "要展示的轻提示文案" }
+      - { id: tone, type: _types.basics.string, nullable: false, description: "轻提示语气：default、success、warning 或 error" }
+    returns: [ ]
+    steps:
+      - id: accept
+        kind: when
+        summary: "确认轻提示参数后展示"
+        input:
+          - { id: message, value: params.message, description: "轻提示文案" }
+          - { id: tone, value: params.tone, description: "轻提示语气" }
+        output: [ ]
+        errors: [ ]
+        when:
+          - { inputs: [ message, tone ], description: "文案与语气均已传入时完成初始化", goto: $end }
+        goto: $end
+    used_by:
+      - feature.popups.common_toast.info.inits._present
+      - feature.popups.common_toast.sources.toast
+
+  _close:
+    summary: "关闭通用轻提示"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "关闭通用轻提示弹框"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: popup_out, target: feature.popups.common_toast }
+        goto: $end
+    used_by:
+      - feature.popups.common_toast.ui.closeBtn
