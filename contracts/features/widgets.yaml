@@ -118,9 +118,9 @@ widgets:
         - feature.pages.account_security.ui.body.phoneForm
         - feature.pages.attachment_upload.ui.body.uploadForm
         - feature.pages.dictionary_create.ui.body.createForm
-        - feature.pages.dictionary_detail.ui.body.moveForm
-        - feature.pages.dictionary_detail.ui.body.statusForm
-        - feature.pages.dictionary_detail.ui.body.updateForm
+        - feature.pages.dictionary_detail.ui.body.detailWidget.children.moveForm
+        - feature.pages.dictionary_detail.ui.body.detailWidget.children.statusForm
+        - feature.pages.dictionary_detail.ui.body.detailWidget.children.updateForm
         - feature.pages.dictionary_import.ui.body.importForm
         - feature.pages.login.ui.body.codeForm
         - feature.pages.login.ui.body.passwordForm
@@ -130,6 +130,7 @@ widgets:
       default:
         - feature.pages.account_detail.ui.header.numberTitle
         - feature.pages.account_detail.ui.header.statusBadge
+        - feature.popups.common_alert.ui.messageCopy
         - feature.popups.common_toast.ui.messageCopy
       inline: [ ]
     filters:
@@ -160,7 +161,7 @@ widgets:
       default:
         - feature.pages.account_list.ui.body.accountTable
         - feature.pages.attachment_list.ui.body.attachmentTable
-        - feature.pages.dictionary_detail.ui.body.childrenTable
+        - feature.pages.dictionary_detail.ui.body.detailWidget.children.childrenTable
         - feature.pages.dictionary_list.ui.body.dictionaryTable
       compact: [ ]
       list: [ ]
@@ -220,12 +221,8 @@ widgets:
       info: [ ]
       success: [ ]
       warning: [ ]
-      error:
-        - feature.pages.account_detail.ui.body.detailError
-        - feature.popups.account_delete_confirm.ui.dialogError
-      forbidden:
-        - feature.pages.account_detail.ui.body.detailForbidden
-        - feature.popups.account_delete_confirm.ui.dialogForbidden
+      error: [ ]
+      forbidden: [ ]
     toast:
       default: [ ]
       info: [ ]
@@ -233,8 +230,7 @@ widgets:
       warning: [ ]
       error: [ ]
     progress:
-      default:
-        - feature.pages.current_account.ui.body.profileProgress
+      default: [ ]
       success: [ ]
       danger: [ ]
     spinner:
@@ -242,8 +238,7 @@ widgets:
     skeleton:
       default: [ ]
       table: [ ]
-      detail:
-        - feature.pages.account_detail.ui.body.loadingSkeleton
+      detail: [ ]
       button: [ ]
     empty_state:
       default: [ ]
@@ -278,6 +273,7 @@ widgets:
         - feature.pages.attachment_list.ui.header.uploadBtn
         - feature.pages.dictionary_list.ui.header.createBtn
         - feature.popups.account_filter_drawer.ui.applyBtn
+        - feature.popups.common_alert.ui.closeBtn
       secondary:
         - feature.iframes.attachment_guide.ui.closeBtn
         - feature.pages.account_create.ui.footer.backBtn

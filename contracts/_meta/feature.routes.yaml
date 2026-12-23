@@ -50,6 +50,15 @@ fields:
       - { name: from, type: _types.basics.string, required: true, pattern: &route_static_path '^/$|^/([A-Za-z0-9_-]+)(/([A-Za-z0-9_-]+))*$', description: "来源路径；静态路径，不含 :param" }
       - { name: to, type: _types.basics.string, required: true, pattern: *route_static_path, description: "目标路径；静态路径，不含 :param" }
 
+  - name: codes
+    type: _types.structures.map<_types.structures.object>
+    required: true
+    key_patterns: [ '^[0-9]+$' ]
+    description: "公共业务码处理映射：key 为协议业务码（数字字符串），value 为统一视图操作 {kind,target}；命中这些业务码的步骤错误不在页面的 actions.steps.errors 中展示"
+    item_fields:
+      - { name: kind, type: _types.basics.string, required: true, enum: [ page, iframes, alert, toast ], description: "统一视图操作类型：page/iframes 导航到对应容器，alert/toast 打开通用提示框" }
+      - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*$', description: "视图目标完整契约 ID：page 指向 feature.pages，iframes 指向 feature.iframes，alert 固定 feature.popups.common_alert，toast 固定 feature.popups.common_toast" }
+
   - name: clients
     type: _types.structures.object
     required: true
@@ -106,4 +115,4 @@ fields:
 
 rules:
   - { id: route-structure, text: "client 必须是 platform.registry.clients 中已登记的 client；每个 routes client 组必须至少被一个页面或 iframe/popup 的 owner_client 声明；每个客户端至少一条路由；index/pages 挂载 feature.pages，iframes 挂载 feature.iframes，popups 挂载 feature.popups；路由全限定 ID 为 feature.routes.<client>.<category>.<id>，id/path 在 client 内全局唯一且匹配形状不得冲突；path 内不得重复参数；title 非空；目标必须存在且 owner_client 等于挂载它的 client；route 不得指向 not_found 页面", implemented_by: [ route-structure, schema.range ] }
-  - { id: route-redirect, text: "redirects 是静态路径；from 不得与路由 path 冲突；to 必须解析到路由 path 或另一条 redirect 且无环；not_found 必须存在且不得被任何 client 路由挂载", implemented_by: [ route-redirect ] }
+  - { id: route-redirect, text: "redirects 是静态路径；from 不得与路由 path 冲突；to 必须解析到路由 path 或另一条 redirect 且无环；not_found 必须存在且不得被任何 client 路由挂载；codes 的 key 必须是已声明错误且在 HTTP 码表中映射到该数字业务码，value 为 {kind,target} 且 target 按 kind 指向真实页面/iframe 或 common_alert/common_toast；被 codes 命中的业务码不得再出现在任何容器 actions.steps.errors 中，对账操作错误闭包时这些码视为已由路由统一处理", implemented_by: [ route-redirect, route-structure ] }

@@ -2,7 +2,7 @@ id: feature.topics
 summary: "全局 topic 注册"
 schema_version: 1
 stability: draft
-do_not: [ "topic 只在本文件注册；页面通过 broadcasts/info.topics 声明本地事实，不在这里维护第二份" ]
+do_not: [ "topic 及其 subscribers 只在本文件注册；页面 info.topics 与 publishers 由 gen-graph 写回，不在这里维护第二份" ]
 
 broadcasts:
   - id: accountDeleted
@@ -10,6 +10,6 @@ broadcasts:
     payload:
       - { id: id, type: _types.customs.Id, required: true, description: "被软删账号的标识" }
     publishers:
-      - feature.popups.account_delete_confirm.actions._confirm.steps.notify
+      - feature.popups.account_delete_confirm.actions.confirm.steps.notify
     subscribers:
-      - feature.pages.account_detail.actions._refreshAfterDelete
+      - feature.pages.account_detail.actions.refreshAfterDelete
