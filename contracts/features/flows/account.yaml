@@ -76,7 +76,7 @@ operations:
         protocol: cap.protocols.http.account.paths.admin.v1.account.get
         goto: $end
     used_by:
-      - feature.pages.account_list.actions._loadList.steps.load
+      - feature.pages.account_list.actions.loadList.steps.load
 
   - id: create
     summary: "创建账号"
@@ -161,7 +161,7 @@ operations:
         protocol: cap.protocols.http.account.paths.admin.v1.account.post
         goto: $end
     used_by:
-      - feature.pages.account_create.actions._submit.steps.call
+      - feature.pages.account_create.actions.submit.steps.call
 
   - id: view
     summary: "查看账号详情"
@@ -209,8 +209,8 @@ operations:
           - feature.flows.account.rules.self_only
         goto: $end
     used_by:
-      - feature.pages.account_detail.actions._loadDetail.steps.load
-      - feature.pages.account_security.actions._loadAccount.steps.load
+      - feature.pages.account_detail.actions.loadDetail.steps.load
+      - feature.pages.account_security.actions.loadAccount.steps.load
 
   - id: update
     summary: "更新账号资料"
@@ -282,7 +282,7 @@ operations:
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.put
         goto: $end
     used_by:
-      - feature.pages.account_detail.actions._edit.steps.call
+      - feature.pages.account_detail.actions.edit.steps.call
 
   - id: activate
     summary: "激活或解封账号"
@@ -334,8 +334,8 @@ operations:
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post
         goto: $end
     used_by:
-      - feature.pages.account_detail.actions._activate.steps.call
-      - feature.pages.account_list.actions._activate.steps.call
+      - feature.pages.account_detail.actions.activate.steps.call
+      - feature.pages.account_list.actions.activate.steps.call
 
   - id: suspend
     summary: "封禁账号"
@@ -387,7 +387,7 @@ operations:
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post
         goto: $end
     used_by:
-      - feature.pages.account_detail.actions._suspend.steps.call
+      - feature.pages.account_detail.actions.suspend.steps.call
 
   - id: delete
     summary: "软删账号"
@@ -428,9 +428,9 @@ operations:
         protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.delete
         goto: $end
     used_by:
-      - feature.pages.account_detail.actions._delete.steps.call
-      - feature.pages.account_list.actions._delete.steps.call
-      - feature.popups.account_delete_confirm.actions._confirm.steps.call
+      - feature.pages.account_detail.actions.delete.steps.call
+      - feature.pages.account_list.actions.delete.steps.call
+      - feature.popups.account_delete_confirm.actions.confirm.steps.call
 
 rules:
   - id: number_format

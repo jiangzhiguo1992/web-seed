@@ -126,7 +126,7 @@ operations:
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post
         goto: $end
     used_by:
-      - feature.pages.login.actions._sendCode.steps.call
+      - feature.pages.login.actions.sendCode.steps.call
 
   - id: verifyCode
     summary: "校验验证码"
@@ -212,7 +212,7 @@ operations:
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post
         goto: $end
     used_by:
-      - feature.pages.login.actions._verifyCode.steps.call
+      - feature.pages.login.actions.verifyCode.steps.call
 
   - id: login
     summary: "登录"
@@ -289,7 +289,7 @@ operations:
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/login.post
         goto: $end
     used_by:
-      - feature.pages.login.actions._submit.steps.call
+      - feature.pages.login.actions.submit.steps.call
 
   - id: profile
     summary: "读取当前账号"
@@ -325,7 +325,7 @@ operations:
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/me.get
         goto: $end
     used_by:
-      - feature.pages.current_account.actions._loadCurrent.steps.load
+      - feature.pages.current_account.actions.loadCurrent.steps.load
 
   - id: refresh
     summary: "刷新 JWT"
@@ -363,7 +363,7 @@ operations:
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/refresh.post
         goto: $end
     used_by:
-      - feature.pages.current_account.actions._refresh.steps.call
+      - feature.pages.current_account.actions.refresh.steps.call
 
   - id: bindPassword
     summary: "绑定或修改密码"
@@ -432,7 +432,7 @@ operations:
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post
         goto: $end
     used_by:
-      - feature.pages.account_security.actions._bindPassword.steps.call
+      - feature.pages.account_security.actions.bindPassword.steps.call
 
   - id: bindPhone
     summary: "绑定或换绑手机号"
@@ -500,7 +500,7 @@ operations:
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post
         goto: $end
     used_by:
-      - feature.pages.account_security.actions._bindPhone.steps.call
+      - feature.pages.account_security.actions.bindPhone.steps.call
 
   - id: bindEmail
     summary: "绑定或换绑邮箱"
@@ -569,7 +569,7 @@ operations:
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post
         goto: $end
     used_by:
-      - feature.pages.account_security.actions._bindEmail.steps.call
+      - feature.pages.account_security.actions.bindEmail.steps.call
 
   - id: logout
     summary: "退出登录"
@@ -593,7 +593,7 @@ operations:
         protocol: cap.protocols.http.auth.paths.admin.v1.auth/logout.post
         goto: $end
     used_by:
-      - feature.pages.current_account.actions._logout.steps.call
+      - feature.pages.current_account.actions.logout.steps.call
 
 rules:
   - id: session_token_from_local

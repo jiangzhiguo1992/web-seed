@@ -79,7 +79,7 @@ operations:
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.get
         goto: $end
     used_by:
-      - feature.pages.attachment_list.actions._loadList.steps.load
+      - feature.pages.attachment_list.actions.loadList.steps.load
 
   - id: get
     summary: "查看附件元数据"
@@ -115,7 +115,7 @@ operations:
         goto: $end
     used_by:
       - feature.flows.attachment.operations.complete.steps.load
-      - feature.pages.attachment_detail.actions._loadDetail.steps.load
+      - feature.pages.attachment_detail.actions.loadDetail.steps.load
 
   - id: createUpload
     summary: "创建上传票据"
@@ -194,7 +194,7 @@ operations:
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.post
         goto: $end
     used_by:
-      - feature.pages.attachment_upload.actions._submit.steps.call
+      - feature.pages.attachment_upload.actions.submit.steps.call
 
   - id: complete
     summary: "完成上传"
@@ -245,7 +245,7 @@ operations:
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post
         goto: $end
     used_by:
-      - feature.pages.attachment_detail.actions._complete.steps.call
+      - feature.pages.attachment_detail.actions.complete.steps.call
 
   - id: download
     summary: "获取下载签名"
@@ -282,7 +282,7 @@ operations:
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get
         goto: $end
     used_by:
-      - feature.pages.attachment_detail.actions._loadDownload.steps.load
+      - feature.pages.attachment_detail.actions.loadDownload.steps.load
 
   - id: delete
     summary: "软删附件"
@@ -316,8 +316,8 @@ operations:
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete
         goto: $end
     used_by:
-      - feature.pages.attachment_detail.actions._delete.steps.call
-      - feature.pages.attachment_list.actions._delete.steps.call
+      - feature.pages.attachment_detail.actions.delete.steps.call
+      - feature.pages.attachment_list.actions.delete.steps.call
 
   - id: fail
     summary: "标记上传失败"
@@ -354,7 +354,7 @@ operations:
         protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post
         goto: $end
     used_by:
-      - feature.pages.attachment_detail.actions._fail.steps.call
+      - feature.pages.attachment_detail.actions.fail.steps.call
 
 rules:
   - id: owner_table_format

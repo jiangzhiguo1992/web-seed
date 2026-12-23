@@ -78,7 +78,7 @@ operations:
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.get
         goto: $end
     used_by:
-      - feature.pages.dictionary_list.actions._loadList.steps.load
+      - feature.pages.dictionary_list.actions.loadList.steps.load
 
   - id: children
     summary: "列出字典子节点"
@@ -118,7 +118,7 @@ operations:
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get
         goto: $end
     used_by:
-      - feature.pages.dictionary_detail.actions._loadChildren.steps.load
+      - feature.pages.dictionary_detail.actions.loadChildren.steps.load
 
   - id: get
     summary: "按 ID 查看字典"
@@ -153,7 +153,7 @@ operations:
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
         goto: $end
     used_by:
-      - feature.pages.dictionary_detail.actions._loadDetail.steps.load
+      - feature.pages.dictionary_detail.actions.loadDetail.steps.load
 
   - id: getByCode
     summary: "按 code 查看字典"
@@ -189,7 +189,7 @@ operations:
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
         goto: $end
     used_by:
-      - feature.pages.dictionary_code_detail.actions._loadDetail.steps.load
+      - feature.pages.dictionary_code_detail.actions.loadDetail.steps.load
 
   - id: create
     summary: "创建字典"
@@ -257,7 +257,7 @@ operations:
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post
         goto: $end
     used_by:
-      - feature.pages.dictionary_create.actions._submit.steps.call
+      - feature.pages.dictionary_create.actions.submit.steps.call
 
   - id: update
     summary: "更新字典"
@@ -322,7 +322,7 @@ operations:
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put
         goto: $end
     used_by:
-      - feature.pages.dictionary_detail.actions._update.steps.call
+      - feature.pages.dictionary_detail.actions.update.steps.call
 
   - id: move
     summary: "移动字典节点"
@@ -362,7 +362,7 @@ operations:
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
         goto: $end
     used_by:
-      - feature.pages.dictionary_detail.actions._move.steps.call
+      - feature.pages.dictionary_detail.actions.move.steps.call
 
   - id: setStatus
     summary: "启停字典"
@@ -402,7 +402,7 @@ operations:
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
         goto: $end
     used_by:
-      - feature.pages.dictionary_detail.actions._setStatus.steps.call
+      - feature.pages.dictionary_detail.actions.setStatus.steps.call
 
   - id: delete
     summary: "软删字典"
@@ -437,7 +437,7 @@ operations:
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete
         goto: $end
     used_by:
-      - feature.pages.dictionary_detail.actions._delete.steps.call
+      - feature.pages.dictionary_detail.actions.delete.steps.call
 
   - id: import
     summary: "批量导入字典"
@@ -475,7 +475,7 @@ operations:
         protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post
         goto: $end
     used_by:
-      - feature.pages.dictionary_import.actions._submit.steps.call
+      - feature.pages.dictionary_import.actions.submit.steps.call
 
 rules:
   - id: code_format
