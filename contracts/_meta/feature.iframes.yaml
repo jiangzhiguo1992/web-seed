@@ -149,6 +149,7 @@ fields:
     unique_key: id
     min_items: 1
     node_ref: page_widget
+
   - name: sources
     type: _types.structures.map<_types.structures.object>
     required: true
@@ -185,13 +186,7 @@ fields:
           - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*$', description: "本页动作 ID" }
           - { name: from, type: _types.basics.string, required: true, enum: [ params, returns ], description: "绑定动作签名方向：params=传给动作的参数，returns=取动作的返回值" }
           - { name: field, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9]*$', description: "签名项名；from=returns 时必填，from=params 时可省略表示整个参数集合" }
-      - name: widgets
-        type: _types.structures.list<_types.basics.string>
-        required: true
-        unique: true
-        min_items: 1
-        pattern: '^ui\.[a-z][a-zA-Z0-9]*\.[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)*$'
-        description: "绑定该来源的 widget 完整路径，从 ui 槽位开始并包含全部父级 children；必须与本页 widget.bind 双向精确一致"
+      - { name: widgets, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^ui\.[a-z][a-zA-Z0-9]*\.[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)*$', description: "绑定该来源的 widget 完整路径，从 ui 槽位开始并包含全部父级 children；必须与本页 widget.bind 双向精确一致" }
 
   - name: actions
     type: _types.structures.map<_types.structures.object>

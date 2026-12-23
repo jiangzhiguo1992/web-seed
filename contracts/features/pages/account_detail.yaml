@@ -115,7 +115,9 @@ sources:
       - ui.body.detailFields
       - ui.body.editForm
   form:
-    schema: { type: _types.structures.object, fields: [ { description: "封禁账号的业务原因，便于审计追溯", name: reason, type: _types.customs.AccountSuspendReason, nullable: false, edit: true } ] }
+    schema:
+      type: _types.structures.object
+      fields: [ { description: "封禁账号的业务原因，便于审计追溯", name: reason, type: _types.customs.AccountSuspendReason, nullable: false, edit: true } ]
     actions:
       - { action: feature.pages.account_detail.actions._suspend, from: params }
     widgets:

@@ -1900,7 +1900,6 @@ vocabularies:
     text-decoration-thickness: { css: text-decoration-thickness, text_style: true, kind: dimension }
     hyphens: { css: hyphens, text_style: true, keywords: [ none, manual, auto ], kind: keyword }
     transition-property: { css: transition-property, kind: keyword, keywords: [ all, none, color, background-color, border-color, opacity, transform, box-shadow ] }
-
     transform:
       css: transform
       values:
