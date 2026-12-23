@@ -60,7 +60,7 @@ fields:
     item_fields:
       - { name: id, type: _types.basics.string, required: true, pattern: '^_[a-z][a-zA-Z0-9]*$', description: "前端初始化方法 ID（私有，_lowerCamelCase）；同一 client 内唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - { name: flow, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\._?[a-z][a-zA-Z0-9]*$', description: "初始化的 feature flow operation；与 rule 二选一" }
+      - { name: flow, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*$', description: "初始化的 feature flow operation；与 rule 二选一" }
       - { name: rule, type: _types.basics.string, required: false, description: "不在 flow 中的初始化方法，写要执行什么的描述；与 flow 二选一" }
 
 rules:

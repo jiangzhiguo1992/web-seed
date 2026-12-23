@@ -42,7 +42,7 @@ enums:
       - cap.services.attachment.services.CreateUpload.steps.validateOwner
       - data.entities.attachment
       - feature.flows.attachment.operations.createUpload.steps.create
-      - feature.pages.attachment_upload.actions._submit.steps.call
+      - feature.pages.attachment_upload.actions.submit.steps.call
 
   - id: DictionaryStatus
     description: "字典状态"
@@ -61,7 +61,7 @@ enums:
       - data.entities.dictionary
       - feature.flows.dictionary.operations.setStatus.steps.setStatus
       - feature.flows.dictionary.operations.setStatus.steps.validateStatus
-      - feature.pages.dictionary_detail.actions._setStatus.steps.call
+      - feature.pages.dictionary_detail.actions.setStatus.steps.call
 
   - id: UnitStatus
     description: "计量单位状态"

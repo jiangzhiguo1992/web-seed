@@ -85,7 +85,7 @@ fields:
           - { name: table, type: _types.basics.string, required: true, pattern: '^data\.storage\.tables\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "审计落表全路径 ID（data.storage.tables.<engine>.<database>.<table>）；必须命中 records.tables[].table，且必须等于 frontend 审计表" }
           - { name: record, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "审计记录字段存储规则：必须引用 records.fields 中已声明项；frontend 审计固定引用 records.fields.frontend，由它决定该 table 的 required/optional/forbidden 字段规则" }
           - { name: event, type: _types.basics.string, required: true, pattern: '^feature\.topics\.broadcasts\.[a-z][a-zA-Z0-9]*$', description: "前端审计统计的 topic ID（feature.topics.broadcasts.*）" }
-          - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "触发本前端审计的页面动作 step ID（feature.pages.<page>.actions.<action>.steps.<step>，必须具体到 step）；必须存在，且是广播 event topic 的 broadcasts step" }
+          - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "触发本前端审计的页面动作 step ID（feature.pages.<page>.actions.<action>.steps.<step>，必须具体到 step）；必须存在，且是广播 event topic 的 broadcasts step" }
 
   - name: records
     type: _types.structures.object

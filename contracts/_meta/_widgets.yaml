@@ -770,6 +770,7 @@ navigation:
       source: { kind: source, required: true, description: "分页数据来源" }
       limit_default: { kind: int, required: false, description: "默认页大小；必须小于等于 limit_max" }
       limit_max: { kind: int, required: false, description: "最大页大小" }
+    triggers: [ click ]
     required_states:
       - hover
       - focus-visible

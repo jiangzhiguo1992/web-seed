@@ -146,6 +146,8 @@ tree:
                         props: { description: "前端错误模型单元测试（node:test）：验证 frontendError 消费生成错误目录", kind: file, fixed: false, ignore: none, public: false }
                       - id: common-toast.test.mjs
                         props: { description: "通用轻提示单元测试（node:test）：验证 common_toast 状态与账号动作复用入口", kind: file, fixed: false, ignore: none, public: false }
+                      - id: common-alert.test.mjs
+                        props: { description: "通用提示框单元测试（node:test）：验证 common_alert 可叠加且需用户主动关闭的队列行为", kind: file, fixed: false, ignore: none, public: false }
                       - id: lib
                         props: { description: "共享工具库目录：TS 工具模块按 snake/kebab 命名规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
                       - id: locales

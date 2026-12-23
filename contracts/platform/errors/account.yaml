@@ -263,8 +263,6 @@ errors:
       - { id: cap.services.token, count: 10 }
       - { id: data.queries.token, count: 1 }
       - { id: feature.flows.auth, count: 5 }
-      - { id: feature.pages.current_account, count: 3 }
-      - { id: feature.pages.login, count: 1 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: AuthTokenExpired
@@ -273,7 +271,6 @@ errors:
     used_by:
       - { id: cap.services.token, count: 2 }
       - { id: feature.flows.auth, count: 2 }
-      - { id: feature.pages.current_account, count: 2 }
       - { id: platform.protocol.http.response, count: 1 }
 
   - id: AccountUserIdInvalid

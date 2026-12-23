@@ -79,7 +79,7 @@ audits:
     - { id: dictionarySetStatus, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post' }
     - { id: dictionaryDelete, table: data.storage.tables.postgres.webseed.audit_backend_log, record: backend, event: cap.queues.queues.AuditEvent, protocol: 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete' }
   frontend:
-    - { id: accountDeleteBroadcast, table: data.storage.tables.postgres.webseed.audit_frontend_log, record: frontend, event: feature.topics.broadcasts.accountDeleted, action: feature.popups.account_delete_confirm.actions._confirm.steps.notify }
+    - { id: accountDeleteBroadcast, table: data.storage.tables.postgres.webseed.audit_frontend_log, record: frontend, event: feature.topics.broadcasts.accountDeleted, action: feature.popups.account_delete_confirm.actions.confirm.steps.notify }
 
 records:
   fields:

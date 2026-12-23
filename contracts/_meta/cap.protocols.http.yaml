@@ -58,7 +58,7 @@ fields:
     fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*$', description: "此协议的 HTTP 业务名（PascalCase，取业务名，不带统一 Api 后缀，不代表文件名）" }
       - { name: services, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*$', description: "paths 中全部 operation 绑定的 service 集合；必须精确等于引用集合且都属于同一 owner_module，由 gen-graph 写入" }
-      - { name: flows, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\._?[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "消费本文件任一 operation 的 flow step 集合（具体到 step）；精确等于 paths 中全部 operation.used_by 的并集，并与 flow step.protocol 双向对账，由 gen-graph 写入" }
+      - { name: flows, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "消费本文件任一 operation 的 flow step 集合（具体到 step）；精确等于 paths 中全部 operation.used_by 的并集，并与 flow step.protocol 双向对账，由 gen-graph 写入" }
 
   - name: paths
     type: _types.structures.map<_types.structures.map<_types.structures.map<_types.structures.object>>>
@@ -151,7 +151,7 @@ fields:
                   - { name: kind, type: _types.basics.string, required: true, enum: [ json, text, binary ], description: "响应体编码类型" }
                   - { name: type, type: _types.basics.string, required: true, pattern: '^((data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Z][A-Za-z0-9]*|_types\.(basics|customs)\.[A-Za-z][A-Za-z0-9_]*(\.[a-z0-9_]+)?)$', description: "响应体类型 ID" }
                   - { name: from, type: _types.basics.string, required: false, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.returns\.[a-z][a-zA-Z0-9]*$', description: "2xx 带响应体时必填：绑定的 service 非 err 返回项完整引用 cap.services.<file>.services.<service>.returns.<id>" }
-          - { name: used_by, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\._?[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "消费该 operation 的 flow step 集合（具体到 steps）；由 gen-graph 依据 flow step.protocol 引用生成，API-only 为空列表，禁止手改" }
+          - { name: used_by, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "消费该 operation 的 flow step 集合（具体到 steps）；由 gen-graph 依据 flow step.protocol 引用生成，API-only 为空列表，禁止手改" }
 
       - name: post
         type: _types.structures.object
