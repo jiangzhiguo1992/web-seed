@@ -173,7 +173,6 @@ fields:
   - name: rules
     type: _types.structures.list<_types.structures.object>
     required: true
-    min_items: 1
     unique_key: id
     description: "流程内嵌的业务规则索引；summary 是软约束摘要，硬约束由 service steps 与 step.errors 承载"
     item_fields:
