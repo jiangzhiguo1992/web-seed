@@ -15,7 +15,7 @@ export type PageStepOutput = {
 
 export type PageStepWhen = {
   input: string
-  expr: string
+  description: string
   goto: string
 }
 
@@ -86,7 +86,6 @@ export type PageSourceField = {
   type: string
   nullable: boolean
   default?: unknown
-  expr?: string
   edit?: boolean
   autocomplete?: string
   secret?: boolean

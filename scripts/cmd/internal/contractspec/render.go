@@ -1052,24 +1052,12 @@ type flowFileScaffold struct {
 }
 
 type flowInfoScaffold struct {
-	Name      string             `yaml:"name"`
-	Pages     []string           `yaml:"pages"`
-	Iframes   []string           `yaml:"iframes"`
-	Popups    []string           `yaml:"popups"`
-	Protocols []string           `yaml:"protocols"`
-	Exports   []string           `yaml:"exports"`
-	Pipelines []pipelineScaffold `yaml:"pipelines"`
-}
-
-type pipelineScaffold struct {
-	ID      string                 `yaml:"id"`
-	Summary string                 `yaml:"summary"`
-	Path    []pipelinePathScaffold `yaml:"path"`
-}
-
-type pipelinePathScaffold struct {
-	Operation string `yaml:"operation,omitempty"`
-	Pipeline  string `yaml:"pipeline,omitempty"`
+	Name      string   `yaml:"name"`
+	Pages     []string `yaml:"pages"`
+	Iframes   []string `yaml:"iframes"`
+	Popups    []string `yaml:"popups"`
+	Protocols []string `yaml:"protocols"`
+	Exports   []string `yaml:"exports"`
 }
 
 type flowOperationScaffold struct {
@@ -1106,10 +1094,10 @@ type flowStepScaffold struct {
 	Input     []flowStepInputScaffold  `yaml:"input"`
 	Output    []flowStepOutputScaffold `yaml:"output"`
 	Errors    []any                    `yaml:"errors"`
+	Rules     []string                 `yaml:"rules"`
 	Operation string                   `yaml:"operation,omitempty"`
 	Protocol  string                   `yaml:"protocol,omitempty"`
 	When      []flowWhenScaffold       `yaml:"when,omitempty"`
-	Rules     []string                 `yaml:"rules"`
 	Async     *flowAsyncScaffold       `yaml:"async,omitempty"`
 	Goto      string                   `yaml:"goto"`
 }
@@ -1120,9 +1108,9 @@ type flowAsyncScaffold struct {
 }
 
 type flowWhenScaffold struct {
-	Input string `yaml:"input"`
-	Expr  string `yaml:"expr"`
-	Goto  string `yaml:"goto"`
+	Inputs      []string `yaml:"inputs"`
+	Description string   `yaml:"description"`
+	Goto        string   `yaml:"goto"`
 }
 
 type flowStepInputScaffold struct {
@@ -1357,12 +1345,12 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 					Input:   []inputScaffold{{Name: "input", Value: "params.input", Description: "TODO: 入参用途"}},
 					Output:  []outputScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
 					Errors:  []stepErrorScaffold{{Error: "platform.errors.base.errors.CommonInternal", Sources: []string{"self"}}},
-					Rules:   []string{},
+					Rules:   []string{fileID + ".rules.example"},
 					Goto:    "$end",
 				},
 			},
 		}},
-		Rules: []serviceRuleScaffold{},
+		Rules: []serviceRuleScaffold{{ID: "example", Summary: "TODO: 规则说明", UsedBy: []string{}}},
 	}
 	b, err := marshal2(doc)
 	if err != nil {
@@ -1398,7 +1386,6 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 			Popups:    []string{},
 			Protocols: []string{},
 			Exports:   []string{},
-			Pipelines: []pipelineScaffold{{ID: "example", Summary: "TODO: 流水线", Path: []pipelinePathScaffold{{Operation: "example"}}}},
 		},
 		Operations: []flowOperationScaffold{{
 			ID:      "example",

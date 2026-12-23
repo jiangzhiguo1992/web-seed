@@ -50,7 +50,7 @@
 
 - 新增任一 `kind=perm` 的页面 step 或 service step，或新增任一非空 `route_policy.permissions`，都必须在 `platform.rbac.requirements` 对应组补一条完全一致的记录；只改一侧会被 `permission-requirement-sync` 报错。
 - HTTP 权限要求重新回到 `cap.http_route.route_policy.permissions`，并继续以 operation ID 登记；`permission` 中间件依赖 `authorization` 装载的有效权限并读取该字段。
-- 页面与 service 的 `perm` step 的 `when` 复用既有 when 分支（input/expr/goto）规则；`permissions` 全集必须同时满足。
+- 页面与 service 的 `perm` step 的 `when` 复用既有 when 分支（input/description/goto）规则；`permissions` 全集必须同时满足。
 - `platform.configs.backend.security.roles.max_inheritance_depth` 被删除；项目若自行实现角色继承深度，需在项目配置中另行定义，不在本契约范围。
 - `cap.http_route.permissions`、`kind=perm`、`requirements` 的生成统计均由 `make gen-check` 守护；`requirements.actions` 与 `requirements.services` 各有一条真实实例；其它没有 perm step 的载体仍允许为空列表。
 - 运行时缺口：`authorization` / `permission` 中间件与有效权限装载尚未接线，`platform.quality.must_test.permission_middleware`（planned）要求在实现时补 403 测试。

@@ -426,62 +426,9 @@ function resolveInputs(inputs: readonly PageStepInput[] | undefined, page: strin
   return out
 }
 
-function literal(raw: string): unknown {
-  const text = raw.trim()
-  if (text === 'true') return true
-  if (text === 'false') return false
-  if (text === 'null') return null
-  if ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'"))) {
-    return text.slice(1, -1)
-  }
-  const number = Number(text)
-  if (!Number.isNaN(number)) return number
-  return text
-}
-
-function compare(input: unknown, operator: string, expected: unknown): boolean {
-  switch (operator) {
-    case '==': return input === expected
-    case '!=': return input !== expected
-    case '>': return Number(input) > Number(expected)
-    case '>=': return Number(input) >= Number(expected)
-    case '<': return Number(input) < Number(expected)
-    case '<=': return Number(input) <= Number(expected)
-    default: return false
-  }
-}
-
-function evalTerm(term: string, values: Record<string, unknown>): boolean {
-  let text = term.trim()
-  let negate = false
-  while (text.startsWith('!')) {
-    negate = !negate
-    text = text.slice(1).trim()
-  }
-  const match = /^input\.([a-zA-Z0-9_.]+)\s*(==|!=|>=|<=|>|<)\s*(.+)$/.exec(text)
-  let result: boolean
-  if (match) {
-    const path = match[1]
-    const left = readPath(values, path)
-    result = compare(left, match[2], literal(match[3]))
-  } else if (text.startsWith('input.')) {
-    result = Boolean(readPath(values, text.slice('input.'.length)))
-  } else {
-    result = Boolean(literal(text))
-  }
-  return negate ? !result : result
-}
-
-function evalExpr(expr: string, values: Record<string, unknown>): boolean {
-  return expr.split('||').some((group) => group.split('&&').every((term) => evalTerm(term, values)))
-}
-
-function nextIndex(step: { goto?: string; when?: readonly { expr: string; goto: string }[] }, values: Record<string, unknown>, index: number, indexByID: Map<string, number>): number {
-  for (const branch of step.when ?? []) {
-    if (evalExpr(branch.expr, values)) {
-      return branch.goto === '$end' ? -1 : indexByID.get(branch.goto) ?? index + 1
-    }
-  }
+// when 分支的 description 是软约束业务描述；通用 PageShell 不解析自然语言，
+// 控制流按 step.goto 继续，条件语义由具体页面实现与后端共同保证。
+function nextIndex(step: { goto?: string }, index: number, indexByID: Map<string, number>): number {
   if (step.goto === '$end') return -1
   if (step.goto) return indexByID.get(step.goto) ?? index + 1
   return index + 1
@@ -644,7 +591,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
           refreshTargets.push(view.target)
         }
       }
-      index = nextIndex(step, values, index, indexByID)
+      index = nextIndex(step, index, indexByID)
       if (step.async?.open && step.async.goto && step.async.goto !== '$end') {
         const asyncIndex = indexByID.get(step.async.goto)
         if (asyncIndex !== undefined) {

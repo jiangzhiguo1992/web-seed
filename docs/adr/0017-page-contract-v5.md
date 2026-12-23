@@ -242,7 +242,7 @@ actions:
 
 - `kind` 封闭为 `frontend|call|navigate|open_page|close_page|refresh|emit|set_state`。`call` 必须有 `capability + operation + input + output + errors`；`navigate` 必须有 `route + params`；`open_page` 必须有 `page + params`；`close_page` 只能出现在非 route 页；`emit` 必须有 topic；条件分支写在 step 的 `when` 字段，不是独立步骤。
 - `steps[].id` 在 action 内唯一；`goto` 只能指向本 action 更靠后的 step 或 `$end`，保证无环；每个 step 必须从第一个 step 可达。
-- `when` 分支：`{ input, expr, goto }`，`expr` 只能引用本 step 的 `input.<name>[.<field>]`、字面量和 `== != > >= < <= && || !`；引用的字段必须可按静态类型解析；list 不能比较。
+- `when` 分支：`{ input, description, goto }`，`description` 是触发条件的业务软约束描述，不是表达式；`input` 必须是本 step 输入中声明的名字。
 - `input.value` 的封闭前缀：`form.*`、`route.params.*`、`row.*`、`query.*`、`device.*`、`user.*`、`page.*`、`auth.*`、`step.<id>.output.*`、`page.params.*`。引用必须存在且类型兼容。
 - 有 `call` step 的 action 必须声明 `operation`，且全部 `call.operation` 的集合必须等于该 operation 的 `steps[].protocols` 集合；没有 `call` 的 action 不得声明 `operation`。
 - `permission` 与 `available_when` 保留（访问/业务门禁，不是 UI）；`rules` 移到 step 级，不再在 action 顶层重复。

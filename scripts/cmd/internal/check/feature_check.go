@@ -793,24 +793,6 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 				c.rulef("page-widget-binds", "%s: source %s field %s is nullable in source but non-nullable in schema", fd.Rel, key, name)
 			}
 		}
-		fieldNames := map[string]bool{}
-		for _, rawField := range asList(schema["fields"]) {
-			field, _ := asMap(rawField)
-			if name := stringValue(field["name"]); name != "" {
-				fieldNames[name] = true
-			}
-		}
-		for _, rawField := range asList(schema["fields"]) {
-			field, _ := asMap(rawField)
-			name := stringValue(field["name"])
-			expr := stringValue(field["expr"])
-			if name == "" || expr == "" {
-				continue
-			}
-			if err := validateFieldExpr(expr, fieldNames); err != nil {
-				c.rulef("page-params", "%s: source %s field %s expr %q %s", fd.Rel, key, name, expr, err)
-			}
-		}
 		// params 的整组来源必须在 schema.fields 中覆盖全部必填动作参数；
 		// 只做“字段存在则校验类型”会放过 schema 漏掉必填字段的对接缺口。
 		if from == "params" && field == "" {

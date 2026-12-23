@@ -134,7 +134,7 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
-		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; fill pipelines/operations/steps; reference rules from service steps then run make gen-graph; implemented_by/used_by are generated; register in contracts/index.yaml; make contract-check")
+		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; fill operations/steps; reference rules from service steps then run make gen-graph; implemented_by/used_by are generated; register in contracts/index.yaml; make contract-check")
 
 	case "feature.pages":
 		clients, err := registryClients(abs)

@@ -11,7 +11,7 @@
 | `iframes/*.yaml`、`popups/*.yaml` | 嵌入框架与弹窗/抽屉容器：与 page 共用 `info`、`sources`、`actions` 模型，`ui` 是 widget 列表 |
 | `topics.yaml` | 全局 topic：payload、publishers、subscribers（由 gen-graph 写回） |
 | `widgets.yaml` | `group → widget → variant → [完整 widget 路径]` 使用注册表（由 `gen-widget-usage` 生成） |
-| `flows/*.yaml` | 业务 `operations`（params/returns/steps）、`info`（业务名/三类容器引用/协议/导出/pipeline）、`rules` |
+| `flows/*.yaml` | 业务 `operations`（params/returns/steps）、`info`（业务名/三类容器引用/协议/导出）、`rules` |
 
 `feature.*` 之间不再使用旧的平面 routes / 内联 `props` / page `kind=perm` 模型。规则内嵌在 flow 的 `rules:` 中（`id/summary/used_by`），只承载前端流程规则；每个 flow step 的 `rules` 是 `list<string>`，只写当前 step 自身引用的 `feature.flows.<file>.rules.<id>`，不再有 `implemented_by`，也不再带入 service/lifecycle 底层规则；`rules[].used_by` 由 gen-graph 与 flow step.rules 双向对账。operation 通过 `export: true` 对外导出，并由 `info.exports` 精确登记。
 
@@ -47,10 +47,10 @@ info:
   name: account_list
   params: {}
   returns: {}
-  exports: []
-  topics: []
-  inits: [feature.pages.account_list.actions._loadList]
   routes: { entry: [], exit: [], pages: [], iframes: [], popups: [] }
+  topics: []
+  exports: []
+  inits: [feature.pages.account_list.actions._loadList]
 ui:
   header: []
   footer: []
@@ -92,13 +92,13 @@ actions:
 - `info.name` 是 TS 页面组件名（PascalCase 且以 `Page` 结尾），不再与文件 stem 相同；文件 ID 仍由文件 stem 派生；flow 的 `info.name` 是 PascalCase 业务名（位于 `info.pages` 前，不带统一后缀，跨全部 flow 唯一）。
 - 未导出的 page/iframe/popup action key 必须以 `_` 开头（当前全部页面动作均为未导出）；`export: true` 的 action key 不得带 `_`，flow operation 同理。`owner_client` 必须是 `platform.registry.clients` 中登记的 client，并与路由挂载 client 一致。
 - `info.params` / `info.returns`：按签名分组的 KV。`ui` 的进入/退出签名通过 `views` 的 input/output id 匹配。
-- `info.exports` 是生成字段；`info.topics` 只引用 `topics.yaml` 的 topic；`info.inits` 是容器挂载时执行的动作完整 ID。
+- `info` 字段顺序为 `name → deprecated → params → returns → routes → topics → exports → inits`；`info.topics` 只引用 `topics.yaml` 的 topic，`info.exports` 是生成字段，位于 `topics` 之下；`info.inits` 是容器挂载时执行的动作完整 ID。
 - `info.routes` 是五张生成表：`entry[{action,value}]`、`exit[{action,value}]`、`pages/iframes/popups[{action,target}]`。由 `gen-graph` 从全部容器的 `views` 步骤、根路由与 not_found 计算后写回，禁止手写漂移。
 
 ### 3.2 sources 与 bind
 
 - `sources.<key>.actions[]` = `{action, from, field?, schema}`；`from: returns` 取 action 的返回值，`field` 定位返回字段；`from: params` 是动作入参，`field` 可省略。
-- `schema` = `{type, fields}`，`fields[]` 为 `{description,name,type,nullable,default?,expr?,edit?,autocomplete?,secret?}`。字段 type/nullable 必须与来源兼容；`edit: true` 的字段必须被 step 输入以 `params.<field>` 消费。
+- `schema` = `{type, fields}`，`fields[]` 为 `{description,name,type,nullable,default?,edit?,autocomplete?,secret?}`。字段 `description` 是业务语义与展示派生规则的软约束描述（不得写表达式或伪代码）；字段 type/nullable 必须与来源兼容；`edit: true` 的字段必须被 step 输入以 `params.<field>` 消费。
 - `widget.bind` 是来源名列表，值只能是该容器 `sources` 的 key 或 `info`；`sources.<key>.widgets` 与 `widget.bind` 双向精确一致。`info` 绑定读取容器 `name` 与 `summary`。
 
 ### 3.3 ui 与 widget
@@ -115,12 +115,12 @@ actions:
 - `steps[].kind` 只能是 `operations | actions | broadcasts | providers | views | when`；每步必须声明 `input/output/errors` 与 `goto`，`goto` 只能指向后续 step 或 `$end`。
 - `steps[].views.kind` 只能是：`page_in | page_out | iframe_in | iframe_out | popup_in | popup_out | refresh | animation`。`*_in` 的 target 是对应容器的完整 ID 且 input 命中目标 params 签名；`*_out` 必须 target 当前容器且 output 命中本容器 returns 签名；`refresh` / `animation` 的 target 是本容器内 widget 全路径，refresh 目标必须声明 `on_refreshed`。
 - `async` = `{open: bool, goto?: string}`：`open: true` 时同步流程仍按 `goto` 继续；异步完成转 `async.goto`（省略或 `$end` 表示结束），`async.goto` 必须指向后续 step 或 `$end`。
-- `when` 分支为 `{input,expr,goto}`，表达式只引用本步 `input.<name>`（仅 feature.flows；cap.services 的 when 使用 `input/description/goto` 软约束描述）。
+- 页面 `when` 分支为 `{input,description,goto}`，`description` 是触发条件的业务描述（软约束，不是表达式）；flow `when` 分支为 `{inputs: list<string>,description,goto}`，可同时判断多个输入值；cap.services 的 when 同为 `{inputs: list<string>,description,goto}`。
 - 页面动作不再支持 `kind=perm` 或 `permissions`；权限由 flow step 的 `permissions` 与 `platform.rbac.requirements.flows` 双向对齐。
 - `steps[].errors` 为 `{error, show, description, sources}`；`show` ∈ `inline|toast|field|alert|page`；`sources` 必须指向实际产生该错误的 flow step（字符串 stepRef），错误码必须已声明；operations 的错误覆盖 operation 的错误闭包。
 - 每个 action 必须被 trigger、init、topic、生命周期等引用，且 binding 与 `used_by` 由 checker/gen-graph 精确对账。
 
-## 4. flow：pipelines / operations / rules / steps
+## 4. flow：operations / rules / steps
 
 ```yaml
 id: feature.flows.account
@@ -136,8 +136,6 @@ info:
   popups: []
   protocols: []
   exports: [feature.flows.account.operations.create]
-  pipelines:
-    - { id: main, summary: "主流程", path: [{ operation: create }] }
 operations:
   - id: create
     summary: "创建账号"
@@ -162,9 +160,10 @@ rules:
 
 - `operations[].export` 控制是否可被容器 `kind=operations` 调用；调用方生成 `used_by`，`info.exports` 精确列出全部导出 operation。
 - `operations[].params/returns` 允许为空；除 `err` 外 return 的 `value` 必须引用前序 step output；最后一项必须是 `{id: err, type: error, value: "*"}`。
+- `operations[].params[].validation` 必填且不得为空白，必须是该参数校验逻辑的自然语言描述（不是表达式或伪代码）；`operations[].params[].type`、`default` 与 `nullable` 规则保持不变。
 - flow step 的 `kind` 为 `frontend | backend | when`；每个 step 至少一条 `rules`，元素为 `feature.flows` 规则 ID；不再声明 `implemented_by`，不继承后端 service/lifecycle 规则。
 - flow `steps[].errors[].sources` 的每项是对象 `{code?, err}`：`code` 是协议声明的业务码，`err` 是 `platform.i18n.*` 字符串 ID，由 checker 与 protocol/错误码表逐项对账；不再接受旧的协议路径字符串。
-- flow `info.pages/iframes/popups/protocols/exports` 都是生成字段，需与全部容器调用和 step 集合精确一致；`pipelines` 可跨流程引用，不得成环。
+- flow `info.pages/iframes/popups/protocols/exports` 都是生成字段，需与全部容器调用和 step 集合精确一致；flow 只声明 operations，operation 是唯一入口，每个 operation 必须被调用方或 `used_by` 追踪。
 - flow 的 `info.protocols` 可以为空（纯 frontend flow）；非空时必须等于全部 step.protocol 的并集。
 - 权限使用 `platform.rbac.requirements.flows`；service 权限使用 `requirements.services`；协议权限使用 `requirements.protocols`。
 

@@ -332,7 +332,7 @@ func TestRBACPermStepWhenBranches(t *testing.T) {
 	c.checkPagePermStep("where", pageStepInfo{
 		Kind:        "perm",
 		Permissions: []string{"platform.rbac.permissions.xCreate"},
-		When:        []pageStepWhen{{Input: "missing", Expr: "input.missing == 1", Goto: "$end"}},
+		When:        []pageStepWhen{{Input: "missing", Description: "missing 为 1 时执行", Goto: "$end"}},
 	}, map[string]int{"where": 0}, 0)
 	mustContainRule(t, c.errs, "page-action-steps")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "when.input missing is not declared") {
@@ -344,7 +344,7 @@ func TestRBACPermStepWhenBranches(t *testing.T) {
 		Kind:        "perm",
 		Permissions: []string{"platform.rbac.permissions.xCreate"},
 		Input:       []pageStepInput{{ID: "flag", Value: "params.flag", Description: "x"}},
-		When:        []pageStepWhen{{Input: "flag", Expr: "input.flag == true", Goto: "$end"}},
+		When:        []pageStepWhen{{Input: "flag", Description: "flag 为 true 时执行", Goto: "$end"}},
 	}, map[string]int{"where": 0}, 0)
 	if len(ok.errs) != 0 {
 		t.Fatalf("valid page perm when branch rejected: %v", ok.errs)
@@ -357,7 +357,7 @@ func TestRBACPermStepWhenBranches(t *testing.T) {
 		"steps": []any{map[string]any{
 			"id": "p", "kind": "when", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{},
 			"permissions": []any{"platform.rbac.permissions.xCreate"},
-			"when":        []any{map[string]any{"input": "flag", "expr": "input.flag == true", "goto": "$end"}},
+			"when":        []any{map[string]any{"inputs": []any{"flag"}, "description": "flag 为 true 时执行", "goto": "$end"}},
 			"goto":        "$end",
 		}},
 	}
@@ -365,7 +365,7 @@ func TestRBACPermStepWhenBranches(t *testing.T) {
 	writeCapFile(t, sc.root, "contracts/platform/rbac.yaml", rbacBaseDoc)
 	got := runServiceItem(t, doc, sc)
 	mustContainRule(t, sc.errs, "service-when-refs")
-	if !strings.Contains(got, "when input flag is not declared by step input") {
+	if !strings.Contains(got, "when inputs contains flag which is not declared by step input") {
 		t.Fatalf("service perm when undeclared input not reported: %s", got)
 	}
 }

@@ -457,8 +457,8 @@ info:
     pages: []
     iframes: []
     popups: []
-  exports: []
   topics: []
+  exports: []
   inits:
     - feature.pages.scaffold.actions._load
 ui:
@@ -777,8 +777,8 @@ info:
     pages: []
     iframes: []
     popups: []
-  exports: []
   topics: []
+  exports: []
   inits:
     - feature.pages.scaffold.actions._load
 ui:
@@ -887,8 +887,8 @@ services:
         output:
           - { id: exists, type: _types.basics.boolean, description: "是否存在" }
         errors: []
+        rules: [ cap.services.scaffold.rules.example ]
         query: { ref: data.queries.scaffold.queries.ExistsScaffold, tx: none }
-        rules: []
         goto: wrap
       - id: wrap
         summary: "包装结果"
@@ -898,7 +898,7 @@ services:
         output:
           - { id: value, type: cap.services.scaffold.schemas.GetOutput, description: "结果" }
         errors: []
-        rules: []
+        rules: [ cap.services.scaffold.rules.example ]
         goto: note
       - id: note
         summary: "引用脚手架规则"

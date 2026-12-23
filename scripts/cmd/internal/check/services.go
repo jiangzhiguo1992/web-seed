@@ -369,7 +369,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 
 		targetServiceRef := ""
 		if step["rules"] == nil {
-			c.rulef("service-step-shape", "%s: step %s kind=%s requires rules (may be empty)", rel, stepID, kind)
+			c.rulef("service-step-shape", "%s: step %s kind=%s requires non-empty rules", rel, stepID, kind)
 		}
 		expectedErrors := map[string]map[string]bool{}
 		addExpected := func(code, source string) {
@@ -444,9 +444,6 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			}
 			if step["errors"] == nil {
 				c.rulef("service-step-shape", "%s: step %s kind=%s requires errors", rel, stepID, kind)
-			}
-			if kind == "logic" && len(stepErrors(step["errors"])) > 0 && len(asList(step["rules"])) == 0 {
-				c.rulef("service-step-shape", "%s: step %s kind=logic with errors requires non-empty rules", rel, stepID)
 			}
 		case "queue":
 			if len(asList(step["output"])) > 0 {
@@ -809,17 +806,20 @@ func (c *Checker) checkStepWhen(step map[string]any, input map[string]any, kind 
 			c.rulef("service-when-shape", "%s: step %s when item must be an object", rel, stepID)
 			continue
 		}
-		subject, _ := wm["input"].(string)
-		if subject == "" {
-			c.rulef("service-when-shape", "%s: step %s when item requires input", rel, stepID)
-		} else if _, ok := input[subject]; !ok {
-			c.rulef("service-when-refs", "%s: step %s when input %s is not declared by step input", rel, stepID, subject)
+		subjects := stringList(wm["inputs"])
+		if len(subjects) == 0 {
+			c.rulef("service-when-shape", "%s: step %s when item requires non-empty inputs", rel, stepID)
+		}
+		for _, subject := range subjects {
+			if _, ok := input[subject]; !ok {
+				c.rulef("service-when-refs", "%s: step %s when inputs contains %s which is not declared by step input", rel, stepID, subject)
+			}
 		}
 		if desc, _ := wm["description"].(string); strings.TrimSpace(desc) == "" {
 			c.rulef("service-when-shape", "%s: step %s when item requires description", rel, stepID)
 		}
 		if target, _ := wm["goto"].(string); target == "" {
-			c.rulef("service-when-shape", "%s: step %s when input %s requires goto", rel, stepID, subject)
+			c.rulef("service-when-shape", "%s: step %s when item requires goto", rel, stepID)
 		} else {
 			c.checkGoto(rel, stepID, target, allIndex, pos)
 		}

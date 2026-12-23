@@ -41,10 +41,10 @@ info:
   name: account_list
   params: {}
   returns: {}
-  exports: []
-  topics: []
-  inits: []
   routes: { entry: [], exit: [], pages: [], iframes: [], popups: [] }
+  topics: []
+  exports: []
+  inits: []
 ui:
   header: []
   footer: []
@@ -86,7 +86,7 @@ actions:
 - `routes.yaml` 按 client 分组，每组都有 `index`、`pages`、`iframes`、`popups` 四类；目标字段分别是 `page`/`iframe`/`popup`。路由 ID 为 `feature.routes.<client>.<category>.<id>`。
 - `info.routes` 是 gen-graph 生成字段：`entry[{action,value}]`、`exit[{action,value}]`、`pages/iframes/popups[{action,target}]`，不要手写。
 - `widget.bind` 只引用本容器 `sources` key 或 `info`；`sources.widgets` 与 `widget.bind` 必须双向一致。
-- `sources.actions[].schema` 为 `{type, fields}`；字段含 `description/name/type/nullable/default?/expr?/edit?/autocomplete?/secret?`。字段类型/nullable 由 checker 与来源对齐。
+- `sources.actions[].schema` 为 `{type, fields}`；字段含 `description/name/type/nullable/default?/edit?/autocomplete?/secret?`。字段 `description` 是业务语义与展示派生规则的软约束描述（不得写表达式或伪代码）；字段类型/nullable 由 checker 与来源对齐。
 - `actions.steps[].kind` 只能是 `operations | actions | broadcasts | providers | views | when`；每步声明 `input/output/errors/goto`。
 - `views.kind` 只能是 `page_in | page_out | iframe_in | iframe_out | popup_in | popup_out | refresh | animation`；`*_in` 的 target 是对应容器 ID；`*_out` 的 target 必须是当前容器；`refresh/animation` 指向本容器 widget 全路径。
 - `async` = `{open, goto?}`：`open:true` 时同步继续走 `goto`，异步完成后转 `async.goto`（省略/`$end` 表示结束）。
@@ -99,7 +99,8 @@ actions:
 - `operations[].used_by`、`flow rules[].used_by`、`cap.services.rules[].used_by` 由 gen-graph 写回；`used_by` 必须精确等于对应容器/step 的消费集合；step.rules 为规则 ID 字符串列表，不再有 `implemented_by` 或底层规则闭包。
 - `steps[].errors` 的结构为 `{error, show, description, sources}`；flow `sources` 的每项是 `{code?, err}`，`code` 为协议业务码，`err` 为 `platform.i18n.*` 字符串 ID；不是旧的协议路径字符串。
 - 每个 step 必须有非空 `rules`；backend/frontend 规则锚点由 gen-graph 从 service/operation 闭包写回；frontend 本地实现写 `[self]`。
-- `operations[].params/returns` 可为空；returns 的最后一项必须是 `{id: err, type: error, value: "*"}`；`params.default: null` 要求 `nullable: true`。
+- `operations[].params/returns` 可为空；每个 param 必须有非空的 `validation` 业务校验描述（自然语言，不是表达式或伪代码）；returns 的最后一项必须是 `{id: err, type: error, value: "*"}`；`params.default: null` 要求 `nullable: true`。
+- flow 的 `steps[].when` 分支为 `{inputs: [name...], description, goto}`；`inputs` 是输入名列表，可同时判断多个输入值；`description` 是软约束业务描述。
 - `platform.rbac.requirements.flows` 必须与 feature.flows step 的 permissions 完全一致；service/protocol 仍分别用 `requirements.services` / `requirements.protocols`。
 
 ## 4. 生成与验证

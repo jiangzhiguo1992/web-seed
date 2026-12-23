@@ -19,11 +19,6 @@ info:
   popups: []
   protocols: []
   exports: [feature.flows.x.operations.create]
-  pipelines:
-    - id: main
-      summary: "x"
-      path:
-        - { operation: create }
 operations:
   - id: create
     summary: "x"

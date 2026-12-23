@@ -44,6 +44,8 @@ var legacyTerms = []legacyTerm{
 	{"close_self", "关闭当前页面使用 views.kind=page_out/iframe_out/popup_out", ""},
 	{"close_page", "关闭其他页面使用 views.kind=page_out/iframe_out/popup_out", ""},
 	{"open_page", "打开页面、iframe、弹框分别使用 page_in/iframe_in/popup_in", ""},
+	{"pipelines", "flow 已删除 pipelines；operation 是唯一入口", "feature.flows"},
+	{"when.expr", "when 分支改用 description 软约束描述", "feature.flows"},
 }
 
 var externalRoots = map[string]bool{

@@ -215,8 +215,6 @@ func (c *Checker) checkFeatureFlows() {
 		checkList("popups", exp.popups)
 		checkList("protocols", exp.protocols)
 		checkList("exports", exp.exports)
-		c.checkFeatureFlowPipelines(f)
-		c.checkFlowRules(f)
 		for _, op := range f.Ops {
 			c.checkFlowOperation(f, op, allOps, opUsed, exp)
 		}
@@ -247,6 +245,17 @@ func (c *Checker) checkFlowOperation(f *featureFlowDoc, op *featureFlowOp, allOp
 	returns := featureParamList(op.Doc, "returns")
 	if len(returns) == 0 || stringValue(returns[len(returns)-1]["id"]) != "err" || stringValue(returns[len(returns)-1]["type"]) != "error" || stringValue(returns[len(returns)-1]["value"]) != "*" {
 		c.rulef("flow-operation-io", "%s: returns must end with {id: err, type: error, value: \"*\"}", where)
+	}
+	for _, param := range featureParamList(op.Doc, "params") {
+		validation := strings.TrimSpace(stringValue(param["validation"]))
+		paramID := stringValue(param["id"])
+		if validation == "" {
+			c.rulef("flow-param-validation", "%s: param %s requires non-empty validation text", where, paramID)
+			continue
+		}
+		if placeholderParamValidation(validation) {
+			c.rulef("flow-param-validation", "%s: param %s validation must describe real checks, got placeholder %q", where, paramID, validation)
+		}
 	}
 	for i, s := range op.Steps {
 		swhere := where + ".steps." + s.ID
@@ -284,16 +293,33 @@ func (c *Checker) checkFlowOperation(f *featureFlowDoc, op *featureFlowOp, allOp
 		if s.Kind != "when" && len(s.When) > 0 {
 			c.rulef("flow-step-when", "%s: when branches are only allowed on kind=when", swhere)
 		}
+		referencedInputs := map[string]bool{}
 		for _, raw := range s.When {
 			w, _ := asMap(raw)
-			input := stringValue(w["input"])
-			if input != "" && !containsString(s.InputIDs, input) {
-				c.rulef("flow-step-when", "%s: when input %s is not declared in step.input", swhere, input)
+			inputs := stringList(w["inputs"])
+			if len(inputs) == 0 {
+				c.rulef("flow-step-when", "%s: when branch requires non-empty inputs", swhere)
+			}
+			for _, input := range inputs {
+				referencedInputs[input] = true
+				if !containsString(s.InputIDs, input) {
+					c.rulef("flow-step-when", "%s: when inputs contains %s which is not declared in step.input", swhere, input)
+				}
+			}
+			if strings.TrimSpace(stringValue(w["description"])) == "" {
+				c.rulef("flow-step-when", "%s: when branch requires non-empty description", swhere)
 			}
 			target := stringValue(w["goto"])
 			if target != "$end" {
 				if next, ok := index[target]; !ok || next <= i {
 					c.rulef("flow-step-goto", "%s: when goto %s must target a later step", swhere, target)
+				}
+			}
+		}
+		if s.Kind == "when" {
+			for _, input := range s.InputIDs {
+				if !referencedInputs[input] {
+					c.rulef("flow-step-when", "%s: when step input %s is not referenced by any branch", swhere, input)
 				}
 			}
 		}
@@ -344,9 +370,17 @@ func (c *Checker) checkFlowOperation(f *featureFlowDoc, op *featureFlowOp, allOp
 				c.rulef("permission-catalog", "%s: unknown permission %s", swhere, perm)
 			}
 		}
-		for _, rid := range stringList(s.Raw["rules"]) {
-			if rid != "" && !c.flowRuleExists(rid) {
-				c.rulef("flow-structure", "%s: unknown flow rule %s", swhere, rid)
+		rules := stringList(s.Raw["rules"])
+		if len(rules) == 0 {
+			c.rulef("flow-operation-rules", "%s: step requires non-empty rules", swhere)
+		}
+		for _, rid := range rules {
+			if rid == "" {
+				c.rulef("flow-operation-rules", "%s: rule id must be a non-empty string", swhere)
+				continue
+			}
+			if !c.flowRuleExists(rid) {
+				c.rulef("flow-operation-rules", "%s: unknown flow rule %s", swhere, rid)
 			}
 		}
 		c.checkFlowStepErrors(f, op, s, allOps)
@@ -369,145 +403,6 @@ func (c *Checker) flowRuleExists(id string) bool {
 		c.flowRuleIDsCache = ids
 	}
 	return c.flowRuleIDsCache[id]
-}
-
-func (c *Checker) checkFlowRules(f *featureFlowDoc) {
-	declared := map[string]bool{}
-	for _, raw := range asList(f.Doc["rules"]) {
-		r, _ := asMap(raw)
-		if rid := stringValue(r["id"]); rid != "" {
-			declared[rid] = true
-		}
-	}
-	for _, op := range f.Ops {
-		for _, s := range op.Steps {
-			for _, rid := range stringList(s.Raw["rules"]) {
-				if rid == "" {
-					continue
-				}
-				// Rule references may cross flow files; existence is checked globally.
-				if !c.flowRuleExists(rid) {
-					c.rulef("flow-structure", "%s.operations.%s.steps.%s: unknown rule %s", f.Rel, op.ID, s.ID, rid)
-				}
-			}
-		}
-	}
-}
-
-func (c *Checker) checkFeatureFlowPipelines(f *featureFlowDoc) {
-	info, _ := asMap(f.Doc["info"])
-	pipelines := asList(info["pipelines"])
-	pipelineIDs := map[string]bool{}
-	for _, raw := range pipelines {
-		p, _ := asMap(raw)
-		if id := stringValue(p["id"]); id != "" {
-			// 重复 pipeline id 由 schema.unique_key 报 schema.unique。
-			pipelineIDs[id] = true
-		}
-	}
-	covered := map[string]bool{}
-	visiting := map[string]bool{}
-	var expand func(id string) []string
-	expand = func(id string) []string {
-		if visiting[id] {
-			c.rulef("flow-structure", "%s: pipeline cycle through %s", f.Rel, id)
-			return nil
-		}
-		visiting[id] = true
-		defer delete(visiting, id)
-		for _, raw := range pipelines {
-			p, _ := asMap(raw)
-			if stringValue(p["id"]) != id {
-				continue
-			}
-			var out []string
-			for _, rawPath := range asList(p["path"]) {
-				item, _ := asMap(rawPath)
-				opRef, pipeRef := stringValue(item["operation"]), stringValue(item["pipeline"])
-				if (opRef == "") == (pipeRef == "") {
-					c.rulef("flow-structure", "%s: pipeline %s path item must declare exactly one of operation/pipeline", f.Rel, id)
-					continue
-				}
-				if opRef != "" {
-					full := opRef
-					if !strings.HasPrefix(full, "feature.flows.") {
-						full = f.ID + ".operations." + opRef
-					} else if !strings.HasPrefix(full, f.ID+".operations.") {
-						// 跨 flow 的 pipeline 路径同样是外部调用，必须服从 operation.export 闸门。
-						var target *featureFlowOp
-						for _, other := range c.loadFeatureFlowDocs() {
-							for _, candidate := range other.Ops {
-								if candidate.FullID == full {
-									target = candidate
-								}
-							}
-						}
-						if target == nil {
-							c.rulef("flow-structure", "%s: pipeline %s references unknown external operation %s", f.Rel, id, full)
-						} else if !target.Export {
-							c.rulef("flow-structure", "%s: pipeline %s calls external operation %s which is not exported (export: true)", f.Rel, id, full)
-						}
-					}
-					out = append(out, full)
-					covered[full] = true
-				} else {
-					full := pipeRef
-					if !strings.Contains(full, ".info.pipelines.") {
-						full = f.ID + ".info.pipelines." + pipeRef
-					}
-					// Cross-flow pipeline IDs are supported if they resolve; expand local ones here.
-					parts := strings.Split(full, ".info.pipelines.")
-					if len(parts) == 2 {
-						for _, other := range c.loadFeatureFlowDocs() {
-							if other.ID == parts[0] {
-								// Reuse this function only for the current flow to keep cycle state local;
-								// cross-flow references are validated for existence and cycle by their file.
-								if other.ID == f.ID {
-									out = append(out, expand(parts[1])...)
-								}
-							}
-						}
-					}
-				}
-			}
-			return out
-		}
-		return nil
-	}
-	// pipeline id 的唯一性由 schema.unique_key 负责；这里检查展开后的 operation 序列
-	// 不重复、同 flow 的展开签名唯一（语义唯一性，schema 无法表达）。
-	signatures := map[string]bool{}
-	seenPipeline := map[string]bool{}
-	for _, raw := range pipelines {
-		p, _ := asMap(raw)
-		id := stringValue(p["id"])
-		if id == "" || seenPipeline[id] {
-			continue
-		}
-		seenPipeline[id] = true
-		ops := expand(id)
-		if len(ops) == 0 {
-			continue
-		}
-		seenOps := map[string]bool{}
-		for _, op := range ops {
-			if seenOps[op] {
-				c.rulef("flow-structure", "%s: pipeline %s repeats operation %s", f.Rel, id, op)
-			}
-			seenOps[op] = true
-			covered[op] = true
-		}
-		sig := strings.Join(ops, "->")
-		if signatures[sig] {
-			c.rulef("flow-structure", "%s: duplicate pipelines path %s", f.Rel, sig)
-		}
-		signatures[sig] = true
-	}
-	for _, op := range f.Ops {
-		if !covered[op.FullID] {
-			c.rulef("flow-structure", "%s: operation %s is not covered by any pipeline", f.Rel, op.ID)
-		}
-	}
 }
 
 func (c *Checker) checkFlowOperationCycles(flows []*featureFlowDoc, allOps map[string]*featureFlowOp) {

@@ -207,14 +207,13 @@ func TestLogicWithErrorsRequiresRules(t *testing.T) {
 			"id": "t", "kind": "logic", "summary": "x",
 			"input": []any{}, "output": []any{},
 			"errors": []any{map[string]any{"error": "platform.errors.x.errors.E", "sources": []any{"self"}}},
-			"rules":  []any{},
 			"goto":   "$end",
 		}},
 	}
 	c.checkServiceItem(doc, "contracts/capabilities/services/x.yaml", "cap.services.x.services.get", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "kind=logic with errors requires non-empty rules") {
-		t.Fatalf("logic step with errors and empty rules not reported: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "requires non-empty rules") {
+		t.Fatalf("step without rules not reported: %v", c.errs)
 	}
 }
 

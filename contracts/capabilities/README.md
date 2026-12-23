@@ -129,7 +129,7 @@ queues / crons ──service──> services
 | 条件分支 | `when` | 不用 logic 模拟跳转 |
 
 - 数据链是硬约束：`input` 只能引用 `params.*` 或前序 `step.*`；显式 `output` 必须被后续消费；分支汇聚要求前序生产者在所有路径上都已执行，或构成完备互斥切面。`[强制: service-input-format]` `[强制: service-input-order]` `[强制: service-chain]` `[强制: service-merge]`
-- 无匹配分支的 `when` 走该步骤自身的 `goto` 作为默认分支；`kind=when` 必须有非空 `when`。`[强制: service-when-shape]`
+- 无匹配分支的 `when` 走该步骤自身的 `goto` 作为默认分支；`kind=when` 必须有非空 `when`；每个分支为 `{inputs: list<string>, description, goto}`，`inputs` 是输入名列表（可同时判断多个输入值），`description` 是软约束业务描述。`[强制: service-when-shape]`
 - 每个 step 都必须写 `rules`（可为空）；`validations`、`lifecycles`、`permissions`、`rules` 是任意 kind 都可携带的载体字段，只有 `rules` 必填。`permissions` 声明后必须与 `platform.rbac.requirements.services` 对应 step 完全一致。`[强制: service-step-fields]` `[强制: permission-requirement-sync]`
 - `async` 可选；不写或 `open: false` 表示同步，`open: true` 时同步流仍按 `steps.goto` 继续，异步完成后转到 `async.goto`（省略或 `$end` 表示结束）；`async.goto` 只能与 `open: true` 同用，且指向本 service 更靠后的 step。`[强制: service-async]`
 - `logic` 声明 `errors` 时必须绑定非空 `rules`；纯变换可写空。`[强制: service-step-shape]`
@@ -143,7 +143,7 @@ queues / crons ──service──> services
 
 - 状态机属于能力层（`cap.lifecycles`），业务规则属于 `features/flows`；features 下不再建状态机。
 - 一文件 = 一个状态机；`subjects[]` 可列出共享同一状态机的多个 `{entity, field}`，必须同枚举、同 `owner_module`；同一 `(entity, field)` 只能被一份契约声明。`[强制: lifecycle-subject]` `[强制: lifecycle-dimension]`
-- `cap.services` 顶层 `rules` 与 `feature.flows.rules` 分别承载后端与前端规则，命名空间分别为 `cap.services.<file>.rules.<id>` / `feature.flows.<file>.rules.<id>`；各自 `used_by` 只包含本命名空间引用方。`cap.services.schemas` 不再声明 `validation`；`when` 分支用 `description` 软约束描述。`[强制: service-rule-ref]` `[强制: service-rule-anchor]`
+- `cap.services` 顶层 `rules` 与 `feature.flows.rules` 分别承载后端与前端规则，命名空间分别为 `cap.services.<file>.rules.<id>` / `feature.flows.<file>.rules.<id>`；各自 `used_by` 只包含本命名空间引用方。`cap.services.schemas` 不再声明 `validation`；`when` 分支用 `{inputs,description,goto}` 软约束描述；所有 step 的 `rules` 必填且非空（min_items=1），无论 kind。`[强制: service-rule-ref]` `[强制: service-rule-anchor]`
 - `cap.lifecycles` 只能用 `enum` 表达状态枚举。`data.entities.fields` 中的 `data.enums.*` 可以是状态枚举，也可以是类型枚举；状态枚举字段的 type 指向该生命周期枚举。`states.values` 与 `subjects` 由 gen-graph 从 `data.enums` / `data.entities` 中 type 等于该枚举的字段生成并与源双向对账，`states.values` 必须精确等于枚举按 `values[].code` 升序的取值列表。`[强制: lifecycle-generated]`
 - 所有状态必须从 `initial` 可达；`final` 必填（没有终态写 `[]`）；`destroy` 可从任意非终态销毁。`[强制: lifecycle-structure]` `[强制: lifecycle-exhaustive]`
 - 幂等转换用 `from` 自环表达，不单独维护幂等列表。

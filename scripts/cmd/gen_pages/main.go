@@ -149,7 +149,6 @@ type pagePropField struct {
 	Type         string `yaml:"type" json:"type"`
 	Nullable     bool   `yaml:"nullable" json:"nullable"`
 	Default      any    `yaml:"default" json:"default,omitempty"`
-	Expr         string `yaml:"expr" json:"expr,omitempty"`
 	Edit         bool   `yaml:"edit" json:"edit"`
 	Autocomplete string `yaml:"autocomplete" json:"autocomplete,omitempty"`
 	Secret       bool   `yaml:"secret" json:"secret,omitempty"`
@@ -245,9 +244,9 @@ type pageStepOutput struct {
 }
 
 type pageWhenBranch struct {
-	Input string `yaml:"input" json:"input"`
-	Expr  string `yaml:"expr" json:"expr"`
-	Goto  string `yaml:"goto" json:"goto"`
+	Input       string `yaml:"input" json:"input"`
+	Description string `yaml:"description" json:"description"`
+	Goto        string `yaml:"goto" json:"goto"`
 }
 
 type pageError struct {

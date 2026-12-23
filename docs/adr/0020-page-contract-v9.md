@@ -33,7 +33,7 @@ v8 已经能表达页面、来源和动作，但仍有四类无法脚本收敛�
 ### 3. `props` 去表现层字段，只保留数据绑定
 
 - 删除 `props.values`；tabs/command_palette 不再由页面静态配置。
-- `props.fields` 必填 `description/name/type/nullable`，可选 `default/expr/edit/autocomplete/secret`；`edit` 默认 false。删除 `label/widget/enum/render/minLength/maxLength`。
+- `props.fields` 必填 `description/name/type/nullable`，可选 `default/edit/autocomplete/secret`；`edit` 默认 false。删除 `label/widget/enum/render/minLength/maxLength`。
 - 表单控件类型由字段敏感性和实现决定，页面不再声明视觉控件。
 
 ### 4. 交互事件与状态

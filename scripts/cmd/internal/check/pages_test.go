@@ -47,8 +47,8 @@ actions:
     params:
       - {id: x, type: _types.basics.boolean, nullable: false, description: "x"}
     steps:
-      - {id: first, kind: when, summary: "first", input: [{id: x, value: params.x}], when: [{input: x, expr: "input.x == true", goto: $end}], goto: second}
-      - {id: second, kind: when, summary: "second", input: [{id: x, value: params.x}], when: [{input: x, expr: "input.x == true", goto: $end}], goto: first}
+      - {id: first, kind: when, summary: "first", input: [{id: x, value: params.x}], when: [{input: x, description: "输入 x 为 true 时执行", goto: $end}], goto: second}
+      - {id: second, kind: when, summary: "second", input: [{id: x, value: params.x}], when: [{input: x, description: "输入 x 为 true 时执行", goto: $end}], goto: first}
 `))
 	c := &Checker{}
 	c.checkPageActionSteps("x.yaml", pi)
@@ -58,7 +58,7 @@ actions:
 	}
 }
 
-func TestPageActionStepsValidatesWhenExpr(t *testing.T) {
+func TestPageActionStepsRequiresWhenDescription(t *testing.T) {
 	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
 actions:
   go:
@@ -66,7 +66,7 @@ actions:
     params:
       - {id: count, type: _types.basics.integer.32, nullable: false, description: "count"}
     steps:
-      - {id: branch, kind: when, summary: "branch", input: [{id: count, value: params.count}], when: [{input: count, expr: "input.count + 1", goto: $end}], goto: $end}
+      - {id: branch, kind: when, summary: "branch", input: [{id: count, value: params.count}], when: [{input: count, description: "", goto: $end}], goto: $end}
 `))
 	c := &Checker{}
 	c.checkPageActionSteps("x.yaml", pi)
@@ -275,41 +275,6 @@ actions:
 	c := &Checker{}
 	c.checkPageWidgets("x.yaml", nil, pi)
 	mustContainRule(t, c.errs, "page-widget-binding")
-}
-
-func TestPageParamsRejectsInvalidFieldExpr(t *testing.T) {
-	pi := buildPageInfo("feature.pages.x", buildTestPage(t, `
-info: {name: x, summary: x}
-sources:
-  detail:
-    actions:
-      - {action: feature.pages.x.actions.load, from: returns, field: page}
-    widgets: [detail]
-actions:
-  load:
-    summary: "load"
-    params: []
-    returns: [{id: page, type: data.entities.x, value: step.load.output.page, description: "x"}]
-    steps:
-      - {id: load, kind: when, summary: "load", input: [{id: x, value: params.x}], when: [{input: x, expr: "input.x != ''", goto: $end}], goto: $end}
-ui:
-  body:
-    - id: detail
-      widget: _widgets.display.detail.variants.default
-      props:
-        - bind: detail
-          type: data.entities.x
-          fields:
-            - {name: known, type: _types.basics.string, nullable: true, edit: false, expr: "field.ghost + 1"}
-`))
-	c := &Checker{entities: map[string]*entityInfo{
-		"data.entities.x": {Fields: []entityFieldInfo{{JSONName: "known", Sensitivity: "public"}}},
-	}}
-	c.checkWidgetProps("x.yaml", "ui.detail", pi.Widgets["detail"], pi)
-	mustContainRule(t, c.errs, "page-params")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "references unknown field ghost") {
-		t.Fatalf("invalid expr not reported: %v", c.errs)
-	}
 }
 
 func TestPageSourceRequiresActionBinding(t *testing.T) {
@@ -564,18 +529,18 @@ actions:
 	mustContainRule(t, c.errs, "page-returns")
 }
 
-func TestPageWhenExprMustReferenceBranchInput(t *testing.T) {
+func TestPageWhenDescriptionRequired(t *testing.T) {
 	c := &Checker{}
 	step := pageStepInfo{
 		ID:    "check",
 		Kind:  "when",
 		Input: []pageStepInput{{ID: "x", Value: "params.x"}},
-		When:  []pageStepWhen{{Input: "x", Expr: "input.y != ''", Goto: "$end"}},
+		When:  []pageStepWhen{{Input: "x", Description: "", Goto: "$end"}},
 	}
 	c.checkPageWhenStep("x.yaml", step, map[string]int{"check": 0, "$end": 1}, 0)
 	mustContainRule(t, c.errs, "page-action-steps")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must reference input.x") {
-		t.Fatalf("missing branch reference error: %v", c.errs)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "when requires input, description and goto") {
+		t.Fatalf("missing branch description error: %v", c.errs)
 	}
 }
 
@@ -648,7 +613,7 @@ func TestPageWhenUndeclaredInputReportsOnce(t *testing.T) {
 	step := pageStepInfo{
 		ID:   "branch",
 		Kind: "when",
-		When: []pageStepWhen{{Input: "x", Expr: `input.x == "y"`, Goto: "$end"}},
+		When: []pageStepWhen{{Input: "x", Description: "x 为 y 时执行", Goto: "$end"}},
 		Goto: "$end",
 	}
 	c.checkPageWhenStep("x.yaml", step, map[string]int{"branch": 0}, 0)

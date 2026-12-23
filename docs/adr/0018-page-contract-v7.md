@@ -103,7 +103,7 @@ actions:
 - `operations` 必须且只能有一个 `operation` 或 `source`，`input/output/errors` 与 flow operation 签名对齐。
 - `broadcasts` 的频道必须在本页 `info.topics` 声明，`input` 是该频道的广播载荷；频道不额外声明 payload 结构。
 - `views` 的 `type` 为 `navigate | open_page | close_page | refresh | set_state`，按类型声明 `route/page/params/returns/container/sources/widget/state/value`。
-- `when` 只允许条件步骤，分支 `input/expr/goto`；`goto` 必填且只能指向本动作更靠后的 step 或 `$end`，保证无环。
+- `when` 只允许条件步骤，分支 `{input,description,goto}`；`description` 是触发条件的业务软约束描述，不是表达式；`goto` 必填且只能指向本动作更靠后的 step 或 `$end`，保证无环。
 - `permission`、`available_when`、`operation`（动作级）删除；动作权限由 operation 的 access 绑定表达。
 
 ### 7. flow 步骤增加 `when/goto`

@@ -6,9 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 
 	"go.yaml.in/yaml/v4"
@@ -595,18 +593,6 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	}
 	b.WriteString("}\n\n")
 	b.WriteString("const enumOptions = (name: string) => Object.entries(enumLabels[fieldSpecs[name]?.enum || ''] || {}).map(([value, label]) => ({ value, label }))\n\n")
-	b.WriteString("const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {\n")
-	exprNames := make([]string, 0)
-	for name, field := range fieldSpecs {
-		if strings.TrimSpace(field.Expr) != "" {
-			exprNames = append(exprNames, name)
-		}
-	}
-	sort.Strings(exprNames)
-	for _, name := range exprNames {
-		fmt.Fprintf(&b, "  %s: (values) => (%s),\n", jsString(name), fieldExprsToJS(fieldSpecs[name].Expr, name))
-	}
-	b.WriteString("}\n\n")
 	b.WriteString("const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [\n")
 	seenFilters := map[string]bool{}
 	for _, widget := range ordered {
@@ -715,7 +701,6 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("  setup(props, { emit }) {\n")
 	b.WriteString("    const fieldValue = (name: string, source = '') => {\n")
 	b.WriteString("      const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data\n")
-	b.WriteString("      if (fieldExprs[name]) return fieldExprs[name](scope) ?? '—'\n")
 	b.WriteString("      return scope[name] ?? '—'\n")
 	b.WriteString("    }\n")
 	b.WriteString("    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []\n")
@@ -1351,16 +1336,6 @@ func emptyLifecycleMap(in map[string]pageWidgetLifecycle) map[string]pageWidgetL
 	return in
 }
 
-// fieldExprsToJS 把契约表达式转换为生成代码中的 JS 表达式。
-// 只支持 checker 已校验的 field.<name>、value、字面量与运算符。
-func fieldExprsToJS(expr, own string) string {
-	re := regexp.MustCompile(`\bfield\.([a-zA-Z0-9_]+)`)
-	out := re.ReplaceAllString(expr, `values["$1"]`)
-	valueRe := regexp.MustCompile(`(^|[^A-Za-z0-9_"'])value($|[^A-Za-z0-9_"'])`)
-	replacement := `${1}values[` + strconv.Quote(own) + `]${2}`
-	return valueRe.ReplaceAllString(out, replacement)
-}
-
 func pageMetaSource(file pageFile, operations map[string]pageOperationBinding) ([]byte, error) {
 	names := make([]string, 0, len(file.Action))
 	for name := range file.Action {
@@ -1573,7 +1548,7 @@ export type PageStepOutput = {
 
 export type PageStepWhen = {
   input: string
-  expr: string
+  description: string
   goto: string
 }
 
@@ -1644,7 +1619,6 @@ export type PageSourceField = {
   type: string
   nullable: boolean
   default?: unknown
-  expr?: string
   edit?: boolean
   autocomplete?: string
   secret?: boolean

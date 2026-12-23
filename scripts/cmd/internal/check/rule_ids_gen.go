@@ -115,6 +115,7 @@ var knownRuleIDs = map[string]bool{
 	"flow-operation-rules":        true,
 	"flow-operation-steps":        true,
 	"flow-operation-used-by":      true,
+	"flow-param-validation":       true,
 	"flow-refs":                   true,
 	"flow-rule-anchor":            true,
 	"flow-rule-usage":             true,

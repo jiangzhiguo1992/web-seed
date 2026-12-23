@@ -51,7 +51,7 @@ sources:
 ```
 
 - `binds` 改名 `props`，是 list；每条要么 `bind + type + fields`，要么 `values`（替代 `items`）。
-- `props.fields[]` 声明 `name/type/nullable/default/expr/edit` 与可选 `label/widget/enum/render/autocomplete/secret/minLength/maxLength`。
+- `props.fields[]` 声明 `name/type/nullable/default/edit` 与可选 `label/widget/enum/render/autocomplete/secret/minLength/maxLength`。
 - 删除 `items` 与嵌套 `widgets`；容器改用 `container: flex` + `childrens`，两者必须成对出现。
 - `visible` 从 boolean 改为守卫动作完整 ID；新增 `on_created` / `on_destroyed` 生命周期动作。
 - `triggers.on` 是交互操作类型（`click/double_click/long_press/drag/scroll/submit/row_click`），`action`/`enable` 是动作完整 ID。

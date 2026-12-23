@@ -235,16 +235,17 @@
 | data.tables | default-vs-default-sql | default-vs-default-sql | 1 | 0 |
 | data.tables | physical-primary-key | physical-primary-key | 1 | 0 |
 | data.tables | do-not-specific | do-not-specific | 1 | 0 |
-| feature.flows | flow-structure | flow-structure, schema.unique, schema.range | 3 | 1 |
+| feature.flows | flow-structure | flow-structure, schema.unique, schema.range | 1 | 0 |
+| feature.flows | flow-param-validation | flow-param-validation | 1 | 0 |
 | feature.flows | flow-info | flow-info | 6 | 0 |
 | feature.flows | flow-operation-steps | flow-operation-steps | 0 | 1 |
 | feature.flows | flow-step-io | flow-step-io, flow-step-protocol | 0 | 0 |
 | feature.flows | flow-step-protocol | flow-step-protocol | 0 | 1 |
 | feature.flows | flow-step-operation | flow-step-operation | 3 | 0 |
-| feature.flows | flow-step-when | flow-step-when | 1 | 0 |
-| feature.flows | flow-step-goto | flow-step-goto | 2 | 0 |
+| feature.flows | flow-step-when | flow-step-when | 0 | 0 |
+| feature.flows | flow-step-goto | flow-step-goto | 1 | 0 |
 | feature.flows | flow-operation-io | flow-operation-io, schema.type | 1 | 0 |
-| feature.flows | flow-operation-rules | flow-operation-rules | 0 | 0 |
+| feature.flows | flow-operation-rules | flow-operation-rules | 1 | 0 |
 | feature.flows | flow-rule-usage | flow-rule-usage | 0 | 0 |
 | feature.flows | flow-rule-anchor | flow-rule-anchor | 0 | 0 |
 | feature.flows | flow-operation-used-by | flow-operation-used-by | 1 | 0 |
@@ -270,7 +271,7 @@
 | feature.pages | page-returns | page-returns | 4 | 0 |
 | feature.pages | page-topics | page-topics, schema.unique | 2 | 1 |
 | feature.pages | page-action-effects | page-action-effects | 2 | 0 |
-| feature.pages | page-params | page-params | 1 | 1 |
+| feature.pages | page-params | page-params | 0 | 1 |
 | feature.pages | page-protocol | page-protocol | 2 | 0 |
 | feature.pages | page-refs | page-refs | 3 | 1 |
 | feature.pages | page-lifecycle | page-lifecycle | 1 | 1 |

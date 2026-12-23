@@ -49,7 +49,7 @@ rules:
 // TestServiceWhenDescriptionIsSoftConstraint 校验 when 分支不再承载可执行表达式。
 func TestServiceWhenDescriptionIsSoftConstraint(t *testing.T) {
 	whenStep := func(description string) map[string]any {
-		branch := map[string]any{"input": "flag", "goto": "$end"}
+		branch := map[string]any{"inputs": []any{"flag"}, "goto": "$end"}
 		if description != "" {
 			branch["description"] = description
 		}

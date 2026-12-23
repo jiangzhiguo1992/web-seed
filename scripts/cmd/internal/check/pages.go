@@ -109,9 +109,9 @@ type pageStepOutput struct {
 
 // pageStepWhen 是 step 的条件分支。
 type pageStepWhen struct {
-	Input string
-	Expr  string
-	Goto  string
+	Input       string
+	Description string
+	Goto        string
 }
 
 // pageStepInfo 是页面动作的一步；kind 决定哪些字段有效。
@@ -146,7 +146,6 @@ type pagePropField struct {
 	Nullable     bool
 	Default      any
 	HasDefault   bool
-	Expr         string
 	Edit         bool
 	Autocomplete string
 	Secret       bool
@@ -999,7 +998,6 @@ func parsePagePropFields(raw any) []pagePropField {
 			Nullable:     boolValue(field["nullable"]),
 			Default:      field["default"],
 			HasDefault:   hasDefault,
-			Expr:         stringValue(field["expr"]),
 			Edit:         boolValue(field["edit"]),
 			Autocomplete: stringValue(field["autocomplete"]),
 			Secret:       boolValue(field["secret"]),
@@ -1321,7 +1319,7 @@ func parsePageStep(raw any) pageStepInfo {
 		if branch == nil {
 			continue
 		}
-		step.When = append(step.When, pageStepWhen{Input: stringValue(branch["input"]), Expr: stringValue(branch["expr"]), Goto: stringValue(branch["goto"])})
+		step.When = append(step.When, pageStepWhen{Input: stringValue(branch["input"]), Description: stringValue(branch["description"]), Goto: stringValue(branch["goto"])})
 	}
 	return step
 }
@@ -1666,11 +1664,6 @@ func (c *Checker) checkWidgetProps(rel, where string, w pageWidgetInfo, pi *page
 				if field.Type != "" && !c.pageTypeCompatible(field.Type, "_types.basics.string") {
 					c.rulef("page-widget-binds", "%s: props[%d] info field %s type must be string", where, i, field.Name)
 				}
-				if field.Expr != "" {
-					if err := validateFieldExpr(field.Expr, setOf(w.Fields)); err != nil {
-						c.rulef("page-params", "%s: props field %s expr %q %s", where, field.Name, field.Expr, err)
-					}
-				}
 			}
 			continue
 		}
@@ -1726,11 +1719,6 @@ func (c *Checker) checkWidgetProps(rel, where string, w pageWidgetInfo, pi *page
 				}
 				if !field.Edit {
 					c.rulef("page-field-sensitivity", "%s: display widget must not bind secret field %s", where, field.Name)
-				}
-			}
-			if field.Expr != "" {
-				if err := validateFieldExpr(field.Expr, setOf(w.Fields)); err != nil {
-					c.rulef("page-params", "%s: props field %s expr %q %s", where, field.Name, field.Expr, err)
 				}
 			}
 		}
@@ -1985,79 +1973,6 @@ func actionReturnProduced(action pageActionInfo, id string) bool {
 // actionParamDeclared 判断动作是否声明了某个 param。
 func actionParamDeclared(action pageActionInfo, id string) bool {
 	return actionParamByID(action, id) != nil
-}
-
-// validateFieldExpr 校验 props field 计算表达式的词法与字段引用。
-func validateFieldExpr(expr string, fields map[string]bool) error {
-	tokens, err := tokenizeFieldExpr(expr)
-	if err != nil {
-		return err
-	}
-	depth := 0
-	prevOperand := false
-	for _, token := range tokens {
-		switch token {
-		case "(":
-			depth++
-			prevOperand = false
-		case ")":
-			depth--
-			if depth < 0 {
-				return fmt.Errorf("has unbalanced parentheses")
-			}
-			prevOperand = true
-		case "!", "-":
-			prevOperand = false
-		case "+", "*", "/", "%", "==", "!=", ">", ">=", "<", "<=", "&&", "||":
-			if !prevOperand {
-				return fmt.Errorf("operator %s has no left operand", token)
-			}
-			prevOperand = false
-		default:
-			if prevOperand {
-				return fmt.Errorf("operand %s is not separated by an operator", token)
-			}
-			if strings.HasPrefix(token, "field.") {
-				name := strings.TrimPrefix(token, "field.")
-				if !fields[name] {
-					return fmt.Errorf("references unknown field %s", name)
-				}
-			} else if token != "value" && token != "true" && token != "false" && token != "null" &&
-				!regexp.MustCompile(`^-?[0-9]+(\.[0-9]+)?$`).MatchString(token) &&
-				!(strings.HasPrefix(token, "\"") && strings.HasSuffix(token, "\"")) &&
-				!(strings.HasPrefix(token, "'") && strings.HasSuffix(token, "'")) {
-				return fmt.Errorf("unknown identifier %s", token)
-			}
-			prevOperand = true
-		}
-	}
-	if depth != 0 {
-		return fmt.Errorf("has unbalanced parentheses")
-	}
-	if !prevOperand {
-		return fmt.Errorf("must end with an operand")
-	}
-	return nil
-}
-
-// tokenizeFieldExpr 把 props field 表达式切成 token；空白忽略。
-func tokenizeFieldExpr(expr string) ([]string, error) {
-	pattern := regexp.MustCompile(`^\s*(field\.[a-zA-Z0-9_]+|[a-zA-Z_][a-zA-Z0-9_]*|-?[0-9]+(?:\.[0-9]+)?|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|==|!=|>=|<=|&&|\|\||[+\-*/%<>!()])`)
-	var tokens []string
-	rest := expr
-	for strings.TrimSpace(rest) != "" {
-		match := pattern.FindStringSubmatch(rest)
-		if match == nil {
-			return nil, fmt.Errorf("contains invalid token near %q", strings.TrimSpace(rest))
-		}
-		token := strings.TrimSpace(match[1])
-		tokens = append(tokens, token)
-		rest = rest[len(match[0]):]
-	}
-	if len(tokens) == 0 {
-		return nil, fmt.Errorf("must not be empty")
-	}
-	return tokens, nil
 }
 
 func (c *Checker) checkPageSources(rel string, pi *pageInfo) {
@@ -3151,7 +3066,7 @@ func (c *Checker) checkPagePermStep(where string, step pageStepInfo, index map[s
 	}
 }
 
-// checkPageWhenBranches 校验 when 分支的 input 声明、expr 引用与 goto 可达性。
+// checkPageWhenBranches 校验 when 分支的 input 声明、description 与 goto 可达性。
 func (c *Checker) checkPageWhenBranches(where string, step pageStepInfo, index map[string]int, from int) {
 	checked := map[string]bool{}
 	declared := map[string]bool{}
@@ -3159,26 +3074,14 @@ func (c *Checker) checkPageWhenBranches(where string, step pageStepInfo, index m
 		declared[in.ID] = true
 	}
 	for _, branch := range step.When {
-		if branch.Input == "" || branch.Expr == "" || branch.Goto == "" {
-			c.rulef("page-action-steps", "%s: when requires input, expr and goto", where)
+		if branch.Input == "" || strings.TrimSpace(branch.Description) == "" || branch.Goto == "" {
+			c.rulef("page-action-steps", "%s: when requires input, description and goto", where)
 			continue
 		}
 		if !declared[branch.Input] {
 			c.rulef("page-action-steps", "%s: when.input %s is not declared in step.input", where, branch.Input)
-		}
-		refs, err := whenInputRefs(branch.Expr)
-		if err != nil {
-			c.rulef("page-action-steps", "%s: when.expr %q %s", where, branch.Expr, err)
-			continue
-		}
-		if declared[branch.Input] && !refs[branch.Input] {
-			c.rulef("page-action-steps", "%s: when.expr must reference input.%s", where, branch.Input)
-		}
-		for ref := range refs {
-			checked[ref] = true
-			if !declared[ref] && ref != branch.Input {
-				c.rulef("page-action-steps", "%s: when.expr references undeclared input %s", where, ref)
-			}
+		} else {
+			checked[branch.Input] = true
 		}
 		c.checkStepGoto(where, index, from, step.ID, branch.Goto)
 	}

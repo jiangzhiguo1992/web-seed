@@ -620,15 +620,6 @@ func TestPageComponentEmitsItemsWithoutWidgetStates(t *testing.T) {
 	}
 }
 
-func TestFieldExprsToJS(t *testing.T) {
-	if got := fieldExprsToJS("field.a + value", "total"); got != `values["a"] + values["total"]` {
-		t.Fatalf("fieldExprsToJS = %q", got)
-	}
-	if got := fieldExprsToJS("field.value", "value"); got != `values["value"]` {
-		t.Fatalf("fieldExprsToJS field.value = %q", got)
-	}
-}
-
 func TestPageMetaIncludesActionParams(t *testing.T) {
 	src, err := pageMetaSource(pageFile{
 		ID: "feature.pages.x",
@@ -647,6 +638,28 @@ func TestPageMetaIncludesActionParams(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Fatalf("pageMeta missing %s: %s", want, got)
 		}
+	}
+}
+
+func TestPageMetaSerializesWhenDescription(t *testing.T) {
+	src, err := pageMetaSource(pageFile{
+		ID:   "feature.pages.x",
+		Info: pageInfo{Name: "XPage", Summary: "x"},
+		Action: map[string]pageAction{"go": {Summary: "go", Steps: []pageStep{{
+			ID: "check", Kind: "when", Summary: "check",
+			When: []pageWhenBranch{{Input: "status", Description: "状态不是 pending 时结束", Goto: "$end"}},
+			Goto: "$end",
+		}}}},
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(src)
+	if strings.Contains(got, `"expr"`) {
+		t.Fatalf("page meta must not serialize expr: %s", got)
+	}
+	if !strings.Contains(got, `"description": "状态不是 pending 时结束"`) {
+		t.Fatalf("page meta missing when description: %s", got)
 	}
 }
 

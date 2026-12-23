@@ -418,7 +418,7 @@ services:
       - id: branch
         kind: when
         when:
-          - { input: flag, expr: "input.flag", goto: c1 }
+          - { inputs: [ flag ], description: "flag 为真时跳转", goto: c1 }
         goto: c2
       - { id: c1, kind: query, query: { ref: data.queries.x.queries.C1, tx: close }, goto: after }
       - { id: c2, kind: query, query: { ref: data.queries.x.queries.C2, tx: close }, goto: after }
@@ -456,7 +456,7 @@ services:
       - id: branch
         kind: when
         when:
-          - { input: flag, expr: "input.flag", goto: c1 }
+          - { inputs: [ flag ], description: "flag 为真时跳转", goto: c1 }
         goto: $end
       - { id: c1, kind: query, query: { ref: data.queries.x.queries.C1, tx: close }, goto: $end }
 `)
@@ -522,7 +522,7 @@ func TestServicePlanHandlesConvergingBranches(t *testing.T) {
 		if i == depth-1 {
 			next = "$end"
 		}
-		fmt.Fprintf(&body, "      - id: b%d\n        kind: when\n        when:\n          - { input: flag, expr: \"input.flag\", goto: l%da }\n        goto: l%db\n", i, i, i)
+		fmt.Fprintf(&body, "      - id: b%d\n        kind: when\n        when:\n          - { inputs: [ flag ], description: \"flag 为真时跳转\", goto: l%da }\n        goto: l%db\n", i, i, i)
 		fmt.Fprintf(&body, "      - { id: l%da, kind: logic, goto: %s }\n", i, next)
 		fmt.Fprintf(&body, "      - { id: l%db, kind: logic, goto: %s }\n", i, next)
 	}

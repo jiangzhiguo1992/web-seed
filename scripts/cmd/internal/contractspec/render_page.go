@@ -29,10 +29,10 @@ type pageInfoScaffold struct {
 	Name    string              `yaml:"name"`
 	Params  map[string][]any    `yaml:"params"`
 	Returns map[string][]any    `yaml:"returns"`
-	Exports []string            `yaml:"exports"`
-	Topics  []pageTopicScaffold `yaml:"topics"`
-	Inits   []string            `yaml:"inits"`
 	Routes  pageRoutesScaffold  `yaml:"routes"`
+	Topics  []pageTopicScaffold `yaml:"topics"`
+	Exports []string            `yaml:"exports"`
+	Inits   []string            `yaml:"inits"`
 }
 
 type pageRoutesScaffold struct {
@@ -71,7 +71,6 @@ type pageSourceFieldScaffold struct {
 	Type         string `yaml:"type"`
 	Nullable     bool   `yaml:"nullable"`
 	Default      any    `yaml:"default,omitempty"`
-	Expr         string `yaml:"expr,omitempty"`
 	Edit         bool   `yaml:"edit,omitempty"`
 	Autocomplete string `yaml:"autocomplete,omitempty"`
 	Secret       bool   `yaml:"secret,omitempty"`
@@ -154,9 +153,9 @@ type pageErrorScaffold struct {
 }
 
 type pageWhenBranchScaffold struct {
-	Input string `yaml:"input"`
-	Expr  string `yaml:"expr"`
-	Goto  string `yaml:"goto"`
+	Input       string `yaml:"input"`
+	Description string `yaml:"description"`
+	Goto        string `yaml:"goto"`
 }
 
 type pageWidgetScaffold struct {
@@ -420,7 +419,7 @@ func pageScaffold(preset, name, fileID string) (*pageScaffoldContent, error) {
 		branches := make([]pageWhenBranchScaffold, 0, len(fields))
 		for _, field := range fields {
 			inputs = append(inputs, pageStepInputScaffold{ID: field, Value: "params." + field, Description: "TODO: 来源参数"})
-			branches = append(branches, pageWhenBranchScaffold{Input: field, Expr: "input." + field + " != ''", Goto: "$end"})
+			branches = append(branches, pageWhenBranchScaffold{Input: field, Description: "TODO: 说明输入满足什么业务条件时执行本分支", Goto: "$end"})
 		}
 		return pageStepScaffold{
 			ID: "check", Kind: "when", Summary: "TODO: 替换为 operation 调用",
@@ -458,7 +457,7 @@ func pageScaffold(preset, name, fileID string) (*pageScaffoldContent, error) {
 			names = append(names, f.Name)
 			params = append(params, pageParamScaffold{ID: f.Name, Type: f.Type, Nullable: f.Nullable, Description: "TODO: 表单字段"})
 			inputs = append(inputs, pageStepInputScaffold{ID: f.Name, Value: "params." + f.Name, Description: "TODO: 表单字段"})
-			branches = append(branches, pageWhenBranchScaffold{Input: f.Name, Expr: "input." + f.Name + " != ''", Goto: "$end"})
+			branches = append(branches, pageWhenBranchScaffold{Input: f.Name, Description: "TODO: 说明输入满足什么业务条件时执行本分支", Goto: "$end"})
 		}
 		_ = names
 		return pageActionScaffold{Summary: summary, Params: params, Returns: []pageReturnScaffold{}, Steps: []pageStepScaffold{

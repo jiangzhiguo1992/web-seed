@@ -54,9 +54,6 @@ const fieldControlWidgets: Record<string, string> = {
 
 const enumOptions = (name: string) => Object.entries(enumLabels[fieldSpecs[name]?.enum || ''] || {}).map(([value, label]) => ({ value, label }))
 
-const fieldExprs: Record<string, (values: Record<string, unknown>) => unknown> = {
-}
-
 const filterSpecs: { name: string; label: string; options: SelectOption[] }[] = [
 ]
 
@@ -222,7 +219,6 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
-      if (fieldExprs[name]) return fieldExprs[name](scope) ?? '—'
       return scope[name] ?? '—'
     }
     const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []

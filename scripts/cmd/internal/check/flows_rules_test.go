@@ -17,16 +17,11 @@ do_not: ["x"]
 info:
   pages: [ feature.pages.x ]
   protocols: [ cap.protocols.http.x.paths.admin.v1.x.post ]
-  pipelines:
-    - id: main
-      summary: "x"
-      path:
-        - { operation: create }
 operations:
   - id: create
     summary: "x"
     params:
-      - { id: id, type: _types.customs.Id, description: "x" }
+      - { id: id, type: _types.customs.Id, description: "x", validation: "必须为正整数 ID" }
     returns:
       - { id: result, type: _types.basics.string, value: feature.flows.x.operations.create.steps.create.output.result, nullable: false, description: "x" }
       - { id: err, type: error, value: '*', nullable: false, description: "x" }
@@ -156,16 +151,11 @@ do_not: ["x"]
 info:
   pages: [ feature.pages.x ]
   protocols: [ cap.protocols.http.x.paths.admin.v1.x.post ]
-  pipelines:
-    - id: main
-      summary: "x"
-      path:
-        - { operation: create }
 operations:
   - id: create
     summary: "x"
     params:
-      - { id: name, type: _types.basics.string, description: "x" }
+      - { id: name, type: _types.basics.string, description: "x", validation: "必须为非空字符串" }
     returns:
       - { id: err, type: error, value: '*', nullable: false, description: "x" }
     steps:
@@ -286,7 +276,7 @@ func TestPageActionAndFieldRules(t *testing.T) {
 			},
 		},
 		"actions": map[string]any{
-			"load": map[string]any{"summary": "load", "params": []any{}, "returns": []any{map[string]any{"id": "page", "type": "data.entities.x", "description": "x"}}, "steps": []any{map[string]any{"id": "load", "kind": "when", "summary": "load", "input": []any{map[string]any{"id": "x", "value": "params.x"}}, "when": []any{map[string]any{"input": "x", "expr": "input.x != ''", "goto": "$end"}}, "goto": "$end"}}},
+			"load": map[string]any{"summary": "load", "params": []any{}, "returns": []any{map[string]any{"id": "page", "type": "data.entities.x", "description": "x"}}, "steps": []any{map[string]any{"id": "load", "kind": "when", "summary": "load", "input": []any{map[string]any{"id": "x", "value": "params.x"}}, "when": []any{map[string]any{"inputs": []any{"x"}, "description": "x 非空时跳转", "goto": "$end"}}, "goto": "$end"}}},
 		},
 		"ui": map[string]any{
 			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "props": []any{map[string]any{"bind": "detail", "type": "data.entities.x", "fields": []any{map[string]any{"name": "ghost", "type": "_types.basics.string", "nullable": true, "edit": false}}}}}},
@@ -306,7 +296,7 @@ func TestPageActionAndFieldRules(t *testing.T) {
 			},
 		},
 		"actions": map[string]any{
-			"load": map[string]any{"summary": "load", "params": []any{}, "returns": []any{map[string]any{"id": "page", "type": "data.entities.x", "description": "x"}}, "steps": []any{map[string]any{"id": "load", "kind": "when", "summary": "load", "input": []any{map[string]any{"id": "x", "value": "params.x"}}, "when": []any{map[string]any{"input": "x", "expr": "input.x != ''", "goto": "$end"}}, "goto": "$end"}}},
+			"load": map[string]any{"summary": "load", "params": []any{}, "returns": []any{map[string]any{"id": "page", "type": "data.entities.x", "description": "x"}}, "steps": []any{map[string]any{"id": "load", "kind": "when", "summary": "load", "input": []any{map[string]any{"id": "x", "value": "params.x"}}, "when": []any{map[string]any{"inputs": []any{"x"}, "description": "x 非空时跳转", "goto": "$end"}}, "goto": "$end"}}},
 		},
 		"ui": map[string]any{
 			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "props": []any{map[string]any{"bind": "detail", "type": "data.entities.x", "fields": []any{map[string]any{"name": "password", "type": "_types.basics.string", "nullable": true, "edit": false}}}}}},
@@ -442,79 +432,10 @@ func TestFlowBackendErrorRequiresSource(t *testing.T) {
 	mustContainRule(t, c.errs, "flow-step-errors")
 }
 
-func TestFlowWhenExprMustReferenceBranchInput(t *testing.T) {
-	c := &Checker{}
-	steps := []flowStep{{
-		ID:    "check",
-		Kind:  "when",
-		Input: []flowStepInput{{ID: "x", Value: "params.x"}},
-		When:  []flowStepWhen{{Input: "x", Expr: "input.y != ''", Goto: "$end"}},
-		Goto:  "$end",
-	}}
-	c.checkFlowGoto("x.operations.create", steps)
-	mustContainRule(t, c.errs, "flow-step-when")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must reference input.x") {
-		t.Fatalf("missing branch reference error: %v", c.errs)
-	}
-}
-
 func TestFlowParamDefaultTypeMismatch(t *testing.T) {
 	c := &Checker{}
 	c.checkDefaultType("x.operations.create.params.id", "text", "_types.basics.integer.32")
 	mustContainRule(t, c.errs, "schema.type")
-}
-
-func TestFlowWhenBranchTargetIsReachable(t *testing.T) {
-	c := &Checker{}
-	steps := []flowStep{
-		{ID: "start", Kind: "backend", Goto: "branch"},
-		{ID: "branch", Kind: "when", Goto: "$end", Input: []flowStepInput{{ID: "x"}}, When: []flowStepWhen{{Input: "x", Expr: `input.x == "y"`, Goto: "target"}}},
-		{ID: "target", Kind: "backend", Goto: "$end"},
-	}
-	c.checkFlowGoto("x.operations.create", steps)
-	for _, err := range c.errs {
-		if strings.Contains(err, "unreachable") {
-			t.Fatalf("branch target reported unreachable: %v", c.errs)
-		}
-	}
-}
-
-func TestFlowWhenUndeclaredInputReportsOnce(t *testing.T) {
-	c := &Checker{}
-	steps := []flowStep{{
-		ID:   "branch",
-		Kind: "when",
-		When: []flowStepWhen{{Input: "x", Expr: `input.x == "y"`, Goto: "$end"}},
-		Goto: "$end",
-	}}
-	c.checkFlowGoto("x.operations.create", steps)
-	joined := strings.Join(c.errs, "\n")
-	if strings.Count(joined, "is not declared") != 1 {
-		t.Fatalf("want one undeclared error, got %v", c.errs)
-	}
-}
-
-func TestFlowGotoBackwardTarget(t *testing.T) {
-	c := &Checker{}
-	steps := []flowStep{
-		{ID: "a", Kind: "backend", Goto: "b"},
-		{ID: "b", Kind: "backend", Goto: "a"},
-	}
-	c.checkFlowGoto("x.operations.create", steps)
-	mustContainRule(t, c.errs, "flow-step-goto")
-}
-
-func TestFlowGotoUnreachableStep(t *testing.T) {
-	c := &Checker{}
-	steps := []flowStep{
-		{ID: "a", Kind: "backend", Goto: "$end"},
-		{ID: "b", Kind: "backend", Goto: "$end"},
-	}
-	c.checkFlowGoto("x.operations.create", steps)
-	joined := strings.Join(c.errs, "\n")
-	if !strings.Contains(joined, "b is unreachable") {
-		t.Fatalf("missing unreachable error: %v", c.errs)
-	}
 }
 
 func TestSplitFlowRootIndex(t *testing.T) {
@@ -626,189 +547,6 @@ func TestFlowInfoProtocolsMismatch(t *testing.T) {
 	}
 }
 
-func TestCheckFlowPipelinesComposition(t *testing.T) {
-	c := &Checker{}
-	pipelines := map[string][]flowPipelineDef{
-		"feature.flows.a": {
-			{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{
-				{Operation: "a1"},
-				{Pipeline: "shared"},
-				{Operation: "feature.flows.b.operations.b1"},
-			}},
-			{Flow: "feature.flows.a", ID: "shared", Rel: "a.yaml", Path: []flowPathItem{{Operation: "a2"}}},
-		},
-		"feature.flows.b": {
-			{Flow: "feature.flows.b", ID: "main", Rel: "b.yaml", Path: []flowPathItem{{Operation: "b1"}}},
-		},
-	}
-	operations := map[string]map[string]bool{
-		"feature.flows.a": {"a1": true, "a2": true},
-		"feature.flows.b": {"b1": true},
-	}
-	c.checkFlowPipelines(pipelines, operations, map[string]string{
-		"feature.flows.a": "a.yaml", "feature.flows.b": "b.yaml",
-	})
-	if len(c.errs) != 0 {
-		t.Fatalf("valid composition reported: %v", c.errs)
-	}
-}
-
-func TestLoadFlowPipelinesYAML(t *testing.T) {
-	root := t.TempDir()
-	schema := copyMeta(t, root, "feature.flows")
-	writeCapFile(t, root, "contracts/features/flows/a.yaml", `id: feature.flows.a
-summary: "x"
-owner_client: platform.registry.clients.web
-schema_version: 1
-stability: draft
-do_not: ["x"]
-info:
-  pages: [feature.pages.x]
-  protocols: [cap.protocols.http.x.paths.admin.v1.x.post]
-  pipelines:
-    - id: main
-      summary: "x"
-      path:
-        - { operation: a1 }
-        - { pipeline: feature.flows.b.info.pipelines.main }
-operations:
-  - id: a1
-    summary: "x"
-    params: []
-    returns: []
-    steps: []
-`)
-	pipelines, operations, _ := (&Checker{root: root}).loadFlowPipelines(schema)
-	if !operations["feature.flows.a"]["a1"] {
-		t.Fatalf("operation a1 not loaded: %v", operations)
-	}
-	if got := pipelines["feature.flows.a"]; len(got) != 1 || got[0].ID != "main" || len(got[0].Path) != 2 || got[0].Path[1].Pipeline == "" {
-		t.Fatalf("pipeline path not loaded: %+v", got)
-	}
-}
-
-func TestCheckFlowPipelinesCrossFlowPipeline(t *testing.T) {
-	c := &Checker{}
-	pipelines := map[string][]flowPipelineDef{
-		"feature.flows.a": {
-			{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{
-				{Operation: "a1"},
-				{Pipeline: "feature.flows.b.info.pipelines.main"},
-			}},
-		},
-		"feature.flows.b": {
-			{Flow: "feature.flows.b", ID: "main", Rel: "b.yaml", Path: []flowPathItem{{Operation: "b1"}}},
-		},
-	}
-	operations := map[string]map[string]bool{
-		"feature.flows.a": {"a1": true},
-		"feature.flows.b": {"b1": true},
-	}
-	c.checkFlowPipelines(pipelines, operations, map[string]string{
-		"feature.flows.a": "a.yaml", "feature.flows.b": "b.yaml",
-	})
-	if len(c.errs) != 0 {
-		t.Fatalf("valid cross-flow pipeline reported: %v", c.errs)
-	}
-}
-
-func TestCheckFlowPipelinesPerFlowCoverage(t *testing.T) {
-	c := &Checker{}
-	pipelines := map[string][]flowPipelineDef{
-		"feature.flows.a": {
-			{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{
-				{Operation: "a1"},
-				{Operation: "feature.flows.b.operations.b1"},
-			}},
-		},
-		"feature.flows.b": {
-			{Flow: "feature.flows.b", ID: "main", Rel: "b.yaml", Path: []flowPathItem{{Operation: "b2"}}},
-		},
-	}
-	operations := map[string]map[string]bool{
-		"feature.flows.a": {"a1": true},
-		"feature.flows.b": {"b1": true, "b2": true},
-	}
-	c.checkFlowPipelines(pipelines, operations, map[string]string{
-		"feature.flows.a": "a.yaml", "feature.flows.b": "b.yaml",
-	})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "operation b1 is missing from every pipelines path in its own flow") {
-		t.Fatalf("cross-flow reference incorrectly covered b1: %v", c.errs)
-	}
-}
-
-func TestCheckFlowPipelinesInvalidItems(t *testing.T) {
-	operations := map[string]map[string]bool{"feature.flows.a": {"a1": true, "a2": true}}
-	cases := []struct {
-		name      string
-		pipelines []flowPipelineDef
-		want      string
-	}{
-		{
-			name:      "unknown operation",
-			pipelines: []flowPipelineDef{{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{{Operation: "missing"}}}},
-			want:      "unknown operation missing",
-		},
-		{
-			name:      "unknown pipeline",
-			pipelines: []flowPipelineDef{{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{{Pipeline: "missing"}}}},
-			want:      "unknown pipeline missing",
-		},
-		{
-			name:      "duplicate operation",
-			pipelines: []flowPipelineDef{{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{{Operation: "a1"}, {Operation: "a1"}}}},
-			want:      "repeats operation feature.flows.a.operations.a1",
-		},
-		{
-			name:      "exactly one",
-			pipelines: []flowPipelineDef{{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{{Operation: "a1", Pipeline: "main"}}}},
-			want:      "must declare exactly one of operation/pipeline",
-		},
-		{
-			name:      "empty path",
-			pipelines: []flowPipelineDef{{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml"}},
-			want:      "expands to an empty path",
-		},
-		{
-			name: "duplicate signature",
-			pipelines: []flowPipelineDef{
-				{Flow: "feature.flows.a", ID: "one", Rel: "a.yaml", Path: []flowPathItem{{Operation: "a1"}}},
-				{Flow: "feature.flows.a", ID: "two", Rel: "a.yaml", Path: []flowPathItem{{Operation: "a1"}}},
-			},
-			want: "duplicate pipelines path feature.flows.a.operations.a1",
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			c := &Checker{}
-			c.checkFlowPipelines(map[string][]flowPipelineDef{"feature.flows.a": tc.pipelines}, operations, map[string]string{"feature.flows.a": "a.yaml"})
-			if !strings.Contains(strings.Join(c.errs, "\n"), tc.want) {
-				t.Fatalf("missing %q: %v", tc.want, c.errs)
-			}
-		})
-	}
-}
-
-func TestCheckFlowPipelinesCycle(t *testing.T) {
-	c := &Checker{}
-	pipelines := map[string][]flowPipelineDef{
-		"feature.flows.a": {
-			{Flow: "feature.flows.a", ID: "main", Rel: "a.yaml", Path: []flowPathItem{{Pipeline: "feature.flows.b.info.pipelines.main"}}},
-		},
-		"feature.flows.b": {
-			{Flow: "feature.flows.b", ID: "main", Rel: "b.yaml", Path: []flowPathItem{{Pipeline: "feature.flows.a.info.pipelines.main"}}},
-		},
-	}
-	operations := map[string]map[string]bool{"feature.flows.a": {}, "feature.flows.b": {}}
-	c.checkFlowPipelines(pipelines, operations, map[string]string{
-		"feature.flows.a": "a.yaml", "feature.flows.b": "b.yaml",
-	})
-	mustContainRule(t, c.errs, "flow-structure")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "forms a cycle") {
-		t.Fatalf("cycle not reported: %v", c.errs)
-	}
-}
-
 func TestFlowModelGotoAndAsync(t *testing.T) {
 	c := newFlowModelChecker(t, mustReplace(t, validFlowModelYAML(), "        goto: $end", "        async: { open: true, goto: create }\n        goto: $end"))
 	mustContainRule(t, c.errs, "flow-step-goto")
@@ -818,7 +556,7 @@ func TestFlowModelUsedByAndUnknownRule(t *testing.T) {
 	c := newFlowModelChecker(t, mustReplace(t, validFlowModelYAML(), "    used_by: [feature.pages.x.actions.submit.steps.call]", "    used_by: []"))
 	mustContainRule(t, c.errs, "flow-operation-used-by")
 	c = newFlowModelChecker(t, mustReplace(t, validFlowModelYAML(), "feature.flows.x.rules.r1", "feature.flows.missing.rules.r1"))
-	mustContainRule(t, c.errs, "flow-structure")
+	mustContainRule(t, c.errs, "flow-operation-rules")
 }
 
 func TestFlowModelUnknownOperation(t *testing.T) {

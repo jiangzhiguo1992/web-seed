@@ -47,7 +47,7 @@
 
 `cap.services.steps[].input.value` 新增 `literal.<token>`（token `[A-Za-z0-9_.:-]+`）：
 
-- 仅 `step.input.value` 允许（`service-input-format`；`returns.value`、`when.expr` 仍不接受）；
+- 仅 `step.input.value` 允许（`service-input-format`；`returns.value` 仍不接受）；when 分支只承载 `description` 软约束业务描述，不接受可执行表达式；
 - `inputValueType` 把 literal 视为 `_types.basics.string`，`inputValueNullable` 为非空；`checkServiceInputExpr` 校验 token 非空/字符合法；空 `literal.` 报错。
 
 ### 2.2 24 个 service 的显式输入

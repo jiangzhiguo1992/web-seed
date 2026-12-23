@@ -119,7 +119,7 @@ contracts/
 │   ├── routes.yaml           #   路由、菜单、布局
 │   ├── pages/<page>.yaml     #   页面：info、ui（widget/字段）、sources、actions
 │   ├── widgets.yaml          #   全局 widget 使用注册（页面引用 → widget/pages/variants）
-│   └── flows/<flow>.yaml     #   多条 pipelines + operation 的 input/output/steps（每步 rules） + 分层规则
+│   └── flows/<flow>.yaml     #   operation 的 input/output/steps（每步 rules、params.validation） + 分层规则
 │
 ├── platform/                 # ⑤ 平台契约（工程约束）
 │   ├── inits.yaml            #   系统启动编排：后端初始化方法 + 前端 client 方法 map
@@ -362,7 +362,7 @@ table:
 | `capabilities/queues.yaml` / `crons.yaml` | 单文件，按触发源拆分 | 不限 |
 | `capabilities/protocols/http/*` | 一模块一文件；>15 接口按子域再拆 | 200 |
 | `capabilities/lifecycles/*` | 一个状态机一文件 | 150 |
-| `features/flows/*` | 一业务主体一 flow（pipelines + operations + rules + steps） | 300 |
+| `features/flows/*` | 一业务主体一 flow（operations + rules + steps） | 300 |
 | `features/pages/*` | 一页面一文件 | 150 |
 | `platform/**` | 一关注点一文件 | 150 |
 | `index.yaml` | 只放摘要 | 400 |

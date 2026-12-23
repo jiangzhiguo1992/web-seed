@@ -285,22 +285,6 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			wantText: "info.routes.entry is stale",
 		},
 		{
-			name:     "flow pipeline repeats operation",
-			file:     "contracts/features/flows/account.yaml",
-			old:      "    - id: listActions\n      summary: \"在列表页直接执行行级激活与删除\"\n      path:\n        - { operation: browse }\n        - { operation: activate }\n        - { operation: delete }\n",
-			new:      "    - id: listActions\n      summary: \"在列表页直接执行行级激活与删除\"\n      path:\n        - { operation: browse }\n        - { operation: browse }\n        - { operation: activate }\n        - { operation: delete }\n",
-			wantRule: "flow-structure",
-			wantText: "pipeline listActions repeats operation feature.flows.account.operations.browse",
-		},
-		{
-			name:     "duplicate flow pipeline signature",
-			file:     "contracts/features/flows/account.yaml",
-			old:      "    - id: profile\n      summary: \"查看并修改账号资料\"\n      path:\n        - { operation: view }\n        - { operation: update }\n",
-			new:      "    - id: profile\n      summary: \"查看并修改账号资料\"\n      path:\n        - { operation: browse }\n        - { operation: create }\n        - { operation: view }\n",
-			wantRule: "flow-structure",
-			wantText: "duplicate pipelines path feature.flows.account.operations.browse->feature.flows.account.operations.create->feature.flows.account.operations.view",
-		},
-		{
 			name:     "duplicate route id across categories",
 			file:     "contracts/features/routes.yaml",
 			old:      "    - { title: \"字典列表\", id: dictionary_list, path: /dictionary, page: feature.pages.dictionary_list }\n",

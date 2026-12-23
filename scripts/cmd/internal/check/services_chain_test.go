@@ -829,11 +829,8 @@ func TestServiceLogicRequiresRules(t *testing.T) {
 			map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		return strings.Join(c.errs, "\n")
 	}
-	if got := run(nil); !strings.Contains(got, "kind=logic requires rules") {
+	if got := run(nil); !strings.Contains(got, "requires non-empty rules") {
 		t.Fatalf("missing rules not reported: %s", got)
-	}
-	if got := run([]any{}); strings.Contains(got, "kind=logic requires rules") {
-		t.Fatalf("empty rules reported: %s", got)
 	}
 }
 
@@ -931,7 +928,7 @@ func TestServiceMergeCut(t *testing.T) {
 		return map[string]any{
 			"id": "branch", "kind": "when", "summary": "x", "goto": defaultGoto,
 			"input": []any{map[string]any{"id": "flag", "value": "params.flag", "description": "x"}},
-			"when":  []any{map[string]any{"input": "flag", "expr": "input.flag == true", "goto": "pa"}},
+			"when":  []any{map[string]any{"inputs": []any{"flag"}, "description": "flag 为真时跳转", "goto": "pa"}},
 		}
 	}
 	producer := func(id, out, next string) map[string]any {

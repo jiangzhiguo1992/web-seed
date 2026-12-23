@@ -80,18 +80,6 @@ func TestFeatureContractHardGates(t *testing.T) {
 
 func TestFeatureReverseDestructiveGuards(t *testing.T) {
 	t.Parallel()
-	t.Run("cross-flow pipeline cannot call unexported operation", func(t *testing.T) {
-		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/flows/dictionary.yaml", "- { operation: list }\n        - { operation: import }", "- { operation: feature.flows.account.operations.browse }\n        - { operation: import }"},
-			{"contracts/features/flows/account.yaml", "  - id: browse\n    summary: \"查看账号列表\"\n    export: true", "  - id: browse\n    summary: \"查看账号列表\"\n    export: false"},
-		})
-		joined := strings.Join(errs, "\n")
-		want := "pipeline importData calls external operation feature.flows.account.operations.browse which is not exported"
-		if !strings.Contains(joined, want) {
-			t.Fatalf("expected %q, got:\n%s", want, joined)
-		}
-	})
-
 	t.Run("source schema must cover every required action param", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
 			{"contracts/features/pages/login.yaml", ", { description: \"密码\", name: password, type: _types.basics.string, nullable: false, edit: true, autocomplete: current-password, secret: true }", ""},
@@ -106,8 +94,8 @@ func TestFeatureReverseDestructiveGuards(t *testing.T) {
 
 func TestFlowStepAnchorGuards(t *testing.T) {
 	t.Parallel()
-	const anchor = "\n          - { error: platform.errors.account.errors.AuthLocked, code: 60009, sources: [ self ] }\n        rules:"
-	const withRefs = "\n          - { error: platform.errors.account.errors.AuthLocked, code: 60009, sources: [ self ] }\n        validations: [ data.entities.auth_pwd.validation.lock_consistency ]\n        lifecycles: [ cap.lifecycles.account.transitions.activate ]\n        rules:"
+	const anchor = "        goto: login\n"
+	const withRefs = "        validations: [ data.entities.auth_pwd.validation.lock_consistency ]\n        lifecycles: [ cap.lifecycles.account.transitions.activate ]\n        goto: login\n"
 
 	t.Run("missing reverse anchors are reported", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
@@ -125,7 +113,7 @@ func TestFlowStepAnchorGuards(t *testing.T) {
 	})
 
 	t.Run("unknown validation and lifecycle references are reported", func(t *testing.T) {
-		bad := "\n          - { error: platform.errors.account.errors.AuthLocked, code: 60009, sources: [ self ] }\n        validations: [ data.entities.auth_pwd.validation.missing ]\n        lifecycles: [ cap.lifecycles.account.transitions.missing ]\n        rules:"
+		bad := "        validations: [ data.entities.auth_pwd.validation.missing ]\n        lifecycles: [ cap.lifecycles.account.transitions.missing ]\n        goto: login\n"
 		errs := mutateFeatureRepo(t, []featureMutation{
 			{"contracts/features/flows/auth.yaml", anchor, bad},
 		})
