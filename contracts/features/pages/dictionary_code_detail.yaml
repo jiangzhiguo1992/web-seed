@@ -26,10 +26,12 @@ info:
     - feature.pages.dictionary_code_detail.actions._loadDetail
 
 ui:
+  page: _widgets.page.page.variants.default
   header: [ ]
   footer:
     - id: backBtn
       summary: "返回字典列表"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.dictionary_code_detail.actions._back, summary: "返回字典列表" }
@@ -38,12 +40,22 @@ ui:
   body:
     - id: detailWidget
       summary: "字典项详情"
+      kind: display
       widget: _widgets.display.detail.variants.default
       bind: [ detail ]
 
 sources:
   detail:
-    schema: { type: data.entities.dictionary, fields: [ { description: "字典项唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }, { description: "字典项展示名称", name: name, type: _types.basics.string, nullable: true, edit: false }, { description: "字典项启停状态", name: status, type: data.enums.common.enums.DictionaryStatus, nullable: true, edit: false }, { description: "字典项展示颜色", name: color, type: _types.basics.string, nullable: true, edit: false }, { description: "同级字典项排序值", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }, { description: "字典项业务备注", name: remark, type: _types.basics.string, nullable: true, edit: false }, { description: "字典项创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
+    schemas:
+      - type: data.entities.dictionary
+        fields:
+          - { description: "字典项唯一编码", id: code, value: data.entities.dictionary.code, type: _types.basics.string, nullable: true }
+          - { description: "字典项展示名称", id: name, value: data.entities.dictionary.name, type: _types.basics.string, nullable: true }
+          - { description: "字典项启停状态", id: status, value: data.entities.dictionary.status, type: data.enums.common.enums.DictionaryStatus, nullable: true }
+          - { description: "字典项展示颜色", id: color, value: data.entities.dictionary.color, type: _types.basics.string, nullable: true }
+          - { description: "同级字典项排序值", id: sort, value: data.entities.dictionary.sort, type: _types.basics.integer.32, nullable: true }
+          - { description: "字典项业务备注", id: remark, value: data.entities.dictionary.remark, type: _types.basics.string, nullable: true }
+          - { description: "字典项创建时间", id: createdAt, value: data.entities.dictionary.created_at, type: _types.basics.timestamp.long, nullable: true }
     actions:
       - { action: feature.pages.dictionary_code_detail.actions._loadDetail, from: returns, field: dictionary }
     widgets:

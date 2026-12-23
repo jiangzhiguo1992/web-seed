@@ -32,43 +32,52 @@ info:
     - feature.pages.account_detail.actions._loadDetail
 
 ui:
+  page: _widgets.page.page.variants.default
   header:
     - id: numberTitle
       summary: "账号编号展示"
+      kind: input
       widget: _widgets.input.field.variants.default
       bind: [ detail ]
     - id: statusBadge
       summary: "账号状态徽标"
+      kind: input
       widget: _widgets.input.field.variants.default
       bind: [ detail ]
     - id: securityBtn
       summary: "账号安全"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.account_detail.actions._openSecurity, summary: "账号安全" }
     - id: attachmentsBtn
       summary: "附件"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.account_detail.actions._openAttachments, summary: "附件" }
     - id: backBtn
       summary: "返回账号列表"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.account_detail.actions._back, summary: "返回账号列表" }
   footer:
     - id: activateBtn
       summary: "激活"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.account_detail.actions._activate, summary: "激活" }
     - id: deleteBtn
       summary: "删除"
+      kind: action
       widget: _widgets.action.button.variants.danger
       triggers:
         - { event: click, action: feature.pages.account_detail.actions._delete, summary: "删除" }
     - id: deleteConfirmBtn
       summary: "删除（弹窗确认）"
+      kind: action
       widget: _widgets.action.button.variants.danger
       triggers:
         - { event: click, action: feature.pages.account_detail.actions._openDeleteConfirm, summary: "删除（弹窗确认）" }
@@ -77,15 +86,19 @@ ui:
   body:
     - id: detailError
       summary: "账号详情加载失败提示"
+      kind: feedback
       widget: _widgets.feedback.alert.variants.error
     - id: detailForbidden
       summary: "无权查看账号提示"
+      kind: feedback
       widget: _widgets.feedback.alert.variants.forbidden
     - id: loadingSkeleton
       summary: "账号详情加载骨架"
+      kind: feedback
       widget: _widgets.feedback.skeleton.variants.detail
     - id: detailFields
       summary: "账号资料详情"
+      kind: display
       widget: _widgets.display.detail.variants.default
       bind: [ detail ]
       on_created: feature.pages.account_detail.actions._lifecycleCreated
@@ -93,12 +106,14 @@ ui:
       on_refreshed: feature.pages.account_detail.actions._loadDetail
     - id: editForm
       summary: "保存账号资料"
+      kind: input
       widget: _widgets.input.form.variants.default
       bind: [ detail ]
       triggers:
         - { event: click, action: feature.pages.account_detail.actions._edit, summary: "保存账号资料" }
     - id: suspendForm
       summary: "封禁账号"
+      kind: input
       widget: _widgets.input.form.variants.default
       bind: [ form ]
       triggers:
@@ -106,7 +121,15 @@ ui:
 
 sources:
   detail:
-    schema: { type: data.entities.account, fields: [ { description: "账号的永久业务编号，用于检索与审计", name: number, type: _types.basics.string, nullable: true, edit: false }, { description: "账号当前生命周期状态：待激活、正常、封禁或已删除", name: status, type: data.enums.account.enums.AccountStatus, nullable: true, edit: false }, { description: "账号对外展示的昵称", name: nickname, type: _types.customs.AccountNickname, nullable: false, edit: true }, { description: "账号关联的用户标识", name: user_id, type: _types.customs.Id, nullable: true, edit: false }, { description: "账号创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }, { description: "账号资料最近更新时间", name: updated_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
+    schemas:
+      - type: data.entities.account
+        fields:
+          - { description: "账号的永久业务编号，用于检索与审计", id: number, value: data.entities.account.number, type: _types.customs.AccountNumber, nullable: true }
+          - { description: "账号当前生命周期状态：待激活、正常、封禁或已删除", id: status, value: data.entities.account.status, type: data.enums.account.enums.AccountStatus, nullable: true }
+          - { description: "账号对外展示的昵称", id: nickname, value: data.entities.account.nickname, type: _types.customs.AccountNickname, nullable: false, edit: true, validation: "不得为空；必须为 1 到 100 个字符的账号昵称。" }
+          - { description: "账号关联的用户标识", id: userId, value: data.entities.account.user_id, type: _types.customs.Id, nullable: true }
+          - { description: "账号创建时间", id: createdAt, value: data.entities.account.created_at, type: _types.basics.timestamp.long, nullable: true }
+          - { description: "账号资料最近更新时间", id: updatedAt, value: data.entities.account.updated_at, type: _types.basics.timestamp.long, nullable: true }
     actions:
       - { action: feature.pages.account_detail.actions._loadDetail, from: returns, field: account }
     widgets:
@@ -115,9 +138,10 @@ sources:
       - ui.body.detailFields
       - ui.body.editForm
   form:
-    schema:
-      type: _types.structures.object
-      fields: [ { description: "封禁账号的业务原因，便于审计追溯", name: reason, type: _types.customs.AccountSuspendReason, nullable: false, edit: true } ]
+    schemas:
+      - type: cap.services.account.schemas.SuspendAccountInput
+        fields:
+          - { description: "封禁账号的业务原因，便于审计追溯", id: reason, value: cap.services.account.schemas.SuspendAccountInput.reason, type: _types.customs.AccountSuspendReason, nullable: false, edit: true, validation: "不得为空；必须填写明确的账号封禁原因。" }
     actions:
       - { action: feature.pages.account_detail.actions._suspend, from: params }
     widgets:

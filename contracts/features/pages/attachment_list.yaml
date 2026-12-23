@@ -29,20 +29,24 @@ info:
     - feature.pages.attachment_list.actions._loadList
 
 ui:
+  page: _widgets.page.dashboard.variants.fluid
   header:
     - id: uploadBtn
       summary: "上传附件"
+      kind: action
       widget: _widgets.action.button.variants.primary
       triggers:
         - { event: click, action: feature.pages.attachment_list.actions._openUpload, summary: "上传附件" }
     - id: backBtn
       summary: "返回账号详情"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.attachment_list.actions._back, summary: "返回账号详情" }
   footer:
     - id: pager
       summary: "附件列表分页导航"
+      kind: navigation
       widget: _widgets.navigation.pagination.variants.default
       bind: [ list ]
   nav: [ ]
@@ -50,6 +54,7 @@ ui:
   body:
     - id: attachmentTable
       summary: "附件列表表格"
+      kind: display
       widget: _widgets.display.table.variants.default
       bind: [ list ]
       on_refreshed: feature.pages.attachment_list.actions._loadList
@@ -59,7 +64,16 @@ ui:
 
 sources:
   list:
-    schema: { type: cap.services.attachment.schemas.AttachmentPage, fields: [ { description: "当前页附件记录", name: items, type: data.entities.attachment, nullable: true, edit: false }, { description: "上传时的原始文件名", name: original_name, type: _types.basics.string, nullable: true, edit: false }, { description: "浏览器上报的 MIME 类型", name: content_type, type: _types.basics.string, nullable: true, edit: false }, { description: "文件字节大小", name: size_bytes, type: _types.customs.ByteSize, nullable: true, edit: false }, { description: "附件生命周期状态：上传中、可用、失败或已删除", name: status, type: data.enums.common.enums.AttachmentStatus, nullable: true, edit: false }, { description: "附件访问级别：私有或公开", name: visibility, type: data.enums.common.enums.AttachmentVisibility, nullable: true, edit: false }, { description: "附件创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
+    schemas:
+      - type: cap.services.attachment.schemas.AttachmentPage
+        fields:
+          - { description: "当前页附件记录", id: items, value: cap.services.attachment.schemas.AttachmentPage.items, type: _types.structures.list<data.entities.attachment>, nullable: true }
+          - { description: "上传时的原始文件名", id: originalName, value: "cap.services.attachment.schemas.AttachmentPage.items[].original_name", type: _types.basics.string, nullable: true }
+          - { description: "浏览器上报的 MIME 类型", id: contentType, value: "cap.services.attachment.schemas.AttachmentPage.items[].content_type", type: _types.basics.string, nullable: true }
+          - { description: "文件字节大小", id: sizeBytes, value: "cap.services.attachment.schemas.AttachmentPage.items[].size_bytes", type: _types.customs.ByteSize, nullable: true }
+          - { description: "附件生命周期状态：上传中、可用、失败或已删除", id: status, value: "cap.services.attachment.schemas.AttachmentPage.items[].status", type: data.enums.common.enums.AttachmentStatus, nullable: true }
+          - { description: "附件访问级别：私有或公开", id: visibility, value: "cap.services.attachment.schemas.AttachmentPage.items[].visibility", type: data.enums.common.enums.AttachmentVisibility, nullable: true }
+          - { description: "附件创建时间", id: createdAt, value: "cap.services.attachment.schemas.AttachmentPage.items[].created_at", type: _types.basics.timestamp.long, nullable: true }
     actions:
       - { action: feature.pages.attachment_list.actions._loadList, from: returns, field: page }
     widgets:

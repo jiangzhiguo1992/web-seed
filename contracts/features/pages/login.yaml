@@ -26,10 +26,12 @@ info:
   inits: [ ]
 
 ui:
+  page: _widgets.page.auth.variants.card
   header: [ ]
   footer:
     - id: backBtn
       summary: "返回上一页"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.login.actions._back, summary: "返回上一页" }
@@ -38,36 +40,50 @@ ui:
   body:
     - id: passwordForm
       summary: "登录"
+      kind: input
       widget: _widgets.input.form.variants.default
       bind: [ form ]
       triggers:
         - { event: click, action: feature.pages.login.actions._submit, summary: "登录" }
     - id: codeForm
       summary: "校验验证码"
+      kind: input
       widget: _widgets.input.form.variants.default
       bind: [ verify_code_form ]
       triggers:
         - { event: click, action: feature.pages.login.actions._verifyCode, summary: "校验验证码" }
     - id: sendCodeBtn
       summary: "发送验证码按钮"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.login.actions._sendCode, summary: "发送验证码" }
 
 sources:
   form:
-    schema: { type: _types.structures.object, fields: [ { description: "认证方式", name: authType, type: data.enums.account.enums.AuthType, nullable: false, edit: true }, { description: "账号标识", name: identifier, type: _types.customs.AuthIdentifier, nullable: false, edit: true, autocomplete: username }, { description: "密码", name: password, type: _types.basics.string, nullable: false, edit: true, autocomplete: current-password, secret: true } ] }
+    schemas:
+      - type: cap.services.auth.schemas.LoginInput
+        fields:
+          - { description: "认证方式", id: authType, value: cap.services.auth.schemas.LoginInput.auth_type, type: data.enums.account.enums.AuthType, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
+          - { description: "账号标识", id: identifier, value: cap.services.auth.schemas.LoginInput.identifier, type: _types.customs.AuthIdentifier, nullable: false, edit: true, validation: "不得为空；必须为合法登录标识且满足格式要求。", autocomplete: username }
+          - { description: "密码", id: password, value: cap.services.auth.schemas.LoginInput.password, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。", autocomplete: current-password, secret: true }
     actions:
       - { action: feature.pages.login.actions._submit, from: params }
     widgets:
       - ui.body.passwordForm
   verify_code_form:
-    schema: { type: _types.structures.object, fields: [ { description: "认证方式", name: authType, type: data.enums.account.enums.AuthType, nullable: false, edit: true }, { description: "账号标识", name: identifier, type: _types.customs.VerificationTarget, nullable: false, edit: true, autocomplete: username }, { description: "验证用途", name: purpose, type: data.enums.account.enums.VerificationPurpose, nullable: false, edit: true }, { description: "账号 ID", name: accountID, type: _types.customs.Id, nullable: true, edit: true }, { description: "验证码", name: code, type: _types.customs.VerificationCode, nullable: false, edit: true, autocomplete: one-time-code, secret: true } ] }
+    schemas:
+      - type: cap.services.verification.schemas.VerifyCodeInput
+        fields:
+          - { description: "认证方式", id: authType, value: cap.services.verification.schemas.VerifyCodeInput.auth_type, type: data.enums.account.enums.AuthType, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
+          - { description: "账号标识", id: identifier, value: cap.services.verification.schemas.VerifyCodeInput.target, type: _types.customs.VerificationTarget, nullable: false, edit: true, validation: "不得为空；必须为合法的验证码接收目标。", autocomplete: username }
+          - { description: "验证用途", id: purpose, value: cap.services.verification.schemas.VerifyCodeInput.purpose, type: data.enums.account.enums.VerificationPurpose, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
+          - { description: "账号 ID", id: accountID, value: cap.services.verification.schemas.VerifyCodeInput.account_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
+          - { description: "验证码", id: code, value: cap.services.verification.schemas.VerifyCodeInput.code, type: _types.customs.VerificationCode, nullable: false, edit: true, validation: "不得为空；必须为合法验证码。", autocomplete: one-time-code, secret: true }
     actions:
       - { action: feature.pages.login.actions._verifyCode, from: params }
     widgets:
       - ui.body.codeForm
-
 actions:
   _submit:
     summary: "登录"
@@ -85,6 +101,7 @@ actions:
         output:
           - { id: deviceID, type: _types.basics.string, nullable: false }
         errors: [ ]
+        provider: "读取浏览器本地保存的当前设备标识，缺失时由客户端生成并持久化。"
         goto: call
       - id: call
         kind: operations

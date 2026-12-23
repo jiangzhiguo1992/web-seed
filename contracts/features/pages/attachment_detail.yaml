@@ -29,25 +29,30 @@ info:
     - feature.pages.attachment_detail.actions._loadDownload
 
 ui:
+  page: _widgets.page.page.variants.default
   header: [ ]
   footer:
     - id: completeBtn
       summary: "完成上传"
+      kind: action
       widget: _widgets.action.button.variants.primary
       triggers:
         - { event: click, action: feature.pages.attachment_detail.actions._complete, summary: "完成上传" }
     - id: failBtn
       summary: "标记失败"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.attachment_detail.actions._fail, summary: "标记失败" }
     - id: backBtn
       summary: "返回附件列表"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.attachment_detail.actions._back, summary: "返回附件列表" }
     - id: deleteBtn
       summary: "删除"
+      kind: action
       widget: _widgets.action.button.variants.danger
       triggers:
         - { event: click, action: feature.pages.attachment_detail.actions._delete, summary: "删除" }
@@ -56,16 +61,19 @@ ui:
   body:
     - id: detailWidget
       summary: "附件元数据详情"
+      kind: display
       widget: _widgets.display.detail.variants.default
       bind: [ detail ]
       on_refreshed: feature.pages.attachment_detail.actions._loadDetail
     - id: downloadWidget
       summary: "附件下载信息"
+      kind: display
       widget: _widgets.display.detail.variants.default
       bind: [ download ]
       on_refreshed: feature.pages.attachment_detail.actions._loadDownload
     - id: guideBtn
       summary: "查看上传规范"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - event: click
@@ -74,13 +82,28 @@ ui:
 
 sources:
   detail:
-    schema: { type: data.entities.attachment, fields: [ { description: "上传时的原始文件名", name: original_name, type: _types.basics.string, nullable: true, edit: false }, { description: "浏览器上报的 MIME 类型", name: content_type, type: _types.basics.string, nullable: true, edit: false }, { description: "文件字节大小", name: size_bytes, type: _types.customs.ByteSize, nullable: true, edit: false }, { description: "附件生命周期状态：上传中、可用、失败或已删除", name: status, type: data.enums.common.enums.AttachmentStatus, nullable: true, edit: false }, { description: "附件访问级别：私有或公开", name: visibility, type: data.enums.common.enums.AttachmentVisibility, nullable: true, edit: false }, { description: "文件内容摘要，用于完整性校验", name: sha256, type: _types.basics.string, nullable: true, edit: false }, { description: "附件创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false }, { description: "附件归属的业务对象标识", name: owner_id, type: _types.customs.Id, nullable: true, edit: false } ] }
+    schemas:
+      - type: data.entities.attachment
+        fields:
+          - { description: "上传时的原始文件名", id: originalName, value: data.entities.attachment.original_name, type: _types.basics.string, nullable: true }
+          - { description: "浏览器上报的 MIME 类型", id: contentType, value: data.entities.attachment.content_type, type: _types.basics.string, nullable: true }
+          - { description: "文件字节大小", id: sizeBytes, value: data.entities.attachment.size_bytes, type: _types.customs.ByteSize, nullable: true }
+          - { description: "附件生命周期状态：上传中、可用、失败或已删除", id: status, value: data.entities.attachment.status, type: data.enums.common.enums.AttachmentStatus, nullable: true }
+          - { description: "附件访问级别：私有或公开", id: visibility, value: data.entities.attachment.visibility, type: data.enums.common.enums.AttachmentVisibility, nullable: true }
+          - { description: "文件内容摘要，用于完整性校验", id: sha256, value: data.entities.attachment.sha256, type: _types.basics.string, nullable: true }
+          - { description: "附件归属的业务对象标识", id: ownerId, value: data.entities.attachment.owner_id, type: _types.customs.Id, nullable: true }
+          - { description: "附件创建时间", id: createdAt, value: data.entities.attachment.created_at, type: _types.basics.timestamp.long, nullable: true }
+          - { description: "被替换的旧附件原始文件名，用于追溯替换关系", id: replacedOriginalName, value: data.entities.attachment.replaces.original_name, type: _types.basics.string, nullable: true }
     actions:
       - { action: feature.pages.attachment_detail.actions._loadDetail, from: returns, field: attachment }
     widgets:
       - ui.body.detailWidget
   download:
-    schema: { type: cap.services.attachment.schemas.SignedURL, fields: [ { description: "带签名的临时下载地址", name: url, type: _types.basics.string, nullable: true, edit: false }, { description: "下载地址失效时间", name: expires_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
+    schemas:
+      - type: cap.services.attachment.schemas.SignedURL
+        fields:
+          - { description: "带签名的临时下载地址", id: url, value: cap.services.attachment.schemas.SignedURL.url, type: _types.basics.string, nullable: true }
+          - { description: "下载地址失效时间", id: expiresAt, value: cap.services.attachment.schemas.SignedURL.expires_at, type: _types.basics.timestamp.long, nullable: true }
     actions:
       - { action: feature.pages.attachment_detail.actions._loadDownload, from: returns, field: signed }
     widgets:

@@ -20,32 +20,38 @@ info:
       - { action: feature.pages.current_account.actions._backToLogin.steps.navigate, target: feature.pages.login }
       - { action: feature.pages.current_account.actions._logout.steps.navigate, target: feature.pages.login }
     iframes: [ ]
-    popups: [ ]
+    popups:
+      - { action: feature.pages.current_account.actions._refresh.steps.notify, target: feature.popups.common_toast }
   topics: [ ]
   exports: [ ]
   inits:
     - feature.pages.current_account.actions._loadCurrent
 
 ui:
+  page: _widgets.page.page.variants.default
   header: [ ]
   footer:
     - id: refreshBtn
       summary: "刷新 JWT"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.current_account.actions._refresh, summary: "刷新 JWT" }
     - id: backBtn
       summary: "返回上一页"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.current_account.actions._back, summary: "返回上一页" }
     - id: logoutBtn
       summary: "退出登录"
+      kind: action
       widget: _widgets.action.button.variants.danger
       triggers:
         - { event: click, action: feature.pages.current_account.actions._logout, summary: "退出登录" }
     - id: loginBtn
       summary: "返回登录"
+      kind: action
       widget: _widgets.action.button.variants.ghost
       triggers:
         - { event: click, action: feature.pages.current_account.actions._backToLogin, summary: "返回登录" }
@@ -54,14 +60,25 @@ ui:
   body:
     - id: accountInfo
       summary: "当前登录账号概览"
+      kind: display
       widget: _widgets.display.detail.variants.default
       bind: [ current ]
-    - { id: accountSince, summary: "账号创建日期", widget: _widgets.input.date_picker.variants.default }
-    - { id: profileProgress, summary: "账号资料完善度", widget: _widgets.feedback.progress.variants.default }
+    - id: accountSince
+      summary: "账号创建日期"
+      kind: input
+      widget: _widgets.input.date_picker.variants.default
+    - id: profileProgress
+      summary: "账号资料完善度"
+      kind: feedback
+      widget: _widgets.feedback.progress.variants.default
 
 sources:
   current:
-    schema: { type: data.entities.account, fields: [ { description: "当前账号的永久编号", name: number, type: _types.basics.string, nullable: true, edit: false }, { description: "当前账号生命周期状态", name: status, type: data.enums.account.enums.AccountStatus, nullable: true, edit: false } ] }
+    schemas:
+      - type: data.entities.account
+        fields:
+          - { description: "当前账号的永久编号", id: number, value: data.entities.account.number, type: _types.customs.AccountNumber, nullable: true }
+          - { description: "当前账号生命周期状态", id: status, value: data.entities.account.status, type: data.enums.account.enums.AccountStatus, nullable: true }
     actions:
       - { action: feature.pages.current_account.actions._loadCurrent, from: returns, field: account }
     widgets:
@@ -107,7 +124,9 @@ actions:
 
   _refresh:
     summary: "刷新 JWT"
-    params: [ ]
+    params:
+      - { id: toastMessage, type: _types.basics.string, nullable: false, default: "JWT 已刷新", description: "刷新成功后的轻提示文案" }
+      - { id: toastTone, type: _types.basics.string, nullable: false, default: success, description: "刷新成功后的轻提示语气" }
     returns:
       - { id: result, type: cap.services.token.schemas.RefreshResult, value: feature.pages.current_account.actions._refresh.steps.call.output.result, nullable: false, description: "动作产出 result" }
     steps:
@@ -118,6 +137,7 @@ actions:
         output:
           - { id: refreshToken, type: _types.basics.string, nullable: false }
         errors: [ ]
+        provider: "从本地会话存储读取当前用户的刷新令牌，为刷新 JWT 准备凭据。"
         goto: call
       - id: call
         kind: operations
@@ -147,6 +167,16 @@ actions:
               - feature.flows.auth.operations.refresh.steps.guard
               - feature.flows.auth.operations.refresh.steps.refresh
         operation: feature.flows.auth.operations.refresh
+        goto: notify
+      - id: notify
+        kind: views
+        summary: "展示刷新成功轻提示"
+        input:
+          - { id: message, value: params.toastMessage, description: "轻提示文案", default: "JWT 已刷新" }
+          - { id: tone, value: params.toastTone, description: "轻提示语气", default: success }
+        output: [ ]
+        errors: [ ]
+        views: { kind: popup_in, target: feature.popups.common_toast }
         goto: $end
     used_by:
       - feature.pages.current_account.ui.footer.refreshBtn
@@ -163,6 +193,7 @@ actions:
         output:
           - { id: refreshToken, type: _types.basics.string, nullable: false }
         errors: [ ]
+        provider: "从本地会话存储读取当前用户的刷新令牌，为退出登录清理会话状态。"
         goto: call
       - id: call
         kind: operations

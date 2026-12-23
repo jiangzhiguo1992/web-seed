@@ -27,14 +27,17 @@ info:
     - feature.pages.account_security.actions._loadAccount
 
 ui:
+  page: _widgets.page.page.variants.default
   header:
     - id: accountInfo
       summary: "账号身份概览"
+      kind: display
       widget: _widgets.display.detail.variants.default
       bind: [ account ]
   footer:
     - id: backBtn
       summary: "返回账号详情"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.account_security.actions._back, summary: "返回账号详情" }
@@ -43,18 +46,21 @@ ui:
   body:
     - id: passwordForm
       summary: "设置密码"
+      kind: input
       widget: _widgets.input.form.variants.default
       bind: [ form ]
       triggers:
         - { event: click, action: feature.pages.account_security.actions._bindPassword, summary: "设置密码" }
     - id: phoneForm
       summary: "绑定手机号"
+      kind: input
       widget: _widgets.input.form.variants.default
       bind: [ bind_phone_form ]
       triggers:
         - { event: click, action: feature.pages.account_security.actions._bindPhone, summary: "绑定手机号" }
     - id: emailForm
       summary: "绑定邮箱"
+      kind: input
       widget: _widgets.input.form.variants.default
       bind: [ bind_email_form ]
       triggers:
@@ -62,25 +68,44 @@ ui:
 
 sources:
   account:
-    schema: { type: data.entities.account, fields: [ { description: "账号永久编号", name: number, type: _types.basics.string, nullable: true, edit: false }, { description: "账号当前生命周期状态", name: status, type: data.enums.account.enums.AccountStatus, nullable: true, edit: false } ] }
+    schemas:
+      - type: data.entities.account
+        fields:
+          - { description: "账号永久编号", id: number, value: data.entities.account.number, type: _types.customs.AccountNumber, nullable: true }
+          - { description: "账号当前生命周期状态", id: status, value: data.entities.account.status, type: data.enums.account.enums.AccountStatus, nullable: true }
     actions:
       - { action: feature.pages.account_security.actions._loadAccount, from: returns, field: account }
     widgets:
       - ui.header.accountInfo
   form:
-    schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.AuthPasswordAction, nullable: false, edit: true }, { description: "登录用户名", name: username, type: _types.customs.AuthUsername, nullable: true, edit: true }, { description: "新的登录密码", name: password, type: _types.basics.string, nullable: true, edit: true, autocomplete: new-password, secret: true } ] }
+    schemas:
+      - type: cap.services.auth.schemas.BindPasswordInput
+        fields:
+          - { description: "密码认证操作类型：创建、修改、启用或停用", id: action, value: cap.services.auth.schemas.BindPasswordInput.action, type: data.enums.account.enums.AuthPasswordAction, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
+          - { description: "登录用户名", id: username, value: cap.services.auth.schemas.BindPasswordInput.username, type: _types.customs.AuthUsername, nullable: true, edit: true, validation: "可空；填写时必须为合法用户名。" }
+          - { description: "新的登录密码", id: password, value: cap.services.auth.schemas.BindPasswordInput.password, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。", autocomplete: new-password, secret: true }
     actions:
       - { action: feature.pages.account_security.actions._bindPassword, from: params }
     widgets:
       - ui.body.passwordForm
   bind_phone_form:
-    schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.AuthBindAction, nullable: false, edit: true }, { description: "收到的短信验证码", name: code, type: _types.customs.PhoneCode, nullable: true, edit: true, autocomplete: one-time-code }, { description: "待绑定的手机号", name: phone, type: _types.customs.PhoneNumber, nullable: true, edit: true } ] }
+    schemas:
+      - type: cap.services.auth.schemas.BindPhoneInput
+        fields:
+          - { description: "密码认证操作类型：创建、修改、启用或停用", id: action, value: cap.services.auth.schemas.BindPhoneInput.action, type: data.enums.account.enums.AuthBindAction, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
+          - { description: "收到的短信验证码", id: code, value: cap.services.auth.schemas.BindPhoneInput.code, type: _types.customs.PhoneCode, nullable: true, edit: true, validation: "可空；填写时必须为合法短信验证码。", autocomplete: one-time-code }
+          - { description: "待绑定的手机号", id: phone, value: cap.services.auth.schemas.BindPhoneInput.number, type: _types.customs.PhoneNumber, nullable: true, edit: true, validation: "可空；填写时必须为合法手机号，只允许数字。" }
     actions:
       - { action: feature.pages.account_security.actions._bindPhone, from: params }
     widgets:
       - ui.body.phoneForm
   bind_email_form:
-    schema: { type: _types.structures.object, fields: [ { description: "密码认证操作类型：创建、修改、启用或停用", name: action, type: data.enums.account.enums.AuthBindAction, nullable: false, edit: true }, { description: "登录用户名", name: username, type: _types.customs.EmailUsername, nullable: true, edit: true }, { description: "待绑定的邮箱地址", name: email, type: _types.customs.EmailDomain, nullable: true, edit: true } ] }
+    schemas:
+      - type: cap.services.auth.schemas.BindEmailInput
+        fields:
+          - { description: "密码认证操作类型：创建、修改、启用或停用", id: action, value: cap.services.auth.schemas.BindEmailInput.action, type: data.enums.account.enums.AuthBindAction, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
+          - { description: "登录用户名", id: username, value: cap.services.auth.schemas.BindEmailInput.username, type: _types.customs.EmailUsername, nullable: true, edit: true, validation: "可空；填写时必须为合法邮箱用户名。" }
+          - { description: "待绑定的邮箱地址", id: email, value: cap.services.auth.schemas.BindEmailInput.domain, type: _types.customs.EmailDomain, nullable: true, edit: true, validation: "可空；填写时必须为合法邮箱域名。" }
     actions:
       - { action: feature.pages.account_security.actions._bindEmail, from: params }
     widgets:

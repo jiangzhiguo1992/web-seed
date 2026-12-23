@@ -30,6 +30,7 @@ info:
 ui:
   - id: cancelBtn
     summary: "取消"
+    kind: action
     widget: _widgets.action.button.variants.secondary
     triggers:
       - event: click
@@ -37,6 +38,7 @@ ui:
         summary: "取消"
   - id: confirmBtn
     summary: "确认删除"
+    kind: action
     widget: _widgets.action.button.variants.danger
     triggers:
       - event: click
@@ -44,17 +46,21 @@ ui:
         summary: "确认删除"
   - id: titleCopy
     summary: "删除确认标题"
+    kind: display
     widget: _widgets.display.text.variants.body
     bind: [ info ]
   - id: descriptionCopy
     summary: "删除确认说明"
+    kind: display
     widget: _widgets.display.text.variants.body
     bind: [ info ]
   - id: dialogError
     summary: "删除失败提示"
+    kind: feedback
     widget: _widgets.feedback.alert.variants.error
   - id: dialogForbidden
     summary: "无权限删除提示"
+    kind: feedback
     widget: _widgets.feedback.alert.variants.forbidden
 
 sources: { }

@@ -25,10 +25,12 @@ info:
 ui:
   - id: guideText
     summary: "附件上传规范正文"
+    kind: display
     widget: _widgets.display.text.variants.body
     bind: [ info ]
   - id: closeBtn
     summary: "关闭上传规范"
+    kind: action
     widget: _widgets.action.button.variants.secondary
     triggers:
       - { event: click, action: feature.iframes.attachment_guide.actions._close, summary: "关闭" }

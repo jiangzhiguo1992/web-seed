@@ -26,10 +26,12 @@ info:
   inits: [ ]
 
 ui:
+  page: _widgets.page.page.variants.centered
   header: [ ]
   footer:
     - id: backBtn
       summary: "返回账号列表"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.account_create.actions._back, summary: "返回账号列表" }
@@ -38,6 +40,7 @@ ui:
   body:
     - id: createForm
       summary: "创建账号"
+      kind: input
       widget: _widgets.input.form.variants.default
       bind: [ form ]
       triggers:
@@ -45,12 +48,16 @@ ui:
 
 sources:
   form:
-    schema: { type: _types.structures.object, fields: [ { description: "账号编号", name: number, type: _types.customs.AccountNumber, nullable: false, edit: true }, { description: "昵称", name: nickname, type: _types.customs.AccountNickname, nullable: false, edit: true }, { description: "关联用户", name: userID, type: _types.customs.Id, nullable: true, edit: true } ] }
+    schemas:
+      - type: cap.services.account.schemas.CreateAccountInput
+        fields:
+          - { description: "账号编号", id: number, value: cap.services.account.schemas.CreateAccountInput.number, type: _types.customs.AccountNumber, nullable: false, edit: true, validation: "不得为空；必须为合法账号编号，满足格式与唯一性要求。" }
+          - { description: "昵称", id: nickname, value: cap.services.account.schemas.CreateAccountInput.nickname, type: _types.customs.AccountNickname, nullable: false, edit: true, validation: "不得为空；必须为 1 到 100 个字符的账号昵称。" }
+          - { description: "关联用户", id: userID, value: cap.services.account.schemas.CreateAccountInput.user_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
     actions:
       - { action: feature.pages.account_create.actions._submit, from: params }
     widgets:
       - ui.body.createForm
-
 actions:
   _submit:
     summary: "创建账号"

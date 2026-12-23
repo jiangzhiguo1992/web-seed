@@ -28,19 +28,23 @@ info:
     - feature.pages.dictionary_detail.actions._loadChildren
 
 ui:
+  page: _widgets.page.page.variants.default
   header: [ ]
   footer:
     - id: childrenPager
       summary: "子节点分页导航"
+      kind: navigation
       widget: _widgets.navigation.pagination.variants.default
       bind: [ children ]
     - id: backBtn
       summary: "返回字典列表"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.dictionary_detail.actions._back, summary: "返回字典列表" }
     - id: deleteBtn
       summary: "删除"
+      kind: action
       widget: _widgets.action.button.variants.danger
       triggers:
         - { event: click, action: feature.pages.dictionary_detail.actions._delete, summary: "删除" }
@@ -49,28 +53,33 @@ ui:
   body:
     - id: detailWidget
       summary: "字典节点详情"
+      kind: display
       widget: _widgets.display.detail.variants.default
       bind: [ detail ]
       on_refreshed: feature.pages.dictionary_detail.actions._loadDetail
     - id: childrenTable
       summary: "子字典节点表格"
+      kind: display
       widget: _widgets.display.table.variants.default
       bind: [ children ]
       on_refreshed: feature.pages.dictionary_detail.actions._loadChildren
     - id: updateForm
       summary: "更新字典节点"
+      kind: input
       widget: _widgets.input.form.variants.default
       bind: [ detail, form ]
       triggers:
         - { event: click, action: feature.pages.dictionary_detail.actions._update, summary: "更新字典节点" }
     - id: moveForm
       summary: "移动字典节点"
+      kind: input
       widget: _widgets.input.form.variants.default
       bind: [ detail ]
       triggers:
         - { event: click, action: feature.pages.dictionary_detail.actions._move, summary: "移动字典节点" }
     - id: statusForm
       summary: "切换字典状态"
+      kind: input
       widget: _widgets.input.form.variants.default
       bind: [ detail ]
       triggers:
@@ -78,7 +87,17 @@ ui:
 
 sources:
   detail:
-    schema: { type: data.entities.dictionary, fields: [ { description: "字典节点唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }, { description: "字典节点展示名称", name: name, type: _types.basics.string, nullable: false, edit: true }, { description: "字典节点启停状态", name: status, type: data.enums.common.enums.DictionaryStatus, nullable: false, edit: true }, { description: "字典节点展示颜色", name: color, type: _types.basics.string, nullable: true, edit: true }, { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32, nullable: false, edit: true }, { description: "字典节点业务备注", name: remark, type: _types.basics.string, nullable: true, edit: true }, { description: "父节点标识，空表示根节点", name: parent_id, type: _types.customs.Id, nullable: true, edit: true }, { description: "字典节点创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
+    schemas:
+      - type: data.entities.dictionary
+        fields:
+          - { description: "字典节点唯一编码", id: code, value: data.entities.dictionary.code, type: _types.basics.string, nullable: true }
+          - { description: "字典节点展示名称", id: name, value: data.entities.dictionary.name, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { description: "字典节点启停状态", id: status, value: data.entities.dictionary.status, type: data.enums.common.enums.DictionaryStatus, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
+          - { description: "字典节点展示颜色", id: color, value: data.entities.dictionary.color, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { description: "同级字典节点排序值", id: sort, value: data.entities.dictionary.sort, type: _types.basics.integer.32, nullable: false, edit: true, validation: "不得为空；必须满足字段说明对应的类型与格式要求。" }
+          - { description: "字典节点业务备注", id: remark, value: data.entities.dictionary.remark, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { description: "父节点标识，空表示根节点", id: parentID, value: data.entities.dictionary.parent_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
+          - { description: "字典节点创建时间", id: createdAt, value: data.entities.dictionary.created_at, type: _types.basics.timestamp.long, nullable: true }
     actions:
       - { action: feature.pages.dictionary_detail.actions._loadDetail, from: returns, field: dictionary }
     widgets:
@@ -87,14 +106,26 @@ sources:
       - ui.body.moveForm
       - ui.body.statusForm
   children:
-    schema: { type: cap.services.dictionary.schemas.DictionaryPage, fields: [ { description: "当前页子节点", name: items, type: data.entities.dictionary, nullable: true, edit: false }, { description: "字典节点唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }, { description: "字典节点展示名称", name: name, type: _types.basics.string, nullable: false, edit: false }, { description: "字典节点启停状态", name: status, type: data.enums.common.enums.DictionaryStatus, nullable: true, edit: false }, { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32, nullable: true, edit: false } ] }
+    schemas:
+      - type: cap.services.dictionary.schemas.DictionaryPage
+        fields:
+          - { description: "当前页子节点", id: items, value: cap.services.dictionary.schemas.DictionaryPage.items, type: _types.structures.list<data.entities.dictionary>, nullable: true }
+      - type: data.entities.dictionary
+        fields:
+          - { description: "字典节点唯一编码", id: code, value: data.entities.dictionary.code, type: _types.basics.string, nullable: true }
+          - { description: "字典节点展示名称", id: name, value: data.entities.dictionary.name, type: _types.basics.string, nullable: false }
+          - { description: "字典节点启停状态", id: status, value: data.entities.dictionary.status, type: data.enums.common.enums.DictionaryStatus, nullable: true }
+          - { description: "同级字典节点排序值", id: sort, value: data.entities.dictionary.sort, type: _types.basics.integer.32, nullable: true }
     actions:
       - { action: feature.pages.dictionary_detail.actions._loadChildren, from: returns, field: page }
     widgets:
       - ui.footer.childrenPager
       - ui.body.childrenTable
   form:
-    schema: { type: _types.basics.json, fields: [ { description: "扩展元数据", name: extra, type: _types.basics.json, nullable: true, edit: true } ] }
+    schemas:
+      - type: cap.services.dictionary.schemas.UpdateDictionaryInput
+        fields:
+          - { description: "扩展元数据", id: extra, value: cap.services.dictionary.schemas.UpdateDictionaryInput.extra, type: _types.basics.json, nullable: true, edit: true, validation: "可空；填写时必须为合法 JSON 值。" }
     actions:
       - { action: feature.pages.dictionary_detail.actions._update, from: params, field: extra }
     widgets:

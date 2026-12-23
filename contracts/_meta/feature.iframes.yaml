@@ -156,24 +156,28 @@ fields:
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
     description: "读侧/写侧来源：每个 key 是一个具名数据源，通过 actions 绑定到本页动作的 params 或 returns；widget.bind 除 info 外只能引用这里声明的来源"
     item_fields:
-      - name: schema
-        type: _types.structures.object
+      - name: schemas
+        type: _types.structures.list<_types.structures.object>
         required: true
-        description: "该来源绑定的数据类型；type 与 fields 必须与 action 对应参数或返回值一致"
-        fields:
-          - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[A-Za-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "bind 值的类型；必须与来源签名类型兼容" }
+        min_items: 1
+        description: "该来源绑定的数据类型列表；一个来源可以绑定多个对象与多个类型，每个字段通过 value 指明实际来源"
+        item_fields:
+          - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[A-Za-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "该组字段所属的数据类型；必须与来源签名类型兼容" }
           - name: fields
             type: _types.structures.list<_types.structures.object>
             required: true
-            unique_key: name
-            description: "从 bind 来源取用的字段、类型与计算"
+            min_items: 1
+            unique_key: id
+            description: "从该类型取用的字段、类型与计算"
             item_fields:
               - { name: description, type: _types.basics.string, required: true, description: "字段的业务语义；写清该字段代表什么业务含义，禁止只写字段名或类型名" }
-              - { name: name, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9_]*$', description: "字段名；必须存在于来源类型的字段集合（JSON/entity 字段保持 snake_case，表单字段使用 lowerCamel）" }
-              - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[A-Za-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "字段值类型；必须与来源字段类型兼容" }
+              - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "字段在当前来源中的小驼峰标识；供 widget 与步骤参数引用" }
+              - { name: value, type: _types.basics.string, required: true, min_len: 1, description: "字段来源全路径：照抄所属 schemas.type 的值，再拼接点号与字段路径；支持逐级字段与数组段（如 items[].id），每一段都必须真实存在于当前类型，数组段 [] 只能用于列表字段" }
+              - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[A-Za-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "字段值类型；必须与 value 指向的来源字段类型兼容" }
               - { name: nullable, type: _types.basics.boolean, required: true, description: "字段值是否可为 null；与来源字段的 nullable 对齐，不得把可空来源声明为非空" }
               - { name: default, type: _types.basics.any, required: false, description: "默认值；类型必须与 type 兼容；作为表单初值，写 null 必须同时 nullable:true" }
               - { name: edit, type: _types.basics.boolean, required: false, default: false, description: "是否可编辑；true 的字段作为表单输入，必须由某个 step 以 params.<field> 消费" }
+              - { name: validation, type: _types.basics.string, required: false, min_len: 1, description: "字段校验内容；edit=true 时必填，用自然语言写清校验规则，禁止表达式与伪代码" }
               - { name: autocomplete, type: _types.basics.string, required: false, enum: [ username, current-password, new-password, email, tel, one-time-code, name, given-name, family-name, organization, street-address, postal-code, country, url, off ], description: "浏览器自动填充提示" }
               - { name: secret, type: _types.basics.boolean, required: false, default: false, description: "是否敏感输入；来源为 secret 字段时必填" }
       - name: actions
@@ -185,7 +189,7 @@ fields:
           - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*$', description: "本页动作 ID" }
           - { name: from, type: _types.basics.string, required: true, enum: [ params, returns ], description: "绑定动作签名方向：params=传给动作的参数，returns=取动作的返回值" }
           - { name: field, type: _types.basics.string, required: false, pattern: '^[a-z][a-zA-Z0-9]*$', description: "签名项名；from=returns 时必填，from=params 时可省略表示整个参数集合" }
-      - { name: widgets, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^ui\.[a-z][a-zA-Z0-9]*\.[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)*$', description: "绑定该来源的 widget 完整路径，从 ui 槽位开始并包含全部父级 children；必须与本页 widget.bind 双向精确一致" }
+      - { name: widgets, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^ui(\.[a-z][a-zA-Z0-9]*)+$', description: "绑定该来源的 widget 完整路径，从 ui 槽位开始并包含全部父级 children；必须与本页 widget.bind 双向精确一致" }
 
   - name: actions
     type: _types.structures.map<_types.structures.object>
@@ -230,7 +234,7 @@ fields:
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "步骤 ID；本动作内唯一" }
           - { name: kind, type: _types.basics.string, required: true, enum: [ actions, operations, broadcasts, providers, views, when ], description: "步骤类型：operations=调用 feature.flows operation、actions=调用其他页面 action 作为子动作、broadcasts=发送广播、views=界面效果、when=流程控制、providers=设备/本地文件/摄像头等外部数据获取" }
-          - { name: summary, type: _types.basics.string, required: true, description: "一句话说明；providers 在此描述获取逻辑" }
+          - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
           - name: input
             type: _types.structures.list<_types.structures.object>
             required: true
@@ -262,12 +266,13 @@ fields:
                 type: _types.basics.integer.32
                 required: false
                 description: "协议业务码；来自 flow 且 flow 错误带 code 时必填且一致"
-              - { name: show, type: _types.basics.string, required: true, enum: [ inline, toast, field, alert, page ], description: "错误呈现方式" }
+              - { name: show, type: _types.basics.string, required: true, enum: [ inline, toast, field, alert, page ], description: "错误呈现方式；toast 必须通过 feature.popups.common_toast 弹框展示" }
               - { name: description, type: _types.basics.string, required: true, description: "错误的业务说明" }
               - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(feature\.flows\.[a-z][a-z0-9_]*\.operations\._?[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "错误来源：flow operation 的具体 step，或被调用页面 action 的具体 step" }
           - { name: action, type: _types.basics.string, required: false, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*$', description: "kind=actions 调用的其他页面 action；必须存在于页面上，并带入其 params/returns/errors" }
           - { name: operation, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\._?[a-z][a-zA-Z0-9]*$', description: "kind=operations 调用的 flow operation" }
           - { name: broadcast, type: _types.basics.string, required: false, pattern: '^feature\.topics\.broadcasts\.[a-z][a-zA-Z0-9]*$', description: "kind=broadcasts 发送的全局 topic 全限定 ID；必须存在于 feature.topics.broadcasts" }
+          - { name: provider, type: _types.basics.string, required: false, min_len: 1, description: "kind=providers 时必填：用自然语言描述该步骤如何获取设备或本地数据，禁止表达式与伪代码" }
           - name: views
             type: _types.structures.object
             required: false
@@ -282,8 +287,8 @@ fields:
             min_items: 1
             description: "kind=when 的条件分支；按顺序匹配，description 描述的条件首次成立时执行该分支"
             item_fields:
-              - { name: input, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "条件主体；必须是本步 input 中声明的名字" }
-              - { name: description, type: _types.basics.string, required: true, min_len: 1, description: "该分支触发条件的业务描述（软约束相关性描述，不是可执行表达式）；必须说明 input 满足什么业务条件时执行本分支" }
+              - { name: inputs, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-zA-Z0-9]*$', description: "参与条件判断的输入名列表；每个名字都必须是本步 input 中声明的名字" }
+              - { name: description, type: _types.basics.string, required: true, min_len: 1, description: "该分支触发条件的业务描述（软约束相关性描述，不是可执行表达式）；必须说明 inputs 中哪些输入满足什么业务条件时执行本分支" }
               - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "条件成立时的跳转目标；$end 直接结束" }
           - name: async
             type: _types.structures.object
@@ -315,7 +320,8 @@ nodes:
   page_widget:
     - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "widget 实例 ID（lowerCamelCase，供布局、TS 局部渲染名与 testid 定位）" }
     - { name: summary, type: _types.basics.string, required: true, description: "实例的业务用途；写清展示什么业务信息、解决什么问题，禁止写 widget 名或机械翻译" }
-    - { name: widget, type: _types.basics.string, required: true, pattern: '^_widgets\.(page|layout|navigation|input|display|feedback|action)\.[a-z][a-z0-9_]*\.variants\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "widget 完整引用：_widgets.<group>.<widget>.variants.<variant>[.<variant>...]；变体必须由 _widgets.yaml 声明" }
+    - { name: kind, type: _types.basics.string, required: true, enum: [ navigation, input, display, action, feedback ], description: "widget 语义分组；必须与 widget 引用的一级分组一致，page 与 layout 不可作为 widget 实例" }
+    - { name: widget, type: _types.basics.string, required: true, pattern: '^_widgets\.(navigation|input|display|action|feedback)\.[a-z][a-z0-9_]*\.variants\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "widget 完整引用：_widgets.<kind>.<widget>.variants.<variant>[.<variant>...]；一级分组必须等于 kind，变体必须由 _widgets.yaml 声明" }
     - name: bind
       type: _types.structures.list<_types.basics.string>
       required: false
@@ -339,8 +345,9 @@ nodes:
     - name: container
       type: _types.structures.object
       required: false
-      description: "容器布局：滚动、溢出、拉伸与子项布局；必须与 children 一一对应"
+      description: "容器布局：布局引用、滚动、溢出、拉伸与子项布局；必须与 children 一一对应"
       fields:
+        - { name: layout, type: _types.basics.string, required: true, pattern: '^_widgets\.layout\.[a-z][a-z0-9_]*\.variants\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "容器布局引用：_widgets.layout.<widget>.variants.<variant>[.<variant>...]；变体必须由 _widgets.yaml 声明" }
         - { name: scroll, type: _types.basics.string, required: true, enum: [ none, vertical, horizontal, both ], description: "容器滚动方向；none=不滚动" }
         - { name: overflow, type: _types.basics.string, required: true, enum: [ clip, visible ], description: "内容超出容器时是否可见；clip=裁切在容器内，visible=允许超出屏幕" }
         - { name: stretch, type: _types.basics.boolean, required: true, description: "是否拉伸填满可用空间" }

@@ -25,35 +25,29 @@ info:
   inits: [ ]
 
 ui:
+  page: _widgets.page.page.variants.centered
   header: [ ]
   footer:
     - id: backHomeBtn
       summary: "返回首页"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.not_found.actions._backHome, summary: "返回首页" }
     - id: backBtn
       summary: "返回上一页"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.not_found.actions._back, summary: "返回上一页" }
   nav: [ ]
   aside: [ ]
   body:
-    - id: bodyLayout
-      summary: "404 页面内容容器"
-      widget: _widgets.layout.flex.variants.column
-      container:
-        scroll: none
-        overflow: clip
-        stretch: false
-        items:
-          - { id: titleCopy, layout: "按父级布局排列" }
-      children:
-        - id: titleCopy
-          summary: "404 提示标题"
-          widget: _widgets.display.text.variants.body
-          bind: [ info ]
+    - id: titleCopy
+      summary: "404 提示标题"
+      kind: display
+      widget: _widgets.display.text.variants.body
+      bind: [ info ]
 
 sources: { }
 

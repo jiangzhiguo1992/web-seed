@@ -25,6 +25,7 @@ info:
   inits: [ ]
 
 ui:
+  page: _widgets.page.page.variants.centered
   header: [ ]
   footer: [ ]
   nav: [ ]
@@ -32,6 +33,7 @@ ui:
   body:
     - id: importForm
       summary: "批量导入字典"
+      kind: input
       widget: _widgets.input.form.variants.default
       bind: [ form ]
       triggers:
@@ -39,12 +41,14 @@ ui:
 
 sources:
   form:
-    schema: { type: _types.structures.object, fields: [ { description: "导入内容", name: input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, edit: true } ] }
+    schemas:
+      - type: _types.structures.object
+        fields:
+          - { description: "导入内容", id: input, value: _types.structures.object.input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, edit: true, validation: "不得为空；必须满足字段说明对应的类型与格式要求。" }
     actions:
       - { action: feature.pages.dictionary_import.actions._submit, from: params }
     widgets:
       - ui.body.importForm
-
 actions:
   _submit:
     summary: "批量导入字典"

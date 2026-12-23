@@ -30,25 +30,30 @@ info:
     - feature.pages.dictionary_list.actions._loadList
 
 ui:
+  page: _widgets.page.dashboard.variants.compact
   header:
     - id: createBtn
       summary: "新建字典"
+      kind: action
       widget: _widgets.action.button.variants.primary
       triggers:
         - { event: click, action: feature.pages.dictionary_list.actions._openCreate, summary: "新建字典" }
     - id: importBtn
       summary: "批量导入"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.dictionary_list.actions._openImport, summary: "批量导入" }
     - id: backBtn
       summary: "返回账号列表"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.dictionary_list.actions._backHome, summary: "返回账号列表" }
   footer:
     - id: pager
       summary: "字典列表分页导航"
+      kind: navigation
       widget: _widgets.navigation.pagination.variants.default
       bind: [ list ]
   nav: [ ]
@@ -56,6 +61,7 @@ ui:
   body:
     - id: dictionaryTable
       summary: "字典节点表格"
+      kind: display
       widget: _widgets.display.table.variants.default
       bind: [ list ]
       triggers:
@@ -64,7 +70,17 @@ ui:
 
 sources:
   list:
-    schema: { type: cap.services.dictionary.schemas.DictionaryPage, fields: [ { description: "当前页字典节点", name: items, type: data.entities.dictionary, nullable: true, edit: false }, { description: "字典节点唯一编码", name: code, type: _types.basics.string, nullable: true, edit: false }, { description: "字典节点展示名称", name: name, type: _types.basics.string, nullable: true, edit: false }, { description: "字典节点启停状态", name: status, type: data.enums.common.enums.DictionaryStatus, nullable: true, edit: false }, { description: "同级字典节点排序值", name: sort, type: _types.basics.integer.32, nullable: true, edit: false }, { description: "字典节点创建时间", name: created_at, type: _types.basics.timestamp.long, nullable: true, edit: false } ] }
+    schemas:
+      - type: cap.services.dictionary.schemas.DictionaryPage
+        fields:
+          - { description: "当前页字典节点", id: items, value: cap.services.dictionary.schemas.DictionaryPage.items, type: _types.structures.list<data.entities.dictionary>, nullable: true }
+      - type: data.entities.dictionary
+        fields:
+          - { description: "字典节点唯一编码", id: code, value: data.entities.dictionary.code, type: _types.basics.string, nullable: true }
+          - { description: "字典节点展示名称", id: name, value: data.entities.dictionary.name, type: _types.basics.string, nullable: true }
+          - { description: "字典节点启停状态", id: status, value: data.entities.dictionary.status, type: data.enums.common.enums.DictionaryStatus, nullable: true }
+          - { description: "同级字典节点排序值", id: sort, value: data.entities.dictionary.sort, type: _types.basics.integer.32, nullable: true }
+          - { description: "字典节点创建时间", id: createdAt, value: data.entities.dictionary.created_at, type: _types.basics.timestamp.long, nullable: true }
     actions:
       - { action: feature.pages.dictionary_list.actions._loadList, from: returns, field: page }
     widgets:

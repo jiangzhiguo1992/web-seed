@@ -27,6 +27,7 @@ info:
   inits: [ ]
 
 ui:
+  page: _widgets.page.page.variants.centered
   header: [ ]
   footer: [ ]
   nav: [ ]
@@ -34,6 +35,7 @@ ui:
   body:
     - id: createForm
       summary: "创建字典"
+      kind: input
       widget: _widgets.input.form.variants.default
       bind: [ form ]
       triggers:
@@ -41,12 +43,20 @@ ui:
 
 sources:
   form:
-    schema: { type: _types.structures.object, fields: [ { description: "父节点 ID", name: parentID, type: _types.customs.Id, nullable: true, edit: true }, { description: "字典编码", name: code, type: _types.basics.string, nullable: false, edit: true }, { description: "展示名", name: name, type: _types.basics.string, nullable: false, edit: true }, { description: "展示颜色", name: color, type: _types.basics.string, nullable: true, edit: true }, { description: "排序", name: sort, type: _types.basics.integer.32, nullable: false, edit: true }, { description: "备注", name: remark, type: _types.basics.string, nullable: true, edit: true }, { description: "扩展元数据", name: extra, type: _types.basics.json, nullable: true, edit: true } ] }
+    schemas:
+      - type: cap.services.dictionary.schemas.CreateDictionaryInput
+        fields:
+          - { description: "父节点 ID", id: parentID, value: cap.services.dictionary.schemas.CreateDictionaryInput.parent_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
+          - { description: "字典编码", id: code, value: cap.services.dictionary.schemas.CreateDictionaryInput.code, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { description: "展示名", id: name, value: cap.services.dictionary.schemas.CreateDictionaryInput.name, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { description: "展示颜色", id: color, value: cap.services.dictionary.schemas.CreateDictionaryInput.color, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { description: "排序", id: sort, value: cap.services.dictionary.schemas.CreateDictionaryInput.sort, type: _types.basics.integer.32, nullable: false, edit: true, validation: "不得为空；必须满足字段说明对应的类型与格式要求。" }
+          - { description: "备注", id: remark, value: cap.services.dictionary.schemas.CreateDictionaryInput.remark, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { description: "扩展元数据", id: extra, value: cap.services.dictionary.schemas.CreateDictionaryInput.extra, type: _types.basics.json, nullable: true, edit: true, validation: "可空；填写时必须为合法 JSON 值。" }
     actions:
       - { action: feature.pages.dictionary_create.actions._submit, from: params }
     widgets:
       - ui.body.createForm
-
 actions:
   _submit:
     summary: "创建字典"

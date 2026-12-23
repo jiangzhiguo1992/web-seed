@@ -28,6 +28,7 @@ info:
 ui:
   - id: cancelBtn
     summary: "取消"
+    kind: action
     widget: _widgets.action.button.variants.secondary
     triggers:
       - event: click
@@ -35,6 +36,7 @@ ui:
         summary: "取消"
   - id: applyBtn
     summary: "应用筛选"
+    kind: action
     widget: _widgets.action.button.variants.primary
     triggers:
       - event: click
@@ -42,6 +44,7 @@ ui:
         summary: "应用筛选"
   - id: titleCopy
     summary: "筛选抽屉标题"
+    kind: display
     widget: _widgets.display.text.variants.body
     bind: [ info ]
 
