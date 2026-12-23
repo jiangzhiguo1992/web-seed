@@ -131,7 +131,6 @@ fields:
             item_fields:
               - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=popup_in 的 step ID" }
               - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.popups\.[a-z][a-z0-9_]*$', description: "目标契约 ID" }
-      - { name: exports, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*$', description: "本页全部 export=true 的动作 ID；由 gen-graph 写回，外部调用只能使用这里导出的动作" }
       - name: topics
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -140,6 +139,7 @@ fields:
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "业务 topic 名（lowerCamelCase）" }
           - { name: consumer, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*$', description: "消费该 topic 的本页动作" }
+      - { name: exports, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*$', description: "本页全部 export=true 的动作 ID；由 gen-graph 写回，外部调用只能使用这里导出的动作" }
       - { name: inits, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*$', description: "挂载时按顺序执行的本页动作 ID；每个动作只能被一种入口绑定；可为空" }
 
   - name: ui
@@ -173,7 +173,6 @@ fields:
               - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[A-Za-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "字段值类型；必须与来源字段类型兼容" }
               - { name: nullable, type: _types.basics.boolean, required: true, description: "字段值是否可为 null；与来源字段的 nullable 对齐，不得把可空来源声明为非空" }
               - { name: default, type: _types.basics.any, required: false, description: "默认值；类型必须与 type 兼容；作为表单初值，写 null 必须同时 nullable:true" }
-              - { name: expr, type: _types.basics.string, required: false, description: "计算表达式；只能引用 field.<name>、value、字面量、算术/比较/布尔运算符与括号；生成器在详情渲染时计算" }
               - { name: edit, type: _types.basics.boolean, required: false, default: false, description: "是否可编辑；true 的字段作为表单输入，必须由某个 step 以 params.<field> 消费" }
               - { name: autocomplete, type: _types.basics.string, required: false, enum: [ username, current-password, new-password, email, tel, one-time-code, name, given-name, family-name, organization, street-address, postal-code, country, url, off ], description: "浏览器自动填充提示" }
               - { name: secret, type: _types.basics.boolean, required: false, default: false, description: "是否敏感输入；来源为 secret 字段时必填" }
@@ -281,10 +280,10 @@ fields:
             type: _types.structures.list<_types.structures.object>
             required: false
             min_items: 1
-            description: "kind=when 的条件分支；按顺序匹配，expr 首次为真的分支生效"
+            description: "kind=when 的条件分支；按顺序匹配，description 描述的条件首次成立时执行该分支"
             item_fields:
               - { name: input, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "条件主体；必须是本步 input 中声明的名字" }
-              - { name: expr, type: _types.basics.string, required: true, description: "布尔表达式；只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !" }
+              - { name: description, type: _types.basics.string, required: true, min_len: 1, description: "该分支触发条件的业务描述（软约束相关性描述，不是可执行表达式）；必须说明 input 满足什么业务条件时执行本分支" }
               - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "条件成立时的跳转目标；$end 直接结束" }
           - name: async
             type: _types.structures.object

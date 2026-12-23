@@ -27,8 +27,8 @@ info:
     iframes: [ ]
     popups:
       - { action: feature.pages.account_list.actions._openFiltersDrawer.steps.open, target: feature.popups.account_filter_drawer }
-  exports: [ ]
   topics: [ ]
+  exports: [ ]
   inits:
     - feature.pages.account_list.actions._loadList
 
@@ -161,7 +161,7 @@ actions:
         output: [ ]
         errors: [ ]
         when:
-          - { input: status, expr: input.status != "pending", goto: $end }
+          - { input: status, description: "状态不是 pending 时直接结束该分支", goto: $end }
         goto: call
       - id: call
         kind: operations

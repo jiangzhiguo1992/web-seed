@@ -22,8 +22,8 @@ info:
     pages: [ ]
     iframes: [ ]
     popups: [ ]
-  exports: [ ]
   topics: [ ]
+  exports: [ ]
   inits: [ ]
 
 ui:

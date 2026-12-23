@@ -21,8 +21,8 @@ info:
       - { action: feature.pages.current_account.actions._logout.steps.navigate, target: feature.pages.login }
     iframes: [ ]
     popups: [ ]
-  exports: [ ]
   topics: [ ]
+  exports: [ ]
   inits:
     - feature.pages.current_account.actions._loadCurrent
 

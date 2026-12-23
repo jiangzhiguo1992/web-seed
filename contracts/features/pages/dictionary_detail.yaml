@@ -21,8 +21,8 @@ info:
       - { action: feature.pages.dictionary_detail.actions._delete.steps.navigate, target: feature.pages.dictionary_list }
     iframes: [ ]
     popups: [ ]
-  exports: [ ]
   topics: [ ]
+  exports: [ ]
   inits:
     - feature.pages.dictionary_detail.actions._loadDetail
     - feature.pages.dictionary_detail.actions._loadChildren

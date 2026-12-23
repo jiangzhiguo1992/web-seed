@@ -25,9 +25,9 @@ info:
     iframes: [ ]
     popups:
       - { action: feature.pages.account_detail.actions._openDeleteConfirm.steps.open, target: feature.popups.account_delete_confirm }
-  exports: [ ]
   topics:
     - { id: accountDeleted, consumer: feature.pages.account_detail.actions._refreshAfterDelete }
+  exports: [ ]
   inits:
     - feature.pages.account_detail.actions._loadDetail
 

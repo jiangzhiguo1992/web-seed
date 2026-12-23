@@ -23,8 +23,8 @@ info:
       - { action: feature.pages.attachment_list.actions._openUpload.steps.open, target: feature.pages.attachment_upload }
     iframes: [ ]
     popups: [ ]
-  exports: [ ]
   topics: [ ]
+  exports: [ ]
   inits:
     - feature.pages.attachment_list.actions._loadList
 

@@ -69,7 +69,6 @@ fields:
     - { id: operation, type: _types.basics.string, pii: false, note: "flow operation ID：feature.flows.<file>.operations.<id>" }
     - { id: flowStep, type: _types.basics.string, pii: false, note: "flow step ID：<operation ID>.steps.<step id>" }
     - { id: side, type: _types.basics.string, enum: [ frontend, backend, when ], pii: false, note: "flow step 执行侧；取自 steps[].kind" }
-    - { id: pipeline, type: _types.basics.string, pii: false, note: "所属流程管线 ID：feature.flows.<file>.pipelines.<id>" }
     - { id: durationMs, type: _types.basics.integer.32, pii: false, note: "flow operation 执行耗时（毫秒）" }
     - { id: errorCode, type: _types.basics.string, pii: false, note: "失败时的错误码（platform.errors.<module>.errors.<CODE>）" }
     - { id: traceId, type: _types.basics.string, pii: false, note: "所属调用链的 traceId" }

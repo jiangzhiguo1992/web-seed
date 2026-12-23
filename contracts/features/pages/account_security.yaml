@@ -21,8 +21,8 @@ info:
     pages: [ ]
     iframes: [ ]
     popups: [ ]
-  exports: [ ]
   topics: [ ]
+  exports: [ ]
   inits:
     - feature.pages.account_security.actions._loadAccount
 

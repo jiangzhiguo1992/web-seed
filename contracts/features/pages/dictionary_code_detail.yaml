@@ -20,8 +20,8 @@ info:
     pages: [ ]
     iframes: [ ]
     popups: [ ]
-  exports: [ ]
   topics: [ ]
+  exports: [ ]
   inits:
     - feature.pages.dictionary_code_detail.actions._loadDetail
 

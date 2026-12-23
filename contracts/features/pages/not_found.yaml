@@ -20,8 +20,8 @@ info:
       - { action: feature.pages.not_found.actions._backHome.steps.navigate, target: feature.pages.account_list }
     iframes: [ ]
     popups: [ ]
-  exports: [ ]
   topics: [ ]
+  exports: [ ]
   inits: [ ]
 
 ui:

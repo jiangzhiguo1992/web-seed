@@ -22,8 +22,8 @@ info:
     iframes:
       - { action: feature.pages.attachment_detail.actions._openGuide.steps.open, target: feature.iframes.attachment_guide }
     popups: [ ]
-  exports: [ ]
   topics: [ ]
+  exports: [ ]
   inits:
     - feature.pages.attachment_detail.actions._loadDetail
     - feature.pages.attachment_detail.actions._loadDownload

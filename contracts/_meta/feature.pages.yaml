@@ -131,7 +131,6 @@ fields:
             item_fields:
               - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=popup_in 的 step ID" }
               - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.popups\.[a-z][a-z0-9_]*$', description: "目标契约 ID" }
-      - { name: exports, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*$', description: "本页全部 export=true 的动作 ID；由 gen-graph 写回，外部调用只能使用这里导出的动作" }
       - name: topics
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -140,6 +139,7 @@ fields:
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "业务 topic 名（lowerCamelCase）" }
           - { name: consumer, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*$', description: "消费该 topic 的本页动作" }
+      - { name: exports, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*$', description: "本页全部 export=true 的动作 ID；由 gen-graph 写回，外部调用只能使用这里导出的动作" }
       - { name: inits, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*$', description: "挂载时按顺序执行的本页动作 ID；每个动作只能被一种入口绑定；可为空" }
 
   - name: ui
@@ -206,7 +206,6 @@ fields:
               - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[A-Za-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "字段值类型；必须与来源字段类型兼容" }
               - { name: nullable, type: _types.basics.boolean, required: true, description: "字段值是否可为 null；与来源字段的 nullable 对齐，不得把可空来源声明为非空" }
               - { name: default, type: _types.basics.any, required: false, description: "默认值；类型必须与 type 兼容；作为表单初值，写 null 必须同时 nullable:true" }
-              - { name: expr, type: _types.basics.string, required: false, description: "计算表达式；只能引用 field.<name>、value、字面量、算术/比较/布尔运算符与括号；生成器在详情渲染时计算" }
               - { name: edit, type: _types.basics.boolean, required: false, default: false, description: "是否可编辑；true 的字段作为表单输入，必须由某个 step 以 params.<field> 消费" }
               - { name: autocomplete, type: _types.basics.string, required: false, enum: [ username, current-password, new-password, email, tel, one-time-code, name, given-name, family-name, organization, street-address, postal-code, country, url, off ], description: "浏览器自动填充提示" }
               - { name: secret, type: _types.basics.boolean, required: false, default: false, description: "是否敏感输入；来源为 secret 字段时必填" }
@@ -307,10 +306,10 @@ fields:
             type: _types.structures.list<_types.structures.object>
             required: false
             min_items: 1
-            description: "kind=when 的条件分支；按顺序匹配，expr 首次为真的分支生效"
+            description: "kind=when 的条件分支；按顺序匹配，description 描述的条件首次成立时执行该分支"
             item_fields:
               - { name: input, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "条件主体；必须是本步 input 中声明的名字" }
-              - { name: expr, type: _types.basics.string, required: true, description: "布尔表达式；只能引用本步 input.<name>[.<field>]、字面量与 == != > >= < <= && || !" }
+              - { name: description, type: _types.basics.string, required: true, min_len: 1, description: "该分支触发条件的业务描述（软约束相关性描述，不是可执行表达式）；必须说明 input 满足什么业务条件时执行本分支" }
               - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "条件成立时的跳转目标；$end 直接结束" }
           - name: async
             type: _types.structures.object
@@ -375,12 +374,12 @@ rules:
   - { id: page-widget-binding, text: "每个 action 必须被恰好一个 trigger、info.inits、topic 消费或 on_created/on_destroyed 生命周期钩子绑定，或被 visible/enable/on_refreshed 引用；trigger.event 必须是物理交互枚举且由该 widget 的 triggers 声明；trigger.action 与 enable 必须指向本页动作；visible 动作必须声明 boolean 的 visible returns；enable 动作必须声明 boolean 的 enabled returns；on_created/on_destroyed/on_refreshed 必须是本页动作完整 ID", implemented_by: [ page-widget-binding ] }
   - { id: page-field-binding, text: "每个 actions.params 必须被 sources[from=params] 或 step.input params.<name> 消费；每个 source 必须至少有一个 action 绑定且被至少一个 widget 绑定；每个 sources.actions 的 action 必须属于本页", implemented_by: [ page-field-binding ] }
   - { id: page-action-flow, text: "actions.steps 通过 kind=operations 引用 operation；每个被页面引用的 operation 必须把调用它的 action step 写入 used_by；页面 action step 出现在 used_by 中时必须有对应的 kind=operations 步骤引用该 operation", implemented_by: [ page-action-flow ] }
-  - { id: page-action-steps, text: "actions.steps 非空且 step id 在列表内唯一；kind 只能是 operations/actions/broadcasts/views/when/providers；operations 必须声明 operation，actions 必须声明 action，二者互斥；goto 必填且只能指向本动作更靠后的 step 或 $end；每个 step 必须从第一个 step 可达；when 只允许 kind=when 且有非空 branch，branch 必须 input/expr/goto 且 input 在本步 input 中声明并被该分支 expr 引用，每个 input 必须被至少一个分支引用；step.input.value 只能是 params.<path>、本页 info.params.<signature>.<name> 或前序 step 输出的全限定路径；params 的根引用必须是本动作声明的参数，info.params 的签名与项必须存在；views 的 kind 只能是 page_in/page_out/iframe_in/iframe_out/popup_in/popup_out/refresh/animation；*_in/*_out 必须有已声明 target，refresh/animation 必须指向本页 widget；async 可选，open=true 时同步继续仍按 goto，异步完成后转 async.goto（省略或 $end 表示结束）；各 kind 的专属字段必须与 kind 配套且互斥", implemented_by: [ page-action-steps ] }
+  - { id: page-action-steps, text: "actions.steps 非空且 step id 在列表内唯一；kind 只能是 operations/actions/broadcasts/views/when/providers；operations 必须声明 operation，actions 必须声明 action，二者互斥；goto 必填且只能指向本动作更靠后的 step 或 $end；每个 step 必须从第一个 step 可达；when 只允许 kind=when 且有非空 branch，branch 必须 input/description/goto 且 input 在本步 input 中声明、description 是该分支触发条件的业务描述（软约束相关性描述，不是可执行表达式），每个 input 必须被至少一个分支引用；step.input.value 只能是 params.<path>、本页 info.params.<signature>.<name> 或前序 step 输出的全限定路径；params 的根引用必须是本动作声明的参数，info.params 的签名与项必须存在；views 的 kind 只能是 page_in/page_out/iframe_in/iframe_out/popup_in/popup_out/refresh/animation；*_in/*_out 必须有已声明 target，refresh/animation 必须指向本页 widget；async 可选，open=true 时同步继续仍按 goto，异步完成后转 async.goto（省略或 $end 表示结束）；各 kind 的专属字段必须与 kind 配套且互斥", implemented_by: [ page-action-steps ] }
   - { id: page-action-call, text: "kind=actions 的 action 必须是存在的 feature.pages action，且不得形成调用环；step input 必须覆盖被调用 action 的必填 params 且类型/nullable 一致；step output 必须是被调用 action returns 的子集且 type/nullable 一致；被调用 action 的全部 errors 必须带入本 step", implemented_by: [ page-action-call ] }
   - { id: page-returns, text: "route 页不得声明 info.returns；info.returns 名称唯一；page_in/iframe_in/popup_in 声明 input 时必须命中目标容器 params 签名；page_out/iframe_out/popup_out 的 output 必须命中当前容器 returns 签名并覆盖 required 项；非 route 容器的每个 return 至少被一个对应 *_out output 产生；actions.returns 的 value 必须是本动作前序 step 输出的全限定路径，nullable 必填且必须覆盖可空的 step output，类型必须兼容", implemented_by: [ page-returns ] }
   - { id: page-topics, text: "info.topics 的 id 必须存在于 feature.topics.broadcasts；info.topics.consumer 唯一且必须是本页动作，consumer 必须与 feature.topics.subscribers 双向一致（subscribers 定位到 action）；broadcasts 步骤的 broadcast 必须是 feature.topics.broadcasts 的全限定 ID，该 step 必须出现在 publishers 中，input 必须与 topic payload 的名称/required/类型逐项一致；subscriber action 的 params 必须与 topic payload 一致", implemented_by: [ page-topics, schema.unique ] }
   - { id: page-action-effects, text: "views.kind=page_in 的 target 必须是已存在的 feature.pages；iframe_in 指向 feature.iframes；popup_in 指向 feature.popups；*_in 的 input 必须命中目标容器 params 签名（签名由 input id 唯一匹配）；*_out 的 target 必须是当前容器且 output 命中本容器 returns 签名；refresh 的 target 必须是本页 widget 全路径并声明 on_refreshed；animation 的 target 必须是本页 widget 全路径", implemented_by: [ page-action-effects ] }
-  - { id: page-params, text: "actions.params 名称唯一；actions.steps[].input 的 key 必须是目标 flow operation/action 参数且来源类型兼容，来源 nullable 不得放宽目标参数，目标必填参数不得缺失（access_token 由 auth 注入，不需声明）；sources.actions[].schema.fields[].expr 必须是合法表达式且 field.<name> 引用同来源字段", implemented_by: [ page-params ] }
+  - { id: page-params, text: "actions.params 名称唯一；actions.steps[].input 的 key 必须是目标 flow operation/action 参数且来源类型兼容，来源 nullable 不得放宽目标参数，目标必填参数不得缺失（access_token 由 auth 注入，不需声明）；sources.actions[].schema.fields[].description 必须是字段业务语义的软约束描述（不是表达式或伪代码）", implemented_by: [ page-params ] }
   - { id: page-protocol, text: "actions.steps[].operation 必须是存在的 feature.flows operation 且该 operation 已声明 export: true；step input 必须覆盖 operation 的必填 params 且类型/nullable 一致，output 必须是 operation returns 的子集，类型一致且 nullable 不得放宽（非空返回不得声明为可空）", implemented_by: [ page-protocol ] }
   - { id: page-refs, text: "info.routes.entry 精确覆盖全部打开本容器的 page_in/iframe_in/popup_in step（具体到 steps），value 是命中的本容器 params 签名 key；index/not_found 的 entry 固定为 index/*；info.routes.exit 精确覆盖全部关闭本容器的 *_out step；info.routes.pages/iframes/popups 精确覆盖本容器全部 *_in step 的目标与完整 stepRef；各列表由 gen-graph 写回并精确对账，不得手写", implemented_by: [ page-refs ] }
   - { id: page-lifecycle, text: "actions.steps[].errors 的 error 必须是存在的 platform.errors.*；kind=operations 的 errors 必须精确覆盖该 operation 全部 step errors 的错误闭包，kind=actions 的 errors 必须精确覆盖被调用 action 的全部 errors，每个错误都要给出 show；errors.sources 必须非空、只能是本步调用 operation 的具体 step 或被调用 action 的具体 step，且每个 source 必须确实产生该错误；kind=broadcasts/views/when/providers 的 errors 必须为空", implemented_by: [ page-lifecycle ] }

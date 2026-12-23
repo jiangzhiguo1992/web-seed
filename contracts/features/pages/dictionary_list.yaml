@@ -24,8 +24,8 @@ info:
       - { action: feature.pages.dictionary_list.actions._openImport.steps.open, target: feature.pages.dictionary_import }
     iframes: [ ]
     popups: [ ]
-  exports: [ ]
   topics: [ ]
+  exports: [ ]
   inits:
     - feature.pages.dictionary_list.actions._loadList
 
