@@ -50,8 +50,9 @@ services:
           - { id: unit, type: data.entities.unit, description: "单位", nullable: true }
         errors:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.unit.queries.GetUnitByCode ] }
+        rules:
+          - cap.services.unit.rules.visible_only
         query: { ref: data.queries.unit.queries.GetUnitByCode, tx: none }
-        rules: [ ]
         goto: check
       - id: check
         summary: "不存在时返回 UNIT_NOT_FOUND"
@@ -89,8 +90,9 @@ services:
         output:
           - { id: units, type: _types.structures.list<data.entities.unit>, description: "单位列表" }
         errors: [ ]
+        rules:
+          - cap.services.unit.rules.visible_only
         query: { ref: data.queries.unit.queries.ListUnits, tx: none }
-        rules: [ ]
         goto: paginate
       - id: paginate
         summary: "把单位列表包装成分页结果"
@@ -102,7 +104,8 @@ services:
         output:
           - { id: page, type: cap.services.unit.schemas.UnitPage, description: "单位分页结果" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.unit.rules.visible_only
         goto: $end
     used_by:
       - cap.protocols.http.unit.paths.admin.v1.unit.get
@@ -129,8 +132,9 @@ services:
         output:
           - { id: units, type: _types.structures.list<data.entities.unit>, description: "直接子单位列表" }
         errors: [ ]
+        rules:
+          - cap.services.unit.rules.visible_only
         query: { ref: data.queries.unit.queries.ListUnitChildren, tx: none }
-        rules: [ ]
         goto: paginate
       - id: paginate
         summary: "把子单位列表包装成分页结果"
@@ -142,7 +146,8 @@ services:
         output:
           - { id: page, type: cap.services.unit.schemas.UnitPage, description: "单位分页结果" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.unit.rules.visible_only
         goto: $end
     used_by:
       - cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get
@@ -152,3 +157,8 @@ rules:
     summary: "字典读取只返回未删除记录"
     used_by:
       - cap.services.unit.services.Get.steps.check
+      - cap.services.unit.services.Get.steps.load
+      - cap.services.unit.services.List.steps.listUnits
+      - cap.services.unit.services.List.steps.paginate
+      - cap.services.unit.services.ListChildren.steps.children
+      - cap.services.unit.services.ListChildren.steps.paginate

@@ -96,8 +96,9 @@ services:
         output:
           - { id: attachments, type: _types.structures.list<data.entities.attachment>, description: "附件列表" }
         errors: [ ]
+        rules:
+          - cap.services.attachment.rules.visible_only
         query: { ref: data.queries.attachment.queries.ListAttachments, tx: none }
-        rules: [ ]
         goto: paginate
       - id: paginate
         summary: "把附件列表包装成分页结果"
@@ -133,8 +134,9 @@ services:
         output:
           - { id: attachment, type: data.entities.attachment, description: "附件；不存在时为 null", nullable: true }
         errors: [ ]
+        rules:
+          - cap.services.attachment.rules.visible_only
         query: { ref: data.queries.attachment.queries.GetAttachment, tx: none }
-        rules: [ ]
         goto: check
       - id: check
         summary: "软删行按不存在处理"
@@ -167,7 +169,8 @@ services:
         output:
           - { id: id, type: _types.customs.Id, description: "新附件 ID" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.attachment_server_metadata
         goto: newObjectKey
       - id: newObjectKey
         summary: "生成 attachment/ 前缀的对象存储 key"
@@ -178,7 +181,8 @@ services:
         output:
           - { id: objectKey, type: _types.basics.string, description: "新对象 key；必须以 attachment/ 开头" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.attachment_server_metadata
         goto: statusUploading
       - id: statusUploading
         summary: "确定初始状态 uploading"
@@ -187,7 +191,8 @@ services:
         output:
           - { id: status, type: data.enums.common.enums.AttachmentStatus, description: "初始状态 uploading" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.attachment_server_metadata
         goto: validate
       - id: validate
         summary: "校验所有者表名、用途、大小与哈希"
@@ -242,10 +247,11 @@ services:
           - { error: platform.errors.common.errors.AttachmentInvalid, sources: [ data.queries.attachment.queries.CreateAttachment ] }
           - { error: platform.errors.common.errors.AttachmentObjectKeyTaken, sources: [ data.queries.attachment.queries.CreateAttachment ] }
           - { error: platform.errors.common.errors.AttachmentOwnerInvalid, sources: [ data.queries.attachment.queries.CreateAttachment ] }
+        rules:
+          - cap.services.attachment.rules.upload_metadata_format
         lifecycles:
           - cap.lifecycles.attachment.create
         query: { ref: data.queries.attachment.queries.CreateAttachment, tx: none }
-        rules: [ ]
         goto: signUpload
       - id: signUpload
         summary: "签发预签名上传 URL"
@@ -258,7 +264,8 @@ services:
           - { id: uploadURL, type: _types.basics.string, description: "预签名上传 URL" }
           - { id: expiresAt, type: _types.basics.timestamp.long, description: "上传 URL 过期时间" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.attachment_signed_url
         goto: buildTicket
       - id: buildTicket
         summary: "组装上传票据"
@@ -271,7 +278,8 @@ services:
         output:
           - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, description: "上传票据" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.attachment_signed_url
         goto: $end
     used_by:
       - cap.protocols.http.attachment.paths.admin.v1.attachment.post
@@ -294,8 +302,9 @@ services:
         output:
           - { id: attachment, type: data.entities.attachment, description: "附件；不存在时为 null", nullable: true }
         errors: [ ]
+        rules:
+          - cap.services.attachment.rules.visible_only
         query: { ref: data.queries.attachment.queries.GetAttachment, tx: write }
-        rules: [ ]
         goto: check
       - id: check
         summary: "不存在或已软删时按不存在处理"
@@ -340,7 +349,8 @@ services:
         output:
           - { id: status, type: data.enums.common.enums.AttachmentStatus, description: "目标状态 available" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.complete_requires_uploading
         goto: setAttachmentStatus
       - id: setAttachmentStatus
         summary: "调用 data.queries.attachment.queries.SetAttachmentStatus"
@@ -352,11 +362,12 @@ services:
           - { id: attachment, type: data.entities.attachment }
         errors:
           - { error: platform.errors.common.errors.AttachmentIllegalTransition, sources: [ data.queries.attachment.queries.SetAttachmentStatus ] }
+        rules:
+          - cap.services.attachment.rules.complete_requires_uploading
         lifecycles:
           - cap.lifecycles.attachment.transitions.complete
           - cap.lifecycles.attachment.gates.from_uploading
         query: { ref: data.queries.attachment.queries.SetAttachmentStatus, tx: close }
-        rules: [ ]
         goto: statusDeleted
       - id: statusDeleted
         summary: "确定被替换旧附件的目标状态 deleted"
@@ -365,7 +376,8 @@ services:
         output:
           - { id: status, type: data.enums.common.enums.AttachmentStatus, description: "目标状态 deleted" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.attachment_soft_delete
         goto: replaceBranch
       - id: replaceBranch
         summary: "无 replaces_id 时结束；有则软删旧附件"
@@ -374,9 +386,10 @@ services:
           - { id: replacesID, value: cap.services.attachment.services.CompleteUpload.steps.getAttachment.output.attachment.replaces_id, description: "被替换的旧附件 ID" }
         output: [ ]
         errors: [ ]
+        rules:
+          - cap.services.attachment.rules.attachment_soft_delete
         when:
-          - { input: replacesID, description: "未指定被替换的旧附件时走该分支", goto: $end }
-        rules: [ ]
+          - { inputs: [ replacesID ], description: "未指定被替换的旧附件时走该分支", goto: $end }
         goto: softDeleteOld
       - id: softDeleteOld
         summary: "软删被替换的旧附件"
@@ -387,11 +400,12 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.AttachmentIllegalTransition, sources: [ data.queries.attachment.queries.SoftDeleteAttachment ] }
+        rules:
+          - cap.services.attachment.rules.attachment_soft_delete
         lifecycles:
           - cap.lifecycles.attachment.destroy
           - cap.lifecycles.attachment.gates.from_available_failure_uploading
         query: { ref: data.queries.attachment.queries.SoftDeleteAttachment, tx: none }
-        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post
@@ -414,8 +428,9 @@ services:
         output:
           - { id: attachment, type: data.entities.attachment, description: "附件；不存在时为 null", nullable: true }
         errors: [ ]
+        rules:
+          - cap.services.attachment.rules.visible_only
         query: { ref: data.queries.attachment.queries.GetAttachment, tx: write }
-        rules: [ ]
         goto: check
       - id: check
         summary: "不存在或已软删时按不存在处理"
@@ -446,7 +461,8 @@ services:
         output:
           - { id: status, type: data.enums.common.enums.AttachmentStatus, description: "目标状态 failure" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.fail_requires_uploading
         goto: setAttachmentStatus
       - id: setAttachmentStatus
         summary: "调用 data.queries.attachment.queries.SetAttachmentStatus"
@@ -458,11 +474,12 @@ services:
           - { id: attachment, type: data.entities.attachment }
         errors:
           - { error: platform.errors.common.errors.AttachmentIllegalTransition, sources: [ data.queries.attachment.queries.SetAttachmentStatus ] }
+        rules:
+          - cap.services.attachment.rules.fail_requires_uploading
         lifecycles:
           - cap.lifecycles.attachment.transitions.fail
           - cap.lifecycles.attachment.gates.from_uploading
         query: { ref: data.queries.attachment.queries.SetAttachmentStatus, tx: close }
-        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post
@@ -485,8 +502,9 @@ services:
         output:
           - { id: attachment, type: data.entities.attachment, description: "附件；不存在时为 null", nullable: true }
         errors: [ ]
+        rules:
+          - cap.services.attachment.rules.visible_only
         query: { ref: data.queries.attachment.queries.GetAttachment, tx: none }
-        rules: [ ]
         goto: check
       - id: check
         summary: "不存在或已软删时按不存在处理"
@@ -520,7 +538,8 @@ services:
           - { id: url, type: _types.basics.string, description: "下载 URL" }
           - { id: expiresAt, type: _types.basics.timestamp.long, description: "下载 URL 过期时间" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.download_requires_available
         goto: buildSigned
       - id: buildSigned
         summary: "组装下载签名结果"
@@ -531,7 +550,8 @@ services:
         output:
           - { id: signed, type: cap.services.attachment.schemas.SignedURL, description: "下载签名" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.download_requires_available
         goto: $end
     used_by:
       - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get
@@ -553,8 +573,9 @@ services:
         output:
           - { id: attachment, type: data.entities.attachment, description: "附件；不存在时为 null", nullable: true }
         errors: [ ]
+        rules:
+          - cap.services.attachment.rules.visible_only
         query: { ref: data.queries.attachment.queries.GetAttachment, tx: write }
-        rules: [ ]
         goto: check
       - id: check
         summary: "不存在或已软删时按不存在处理"
@@ -574,7 +595,8 @@ services:
         output:
           - { id: status, type: data.enums.common.enums.AttachmentStatus, description: "目标状态 deleted" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.attachment_soft_delete
         goto: softDeleteAttachment
       - id: softDeleteAttachment
         summary: "调用 data.queries.attachment.queries.SoftDeleteAttachment"
@@ -585,11 +607,12 @@ services:
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.AttachmentIllegalTransition, sources: [ data.queries.attachment.queries.SoftDeleteAttachment ] }
+        rules:
+          - cap.services.attachment.rules.attachment_soft_delete
         lifecycles:
           - cap.lifecycles.attachment.destroy
           - cap.lifecycles.attachment.gates.from_available_failure_uploading
         query: { ref: data.queries.attachment.queries.SoftDeleteAttachment, tx: close }
-        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete
@@ -610,7 +633,8 @@ services:
         output:
           - { id: cutoff, type: _types.basics.timestamp.long, description: "24 小时前的截止时间" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.attachment_cleanup
         goto: statusDeleted
       - id: statusDeleted
         summary: "确定清理目标状态 deleted"
@@ -619,7 +643,8 @@ services:
         output:
           - { id: status, type: data.enums.common.enums.AttachmentStatus, description: "目标状态 deleted" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.attachment_cleanup
         goto: softDeleteStale
       - id: softDeleteStale
         summary: "软删 stale uploading"
@@ -630,11 +655,12 @@ services:
         output:
           - { id: affectedRows, type: _types.basics.integer.32 }
         errors: [ ]
+        rules:
+          - cap.services.attachment.rules.attachment_cleanup
         lifecycles:
           - cap.lifecycles.attachment.destroy
           - cap.lifecycles.attachment.gates.from_available_failure_uploading
         query: { ref: data.queries.attachment.queries.SoftDeleteStaleUploads, tx: write }
-        rules: [ ]
         goto: softDeleteFailed
       - id: softDeleteFailed
         summary: "软删 stale failure"
@@ -645,11 +671,12 @@ services:
         output:
           - { id: affectedRows, type: _types.basics.integer.32 }
         errors: [ ]
+        rules:
+          - cap.services.attachment.rules.attachment_cleanup
         lifecycles:
           - cap.lifecycles.attachment.destroy
           - cap.lifecycles.attachment.gates.from_available_failure_uploading
         query: { ref: data.queries.attachment.queries.SoftDeleteStaleFailedUploads, tx: close }
-        rules: [ ]
         goto: sum
       - id: sum
         summary: "汇总两类 stale 附件的清理行数"
@@ -660,7 +687,8 @@ services:
         output:
           - { id: affectedRows, type: _types.basics.integer.32, description: "清理总行数" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.attachment.rules.attachment_cleanup
         goto: $end
     used_by:
       - cap.crons.crons.CleanupStaleUploads
@@ -670,14 +698,20 @@ rules:
     summary: "只有 uploading 状态的附件可以完成上传"
     used_by:
       - cap.services.attachment.services.CompleteUpload.steps.checkStatus
+      - cap.services.attachment.services.CompleteUpload.steps.setAttachmentStatus
+      - cap.services.attachment.services.CompleteUpload.steps.statusAvailable
   - id: download_requires_available
     summary: "只有 available 状态的附件可以签发下载 URL"
     used_by:
+      - cap.services.attachment.services.GetDownloadURL.steps.buildSigned
       - cap.services.attachment.services.GetDownloadURL.steps.checkAvailable
+      - cap.services.attachment.services.GetDownloadURL.steps.signDownload
   - id: fail_requires_uploading
     summary: "只有 uploading 状态的附件可以标记上传失败"
     used_by:
       - cap.services.attachment.services.FailUpload.steps.checkStatus
+      - cap.services.attachment.services.FailUpload.steps.setAttachmentStatus
+      - cap.services.attachment.services.FailUpload.steps.statusFailed
   - id: owner_table_format
     summary: "owner_table_name 只允许物理表名格式"
     used_by:
@@ -699,12 +733,46 @@ rules:
     summary: "所有者表名、用途、文件名、MIME、大小与摘要必须合法"
     used_by:
       - cap.services.attachment.services.CompleteUpload.steps.verifyObject
+      - cap.services.attachment.services.CreateUpload.steps.createAttachment
   - id: visible_only
     summary: "附件读取只返回未删除记录"
     used_by:
       - cap.services.attachment.services.CompleteUpload.steps.check
+      - cap.services.attachment.services.CompleteUpload.steps.getAttachment
       - cap.services.attachment.services.Delete.steps.check
+      - cap.services.attachment.services.Delete.steps.getAttachment
       - cap.services.attachment.services.FailUpload.steps.check
+      - cap.services.attachment.services.FailUpload.steps.getAttachment
       - cap.services.attachment.services.Get.steps.check
+      - cap.services.attachment.services.Get.steps.getAttachment
       - cap.services.attachment.services.GetDownloadURL.steps.check
+      - cap.services.attachment.services.GetDownloadURL.steps.getAttachment
+      - cap.services.attachment.services.List.steps.listAttachments
       - cap.services.attachment.services.List.steps.paginate
+  - id: attachment_server_metadata
+    summary: "附件 ID、对象 key、状态与时间由服务端生成；新上传为 uploading，对象 key 必须带 attachment/ 前缀且全局唯一。"
+    used_by:
+      - cap.services.attachment.services.CreateUpload.steps.newId
+      - cap.services.attachment.services.CreateUpload.steps.newObjectKey
+      - cap.services.attachment.services.CreateUpload.steps.statusUploading
+  - id: attachment_signed_url
+    summary: "上传与下载签名 URL 只能由服务端签发；签名前附件状态必须合法，有效期不得超过配置上限。"
+    used_by:
+      - cap.services.attachment.services.CreateUpload.steps.buildTicket
+      - cap.services.attachment.services.CreateUpload.steps.signUpload
+  - id: attachment_soft_delete
+    summary: "附件删除为软删；删除、替换、清理都迁移为 deleted 并写入删除时间，已删除附件不可再读取或操作。"
+    used_by:
+      - cap.services.attachment.services.CompleteUpload.steps.replaceBranch
+      - cap.services.attachment.services.CompleteUpload.steps.softDeleteOld
+      - cap.services.attachment.services.CompleteUpload.steps.statusDeleted
+      - cap.services.attachment.services.Delete.steps.softDeleteAttachment
+      - cap.services.attachment.services.Delete.steps.statusDeleted
+  - id: attachment_cleanup
+    summary: "清理任务只处理超过 24 小时的 stale uploading 与 failure 附件，按两类分别软删并汇总实际清理行数。"
+    used_by:
+      - cap.services.attachment.services.CleanupStaleUploads.steps.cutoff
+      - cap.services.attachment.services.CleanupStaleUploads.steps.softDeleteFailed
+      - cap.services.attachment.services.CleanupStaleUploads.steps.softDeleteStale
+      - cap.services.attachment.services.CleanupStaleUploads.steps.statusDeleted
+      - cap.services.attachment.services.CleanupStaleUploads.steps.sum

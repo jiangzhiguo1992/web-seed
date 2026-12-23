@@ -111,7 +111,8 @@ services:
         output:
           - { id: id, type: _types.customs.Id, description: "新审计日志主键 ID" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.audit.rules.audit_append_only
         goto: insertAuditBackendLog
       - id: insertAuditBackendLog
         summary: "调用 data.queries.audit.queries.InsertAuditBackendLog 追加后端审计日志"
@@ -153,8 +154,9 @@ services:
           - { id: targetVersion, value: params.record.target_version, description: "目标数据版本或乐观锁值快照" }
         output: [ ]
         errors: [ ]
+        rules:
+          - cap.services.audit.rules.audit_append_only
         query: { ref: data.queries.audit.queries.InsertAuditBackendLog, tx: none }
-        rules: [ ]
         goto: $end
     used_by:
       - cap.queues.queues.AuditEvent.consumers.record
@@ -176,7 +178,8 @@ services:
         output:
           - { id: id, type: _types.customs.Id, description: "新审计日志主键 ID" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.audit.rules.audit_append_only
         goto: prepareRecord
       - id: prepareRecord
         summary: "用 Bearer 注入的 account_id 覆盖 actor_id 并组装完整审计记录"
@@ -187,7 +190,8 @@ services:
         output:
           - { id: record, type: cap.services.audit.schemas.AuditEvent, description: "补齐 actor_id 的审计事件记录" }
         errors: [ ]
-        rules: [ ]
+        rules:
+          - cap.services.audit.rules.audit_record_normalization
         goto: insertAuditFrontendLog
       - id: insertAuditFrontendLog
         summary: "调用 data.queries.audit.queries.InsertAuditFrontendLog 追加前端审计日志"
@@ -227,10 +231,22 @@ services:
           - { id: errorCode, value: params.input.error_code, description: "失败时的错误码" }
         output: [ ]
         errors: [ ]
+        rules:
+          - cap.services.audit.rules.audit_append_only
         query: { ref: data.queries.audit.queries.InsertAuditFrontendLog, tx: none }
-        rules: [ ]
         goto: $end
     used_by:
       - cap.protocols.http.audit.paths.admin.v1.audit/report.post
 
-rules: [ ]
+rules:
+  - id: audit_append_only
+    summary: "审计日志只追加、不更新或删除；主键与时间由服务端生成。"
+    used_by:
+      - cap.services.audit.services.Record.steps.insertAuditBackendLog
+      - cap.services.audit.services.Record.steps.newId
+      - cap.services.audit.services.Report.steps.insertAuditFrontendLog
+      - cap.services.audit.services.Report.steps.newId
+  - id: audit_record_normalization
+    summary: "审计记录必须补齐动作、资源、操作者与链路关联字段；前端审计的 actor_id 必须由 Bearer 注入的 account_id 覆盖。"
+    used_by:
+      - cap.services.audit.services.Report.steps.prepareRecord
