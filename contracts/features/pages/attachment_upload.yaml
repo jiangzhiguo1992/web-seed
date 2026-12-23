@@ -14,12 +14,14 @@ info:
     default: [ ]
   routes:
     entry:
-      - { action: feature.pages.attachment_list.actions._openUpload.steps.open, value: default }
+      - { action: feature.pages.attachment_list.actions.openUpload.steps.open, value: default }
     exit:
-      - { action: feature.pages.attachment_upload.actions._submit.steps.close, value: default }
+      - { action: feature.pages.attachment_upload.actions.submit.steps.close, value: default }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
+  flows:
+    - feature.flows.attachment.operations.createUpload.steps.call
   topics: [ ]
   exports: [ ]
   inits: [ ]
@@ -35,31 +37,31 @@ ui:
       summary: "创建附件上传"
       kind: input
       widget: _widgets.input.form.variants.default
-      bind: [ form ]
+      bind: [ sources.form ]
       triggers:
-        - { event: click, action: feature.pages.attachment_upload.actions._submit, summary: "创建附件上传" }
+        - { event: click, action: feature.pages.attachment_upload.actions.submit, summary: "创建附件上传" }
 
 sources:
   form:
     schemas:
       - type: cap.services.attachment.schemas.CreateUploadInput
         fields:
-          - { description: "所有者表名", id: ownerTableName, value: cap.services.attachment.schemas.CreateUploadInput.owner_table_name, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
-          - { description: "所有者 ID", id: ownerID, value: cap.services.attachment.schemas.CreateUploadInput.owner_id, type: _types.customs.Id, nullable: false, edit: true, validation: "不得为空；必须为正整数标识，并确保对应记录存在。" }
-          - { description: "用途", id: purpose, value: cap.services.attachment.schemas.CreateUploadInput.purpose, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
-          - { description: "排序", id: sort, value: cap.services.attachment.schemas.CreateUploadInput.sort, type: _types.basics.integer.32, nullable: false, edit: true, validation: "不得为空；必须满足字段说明对应的类型与格式要求。" }
-          - { description: "原始文件名", id: originalName, value: cap.services.attachment.schemas.CreateUploadInput.original_name, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
-          - { description: "MIME 类型", id: contentType, value: cap.services.attachment.schemas.CreateUploadInput.content_type, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
-          - { description: "大小（字节）", id: sizeBytes, value: cap.services.attachment.schemas.CreateUploadInput.size_bytes, type: _types.customs.ByteSize, nullable: false, edit: true, validation: "不得为空；必须为非负文件字节数。" }
-          - { description: "SHA-256", id: sha256, value: cap.services.attachment.schemas.CreateUploadInput.sha256, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
-          - { description: "访问级别", id: visibility, value: cap.services.attachment.schemas.CreateUploadInput.visibility, type: data.enums.common.enums.AttachmentVisibility, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
-          - { description: "替换附件 ID", id: replacesID, value: cap.services.attachment.schemas.CreateUploadInput.replaces_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
+          - { id: ownerTableName, description: "所有者表名", value: cap.services.attachment.schemas.CreateUploadInput.owner_table_name, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { id: ownerID, description: "所有者 ID", value: cap.services.attachment.schemas.CreateUploadInput.owner_id, type: _types.customs.Id, nullable: false, edit: true, validation: "不得为空；必须为正整数标识，并确保对应记录存在。" }
+          - { id: purpose, description: "用途", value: cap.services.attachment.schemas.CreateUploadInput.purpose, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { id: sort, description: "排序", value: cap.services.attachment.schemas.CreateUploadInput.sort, type: _types.basics.integer.32, nullable: false, edit: true, validation: "不得为空；必须满足字段说明对应的类型与格式要求。" }
+          - { id: originalName, description: "原始文件名", value: cap.services.attachment.schemas.CreateUploadInput.original_name, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { id: contentType, description: "MIME 类型", value: cap.services.attachment.schemas.CreateUploadInput.content_type, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { id: sizeBytes, description: "大小（字节）", value: cap.services.attachment.schemas.CreateUploadInput.size_bytes, type: _types.customs.ByteSize, nullable: false, edit: true, validation: "不得为空；必须为非负文件字节数。" }
+          - { id: sha256, description: "SHA-256", value: cap.services.attachment.schemas.CreateUploadInput.sha256, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { id: visibility, description: "访问级别", value: cap.services.attachment.schemas.CreateUploadInput.visibility, type: data.enums.common.enums.AttachmentVisibility, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
+          - { id: replacesID, description: "替换附件 ID", value: cap.services.attachment.schemas.CreateUploadInput.replaces_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
     actions:
-      - { action: feature.pages.attachment_upload.actions._submit, from: params }
-    widgets:
-      - ui.body.uploadForm
+      - { kind: to_params, action: feature.pages.attachment_upload.actions.submit }
+    widgets: [ ui.body.uploadForm ]
+
 actions:
-  _submit:
+  submit:
     summary: "创建附件上传"
     params:
       - { id: ownerTableName, type: _types.basics.string, nullable: false, description: "表单字段 owner_table_name" }
@@ -73,7 +75,7 @@ actions:
       - { id: visibility, type: data.enums.common.enums.AttachmentVisibility, nullable: false, description: "表单字段 visibility" }
       - { id: replacesID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段 replaces_id" }
     returns:
-      - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: feature.pages.attachment_upload.actions._submit.steps.call.output.ticket, nullable: false, description: "动作产出 ticket" }
+      - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: feature.pages.attachment_upload.actions.submit.steps.call.output.ticket, nullable: false, description: "动作产出 ticket" }
     steps:
       - id: call
         kind: operations
@@ -94,23 +96,23 @@ actions:
         errors:
           - error: platform.errors.common.errors.AttachmentInvalid
             code: 30010
-            show: field
             description: "附件字段不合法"
+            show: { kind: field, target: feature.pages.attachment_upload.ui.body.uploadForm }
             sources:
               - feature.flows.attachment.operations.createUpload.steps.validateUploadMetadata
               - feature.flows.attachment.operations.createUpload.steps.validate
               - feature.flows.attachment.operations.createUpload.steps.create
           - error: platform.errors.common.errors.AttachmentObjectKeyTaken
             code: 30008
-            show: inline
             description: "对象 key 已被占用"
+            show: { kind: field, target: feature.pages.attachment_upload.ui.body.uploadForm }
             sources:
               - feature.flows.attachment.operations.createUpload.steps.validate
               - feature.flows.attachment.operations.createUpload.steps.create
           - error: platform.errors.common.errors.AttachmentOwnerInvalid
             code: 30009
-            show: field
             description: "附件所有者不存在或不可用"
+            show: { kind: field, target: feature.pages.attachment_upload.ui.body.uploadForm }
             sources:
               - feature.flows.attachment.operations.createUpload.steps.create
         operation: feature.flows.attachment.operations.createUpload
@@ -124,5 +126,4 @@ actions:
         views: { kind: page_out, target: feature.pages.attachment_upload }
         goto: $end
     used_by:
-      - feature.pages.attachment_upload.sources.form
       - feature.pages.attachment_upload.ui.body.uploadForm

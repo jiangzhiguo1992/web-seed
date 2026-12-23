@@ -16,13 +16,15 @@ info:
     default: [ ]
   routes:
     entry:
-      - { action: feature.pages.account_detail.actions._openDeleteConfirm.steps.open, value: default }
+      - { action: feature.pages.account_detail.actions.openDeleteConfirm.steps.open, value: default }
     exit:
-      - { action: feature.popups.account_delete_confirm.actions._cancel.steps.close, value: default }
-      - { action: feature.popups.account_delete_confirm.actions._confirm.steps.close, value: default }
+      - { action: feature.popups.account_delete_confirm.actions.cancel.steps.close, value: default }
+      - { action: feature.popups.account_delete_confirm.actions.confirm.steps.close, value: default }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
+  flows:
+    - feature.flows.account.operations.delete.steps.call
   topics: [ ]
   exports: [ ]
   inits: [ ]
@@ -34,7 +36,7 @@ ui:
     widget: _widgets.action.button.variants.secondary
     triggers:
       - event: click
-        action: feature.popups.account_delete_confirm.actions._cancel
+        action: feature.popups.account_delete_confirm.actions.cancel
         summary: "取消"
   - id: confirmBtn
     summary: "确认删除"
@@ -42,31 +44,23 @@ ui:
     widget: _widgets.action.button.variants.danger
     triggers:
       - event: click
-        action: feature.popups.account_delete_confirm.actions._confirm
+        action: feature.popups.account_delete_confirm.actions.confirm
         summary: "确认删除"
   - id: titleCopy
     summary: "删除确认标题"
     kind: display
     widget: _widgets.display.text.variants.body
-    bind: [ info ]
+    bind: [ info.params.default ]
   - id: descriptionCopy
     summary: "删除确认说明"
     kind: display
     widget: _widgets.display.text.variants.body
-    bind: [ info ]
-  - id: dialogError
-    summary: "删除失败提示"
-    kind: feedback
-    widget: _widgets.feedback.alert.variants.error
-  - id: dialogForbidden
-    summary: "无权限删除提示"
-    kind: feedback
-    widget: _widgets.feedback.alert.variants.forbidden
+    bind: [ info.params.default ]
 
 sources: { }
 
 actions:
-  _cancel:
+  cancel:
     summary: "取消删除"
     params: [ ]
     returns: [ ]
@@ -82,7 +76,7 @@ actions:
     used_by:
       - feature.popups.account_delete_confirm.ui.cancelBtn
 
-  _confirm:
+  confirm:
     summary: "确认删除账号"
     params: [ ]
     returns: [ ]
@@ -98,38 +92,32 @@ actions:
         errors:
           - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
-            show: alert
             description: "账号已删除"
+            show: { kind: alert, target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
-            show: alert
             description: "当前状态不允许该操作"
+            show: { kind: alert, target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AccountNotFound
             code: 60001
-            show: alert
             description: "账号不存在"
-            sources:
-              - feature.flows.account.operations.delete.steps.delete
-          - error: platform.errors.base.errors.CommonInternal
-            code: 10007
-            show: alert
-            description: "服务端错误"
+            show: { kind: alert, target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AuthEmailTaken
             code: 60012
-            show: field
             description: "邮箱已被绑定"
+            show: { kind: alert, target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AuthPhoneTaken
             code: 60011
-            show: field
             description: "手机号已被绑定"
+            show: { kind: alert, target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
         operation: feature.flows.account.operations.delete

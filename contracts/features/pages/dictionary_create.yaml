@@ -16,12 +16,14 @@ info:
       - { id: code, type: _types.basics.string, required: true, description: "新建字典编码" }
   routes:
     entry:
-      - { action: feature.pages.dictionary_list.actions._openCreate.steps.open, value: default }
+      - { action: feature.pages.dictionary_list.actions.openCreate.steps.open, value: default }
     exit:
-      - { action: feature.pages.dictionary_create.actions._submit.steps.close, value: default }
+      - { action: feature.pages.dictionary_create.actions.submit.steps.close, value: default }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
+  flows:
+    - feature.flows.dictionary.operations.create.steps.call
   topics: [ ]
   exports: [ ]
   inits: [ ]
@@ -37,28 +39,28 @@ ui:
       summary: "创建字典"
       kind: input
       widget: _widgets.input.form.variants.default
-      bind: [ form ]
+      bind: [ sources.form ]
       triggers:
-        - { event: click, action: feature.pages.dictionary_create.actions._submit, summary: "创建字典" }
+        - { event: click, action: feature.pages.dictionary_create.actions.submit, summary: "创建字典" }
 
 sources:
   form:
     schemas:
       - type: cap.services.dictionary.schemas.CreateDictionaryInput
         fields:
-          - { description: "父节点 ID", id: parentID, value: cap.services.dictionary.schemas.CreateDictionaryInput.parent_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
-          - { description: "字典编码", id: code, value: cap.services.dictionary.schemas.CreateDictionaryInput.code, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
-          - { description: "展示名", id: name, value: cap.services.dictionary.schemas.CreateDictionaryInput.name, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
-          - { description: "展示颜色", id: color, value: cap.services.dictionary.schemas.CreateDictionaryInput.color, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
-          - { description: "排序", id: sort, value: cap.services.dictionary.schemas.CreateDictionaryInput.sort, type: _types.basics.integer.32, nullable: false, edit: true, validation: "不得为空；必须满足字段说明对应的类型与格式要求。" }
-          - { description: "备注", id: remark, value: cap.services.dictionary.schemas.CreateDictionaryInput.remark, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
-          - { description: "扩展元数据", id: extra, value: cap.services.dictionary.schemas.CreateDictionaryInput.extra, type: _types.basics.json, nullable: true, edit: true, validation: "可空；填写时必须为合法 JSON 值。" }
+          - { id: parentID, description: "父节点 ID", value: cap.services.dictionary.schemas.CreateDictionaryInput.parent_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
+          - { id: code, description: "字典编码", value: cap.services.dictionary.schemas.CreateDictionaryInput.code, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { id: name, description: "展示名", value: cap.services.dictionary.schemas.CreateDictionaryInput.name, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { id: color, description: "展示颜色", value: cap.services.dictionary.schemas.CreateDictionaryInput.color, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { id: sort, description: "排序", value: cap.services.dictionary.schemas.CreateDictionaryInput.sort, type: _types.basics.integer.32, nullable: false, edit: true, validation: "不得为空；必须满足字段说明对应的类型与格式要求。" }
+          - { id: remark, description: "备注", value: cap.services.dictionary.schemas.CreateDictionaryInput.remark, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
+          - { id: extra, description: "扩展元数据", value: cap.services.dictionary.schemas.CreateDictionaryInput.extra, type: _types.basics.json, nullable: true, edit: true, validation: "可空；填写时必须为合法 JSON 值。" }
     actions:
-      - { action: feature.pages.dictionary_create.actions._submit, from: params }
-    widgets:
-      - ui.body.createForm
+      - { kind: to_params, action: feature.pages.dictionary_create.actions.submit }
+    widgets: [ ui.body.createForm ]
+
 actions:
-  _submit:
+  submit:
     summary: "创建字典"
     params:
       - { id: parentID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段 parent_id" }
@@ -69,9 +71,9 @@ actions:
       - { id: remark, type: _types.basics.string, nullable: true, default: null, description: "表单字段 remark" }
       - { id: extra, type: _types.basics.json, nullable: true, default: null, description: "表单字段 extra" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_create.actions._submit.steps.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
-      - { id: id, type: _types.customs.Id, value: feature.pages.dictionary_create.actions._submit.steps.close.output.id, nullable: false, description: "动作产出 id" }
-      - { id: code, type: _types.basics.string, value: feature.pages.dictionary_create.actions._submit.steps.close.output.code, nullable: false, description: "动作产出 code" }
+      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_create.actions.submit.steps.call.output.dictionary, nullable: false, description: "动作产出 dictionary" }
+      - { id: id, type: _types.customs.Id, value: feature.pages.dictionary_create.actions.submit.steps.close.output.id, nullable: false, description: "动作产出 id" }
+      - { id: code, type: _types.basics.string, value: feature.pages.dictionary_create.actions.submit.steps.close.output.code, nullable: false, description: "动作产出 code" }
     steps:
       - id: call
         kind: operations
@@ -89,22 +91,22 @@ actions:
         errors:
           - error: platform.errors.common.errors.DictionaryCodeTaken
             code: 30002
-            show: field
             description: "字典编码已被使用"
+            show: { kind: field, target: feature.pages.dictionary_create.ui.body.createForm }
             sources:
               - feature.flows.dictionary.operations.create.steps.create
           - error: platform.errors.common.errors.DictionaryInvalid
             code: 30003
-            show: field
             description: "字典字段不合法"
+            show: { kind: field, target: feature.pages.dictionary_create.ui.body.createForm }
             sources:
               - feature.flows.dictionary.operations.create.steps.validateDictionaryInput
               - feature.flows.dictionary.operations.create.steps.validate
               - feature.flows.dictionary.operations.create.steps.create
           - error: platform.errors.common.errors.DictionaryParentInvalid
             code: 30004
-            show: field
             description: "父节点不存在或不可用"
+            show: { kind: field, target: feature.pages.dictionary_create.ui.body.createForm }
             sources:
               - feature.flows.dictionary.operations.create.steps.create
         operation: feature.flows.dictionary.operations.create
@@ -113,7 +115,7 @@ actions:
         kind: views
         summary: "关闭创建弹窗"
         input:
-          - { id: id, value: feature.pages.dictionary_create.actions._submit.steps.call.output.dictionary.id, description: "输入 id" }
+          - { id: id, value: feature.pages.dictionary_create.actions.submit.steps.call.output.dictionary.id, description: "输入 id" }
           - { id: code, value: params.code, description: "输入 code" }
         output:
           - { id: id, type: _types.customs.Id, nullable: false }
@@ -122,5 +124,4 @@ actions:
         views: { kind: page_out, target: feature.pages.dictionary_create }
         goto: $end
     used_by:
-      - feature.pages.dictionary_create.sources.form
       - feature.pages.dictionary_create.ui.body.createForm

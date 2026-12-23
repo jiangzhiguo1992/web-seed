@@ -14,13 +14,15 @@ info:
   returns: { }
   routes:
     entry:
-      - { action: feature.pages.account_list.actions._create.steps.navigate, value: default }
+      - { action: feature.pages.account_list.actions.create.steps.navigate, value: default }
     exit:
-      - { action: feature.pages.account_create.actions._back.steps.close }
+      - { action: feature.pages.account_create.actions.back.steps.close }
     pages:
-      - { action: feature.pages.account_create.actions._submit.steps.navigate, target: feature.pages.account_detail }
+      - { action: feature.pages.account_create.actions.submit.steps.navigate, target: feature.pages.account_detail }
     iframes: [ ]
     popups: [ ]
+  flows:
+    - feature.flows.account.operations.create.steps.call
   topics: [ ]
   exports: [ ]
   inits: [ ]
@@ -34,7 +36,7 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.account_create.actions._back, summary: "返回账号列表" }
+        - { event: click, action: feature.pages.account_create.actions.back, summary: "返回账号列表" }
   nav: [ ]
   aside: [ ]
   body:
@@ -42,31 +44,31 @@ ui:
       summary: "创建账号"
       kind: input
       widget: _widgets.input.form.variants.default
-      bind: [ form ]
+      bind: [ sources.form ]
       triggers:
-        - { event: click, action: feature.pages.account_create.actions._submit, summary: "创建账号" }
+        - { event: click, action: feature.pages.account_create.actions.submit, summary: "创建账号" }
 
 sources:
   form:
     schemas:
       - type: cap.services.account.schemas.CreateAccountInput
         fields:
-          - { description: "账号编号", id: number, value: cap.services.account.schemas.CreateAccountInput.number, type: _types.customs.AccountNumber, nullable: false, edit: true, validation: "不得为空；必须为合法账号编号，满足格式与唯一性要求。" }
-          - { description: "昵称", id: nickname, value: cap.services.account.schemas.CreateAccountInput.nickname, type: _types.customs.AccountNickname, nullable: false, edit: true, validation: "不得为空；必须为 1 到 100 个字符的账号昵称。" }
-          - { description: "关联用户", id: userID, value: cap.services.account.schemas.CreateAccountInput.user_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
+          - { id: number, description: "账号编号", value: cap.services.account.schemas.CreateAccountInput.number, type: _types.customs.AccountNumber, nullable: false, edit: true, validation: "不得为空；必须为合法账号编号，满足格式与唯一性要求。" }
+          - { id: nickname, description: "昵称", value: cap.services.account.schemas.CreateAccountInput.nickname, type: _types.customs.AccountNickname, nullable: false, edit: true, validation: "不得为空；必须为 1 到 100 个字符的账号昵称。" }
+          - { id: userID, description: "关联用户", value: cap.services.account.schemas.CreateAccountInput.user_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
     actions:
-      - { action: feature.pages.account_create.actions._submit, from: params }
-    widgets:
-      - ui.body.createForm
+      - { kind: to_params, action: feature.pages.account_create.actions.submit }
+    widgets: [ ui.body.createForm ]
+
 actions:
-  _submit:
+  submit:
     summary: "创建账号"
     params:
       - { id: number, type: _types.customs.AccountNumber, nullable: false, description: "表单字段 number" }
       - { id: nickname, type: _types.customs.AccountNickname, nullable: false, description: "表单字段 nickname" }
       - { id: userID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段 user_id" }
     returns:
-      - { id: account, type: data.entities.account, value: feature.pages.account_create.actions._submit.steps.call.output.account, nullable: false, description: "动作产出 account" }
+      - { id: account, type: data.entities.account, value: feature.pages.account_create.actions.submit.steps.call.output.account, nullable: false, description: "动作产出 account" }
     steps:
       - id: call
         kind: operations
@@ -80,36 +82,36 @@ actions:
         errors:
           - error: platform.errors.account.errors.AccountNicknameInvalid
             code: 60004
-            show: field
             description: "昵称长度不合法"
+            show: { kind: field, target: feature.pages.account_create.ui.body.createForm }
             sources:
               - feature.flows.account.operations.create.steps.validateForm
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
           - error: platform.errors.account.errors.AccountNumberInvalid
             code: 60003
-            show: field
             description: "账号编号格式不合法"
+            show: { kind: field, target: feature.pages.account_create.ui.body.createForm }
             sources:
               - feature.flows.account.operations.create.steps.validateForm
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
           - error: platform.errors.account.errors.AccountNumberTaken
             code: 60002
-            show: field
             description: "账号编号已被使用"
+            show: { kind: field, target: feature.pages.account_create.ui.body.createForm }
             sources:
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
           - error: platform.errors.account.errors.AccountUserIdInvalid
-            show: field
             description: "关联用户 ID 格式不合法"
+            show: { kind: field, target: feature.pages.account_create.ui.body.createForm }
             sources:
               - feature.flows.account.operations.create.steps.validateUser
           - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
-            show: toast
             description: "当前状态不允许该操作"
+            show: { kind: toast, target: feature.popups.common_toast }
             sources:
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
@@ -119,16 +121,15 @@ actions:
         kind: views
         summary: "进入账号详情"
         input:
-          - { id: id, value: feature.pages.account_create.actions._submit.steps.call.output.account.id, description: "输入 id" }
+          - { id: id, value: feature.pages.account_create.actions.submit.steps.call.output.account.id, description: "输入 id" }
         output: [ ]
         errors: [ ]
         views: { kind: page_in, target: feature.pages.account_detail }
         goto: $end
     used_by:
-      - feature.pages.account_create.sources.form
       - feature.pages.account_create.ui.body.createForm
 
-  _back:
+  back:
     summary: "返回账号列表"
     params: [ ]
     returns: [ ]

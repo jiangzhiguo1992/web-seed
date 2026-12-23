@@ -14,16 +14,18 @@ info:
   returns: { }
   routes:
     entry:
-      - { action: feature.pages.dictionary_list.actions._openCode.steps.navigate, value: default }
+      - { action: feature.pages.dictionary_list.actions.openCode.steps.navigate, value: default }
     exit:
-      - { action: feature.pages.dictionary_code_detail.actions._back.steps.close }
+      - { action: feature.pages.dictionary_code_detail.actions.back.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
+  flows:
+    - feature.flows.dictionary.operations.getByCode.steps.load
   topics: [ ]
   exports: [ ]
   inits:
-    - feature.pages.dictionary_code_detail.actions._loadDetail
+    - feature.pages.dictionary_code_detail.actions.loadDetail
 
 ui:
   page: _widgets.page.page.variants.default
@@ -34,7 +36,7 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.dictionary_code_detail.actions._back, summary: "返回字典列表" }
+        - { event: click, action: feature.pages.dictionary_code_detail.actions.back, summary: "返回字典列表" }
   nav: [ ]
   aside: [ ]
   body:
@@ -42,32 +44,31 @@ ui:
       summary: "字典项详情"
       kind: display
       widget: _widgets.display.detail.variants.default
-      bind: [ detail ]
+      bind: [ sources.detail ]
 
 sources:
   detail:
     schemas:
       - type: data.entities.dictionary
         fields:
-          - { description: "字典项唯一编码", id: code, value: data.entities.dictionary.code, type: _types.basics.string, nullable: true }
-          - { description: "字典项展示名称", id: name, value: data.entities.dictionary.name, type: _types.basics.string, nullable: true }
-          - { description: "字典项启停状态", id: status, value: data.entities.dictionary.status, type: data.enums.common.enums.DictionaryStatus, nullable: true }
-          - { description: "字典项展示颜色", id: color, value: data.entities.dictionary.color, type: _types.basics.string, nullable: true }
-          - { description: "同级字典项排序值", id: sort, value: data.entities.dictionary.sort, type: _types.basics.integer.32, nullable: true }
-          - { description: "字典项业务备注", id: remark, value: data.entities.dictionary.remark, type: _types.basics.string, nullable: true }
-          - { description: "字典项创建时间", id: createdAt, value: data.entities.dictionary.created_at, type: _types.basics.timestamp.long, nullable: true }
+          - { id: code, description: "字典项唯一编码", value: data.entities.dictionary.code, type: _types.basics.string, nullable: true }
+          - { id: name, description: "字典项展示名称", value: data.entities.dictionary.name, type: _types.basics.string, nullable: true }
+          - { id: status, description: "字典项启停状态", value: data.entities.dictionary.status, type: data.enums.common.enums.DictionaryStatus, nullable: true }
+          - { id: color, description: "字典项展示颜色", value: data.entities.dictionary.color, type: _types.basics.string, nullable: true }
+          - { id: sort, description: "同级字典项排序值", value: data.entities.dictionary.sort, type: _types.basics.integer.32, nullable: true }
+          - { id: remark, description: "字典项业务备注", value: data.entities.dictionary.remark, type: _types.basics.string, nullable: true }
+          - { id: createdAt, description: "字典项创建时间", value: data.entities.dictionary.created_at, type: _types.basics.timestamp.long, nullable: true }
     actions:
-      - { action: feature.pages.dictionary_code_detail.actions._loadDetail, from: returns, field: dictionary }
-    widgets:
-      - ui.body.detailWidget
+      - { kind: by_returns, action: feature.pages.dictionary_code_detail.actions.loadDetail }
+    widgets: [ ui.body.detailWidget ]
 
 actions:
-  _loadDetail:
+  loadDetail:
     summary: "加载字典详情"
     params:
       - { id: code, type: _types.basics.string, nullable: false, description: "页面参数 code" }
     returns:
-      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_code_detail.actions._loadDetail.steps.load.output.dictionary, nullable: false, description: "动作产出 dictionary" }
+      - { id: dictionary, type: data.entities.dictionary, value: feature.pages.dictionary_code_detail.actions.loadDetail.steps.load.output.dictionary, nullable: false, description: "动作产出 dictionary" }
     steps:
       - id: load
         kind: operations
@@ -79,23 +80,23 @@ actions:
         errors:
           - error: platform.errors.common.errors.DictionaryNotFound
             code: 30001
-            show: alert
             description: "字典不存在"
+            show: { kind: alert, target: feature.popups.common_alert }
             sources:
               - feature.flows.dictionary.operations.getByCode.steps.get
           - error: platform.errors.common.errors.DictionaryCodeTaken
             code: 30002
-            show: alert
             description: "字典编码已被使用"
+            show: { kind: alert, target: feature.popups.common_alert }
             sources:
               - feature.flows.dictionary.operations.getByCode.steps.get
         operation: feature.flows.dictionary.operations.getByCode
         goto: $end
     used_by:
-      - feature.pages.dictionary_code_detail.info.inits._loadDetail
-      - feature.pages.dictionary_code_detail.sources.detail
+      - feature.pages.dictionary_code_detail.info.inits.loadDetail
+      - feature.pages.dictionary_code_detail.ui.body.detailWidget
 
-  _back:
+  back:
     summary: "返回字典列表"
     params: [ ]
     returns: [ ]

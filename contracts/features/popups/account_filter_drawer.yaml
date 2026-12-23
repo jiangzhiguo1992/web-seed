@@ -14,13 +14,14 @@ info:
     default: [ ]
   routes:
     entry:
-      - { action: feature.pages.account_list.actions._openFiltersDrawer.steps.open, value: default }
+      - { action: feature.pages.account_list.actions.openFiltersDrawer.steps.open, value: default }
     exit:
-      - { action: feature.popups.account_filter_drawer.actions._apply.steps.close, value: default }
-      - { action: feature.popups.account_filter_drawer.actions._cancel.steps.close, value: default }
+      - { action: feature.popups.account_filter_drawer.actions.apply.steps.close, value: default }
+      - { action: feature.popups.account_filter_drawer.actions.cancel.steps.close, value: default }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
+  flows: [ ]
   topics: [ ]
   exports: [ ]
   inits: [ ]
@@ -32,7 +33,7 @@ ui:
     widget: _widgets.action.button.variants.secondary
     triggers:
       - event: click
-        action: feature.popups.account_filter_drawer.actions._cancel
+        action: feature.popups.account_filter_drawer.actions.cancel
         summary: "取消"
   - id: applyBtn
     summary: "应用筛选"
@@ -40,18 +41,18 @@ ui:
     widget: _widgets.action.button.variants.primary
     triggers:
       - event: click
-        action: feature.popups.account_filter_drawer.actions._apply
+        action: feature.popups.account_filter_drawer.actions.apply
         summary: "应用筛选"
   - id: titleCopy
     summary: "筛选抽屉标题"
     kind: display
     widget: _widgets.display.text.variants.body
-    bind: [ info ]
+    bind: [ info.params.default ]
 
 sources: { }
 
 actions:
-  _cancel:
+  cancel:
     summary: "取消筛选"
     params: [ ]
     returns: [ ]
@@ -67,7 +68,7 @@ actions:
     used_by:
       - feature.popups.account_filter_drawer.ui.cancelBtn
 
-  _apply:
+  apply:
     summary: "应用筛选"
     params: [ ]
     returns: [ ]

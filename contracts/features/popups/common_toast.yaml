@@ -17,44 +17,56 @@ info:
     default: [ ]
   routes:
     entry:
-      - { action: feature.pages.current_account.actions._refresh.steps.notify, value: default }
+      - { action: feature.pages.account_create.actions.submit.steps.call }
+      - { action: feature.pages.account_detail.actions.activate.steps.call }
+      - { action: feature.pages.account_detail.actions.delete.steps.call }
+      - { action: feature.pages.account_detail.actions.suspend.steps.call }
+      - { action: feature.pages.account_list.actions.activate.steps.call }
+      - { action: feature.pages.account_list.actions.delete.steps.call }
+      - { action: feature.pages.account_security.actions.bindEmail.steps.call }
+      - { action: feature.pages.account_security.actions.bindPassword.steps.call }
+      - { action: feature.pages.account_security.actions.bindPhone.steps.call }
+      - { action: feature.pages.attachment_detail.actions.loadDownload.steps.load }
+      - { action: feature.pages.attachment_list.actions.delete.steps.call }
+      - { action: feature.pages.current_account.actions.refresh.steps.notify, value: default }
+      - { action: feature.pages.login.actions.verifyCode.steps.call }
     exit:
-      - { action: feature.popups.common_toast.actions._close.steps.close, value: default }
+      - { action: feature.popups.common_toast.actions.close.steps.close, value: default }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
+  flows: [ ]
   topics: [ ]
   exports: [ ]
   inits:
-    - feature.popups.common_toast.actions._present
+    - feature.popups.common_toast.actions.present
 
 ui:
   - id: messageCopy
     summary: "轻提示正文"
     kind: input
     widget: _widgets.input.field.variants.default
-    bind: [ toast ]
+    bind: [ sources.toast ]
   - id: closeBtn
     summary: "关闭轻提示"
     kind: action
     widget: _widgets.action.button.variants.secondary
     triggers:
-      - { event: click, action: feature.popups.common_toast.actions._close, summary: "关闭轻提示" }
+      - { event: click, action: feature.popups.common_toast.actions.close, summary: "关闭轻提示" }
 
 sources:
   toast:
     schemas:
       - type: _types.structures.object
         fields:
-          - { description: "要展示的轻提示文案", id: message, value: _types.structures.object.message, type: _types.basics.string, nullable: false }
-          - { description: "轻提示语气：default、success、warning 或 error", id: tone, value: _types.structures.object.tone, type: _types.basics.string, nullable: false }
+          - { id: message, description: "要展示的轻提示文案", value: _types.structures.object.message, type: _types.basics.string, nullable: false }
+          - { id: tone, description: "轻提示语气：default、success、warning 或 error", value: _types.structures.object.tone, type: _types.basics.string, nullable: false }
     actions:
-      - { action: feature.popups.common_toast.actions._present, from: params }
-    widgets:
-      - ui.messageCopy
+      - { kind: to_params, action: feature.popups.common_toast.actions.present }
+    widgets: [ ui.messageCopy ]
 
 actions:
-  _present:
+  present:
     summary: "接收并确认轻提示参数"
     params:
       - { id: message, type: _types.basics.string, nullable: false, description: "要展示的轻提示文案" }
@@ -73,10 +85,10 @@ actions:
           - { inputs: [ message, tone ], description: "文案与语气均已传入时完成初始化", goto: $end }
         goto: $end
     used_by:
-      - feature.popups.common_toast.info.inits._present
-      - feature.popups.common_toast.sources.toast
+      - feature.popups.common_toast.info.inits.present
+      - feature.popups.common_toast.ui.messageCopy
 
-  _close:
+  close:
     summary: "关闭通用轻提示"
     params: [ ]
     returns: [ ]

@@ -8,16 +8,18 @@ do_not:
 
 info:
   name: AttachmentGuidePage
-  params: { }
+  params:
+    default: [ ]
   returns: { }
   routes:
     entry:
-      - { action: feature.pages.attachment_detail.actions._openGuide.steps.open }
+      - { action: feature.pages.attachment_detail.actions.openGuide.steps.open, value: default }
     exit:
-      - { action: feature.iframes.attachment_guide.actions._close.steps.close }
+      - { action: feature.iframes.attachment_guide.actions.close.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
+  flows: [ ]
   topics: [ ]
   exports: [ ]
   inits: [ ]
@@ -27,18 +29,18 @@ ui:
     summary: "附件上传规范正文"
     kind: display
     widget: _widgets.display.text.variants.body
-    bind: [ info ]
+    bind: [ info.params.default ]
   - id: closeBtn
     summary: "关闭上传规范"
     kind: action
     widget: _widgets.action.button.variants.secondary
     triggers:
-      - { event: click, action: feature.iframes.attachment_guide.actions._close, summary: "关闭" }
+      - { event: click, action: feature.iframes.attachment_guide.actions.close, summary: "关闭" }
 
 sources: { }
 
 actions:
-  _close:
+  close:
     summary: "关闭上传规范"
     params: [ ]
     returns: [ ]

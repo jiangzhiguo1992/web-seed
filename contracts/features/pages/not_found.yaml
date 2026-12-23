@@ -15,11 +15,12 @@ info:
     entry:
       - { action: "*" }
     exit:
-      - { action: feature.pages.not_found.actions._back.steps.close }
+      - { action: feature.pages.not_found.actions.back.steps.close }
     pages:
-      - { action: feature.pages.not_found.actions._backHome.steps.navigate, target: feature.pages.account_list }
+      - { action: feature.pages.not_found.actions.backHome.steps.navigate, target: feature.pages.account_list }
     iframes: [ ]
     popups: [ ]
+  flows: [ ]
   topics: [ ]
   exports: [ ]
   inits: [ ]
@@ -33,13 +34,13 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.not_found.actions._backHome, summary: "返回首页" }
+        - { event: click, action: feature.pages.not_found.actions.backHome, summary: "返回首页" }
     - id: backBtn
       summary: "返回上一页"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: feature.pages.not_found.actions._back, summary: "返回上一页" }
+        - { event: click, action: feature.pages.not_found.actions.back, summary: "返回上一页" }
   nav: [ ]
   aside: [ ]
   body:
@@ -47,12 +48,12 @@ ui:
       summary: "404 提示标题"
       kind: display
       widget: _widgets.display.text.variants.body
-      bind: [ info ]
+      bind: [ info.params.default ]
 
 sources: { }
 
 actions:
-  _backHome:
+  backHome:
     summary: "返回首页"
     params: [ ]
     returns: [ ]
@@ -68,7 +69,7 @@ actions:
     used_by:
       - feature.pages.not_found.ui.footer.backHomeBtn
 
-  _back:
+  back:
     summary: "返回上一页"
     params: [ ]
     returns: [ ]
