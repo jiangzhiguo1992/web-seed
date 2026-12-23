@@ -617,7 +617,7 @@ rules:
       - cap.services.account.services.Suspend.steps.getAccount
       - cap.services.account.services.Update.steps.getAccount
   - id: account_server_identity
-    summary: "账号 ID、初始 pending 状态与创建时间由服务端确定；新建账号不得直接处于 active。"
+    summary: "账号 ID 与初始 pending 状态由服务端确定；新建账号不得直接处于 active。"
     used_by:
       - cap.services.account.services.Create.steps.newId
       - cap.services.account.services.Create.steps.statusPending

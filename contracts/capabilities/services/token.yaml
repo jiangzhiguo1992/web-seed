@@ -199,7 +199,7 @@ services:
           - { id: refreshTokenHash, type: _types.basics.string, description: "旧刷新令牌哈希" }
         errors: [ ]
         rules:
-          - cap.services.token.rules.token_rotation
+          - cap.services.token.rules.token_material_hashed_only
         goto: loadOld
       - id: loadOld
         summary: "按刷新令牌读取旧令牌"
@@ -770,16 +770,17 @@ rules:
       - cap.services.token.services.Refresh.steps.revokeReuse
       - cap.services.token.services.Refresh.steps.validate
   - id: token_material_hashed_only
-    summary: "只持久化访问令牌与刷新令牌的哈希；明文令牌只返回调用方，不写入数据库或日志。"
+    summary: "令牌 ID 与哈希由服务端生成；只持久化哈希；明文令牌只返回调用方，不写入数据库或日志。"
     used_by:
       - cap.services.token.services.Issue.steps.hashTokens
       - cap.services.token.services.Issue.steps.issueTokens
       - cap.services.token.services.Issue.steps.newId
       - cap.services.token.services.Logout.steps.hash
       - cap.services.token.services.Refresh.steps.hashNew
+      - cap.services.token.services.Refresh.steps.hashOld
       - cap.services.token.services.Refresh.steps.newId
   - id: token_lifecycle_state
-    summary: "令牌状态与时间只能由服务端驱动：签发写入有效时间，到期置为 expired，吊销置为 revoked，吊销原因按场景取值。"
+    summary: "令牌状态与时间只能由服务端驱动：签发写入有效时间，到期置为 expired，吊销置为 revoked，吊销原因按场景取值，过期与清理按单批上限执行。"
     used_by:
       - cap.services.token.services.Expire.steps.batchLimit
       - cap.services.token.services.Expire.steps.expireTokens
@@ -805,13 +806,12 @@ rules:
     summary: "刷新时旧令牌置为 rotated 并写入作废时间，同时签发新令牌对；仅未吊销且未过期的刷新令牌可刷新。"
     used_by:
       - cap.services.token.services.Refresh.steps.buildResult
-      - cap.services.token.services.Refresh.steps.hashOld
       - cap.services.token.services.Refresh.steps.issueTokens
       - cap.services.token.services.Refresh.steps.loadOld
       - cap.services.token.services.Refresh.steps.revokeToken
       - cap.services.token.services.Refresh.steps.splitTokens
   - id: token_verification
-    summary: "访问令牌必须校验哈希、签名、有效期、吊销状态与归属账号状态，任一失败返回令牌无效。"
+    summary: "访问令牌必须校验哈希、签名、有效期与吊销状态，任一失败返回令牌无效。"
     used_by:
       - cap.services.token.services.Verify.steps.hash
       - cap.services.token.services.Verify.steps.loadToken

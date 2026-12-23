@@ -750,18 +750,18 @@ rules:
       - cap.services.attachment.services.List.steps.listAttachments
       - cap.services.attachment.services.List.steps.paginate
   - id: attachment_server_metadata
-    summary: "附件 ID、对象 key、状态与时间由服务端生成；新上传为 uploading，对象 key 必须带 attachment/ 前缀且全局唯一。"
+    summary: "附件 ID、对象 key 与初始状态由服务端生成：新上传为 uploading，对象 key 必须带 attachment/ 前缀且全局唯一。"
     used_by:
       - cap.services.attachment.services.CreateUpload.steps.newId
       - cap.services.attachment.services.CreateUpload.steps.newObjectKey
       - cap.services.attachment.services.CreateUpload.steps.statusUploading
   - id: attachment_signed_url
-    summary: "上传与下载签名 URL 只能由服务端签发；签名前附件状态必须合法，有效期不得超过配置上限。"
+    summary: "上传签名 URL 只能由服务端签发；签名前附件状态必须为 uploading，且有效期不得超过配置上限。"
     used_by:
       - cap.services.attachment.services.CreateUpload.steps.buildTicket
       - cap.services.attachment.services.CreateUpload.steps.signUpload
   - id: attachment_soft_delete
-    summary: "附件删除为软删；删除、替换、清理都迁移为 deleted 并写入删除时间，已删除附件不可再读取或操作。"
+    summary: "附件删除与替换为软删：目标状态为 deleted 并写入删除时间，已删除附件不可再读取或操作。"
     used_by:
       - cap.services.attachment.services.CompleteUpload.steps.replaceBranch
       - cap.services.attachment.services.CompleteUpload.steps.softDeleteOld

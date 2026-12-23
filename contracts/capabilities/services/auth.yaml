@@ -1683,7 +1683,7 @@ rules:
       - cap.services.auth.services.BindPhone.steps.revokeVerifications
       - cap.services.auth.services.RevokeAllForAccount.steps.revokeVerifications
   - id: auth_server_identity
-    summary: "认证绑定 ID、创建时的初始状态、操作者与时间由服务端确定；客户端只能提交凭据与业务动作，不能指定内部 ID 或绕过哈希。"
+    summary: "认证绑定 ID、操作者与随机 ID 由服务端确定；客户端只能提交凭据与业务动作，不能指定内部 ID 或绕过密码哈希。"
     used_by:
       - cap.services.auth.services.BindEmail.steps.mergeId
       - cap.services.auth.services.BindEmail.steps.newId
@@ -1720,7 +1720,7 @@ rules:
       - cap.services.auth.services.BindPhone.steps.replaceStatus
       - cap.services.auth.services.BindPhone.steps.toBinding
   - id: auth_login_audit
-    summary: "登录成功必须清零密码失败计数；密码登录失败必须递增失败计数并按阈值锁定，且写入认证事件。"
+    summary: "登录必须按认证类型与结果写入对应记录与认证事件；密码登录成功后清零失败计数，失败计数与锁定阈值遵守登录策略。"
     used_by:
       - cap.services.auth.services.Login.steps.recordBranch
       - cap.services.auth.services.recordLoginSuccess.steps.branch

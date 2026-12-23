@@ -1005,6 +1005,7 @@ services:
         errors: [ ]
         rules:
           - cap.services.verification.rules.verification_expiry
+          - cap.services.verification.rules.verification_cleanup
         goto: maxAttempts
       - id: maxAttempts
         summary: "取验证码尝试次数上限"
@@ -1015,6 +1016,7 @@ services:
         errors: [ ]
         rules:
           - cap.services.verification.rules.verification_attempts
+          - cap.services.verification.rules.verification_cleanup
         goto: statusExpired
       - id: statusExpired
         summary: "构造验证体目标状态：已过期"
@@ -1025,6 +1027,7 @@ services:
         errors: [ ]
         rules:
           - cap.services.verification.rules.verification_expiry
+          - cap.services.verification.rules.verification_cleanup
         goto: statusRevoked
       - id: statusRevoked
         summary: "构造验证体目标状态：已作废"
@@ -1035,6 +1038,7 @@ services:
         errors: [ ]
         rules:
           - cap.services.verification.rules.verification_attempts
+          - cap.services.verification.rules.verification_cleanup
         goto: batchLimit
       - id: batchLimit
         summary: "取单批更新上限"
@@ -1059,6 +1063,7 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.ExpireStaleVerifications ] }
         rules:
           - cap.services.verification.rules.verification_expiry
+          - cap.services.verification.rules.verification_cleanup
         lifecycles:
           - cap.lifecycles.verification.transitions.expire
           - cap.lifecycles.verification.gates.from_pending_sent
@@ -1077,6 +1082,7 @@ services:
           - { error: platform.errors.system.errors.InfraDbConstraintViolated, sources: [ data.queries.verification.queries.RevokeExhaustedVerifications ] }
         rules:
           - cap.services.verification.rules.verification_attempts
+          - cap.services.verification.rules.verification_cleanup
         lifecycles:
           - cap.lifecycles.verification.transitions.revoke
           - cap.lifecycles.verification.gates.from_pending_sent
@@ -1314,7 +1320,7 @@ rules:
       - cap.services.verification.services.Verify.steps.normalizeTarget
       - cap.services.verification.services.Verify.steps.resolveAuthId
   - id: verification_code_generation
-    summary: "验证码原文与哈希由服务端生成；只保存哈希，明文只用于本次下发，不记录或返回；验证码为定长数字并设置有效期。"
+    summary: "验证体 ID、验证码原文与哈希由服务端生成；只保存哈希，明文只用于本次下发，不记录或返回；验证码为定长数字并设置有效期。"
     used_by:
       - cap.services.verification.services.Send.steps.genCode
       - cap.services.verification.services.Send.steps.hashCode
@@ -1342,6 +1348,12 @@ rules:
       - cap.services.verification.services.RevokeByAuth.steps.revokeActiveVerificationsByAuth
       - cap.services.verification.services.RevokeByAuth.steps.statusRevoked
   - id: verification_cleanup
-    summary: "清理任务只处理过期或失败次数达到上限的验证体，写入 expired/revoked 终态并限制单批数量。"
+    summary: "清理任务只处理过期或失败次数超限的验证体，写入 expired/revoked 终态并按单批上限执行。"
     used_by:
       - cap.services.verification.services.Cleanup.steps.batchLimit
+      - cap.services.verification.services.Cleanup.steps.expireStale
+      - cap.services.verification.services.Cleanup.steps.maxAttempts
+      - cap.services.verification.services.Cleanup.steps.now
+      - cap.services.verification.services.Cleanup.steps.revokeExhausted
+      - cap.services.verification.services.Cleanup.steps.statusExpired
+      - cap.services.verification.services.Cleanup.steps.statusRevoked

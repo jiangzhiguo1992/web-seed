@@ -820,7 +820,7 @@ rules:
       - cap.services.dictionary.services.Update.steps.check
       - cap.services.dictionary.services.Update.steps.getDictionary
   - id: dictionary_write_state
-    summary: "字典写入的状态与时间由服务端确定：创建为 enabled、删除为 deleted 软删、移动更新父子关系并保持层级无环；写操作只能修改未删除记录。"
+    summary: "字典 ID、创建初始状态 enabled、软删目标状态 deleted 与导入实际写入行数由服务端确定；写操作只能修改未删除记录。"
     used_by:
       - cap.services.dictionary.services.Create.steps.newId
       - cap.services.dictionary.services.Create.steps.statusEnabled
