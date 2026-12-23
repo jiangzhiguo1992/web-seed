@@ -36,43 +36,15 @@ info:
     - feature.flows.account.operations.suspend
     - feature.flows.account.operations.update
     - feature.flows.account.operations.view
-  pipelines:
-    - id: lifecycle
-      summary: "从列表创建账号，再沿状态机激活、封禁、删除"
-      path:
-        - { operation: browse }
-        - { operation: create }
-        - { operation: view }
-        - { operation: update }
-        - { operation: activate }
-        - { operation: suspend }
-        - { operation: delete }
-    - id: listActions
-      summary: "在列表页直接执行行级激活与删除"
-      path:
-        - { operation: browse }
-        - { operation: activate }
-        - { operation: delete }
-    - id: profile
-      summary: "查看并修改账号资料"
-      path:
-        - { operation: view }
-        - { operation: update }
-    - id: createThenView
-      summary: "创建后进入详情页"
-      path:
-        - { operation: browse }
-        - { operation: create }
-        - { operation: view }
 
 operations:
   - id: browse
     summary: "查看账号列表"
     export: true
     params:
-      - { id: status, type: data.enums.account.enums.AccountStatus, nullable: true, default: null, description: "状态筛选" }
-      - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移" }
-      - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小" }
+      - { id: status, type: data.enums.account.enums.AccountStatus, nullable: true, default: null, description: "状态筛选", validation: "可为 null；非 null 时必须为 data.enums.account.enums.AccountStatus 已声明的合法枚举值之一；null 表示不按状态筛选。" }
+      - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移", validation: "省略时默认为 0；必须为非负的 32 位整数偏移量。" }
+      - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小", validation: "省略时默认为 20；必须为 1–100 的 32 位整数。" }
     returns:
       - { id: page, type: cap.services.account.schemas.AccountPage, value: feature.flows.account.operations.browse.steps.list.output.page, nullable: false, description: "账号分页结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -99,9 +71,9 @@ operations:
         output:
           - { id: page, type: cap.services.account.schemas.AccountPage, nullable: false, description: "账号分页结果" }
         errors: [ ]
-        protocol: cap.protocols.http.account.paths.admin.v1.account.get
         rules:
           - feature.flows.account.rules.visible_only
+        protocol: cap.protocols.http.account.paths.admin.v1.account.get
         goto: $end
     used_by:
       - feature.pages.account_list.actions._loadList.steps.load
@@ -110,9 +82,9 @@ operations:
     summary: "创建账号"
     export: true
     params:
-      - { id: number, type: _types.customs.AccountNumber, description: "账号编号" }
-      - { id: nickname, type: _types.customs.AccountNickname, description: "账号昵称" }
-      - { id: userID, type: _types.customs.Id, nullable: true, default: null, description: "关联用户 ID" }
+      - { id: number, type: _types.customs.AccountNumber, description: "账号编号", validation: "不得为 null；去除首尾空白后必须为 4–64 位字母、数字、下划线或短横线，提交前统一转大写；未删除账号内必须唯一。" }
+      - { id: nickname, type: _types.customs.AccountNickname, description: "账号昵称", validation: "不得为 null；去除首尾空白后长度必须为 1–100 个字符。" }
+      - { id: userID, type: _types.customs.Id, nullable: true, default: null, description: "关联用户 ID", validation: "可为 null；非 null 时必须为存在的用户 ID（大于 0 的 64 位整数）；未提供时跳过用户校验。" }
     returns:
       - { id: account, type: data.entities.account, value: feature.flows.account.operations.create.steps.create.output.account, nullable: false, description: "创建后的账号" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -138,10 +110,10 @@ operations:
           - { id: userID, value: params.userID, description: "关联用户 ID" }
         output: [ ]
         errors: [ ]
-        when:
-          - { input: userID, expr: "input.user_id == null", goto: validate }
         rules:
           - feature.flows.account.rules.user_id_optional
+        when:
+          - { inputs: [ userID ], description: "未提供关联用户 ID 时执行该分支", goto: validate }
         goto: validateUser
       - id: validateUser
         summary: "校验关联用户 ID 格式"
@@ -184,9 +156,9 @@ operations:
           - { error: platform.errors.account.errors.AccountNumberInvalid, code: 60003, sources: [ cap.protocols.http.account.paths.admin.v1.account.post.response.422 ] }
           - { error: platform.errors.account.errors.AccountNumberTaken, code: 60002, sources: [ cap.protocols.http.account.paths.admin.v1.account.post.response.409 ] }
           - { error: platform.errors.account.errors.AccountIllegalTransition, code: 60006, sources: [ cap.protocols.http.account.paths.admin.v1.account.post.response.409 ] }
-        protocol: cap.protocols.http.account.paths.admin.v1.account.post
         rules:
           - feature.flows.account.rules.number_format
+        protocol: cap.protocols.http.account.paths.admin.v1.account.post
         goto: $end
     used_by:
       - feature.pages.account_create.actions._submit.steps.call
@@ -195,7 +167,7 @@ operations:
     summary: "查看账号详情"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, description: "账号 ID", validation: "不得为 null；必须为大于 0 的 64 位整数 ID，并校验对应记录存在且归属正确。" }
     returns:
       - { id: account, type: data.entities.account, value: feature.flows.account.operations.view.steps.read.output.account, nullable: false, description: "账号详情" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -220,9 +192,9 @@ operations:
         errors:
           - { error: platform.errors.account.errors.AccountNotFound, code: 60001, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}.get.response.404' ] }
           - { error: platform.errors.base.errors.CommonForbidden, code: 10003, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}.get.response.403' ] }
-        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.get
         rules:
           - feature.flows.account.rules.self_only
+        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.get
         goto: authorize
       - id: authorize
         summary: "校验可见性"
@@ -244,8 +216,8 @@ operations:
     summary: "更新账号资料"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "账号 ID" }
-      - { id: nickname, type: _types.customs.AccountNickname, description: "新昵称" }
+      - { id: id, type: _types.customs.Id, description: "账号 ID", validation: "不得为 null；必须为大于 0 的 64 位整数 ID，并校验对应记录存在且归属正确。" }
+      - { id: nickname, type: _types.customs.AccountNickname, description: "新昵称", validation: "不得为 null；去除首尾空白后长度必须为 1–100 个字符。" }
     returns:
       - { id: account, type: data.entities.account, value: feature.flows.account.operations.update.steps.update.output.account, nullable: false, description: "更新后的账号" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -305,9 +277,9 @@ operations:
           - { error: platform.errors.account.errors.AccountNicknameInvalid, code: 60004, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.422' ] }
           - { error: platform.errors.account.errors.AccountNotFound, code: 60001, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.404' ] }
           - { error: platform.errors.base.errors.CommonForbidden, code: 10003, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}.put.response.403' ] }
-        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.put
         rules:
           - feature.flows.account.rules.self_only
+        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.put
         goto: $end
     used_by:
       - feature.pages.account_detail.actions._edit.steps.call
@@ -316,7 +288,7 @@ operations:
     summary: "激活或解封账号"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, description: "账号 ID", validation: "不得为 null；必须为大于 0 的 64 位整数 ID，并校验对应记录存在且归属正确。" }
     returns:
       - { id: account, type: data.entities.account, value: feature.flows.account.operations.activate.steps.activate.output.account, nullable: false, description: "激活后的账号" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -355,11 +327,11 @@ operations:
           - { error: platform.errors.account.errors.AccountAlreadyDeleted, code: 60007, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.409' ] }
           - { error: platform.errors.account.errors.AccountIllegalTransition, code: 60006, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.409' ] }
           - { error: platform.errors.account.errors.AccountNotFound, code: 60001, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post.response.404' ] }
-        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post
-        permissions:
-          - platform.rbac.permissions.accountUpdate
         rules:
           - feature.flows.account.rules.activate_requires_pending_or_suspended
+        permissions:
+          - platform.rbac.permissions.accountUpdate
+        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post
         goto: $end
     used_by:
       - feature.pages.account_detail.actions._activate.steps.call
@@ -369,8 +341,8 @@ operations:
     summary: "封禁账号"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "账号 ID" }
-      - { id: reason, type: _types.customs.AccountSuspendReason, description: "封禁原因" }
+      - { id: id, type: _types.customs.Id, description: "账号 ID", validation: "不得为 null；必须为大于 0 的 64 位整数 ID，并校验对应记录存在且归属正确。" }
+      - { id: reason, type: _types.customs.AccountSuspendReason, description: "封禁原因", validation: "不得为 null；去除首尾空白后长度必须为 1–200 个字符，用于记录封禁原因。" }
     returns:
       - { id: account, type: data.entities.account, value: feature.flows.account.operations.suspend.steps.suspend.output.account, nullable: false, description: "封禁后的账号" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -410,9 +382,9 @@ operations:
           - { error: platform.errors.account.errors.AccountAlreadyDeleted, code: 60007, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.409' ] }
           - { error: platform.errors.account.errors.AccountIllegalTransition, code: 60006, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.409' ] }
           - { error: platform.errors.account.errors.AccountNotFound, code: 60001, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post.response.404' ] }
-        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post
         rules:
           - feature.flows.account.rules.suspend_requires_active
+        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post
         goto: $end
     used_by:
       - feature.pages.account_detail.actions._suspend.steps.call
@@ -421,7 +393,7 @@ operations:
     summary: "软删账号"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "账号 ID" }
+      - { id: id, type: _types.customs.Id, description: "账号 ID", validation: "不得为 null；必须为大于 0 的 64 位整数 ID，并校验对应记录存在且归属正确。" }
     returns:
       - { id: err, type: error, value: '*', nullable: false, description: "删除失败时返回错误" }
     steps:
@@ -448,12 +420,12 @@ operations:
           - { error: platform.errors.base.errors.CommonInternal, code: 10007, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.500' ] }
           - { error: platform.errors.account.errors.AuthPhoneTaken, code: 60011, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409' ] }
           - { error: platform.errors.account.errors.AuthEmailTaken, code: 60012, sources: [ 'cap.protocols.http.account.paths.admin.v1.account/{id}.delete.response.409' ] }
-        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.delete
         rules:
           - feature.flows.account.rules.deleted_cannot_modify
           - feature.flows.account.rules.delete_revokes_auth
           - feature.flows.account.rules.deleted_status_consistent
           - feature.flows.auth.rules.auth_binding_rejects_deleted_account
+        protocol: cap.protocols.http.account.paths.admin.v1.account/{id}.delete
         goto: $end
     used_by:
       - feature.pages.account_detail.actions._delete.steps.call

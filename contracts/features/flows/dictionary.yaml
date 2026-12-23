@@ -41,39 +41,14 @@ info:
     - feature.flows.dictionary.operations.move
     - feature.flows.dictionary.operations.setStatus
     - feature.flows.dictionary.operations.update
-  pipelines:
-    - id: browse
-      summary: "浏览根节点与子节点"
-      path:
-        - { operation: list }
-        - { operation: children }
-        - { operation: getByCode }
-    - id: manage
-      summary: "创建、更新、移动、启停与删除"
-      path:
-        - { operation: create }
-        - { operation: update }
-        - { operation: move }
-        - { operation: setStatus }
-        - { operation: delete }
-    - id: lookup
-      summary: "按 ID 或 code 查看"
-      path:
-        - { operation: get }
-        - { operation: getByCode }
-    - id: importData
-      summary: "批量导入字典"
-      path:
-        - { operation: list }
-        - { operation: import }
 
 operations:
   - id: list
     summary: "列出字典根节点"
     export: true
     params:
-      - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移" }
-      - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小" }
+      - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移", validation: "省略时默认为 0；必须为非负的 32 位整数偏移量。" }
+      - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小", validation: "省略时默认为 20；必须为 1–100 的 32 位整数。" }
     returns:
       - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: feature.flows.dictionary.operations.list.steps.list.output.page, nullable: false, description: "根节点分页" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -98,9 +73,9 @@ operations:
         output:
           - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, nullable: false, description: "根节点分页" }
         errors: [ ]
-        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.get
         rules:
           - feature.flows.dictionary.rules.visible_only
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.get
         goto: $end
     used_by:
       - feature.pages.dictionary_list.actions._loadList.steps.load
@@ -109,9 +84,9 @@ operations:
     summary: "列出字典子节点"
     export: true
     params:
-      - { id: parentID, type: _types.customs.Id, description: "父节点 ID" }
-      - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移" }
-      - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小" }
+      - { id: parentID, type: _types.customs.Id, description: "父节点 ID", validation: "不得为 null；必须为存在的字典 ID（大于 0 的 64 位整数）。" }
+      - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移", validation: "省略时默认为 0；必须为非负的 32 位整数偏移量。" }
+      - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小", validation: "省略时默认为 20；必须为 1–100 的 32 位整数。" }
     returns:
       - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, value: feature.flows.dictionary.operations.children.steps.children.output.page, nullable: false, description: "子节点分页" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -138,9 +113,9 @@ operations:
         output:
           - { id: page, type: cap.services.dictionary.schemas.DictionaryPage, nullable: false, description: "子节点分页" }
         errors: [ ]
-        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get
         rules:
           - feature.flows.dictionary.rules.visible_only
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.actions._loadChildren.steps.load
@@ -149,7 +124,7 @@ operations:
     summary: "按 ID 查看字典"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "字典 ID" }
+      - { id: id, type: _types.customs.Id, description: "字典 ID", validation: "不得为 null；必须为大于 0 的 64 位字典 ID，并校验字典存在且未删除。" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: feature.flows.dictionary.operations.get.steps.get.output.dictionary, nullable: false, description: "字典详情" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -173,9 +148,9 @@ operations:
           - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "字典详情" }
         errors:
           - { error: platform.errors.common.errors.DictionaryNotFound, code: 30001, sources: [ 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get.response.404' ] }
-        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
         rules:
           - feature.flows.dictionary.rules.visible_only
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.actions._loadDetail.steps.load
@@ -184,7 +159,7 @@ operations:
     summary: "按 code 查看字典"
     export: true
     params:
-      - { id: code, type: _types.basics.string, description: "字典 code" }
+      - { id: code, type: _types.basics.string, description: "字典 code", validation: "不得为 null；去除首尾空白后必须为非空字符串，只允许小写字母、数字和下划线且以字母开头，并校验编码存在且未删除。" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: feature.flows.dictionary.operations.getByCode.steps.get.output.dictionary, nullable: false, description: "字典详情" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -209,9 +184,9 @@ operations:
         errors:
           - { error: platform.errors.common.errors.DictionaryNotFound, code: 30001, sources: [ 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get.response.404' ] }
           - { error: platform.errors.common.errors.DictionaryCodeTaken, code: 30002, sources: [ 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get.response.409' ] }
-        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
         rules:
           - feature.flows.dictionary.rules.visible_only
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
         goto: $end
     used_by:
       - feature.pages.dictionary_code_detail.actions._loadDetail.steps.load
@@ -220,13 +195,13 @@ operations:
     summary: "创建字典"
     export: true
     params:
-      - { id: parentID, type: _types.customs.Id, nullable: true, default: null, description: "父节点 ID" }
-      - { id: code, type: _types.basics.string, description: "字典 code" }
-      - { id: name, type: _types.basics.string, description: "展示名" }
-      - { id: color, type: _types.basics.string, nullable: true, default: null, description: "颜色" }
-      - { id: sort, type: _types.basics.integer.32, description: "排序" }
-      - { id: remark, type: _types.basics.string, nullable: true, default: null, description: "备注" }
-      - { id: extra, type: _types.basics.json, nullable: true, default: null, description: "扩展数据" }
+      - { id: parentID, type: _types.customs.Id, nullable: true, default: null, description: "父节点 ID", validation: "可为 null；非 null 时必须为存在的字典 ID（大于 0 的 64 位整数）；null 表示创建根节点。" }
+      - { id: code, type: _types.basics.string, description: "字典 code", validation: "不得为 null；必须为非空字符串，只允许小写字母、数字和下划线且以字母开头；同一父节点下编码不可重复。" }
+      - { id: name, type: _types.basics.string, description: "展示名", validation: "不得为 null；去除首尾空白后长度必须为 1–100 个字符。" }
+      - { id: color, type: _types.basics.string, nullable: true, default: null, description: "颜色", validation: "可为 null；非 null 时必须为 #RRGGBB 十六进制颜色；null 表示使用默认样式。" }
+      - { id: sort, type: _types.basics.integer.32, description: "排序", validation: "不得为 null；必须为合法的 32 位整数排序值。" }
+      - { id: remark, type: _types.basics.string, nullable: true, default: null, description: "备注", validation: "可为 null；非 null 时必须为合法文本字符串。" }
+      - { id: extra, type: _types.basics.json, nullable: true, default: null, description: "扩展数据", validation: "可为 null；非 null 时必须为可序列化保存的合法 JSON 值。" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: feature.flows.dictionary.operations.create.steps.create.output.dictionary, nullable: false, description: "创建后的字典" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -277,9 +252,9 @@ operations:
           - { error: platform.errors.common.errors.DictionaryCodeTaken, code: 30002, sources: [ cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.409 ] }
           - { error: platform.errors.common.errors.DictionaryInvalid, code: 30003, sources: [ cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422 ] }
           - { error: platform.errors.common.errors.DictionaryParentInvalid, code: 30004, sources: [ cap.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422 ] }
-        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post
         rules:
           - feature.flows.dictionary.rules.code_format
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary.post
         goto: $end
     used_by:
       - feature.pages.dictionary_create.actions._submit.steps.call
@@ -288,12 +263,12 @@ operations:
     summary: "更新字典"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "字典 ID" }
-      - { id: name, type: _types.basics.string, description: "展示名" }
-      - { id: color, type: _types.basics.string, nullable: true, default: null, description: "颜色" }
-      - { id: sort, type: _types.basics.integer.32, description: "排序" }
-      - { id: remark, type: _types.basics.string, nullable: true, default: null, description: "备注" }
-      - { id: extra, type: _types.basics.json, nullable: true, default: null, description: "扩展数据" }
+      - { id: id, type: _types.customs.Id, description: "字典 ID", validation: "不得为 null；必须为大于 0 的 64 位字典 ID，并校验字典存在且未删除。" }
+      - { id: name, type: _types.basics.string, description: "展示名", validation: "不得为 null；去除首尾空白后长度必须为 1–100 个字符。" }
+      - { id: color, type: _types.basics.string, nullable: true, default: null, description: "颜色", validation: "可为 null；非 null 时必须为 #RRGGBB 十六进制颜色；null 表示使用默认样式。" }
+      - { id: sort, type: _types.basics.integer.32, description: "排序", validation: "不得为 null；必须为合法的 32 位整数排序值。" }
+      - { id: remark, type: _types.basics.string, nullable: true, default: null, description: "备注", validation: "可为 null；非 null 时必须为合法文本字符串。" }
+      - { id: extra, type: _types.basics.json, nullable: true, default: null, description: "扩展数据", validation: "可为 null；非 null 时必须为可序列化保存的合法 JSON 值。" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: feature.flows.dictionary.operations.update.steps.update.output.dictionary, nullable: false, description: "更新后的字典" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -342,9 +317,9 @@ operations:
         errors:
           - { error: platform.errors.common.errors.DictionaryInvalid, code: 30003, sources: [ 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put.response.422' ] }
           - { error: platform.errors.common.errors.DictionaryNotFound, code: 30001, sources: [ 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put.response.404' ] }
-        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put
         rules:
           - feature.flows.dictionary.rules.name_length
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.actions._update.steps.call
@@ -353,8 +328,8 @@ operations:
     summary: "移动字典节点"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "字典 ID" }
-      - { id: parentID, type: _types.customs.Id, nullable: true, default: null, description: "新父节点 ID" }
+      - { id: id, type: _types.customs.Id, description: "字典 ID", validation: "不得为 null；必须为大于 0 的 64 位字典 ID，并校验字典存在且未删除。" }
+      - { id: parentID, type: _types.customs.Id, nullable: true, default: null, description: "新父节点 ID", validation: "可为 null；非 null 时必须为存在的字典 ID（大于 0 的 64 位整数）；移动不得形成环。" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: feature.flows.dictionary.operations.move.steps.move.output.dictionary, nullable: false, description: "移动后的字典" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -381,10 +356,10 @@ operations:
         errors:
           - { error: platform.errors.common.errors.DictionaryNotFound, code: 30001, sources: [ 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post.response.404' ] }
           - { error: platform.errors.common.errors.DictionaryParentInvalid, code: 30004, sources: [ 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post.response.422' ] }
-        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
         rules:
           - feature.flows.dictionary.rules.move_acyclic
           - feature.flows.dictionary.rules.visible_only
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.actions._move.steps.call
@@ -393,8 +368,8 @@ operations:
     summary: "启停字典"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "字典 ID" }
-      - { id: status, type: data.enums.common.enums.DictionaryStatus, description: "目标状态" }
+      - { id: id, type: _types.customs.Id, description: "字典 ID", validation: "不得为 null；必须为大于 0 的 64 位字典 ID，并校验字典存在且未删除。" }
+      - { id: status, type: data.enums.common.enums.DictionaryStatus, description: "目标状态", validation: "不得为 null；必须为 data.enums.common.enums.DictionaryStatus 已声明的合法枚举值之一，且必须与当前状态不同。" }
     returns:
       - { id: dictionary, type: data.entities.dictionary, value: feature.flows.dictionary.operations.setStatus.steps.setStatus.output.dictionary, nullable: false, description: "启停后的字典" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -421,10 +396,10 @@ operations:
         errors:
           - { error: platform.errors.common.errors.DictionaryIllegalTransition, code: 30005, sources: [ 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post.response.409' ] }
           - { error: platform.errors.common.errors.DictionaryNotFound, code: 30001, sources: [ 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post.response.404' ] }
-        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
         rules:
           - feature.flows.dictionary.rules.status_transition
           - feature.flows.dictionary.rules.visible_only
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.actions._setStatus.steps.call
@@ -433,7 +408,7 @@ operations:
     summary: "软删字典"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "字典 ID" }
+      - { id: id, type: _types.customs.Id, description: "字典 ID", validation: "不得为 null；必须为大于 0 的 64 位字典 ID，并校验字典存在且未删除。" }
     returns:
       - { id: err, type: error, value: '*', nullable: false, description: "删除失败时返回错误" }
     steps:
@@ -456,10 +431,10 @@ operations:
         errors:
           - { error: platform.errors.common.errors.DictionaryHasChildren, code: 30006, sources: [ 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete.response.409' ] }
           - { error: platform.errors.common.errors.DictionaryNotFound, code: 30001, sources: [ 'cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete.response.404' ] }
-        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete
         rules:
           - feature.flows.dictionary.rules.delete_has_children
           - feature.flows.dictionary.rules.visible_only
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.actions._delete.steps.call
@@ -468,7 +443,7 @@ operations:
     summary: "批量导入字典"
     export: true
     params:
-      - { id: input, type: cap.services.dictionary.schemas.DictionaryImportInput, description: "导入批次" }
+      - { id: input, type: cap.services.dictionary.schemas.DictionaryImportInput, description: "导入批次", validation: "不得为 null；必须按 cap.services.dictionary.schemas.DictionaryImportInput 校验 items 必填且每个条目的 code、name、color、sort、remark、extra 合法，导入编码不得重复。" }
     returns:
       - { id: result, type: cap.services.dictionary.schemas.ImportResult, value: feature.flows.dictionary.operations.import.steps.import.output.result, nullable: false, description: "导入结果" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -495,9 +470,9 @@ operations:
           - { error: platform.errors.common.errors.DictionaryCodeTaken, code: 30002, sources: [ cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.409 ] }
           - { error: platform.errors.common.errors.DictionaryInvalid, code: 30003, sources: [ cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.422 ] }
           - { error: platform.errors.common.errors.DictionaryParentInvalid, code: 30004, sources: [ cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.422 ] }
-        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post
         rules:
           - feature.flows.dictionary.rules.import_codes_unique
+        protocol: cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post
         goto: $end
     used_by:
       - feature.pages.dictionary_import.actions._submit.steps.call

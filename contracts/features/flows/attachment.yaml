@@ -33,34 +33,17 @@ info:
     - feature.flows.attachment.operations.fail
     - feature.flows.attachment.operations.get
     - feature.flows.attachment.operations.list
-  pipelines:
-    - id: upload
-      summary: "创建上传票据并完成上传"
-      path:
-        - { operation: list }
-        - { operation: createUpload }
-        - { operation: complete }
-    - id: download
-      summary: "查看元数据并获取下载签名"
-      path:
-        - { operation: get }
-        - { operation: download }
-    - id: cleanup
-      summary: "删除附件或标记上传失败"
-      path:
-        - { operation: delete }
-        - { operation: fail }
 
 operations:
   - id: list
     summary: "列出附件"
     export: true
     params:
-      - { id: ownerTableName, type: _types.basics.string, description: "归属表名" }
-      - { id: ownerID, type: _types.customs.Id, description: "归属对象 ID" }
-      - { id: purpose, type: _types.basics.string, nullable: true, default: null, description: "用途" }
-      - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移" }
-      - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小" }
+      - { id: ownerTableName, type: _types.basics.string, description: "归属表名", validation: "不得为 null；必须为非空字符串，只允许合法物理表名格式。" }
+      - { id: ownerID, type: _types.customs.Id, description: "归属对象 ID", validation: "不得为 null；必须为大于 0 的 64 位整数归属对象 ID，并校验归属对象存在。" }
+      - { id: purpose, type: _types.basics.string, nullable: true, default: null, description: "用途", validation: "可为 null；非 null 时必须为非空字符串，只允许小写字母、数字和下划线；null 表示不按用途过滤。" }
+      - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移", validation: "省略时默认为 0；必须为非负的 32 位整数偏移量。" }
+      - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小", validation: "省略时默认为 20；必须为 1–100 的 32 位整数。" }
     returns:
       - { id: page, type: cap.services.attachment.schemas.AttachmentPage, value: feature.flows.attachment.operations.list.steps.list.output.page, nullable: false, description: "附件分页" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -91,9 +74,9 @@ operations:
         output:
           - { id: page, type: cap.services.attachment.schemas.AttachmentPage, nullable: false, description: "附件分页" }
         errors: [ ]
-        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.get
         rules:
           - feature.flows.attachment.rules.visible_only
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.get
         goto: $end
     used_by:
       - feature.pages.attachment_list.actions._loadList.steps.load
@@ -102,7 +85,7 @@ operations:
     summary: "查看附件元数据"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "附件 ID" }
+      - { id: id, type: _types.customs.Id, description: "附件 ID", validation: "不得为 null；必须为大于 0 的 64 位整数附件 ID，并校验附件存在且未删除。" }
     returns:
       - { id: attachment, type: data.entities.attachment, value: feature.flows.attachment.operations.get.steps.get.output.attachment, nullable: false, description: "附件详情" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -126,9 +109,9 @@ operations:
           - { id: attachment, type: data.entities.attachment, nullable: false, description: "附件详情" }
         errors:
           - { error: platform.errors.common.errors.AttachmentNotFound, code: 30007, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get.response.404' ] }
-        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get
         rules:
           - feature.flows.attachment.rules.visible_only
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get
         goto: $end
     used_by:
       - feature.flows.attachment.operations.complete.steps.load
@@ -138,16 +121,16 @@ operations:
     summary: "创建上传票据"
     export: true
     params:
-      - { id: ownerTableName, type: _types.basics.string, description: "归属表名" }
-      - { id: ownerID, type: _types.customs.Id, description: "归属对象 ID" }
-      - { id: purpose, type: _types.basics.string, description: "用途" }
-      - { id: sort, type: _types.basics.integer.32, description: "排序" }
-      - { id: originalName, type: _types.basics.string, description: "原始文件名" }
-      - { id: contentType, type: _types.basics.string, description: "媒体类型" }
-      - { id: sizeBytes, type: _types.customs.ByteSize, description: "字节数" }
-      - { id: sha256, type: _types.basics.string, nullable: true, default: null, description: "内容哈希" }
-      - { id: visibility, type: data.enums.common.enums.AttachmentVisibility, description: "可见性" }
-      - { id: replacesID, type: _types.customs.Id, nullable: true, default: null, description: "被替换附件 ID" }
+      - { id: ownerTableName, type: _types.basics.string, description: "归属表名", validation: "不得为 null；必须为非空字符串，只允许合法物理表名格式。" }
+      - { id: ownerID, type: _types.customs.Id, description: "归属对象 ID", validation: "不得为 null；必须为大于 0 的 64 位整数归属对象 ID，并校验归属对象存在。" }
+      - { id: purpose, type: _types.basics.string, description: "用途", validation: "不得为 null；必须为非空字符串，只允许小写字母、数字和下划线。" }
+      - { id: sort, type: _types.basics.integer.32, description: "排序", validation: "不得为 null；必须为合法的 32 位整数排序值，同一归属与用途内用于排序。" }
+      - { id: originalName, type: _types.basics.string, description: "原始文件名", validation: "不得为 null；去除首尾空白后必须为非空文件名，不得包含路径分隔符。" }
+      - { id: contentType, type: _types.basics.string, description: "媒体类型", validation: "不得为 null；必须为标准 MIME 类型，且必须落在对象存储允许的类型范围内。" }
+      - { id: sizeBytes, type: _types.customs.ByteSize, description: "字节数", validation: "不得为 null；必须为非负的 64 位整数（字节数），且不得超过对象存储最大字节数。" }
+      - { id: sha256, type: _types.basics.string, nullable: true, default: null, description: "内容哈希", validation: "可为 null；非 null 时必须为 64 位小写十六进制 SHA-256 摘要。" }
+      - { id: visibility, type: data.enums.common.enums.AttachmentVisibility, description: "可见性", validation: "不得为 null；必须为 data.enums.common.enums.AttachmentVisibility 已声明的合法枚举值之一。" }
+      - { id: replacesID, type: _types.customs.Id, nullable: true, default: null, description: "被替换附件 ID", validation: "可为 null；非 null 时必须为存在的附件 ID（大于 0 的 64 位整数），且必须处于可替换状态。" }
     returns:
       - { id: ticket, type: cap.services.attachment.schemas.UploadTicket, value: feature.flows.attachment.operations.createUpload.steps.create.output.ticket, nullable: false, description: "上传票据" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -206,9 +189,9 @@ operations:
           - { error: platform.errors.common.errors.AttachmentInvalid, code: 30010, sources: [ cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422 ] }
           - { error: platform.errors.common.errors.AttachmentObjectKeyTaken, code: 30008, sources: [ cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.409 ] }
           - { error: platform.errors.common.errors.AttachmentOwnerInvalid, code: 30009, sources: [ cap.protocols.http.attachment.paths.admin.v1.attachment.post.response.422 ] }
-        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.post
         rules:
           - feature.flows.attachment.rules.owner_table_format
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment.post
         goto: $end
     used_by:
       - feature.pages.attachment_upload.actions._submit.steps.call
@@ -217,7 +200,7 @@ operations:
     summary: "完成上传"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "附件 ID" }
+      - { id: id, type: _types.customs.Id, description: "附件 ID", validation: "不得为 null；必须为大于 0 的 64 位整数附件 ID，并校验附件存在且未删除。" }
     returns:
       - { id: attachment, type: data.entities.attachment, value: feature.flows.attachment.operations.complete.steps.complete.output.attachment, nullable: false, description: "完成后的附件" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -240,10 +223,10 @@ operations:
         output: [ ]
         errors:
           - { error: platform.errors.common.errors.AttachmentNotFound, sources: [ feature.flows.attachment.operations.get.steps.get ] }
-        operation: feature.flows.attachment.operations.get
         rules:
           - feature.flows.attachment.rules.attachment_id_format
           - feature.flows.attachment.rules.visible_only
+        operation: feature.flows.attachment.operations.get
         goto: complete
       - id: complete
         summary: "确认对象已上传"
@@ -256,10 +239,10 @@ operations:
           - { error: platform.errors.common.errors.AttachmentIllegalTransition, code: 30011, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.409' ] }
           - { error: platform.errors.common.errors.AttachmentInvalid, code: 30010, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.422' ] }
           - { error: platform.errors.common.errors.AttachmentNotFound, code: 30007, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post.response.404' ] }
-        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post
         rules:
           - feature.flows.attachment.rules.complete_requires_uploading
           - feature.flows.attachment.rules.upload_metadata_format
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post
         goto: $end
     used_by:
       - feature.pages.attachment_detail.actions._complete.steps.call
@@ -268,7 +251,7 @@ operations:
     summary: "获取下载签名"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "附件 ID" }
+      - { id: id, type: _types.customs.Id, description: "附件 ID", validation: "不得为 null；必须为大于 0 的 64 位整数附件 ID，并校验附件存在且未删除。" }
     returns:
       - { id: signed, type: cap.services.attachment.schemas.SignedURL, value: feature.flows.attachment.operations.download.steps.download.output.signed, nullable: false, description: "下载签名" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -293,10 +276,10 @@ operations:
         errors:
           - { error: platform.errors.common.errors.AttachmentIllegalTransition, code: 30011, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get.response.409' ] }
           - { error: platform.errors.common.errors.AttachmentNotFound, code: 30007, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get.response.404' ] }
-        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get
         rules:
           - feature.flows.attachment.rules.download_requires_available
           - feature.flows.attachment.rules.visible_only
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get
         goto: $end
     used_by:
       - feature.pages.attachment_detail.actions._loadDownload.steps.load
@@ -305,7 +288,7 @@ operations:
     summary: "软删附件"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "附件 ID" }
+      - { id: id, type: _types.customs.Id, description: "附件 ID", validation: "不得为 null；必须为大于 0 的 64 位整数附件 ID，并校验附件存在且未删除。" }
     returns:
       - { id: err, type: error, value: '*', nullable: false, description: "删除失败时返回错误" }
     steps:
@@ -328,9 +311,9 @@ operations:
         errors:
           - { error: platform.errors.common.errors.AttachmentIllegalTransition, code: 30011, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete.response.409' ] }
           - { error: platform.errors.common.errors.AttachmentNotFound, code: 30007, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete.response.404' ] }
-        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete
         rules:
           - feature.flows.attachment.rules.visible_only
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete
         goto: $end
     used_by:
       - feature.pages.attachment_detail.actions._delete.steps.call
@@ -340,7 +323,7 @@ operations:
     summary: "标记上传失败"
     export: true
     params:
-      - { id: id, type: _types.customs.Id, description: "附件 ID" }
+      - { id: id, type: _types.customs.Id, description: "附件 ID", validation: "不得为 null；必须为大于 0 的 64 位整数附件 ID，并校验附件存在且未删除。" }
     returns:
       - { id: attachment, type: data.entities.attachment, value: feature.flows.attachment.operations.fail.steps.fail.output.attachment, nullable: false, description: "失败后的附件" }
       - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
@@ -365,10 +348,10 @@ operations:
         errors:
           - { error: platform.errors.common.errors.AttachmentIllegalTransition, code: 30011, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post.response.409' ] }
           - { error: platform.errors.common.errors.AttachmentNotFound, code: 30007, sources: [ 'cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post.response.404' ] }
-        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post
         rules:
           - feature.flows.attachment.rules.fail_requires_uploading
           - feature.flows.attachment.rules.visible_only
+        protocol: cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post
         goto: $end
     used_by:
       - feature.pages.attachment_detail.actions._fail.steps.call
