@@ -97,7 +97,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.popups.account_filter_drawer",
@@ -108,9 +108,31 @@ export const pageMeta = {
   "returns": {
     "default": []
   },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    }
+  },
   "actions": [
     {
-      "name": "_apply",
+      "name": "apply",
       "summary": "应用筛选",
       "steps": [
         {
@@ -126,7 +148,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_cancel",
+      "name": "cancel",
       "summary": "取消筛选",
       "steps": [
         {
@@ -208,8 +230,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -226,8 +248,8 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_applyBtn = () => isVisible("applyBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.popups.account_filter_drawer.actions._apply", disabled: !isEnabled("applyBtn", 'click'), onClick: () => emit('action', "feature.popups.account_filter_drawer.actions._apply") }, () => "应用筛选") : null
-    const render_cancelBtn = () => isVisible("cancelBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.popups.account_filter_drawer.actions._cancel", disabled: !isEnabled("cancelBtn", 'click'), onClick: () => emit('action', "feature.popups.account_filter_drawer.actions._cancel") }, () => "取消") : null
+    const render_applyBtn = () => isVisible("applyBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.popups.account_filter_drawer.actions.apply", disabled: !isEnabled("applyBtn"), onClick: () => emit('action', "feature.popups.account_filter_drawer.actions.apply") }, () => "应用筛选") : null
+    const render_cancelBtn = () => isVisible("cancelBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_filter_drawer.action.feature.popups.account_filter_drawer.actions.cancel", disabled: !isEnabled("cancelBtn"), onClick: () => emit('action', "feature.popups.account_filter_drawer.actions.cancel") }, () => "取消") : null
     const render_titleCopy = () => isVisible("titleCopy") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
     return () => renderWidget("page", { as: "div", class: "ui-dialog", 'data-page': "account_filter_drawer", 'data-presentation': "dialog", 'data-testid': "page.account_filter_drawer" }, [
       h('section', { 'data-region': "body" }, [

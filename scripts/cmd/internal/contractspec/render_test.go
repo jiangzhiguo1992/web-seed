@@ -559,8 +559,8 @@ func TestRenderPage(t *testing.T) {
 	if _, ok := refs["exit"].([]any); !ok {
 		t.Fatalf("info.routes.exit missing: %#v", info["refs"])
 	}
-	if params, ok := info["params"].(map[string]any); !ok || len(params) != 0 {
-		t.Fatalf("info.params must be an empty map: %#v", info["params"])
+	if params, ok := info["params"].(map[string]any); !ok || len(params) != 1 {
+		t.Fatalf("info.params must declare the default empty signature: %#v", info["params"])
 	}
 	if returns, ok := info["returns"].(map[string]any); !ok || len(returns) != 0 {
 		t.Fatalf("info.returns must be an empty map: %#v", info["returns"])
@@ -691,7 +691,7 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 			}
 			if preset == "dialog" {
 				actions, _ := doc["actions"].(map[string]any)
-				cancel, _ := actions["_cancel"].(map[string]any)
+				cancel, _ := actions["cancel"].(map[string]any)
 				if cancel == nil {
 					t.Fatalf("dialog scaffold must declare cancel action")
 				}

@@ -115,7 +115,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {"attachmentTable":{"refreshed":"feature.pages.attachment_list.actions._loadList"}}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {"attachmentTable":{"refreshed":"feature.pages.attachment_list.actions.loadList"}}
 
 const columns_attachmentTable: TableColumn[] = [
   { key: "items", label: fieldSpecs["items"]?.label || "items" },
@@ -130,7 +130,7 @@ const columns_attachmentTable: TableColumn[] = [
 export const pageMeta = {
   "id": "feature.pages.attachment_list",
   "inits": [
-    "_loadList"
+    "loadList"
   ],
   "params": {
     "default": [
@@ -145,9 +145,8 @@ export const pageMeta = {
     "list": {
       "actions": [
         {
-          "action": "feature.pages.attachment_list.actions._loadList",
-          "from": "returns",
-          "field": "page"
+          "kind": "by_returns",
+          "action": "feature.pages.attachment_list.actions.loadList"
         }
       ],
       "widgets": [
@@ -164,55 +163,57 @@ export const pageMeta = {
               "value": "cap.services.attachment.schemas.AttachmentPage.items",
               "type": "_types.structures.list\u003cdata.entities.attachment\u003e",
               "nullable": true,
-              "edit": false
-            },
-            {
-              "description": "上传时的原始文件名",
-              "id": "originalName",
-              "value": "cap.services.attachment.schemas.AttachmentPage.items[].original_name",
-              "type": "_types.basics.string",
-              "nullable": true,
-              "edit": false
-            },
-            {
-              "description": "浏览器上报的 MIME 类型",
-              "id": "contentType",
-              "value": "cap.services.attachment.schemas.AttachmentPage.items[].content_type",
-              "type": "_types.basics.string",
-              "nullable": true,
-              "edit": false
-            },
-            {
-              "description": "文件字节大小",
-              "id": "sizeBytes",
-              "value": "cap.services.attachment.schemas.AttachmentPage.items[].size_bytes",
-              "type": "_types.customs.ByteSize",
-              "nullable": true,
-              "edit": false
-            },
-            {
-              "description": "附件生命周期状态：上传中、可用、失败或已删除",
-              "id": "status",
-              "value": "cap.services.attachment.schemas.AttachmentPage.items[].status",
-              "type": "data.enums.common.enums.AttachmentStatus",
-              "nullable": true,
-              "edit": false
-            },
-            {
-              "description": "附件访问级别：私有或公开",
-              "id": "visibility",
-              "value": "cap.services.attachment.schemas.AttachmentPage.items[].visibility",
-              "type": "data.enums.common.enums.AttachmentVisibility",
-              "nullable": true,
-              "edit": false
-            },
-            {
-              "description": "附件创建时间",
-              "id": "createdAt",
-              "value": "cap.services.attachment.schemas.AttachmentPage.items[].created_at",
-              "type": "_types.basics.timestamp.long",
-              "nullable": true,
-              "edit": false
+              "edit": false,
+              "fields": [
+                {
+                  "description": "上传时的原始文件名",
+                  "id": "originalName",
+                  "value": "cap.services.attachment.schemas.AttachmentPage.items[].original_name",
+                  "type": "_types.basics.string",
+                  "nullable": true,
+                  "edit": false
+                },
+                {
+                  "description": "浏览器上报的 MIME 类型",
+                  "id": "contentType",
+                  "value": "cap.services.attachment.schemas.AttachmentPage.items[].content_type",
+                  "type": "_types.basics.string",
+                  "nullable": true,
+                  "edit": false
+                },
+                {
+                  "description": "文件字节大小",
+                  "id": "sizeBytes",
+                  "value": "cap.services.attachment.schemas.AttachmentPage.items[].size_bytes",
+                  "type": "_types.customs.ByteSize",
+                  "nullable": true,
+                  "edit": false
+                },
+                {
+                  "description": "附件生命周期状态：上传中、可用、失败或已删除",
+                  "id": "status",
+                  "value": "cap.services.attachment.schemas.AttachmentPage.items[].status",
+                  "type": "data.enums.common.enums.AttachmentStatus",
+                  "nullable": true,
+                  "edit": false
+                },
+                {
+                  "description": "附件访问级别：私有或公开",
+                  "id": "visibility",
+                  "value": "cap.services.attachment.schemas.AttachmentPage.items[].visibility",
+                  "type": "data.enums.common.enums.AttachmentVisibility",
+                  "nullable": true,
+                  "edit": false
+                },
+                {
+                  "description": "附件创建时间",
+                  "id": "createdAt",
+                  "value": "cap.services.attachment.schemas.AttachmentPage.items[].created_at",
+                  "type": "_types.basics.timestamp.long",
+                  "nullable": true,
+                  "edit": false
+                }
+              ]
             }
           ]
         }
@@ -238,12 +239,34 @@ export const pageMeta = {
   },
   "widgetLifecycle": {
     "attachmentTable": {
-      "refreshed": "feature.pages.attachment_list.actions._loadList"
+      "refreshed": "feature.pages.attachment_list.actions.loadList"
+    }
+  },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
     }
   },
   "actions": [
     {
-      "name": "_back",
+      "name": "back",
       "summary": "返回账号详情",
       "steps": [
         {
@@ -259,7 +282,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_delete",
+      "name": "delete",
       "summary": "删除附件",
       "steps": [
         {
@@ -269,23 +292,31 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "feature.pages.attachment_list.actions._loadList.steps.load.output.page.items.id",
+              "value": "feature.pages.attachment_list.actions.loadList.steps.load.output.page.items.id",
               "description": "输入 id"
             }
           ],
           "errors": [
             {
               "error": "platform.errors.common.errors.AttachmentIllegalTransition",
-              "show": "toast",
+              "code": 30011,
               "description": "当前状态不允许该操作",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.attachment.operations.delete.steps.delete"
               ]
             },
             {
               "error": "platform.errors.common.errors.AttachmentNotFound",
-              "show": "toast",
+              "code": 30007,
               "description": "附件不存在",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.attachment.operations.delete.steps.delete"
               ]
@@ -307,7 +338,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_loadList",
+      "name": "loadList",
       "summary": "加载附件列表",
       "params": [
         {
@@ -348,7 +379,7 @@ export const pageMeta = {
         {
           "id": "page",
           "type": "cap.services.attachment.schemas.AttachmentPage",
-          "value": "feature.pages.attachment_list.actions._loadList.steps.load.output.page",
+          "value": "feature.pages.attachment_list.actions.loadList.steps.load.output.page",
           "nullable": false
         }
       ],
@@ -400,7 +431,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_openDetail",
+      "name": "openDetail",
       "summary": "查看附件详情",
       "steps": [
         {
@@ -410,7 +441,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "feature.pages.attachment_list.actions._loadList.steps.load.output.page.items.id",
+              "value": "feature.pages.attachment_list.actions.loadList.steps.load.output.page.items.id",
               "description": "输入 id"
             }
           ],
@@ -423,7 +454,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_openUpload",
+      "name": "openUpload",
       "summary": "上传附件",
       "steps": [
         {
@@ -505,8 +536,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -523,10 +554,10 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_attachmentTable = () => isVisible("attachmentTable") ? renderWidget('table', { columns: columns_attachmentTable, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]).map(normalizeRow) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? []).map(normalizeRow)), view: "default", size: "default", rowTestId: "page.attachment_list.row.attachmentTable" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value), 'cell-visibility': ({ value }: { value: unknown }) => fieldDisplay("visibility", value), 'cell-createdAt': ({ value }: { value: unknown }) => fieldDisplay("createdAt", value), 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions._openDetail", disabled: !isEnabled("attachmentTable", 'row_click'), onClick: () => emit('action', "feature.pages.attachment_list.actions._openDetail", undefined, row) }, () => "查看详情"), renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions._delete", disabled: !isEnabled("attachmentTable", 'row_click'), onClick: () => emit('action', "feature.pages.attachment_list.actions._delete", undefined, row) }, () => "删除")]) }) : null
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.attachment_list.actions._back") }, () => "返回账号详情") : null
+    const render_attachmentTable = () => isVisible("attachmentTable") ? renderWidget('table', { columns: columns_attachmentTable, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]).map(normalizeRow) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? []).map(normalizeRow)), view: "default", size: "default", rowTestId: "page.attachment_list.row.attachmentTable" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value), 'cell-visibility': ({ value }: { value: unknown }) => fieldDisplay("visibility", value), 'cell-createdAt': ({ value }: { value: unknown }) => fieldDisplay("createdAt", value), 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions.openDetail", disabled: !isEnabled("attachmentTable"), onClick: () => emit('action', "feature.pages.attachment_list.actions.openDetail", undefined, row) }, () => "查看详情"), renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions.delete", disabled: !isEnabled("attachmentTable"), onClick: () => emit('action', "feature.pages.attachment_list.actions.delete", undefined, row) }, () => "删除")]) }) : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions.back", disabled: !isEnabled("backBtn"), onClick: () => emit('action', "feature.pages.attachment_list.actions.back") }, () => "返回账号详情") : null
     const render_pager = () => isVisible("pager") ? renderWidget('pagination', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
-    const render_uploadBtn = () => isVisible("uploadBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions._openUpload", disabled: !isEnabled("uploadBtn", 'click'), onClick: () => emit('action', "feature.pages.attachment_list.actions._openUpload") }, () => "上传附件") : null
+    const render_uploadBtn = () => isVisible("uploadBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.attachment_list.action.feature.pages.attachment_list.actions.openUpload", disabled: !isEnabled("uploadBtn"), onClick: () => emit('action', "feature.pages.attachment_list.actions.openUpload") }, () => "上传附件") : null
     return () => renderWidget("dashboard", { class: "ui-dashboard ui-dashboard--fluid", 'data-page': "attachment_list", 'data-presentation': "route", 'data-testid': "page.attachment_list" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.attachment_list.element.uploadBtn" }, [render_uploadBtn()]),

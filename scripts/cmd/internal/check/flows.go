@@ -396,28 +396,6 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 	}
 }
 
-// pageOperationConsumers 返回 flow operation → 引用它的页面 action step 集合。
-func (c *Checker) pageOperationConsumers() map[string][]string {
-	out := map[string][]string{}
-	for pageID, page := range c.pages {
-		for actionName, action := range page.Actions {
-			for _, step := range action.Steps {
-				if step.Kind != "operations" || step.Operation == "" {
-					continue
-				}
-				ref := pageID + ".actions." + actionName + ".steps." + step.ID
-				if !containsString(out[step.Operation], ref) {
-					out[step.Operation] = append(out[step.Operation], ref)
-				}
-			}
-		}
-	}
-	for operation := range out {
-		sort.Strings(out[operation])
-	}
-	return out
-}
-
 // checkFlowRuleAnchors 校验流程规则声明、step 引用与 used_by 的全局双向对账。
 func (c *Checker) checkFlowRuleAnchors(flows []*featureFlowDoc) {
 	type ruleInfo struct {

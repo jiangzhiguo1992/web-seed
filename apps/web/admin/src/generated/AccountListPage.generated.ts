@@ -22,7 +22,9 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
 }
 
 const fieldSourceKeys: Record<string, string> = {
-  "createdAt": "created_at",
+  "createdAt": "items[].created_at",
+  "nickname": "items[].nickname",
+  "number": "items[].number",
 }
 const rowFieldSourceKeys: Record<string, string> = {
   "createdAt": "created_at",
@@ -105,7 +107,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {}
 
 const columns_accountTable: TableColumn[] = [
   { key: "items", label: fieldSpecs["items"]?.label || "items" },
@@ -118,7 +120,7 @@ const columns_accountTable: TableColumn[] = [
 export const pageMeta = {
   "id": "feature.pages.account_list",
   "inits": [
-    "_loadList"
+    "loadList"
   ],
   "params": {
     "default": []
@@ -127,8 +129,8 @@ export const pageMeta = {
     "filters": {
       "actions": [
         {
-          "action": "feature.pages.account_list.actions._loadList",
-          "from": "params"
+          "kind": "to_params",
+          "action": "feature.pages.account_list.actions.loadList"
         }
       ],
       "widgets": [
@@ -154,9 +156,8 @@ export const pageMeta = {
     "list": {
       "actions": [
         {
-          "action": "feature.pages.account_list.actions._loadList",
-          "from": "returns",
-          "field": "page"
+          "kind": "by_returns",
+          "action": "feature.pages.account_list.actions.loadList"
         }
       ],
       "widgets": [
@@ -173,44 +174,41 @@ export const pageMeta = {
               "value": "cap.services.account.schemas.AccountPage.items",
               "type": "_types.structures.list\u003cdata.entities.account\u003e",
               "nullable": true,
-              "edit": false
-            }
-          ]
-        },
-        {
-          "type": "data.entities.account",
-          "fields": [
-            {
-              "description": "账号永久编号",
-              "id": "number",
-              "value": "data.entities.account.number",
-              "type": "_types.customs.AccountNumber",
-              "nullable": true,
-              "edit": false
-            },
-            {
-              "description": "账号昵称",
-              "id": "nickname",
-              "value": "data.entities.account.nickname",
-              "type": "_types.customs.AccountNickname",
-              "nullable": true,
-              "edit": false
-            },
-            {
-              "description": "账号当前状态",
-              "id": "status",
-              "value": "data.entities.account.status",
-              "type": "data.enums.account.enums.AccountStatus",
-              "nullable": true,
-              "edit": false
-            },
-            {
-              "description": "账号创建时间",
-              "id": "createdAt",
-              "value": "data.entities.account.created_at",
-              "type": "_types.basics.timestamp.long",
-              "nullable": true,
-              "edit": false
+              "edit": false,
+              "fields": [
+                {
+                  "description": "账号永久编号",
+                  "id": "number",
+                  "value": "cap.services.account.schemas.AccountPage.items[].number",
+                  "type": "_types.customs.AccountNumber",
+                  "nullable": true,
+                  "edit": false
+                },
+                {
+                  "description": "账号昵称",
+                  "id": "nickname",
+                  "value": "cap.services.account.schemas.AccountPage.items[].nickname",
+                  "type": "_types.customs.AccountNickname",
+                  "nullable": true,
+                  "edit": false
+                },
+                {
+                  "description": "账号当前状态",
+                  "id": "status",
+                  "value": "cap.services.account.schemas.AccountPage.items[].status",
+                  "type": "data.enums.account.enums.AccountStatus",
+                  "nullable": true,
+                  "edit": false
+                },
+                {
+                  "description": "账号创建时间",
+                  "id": "createdAt",
+                  "value": "cap.services.account.schemas.AccountPage.items[].created_at",
+                  "type": "_types.basics.timestamp.long",
+                  "nullable": true,
+                  "edit": false
+                }
+              ]
             }
           ]
         }
@@ -243,9 +241,31 @@ export const pageMeta = {
       ]
     }
   },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    }
+  },
   "actions": [
     {
-      "name": "_activate",
+      "name": "activate",
       "summary": "激活账号",
       "steps": [
         {
@@ -255,7 +275,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "status",
-              "value": "feature.pages.account_list.actions._loadList.steps.load.output.page.items.status",
+              "value": "feature.pages.account_list.actions.loadList.steps.load.output.page.items.status",
               "description": "输入 status"
             }
           ],
@@ -277,15 +297,19 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "feature.pages.account_list.actions._loadList.steps.load.output.page.items.id",
+              "value": "feature.pages.account_list.actions.loadList.steps.load.output.page.items.id",
               "description": "输入 id"
             }
           ],
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
-              "show": "toast",
+              "code": 60007,
               "description": "账号已删除",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.account.operations.activate.steps.guard",
                 "feature.flows.account.operations.activate.steps.activate"
@@ -293,8 +317,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
-              "show": "toast",
+              "code": 60006,
               "description": "当前状态不允许该操作",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.account.operations.activate.steps.guard",
                 "feature.flows.account.operations.activate.steps.activate"
@@ -302,8 +330,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountNotFound",
-              "show": "toast",
+              "code": 60001,
               "description": "账号不存在",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.account.operations.activate.steps.guard",
                 "feature.flows.account.operations.activate.steps.activate"
@@ -316,7 +348,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_create",
+      "name": "create",
       "summary": "新建账号",
       "steps": [
         {
@@ -332,7 +364,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_delete",
+      "name": "delete",
       "summary": "删除账号",
       "steps": [
         {
@@ -342,55 +374,67 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "feature.pages.account_list.actions._loadList.steps.load.output.page.items.id",
+              "value": "feature.pages.account_list.actions.loadList.steps.load.output.page.items.id",
               "description": "输入 id"
             }
           ],
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
-              "show": "toast",
+              "code": 60007,
               "description": "账号已删除",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.account.operations.delete.steps.delete"
               ]
             },
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
-              "show": "toast",
+              "code": 60006,
               "description": "当前状态不允许该操作",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.account.operations.delete.steps.delete"
               ]
             },
             {
               "error": "platform.errors.account.errors.AccountNotFound",
-              "show": "toast",
+              "code": 60001,
               "description": "账号不存在",
-              "sources": [
-                "feature.flows.account.operations.delete.steps.delete"
-              ]
-            },
-            {
-              "error": "platform.errors.base.errors.CommonInternal",
-              "show": "alert",
-              "description": "服务端错误",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.account.operations.delete.steps.delete"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthEmailTaken",
-              "show": "field",
+              "code": 60012,
               "description": "邮箱已被绑定",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.delete.steps.delete"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthPhoneTaken",
-              "show": "field",
+              "code": 60011,
               "description": "手机号已被绑定",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.delete.steps.delete"
               ]
@@ -402,7 +446,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_loadList",
+      "name": "loadList",
       "summary": "加载账号列表",
       "params": [
         {
@@ -430,7 +474,7 @@ export const pageMeta = {
         {
           "id": "page",
           "type": "cap.services.account.schemas.AccountPage",
-          "value": "feature.pages.account_list.actions._loadList.steps.load.output.page",
+          "value": "feature.pages.account_list.actions.loadList.steps.load.output.page",
           "nullable": false
         }
       ],
@@ -471,7 +515,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_openCurrentAccount",
+      "name": "openCurrentAccount",
       "summary": "进入当前账号",
       "steps": [
         {
@@ -487,7 +531,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_openDictionary",
+      "name": "openDictionary",
       "summary": "进入字典管理",
       "steps": [
         {
@@ -503,7 +547,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_openFiltersDrawer",
+      "name": "openFiltersDrawer",
       "summary": "打开筛选抽屉",
       "steps": [
         {
@@ -585,8 +629,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -603,11 +647,11 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_accountTable = () => isVisible("accountTable") ? renderWidget('table', { columns: columns_accountTable, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]).map(normalizeRow) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? []).map(normalizeRow)), view: "default", size: "default", rowTestId: "page.account_list.row.accountTable" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value), 'cell-createdAt': ({ value }: { value: unknown }) => fieldDisplay("createdAt", value), 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions._activate", disabled: !isEnabled("accountTable", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions._activate", undefined, row) }, () => "激活"), renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions._delete", disabled: !isEnabled("accountTable", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions._delete", undefined, row) }, () => "删除")]) }) : null
-    const render_createBtn = () => isVisible("createBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions._create", disabled: !isEnabled("createBtn", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions._create") }, () => "新建账号") : null
-    const render_currentAccountNav = () => isVisible("currentAccountNav") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions._openCurrentAccount", disabled: !isEnabled("currentAccountNav", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions._openCurrentAccount") }, () => "当前账号") : null
-    const render_dictionaryNav = () => isVisible("dictionaryNav") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions._openDictionary", disabled: !isEnabled("dictionaryNav", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions._openDictionary") }, () => "字典管理") : null
-    const render_filterDrawerBtn = () => isVisible("filterDrawerBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions._openFiltersDrawer", disabled: !isEnabled("filterDrawerBtn", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions._openFiltersDrawer") }, () => "筛选（抽屉）") : null
+    const render_accountTable = () => isVisible("accountTable") ? renderWidget('table', { columns: columns_accountTable, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]).map(normalizeRow) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? []).map(normalizeRow)), view: "default", size: "default", rowTestId: "page.account_list.row.accountTable" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value), 'cell-createdAt': ({ value }: { value: unknown }) => fieldDisplay("createdAt", value), 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions.activate", disabled: !isEnabled("accountTable"), onClick: () => emit('action', "feature.pages.account_list.actions.activate", undefined, row) }, () => "激活"), renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions.delete", disabled: !isEnabled("accountTable"), onClick: () => emit('action', "feature.pages.account_list.actions.delete", undefined, row) }, () => "删除")]) }) : null
+    const render_createBtn = () => isVisible("createBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.create", disabled: !isEnabled("createBtn"), onClick: () => emit('action', "feature.pages.account_list.actions.create") }, () => "新建账号") : null
+    const render_currentAccountNav = () => isVisible("currentAccountNav") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.openCurrentAccount", disabled: !isEnabled("currentAccountNav"), onClick: () => emit('action', "feature.pages.account_list.actions.openCurrentAccount") }, () => "当前账号") : null
+    const render_dictionaryNav = () => isVisible("dictionaryNav") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.openDictionary", disabled: !isEnabled("dictionaryNav"), onClick: () => emit('action', "feature.pages.account_list.actions.openDictionary") }, () => "字典管理") : null
+    const render_filterDrawerBtn = () => isVisible("filterDrawerBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions.openFiltersDrawer", disabled: !isEnabled("filterDrawerBtn"), onClick: () => emit('action', "feature.pages.account_list.actions.openFiltersDrawer") }, () => "筛选（抽屉）") : null
     const render_filters = () => isVisible("filters") ? renderWidget('filters', { class: 'ui-filters' }, filterSpecs.map((filter) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, filter.label || filter.name), h('select', { class: 'ui-select' }, filter.options.map((option) => h('option', { value: option.value }, option.label)))]))) : null
     const render_pager = () => isVisible("pager") ? renderWidget('pagination', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     return () => renderWidget("dashboard", { class: "ui-dashboard", 'data-page': "account_list", 'data-presentation': "route", 'data-testid': "page.account_list" }, [

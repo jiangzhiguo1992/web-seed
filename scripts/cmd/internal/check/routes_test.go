@@ -7,23 +7,6 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
-func TestPageOwnerClientRegistered(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry.yaml", `clients:
-  admin: { }
-`)
-	c := &Checker{root: root}
-	c.checkPageClients("x.yaml", &pageInfo{OwnerClient: "platform.registry.clients.ghost"})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must be a registered platform client") {
-		t.Fatalf("unregistered page owner not reported: %v", c.errs)
-	}
-	c.errs = nil
-	c.checkPageClients("x.yaml", &pageInfo{OwnerClient: "platform.registry.clients.admin"})
-	if len(c.errs) != 0 {
-		t.Fatalf("registered page owner reported: %v", c.errs)
-	}
-}
-
 func writeTestPageContract(t *testing.T, root, id, name, owner string) {
 	t.Helper()
 	writeCapFile(t, root, "contracts/features/pages/"+name+".yaml", `id: `+id+`
@@ -157,33 +140,6 @@ func TestRouteRedirectTargetsAndCycles(t *testing.T) {
 	}
 }
 
-func TestPageActionEffects(t *testing.T) {
-	c := &Checker{pages: map[string]*pageInfo{}}
-	doc := map[string]any{
-		"info": map[string]any{"name": "x", "summary": "x"},
-		"actions": map[string]any{
-			"go": map[string]any{
-				"steps": []any{
-					map[string]any{"id": "nav", "kind": "views", "summary": "nav", "views": map[string]any{"kind": "navigate", "target": "feature.routes.admin.missing"}, "goto": "$end"},
-					map[string]any{"id": "open", "kind": "views", "summary": "open", "views": map[string]any{"kind": "open_page", "target": "feature.pages.missing"}, "goto": "$end"},
-					map[string]any{"id": "refresh", "kind": "views", "summary": "refresh", "views": map[string]any{"kind": "refresh", "target": "missing"}, "goto": "$end"},
-					map[string]any{"id": "close", "kind": "views", "summary": "close", "views": map[string]any{"kind": "close_self"}, "goto": "$end"},
-				},
-			},
-		},
-	}
-	pi := buildPageInfo("feature.pages.x", doc)
-	pi.IsRoute = true
-	c.pages = map[string]*pageInfo{"feature.pages.x": pi}
-	c.checkPageActionSteps("x.yaml", pi)
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"unknown route", "unknown page", "must be a widget path from feature.pages"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in %v", want, c.errs)
-		}
-	}
-}
-
 func TestServicePageSchema(t *testing.T) {
 	c := &Checker{}
 	c.checkPageSchemas(map[string]any{
@@ -262,62 +218,5 @@ gates:
 	c.checkQuality()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "at least one blocking gate") {
 		t.Fatalf("missing blocking gate not reported: %v", c.errs)
-	}
-}
-
-func TestOpenPageClosure(t *testing.T) {
-	c := &Checker{
-		pages: map[string]*pageInfo{
-			"feature.pages.dialog": {ID: "feature.pages.dialog"},
-		},
-	}
-	c.checkOpenPageClosure()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "non-route page must be opened by an open_page step") {
-		t.Fatalf("orphan dialog page not reported: %v", c.errs)
-	}
-	c.errs = nil
-	c.pages["feature.pages.host"] = &pageInfo{
-		ID:      "feature.pages.host",
-		IsRoute: true,
-		Actions: map[string]pageActionInfo{
-			"open": {Steps: []pageStepInfo{{Kind: "views", Views: pageStepView{Kind: "open_page", Target: "feature.pages.dialog"}}}},
-		},
-	}
-	c.checkOpenPageClosure()
-	if len(c.errs) != 0 {
-		t.Fatalf("opened dialog page reported: %v", c.errs)
-	}
-}
-
-func TestOpenPageDialogEffects(t *testing.T) {
-	c := &Checker{
-		pages: map[string]*pageInfo{
-			"feature.pages.dialog": {ID: "feature.pages.dialog"},
-		},
-	}
-	host := map[string]any{
-		"info": map[string]any{"name": "host", "summary": "host"},
-		"actions": map[string]any{
-			"open": map[string]any{"steps": []any{
-				map[string]any{"id": "open", "kind": "views", "summary": "open", "views": map[string]any{"kind": "open_page", "target": "feature.pages.dialog"}, "goto": "$end"},
-			}},
-		},
-	}
-	c.checkPageActionSteps("host.yaml", buildPageInfo("feature.pages.host", host))
-	if len(c.errs) != 0 {
-		t.Fatalf("valid open_page reported: %v", c.errs)
-	}
-
-	dialog := map[string]any{
-		"info": map[string]any{"name": "dialog", "summary": "dialog"},
-		"actions": map[string]any{
-			"cancel": map[string]any{"steps": []any{map[string]any{"id": "close", "kind": "views", "summary": "close", "views": map[string]any{"kind": "close_self"}, "goto": "$end"}}},
-		},
-	}
-	c.errs = nil
-	pi := buildPageInfo("feature.pages.dialog", dialog)
-	c.checkPageActionSteps("dialog.yaml", pi)
-	if len(c.errs) != 0 {
-		t.Fatalf("valid close_self reported: %v", c.errs)
 	}
 }

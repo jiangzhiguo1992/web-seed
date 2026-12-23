@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { defineComponent, h, ref, type PropType } from 'vue'
 import CommonToastHost from '../../shared/CommonToastHost.vue'
+import CommonAlertHost from '../../shared/CommonAlertHost.vue'
 import PageShell from '../../shared/PageShell.vue'
 import type { PageRefresh } from '../../shared/page-route'
 import type { PageMeta } from '../../generated/page-types'
@@ -9,6 +10,8 @@ const params = new URLSearchParams(window.location.search)
 const probe = params.get('probe') === '1'
 const page = ref(probe ? 'feature.pages.probe' : (params.get('page') ?? 'feature.pages.account_detail'))
 const fail = params.get('fail') === '1'
+const failCode = params.get('failCode') ?? ''
+const failOperation = params.get('failOperation') ?? ''
 const forbidden = params.get('forbidden') === '1'
 const refreshMode = params.get('refresh') === 'prop'
 const routeParams = params.get('id') ? { id: params.get('id') } : undefined
@@ -68,8 +71,8 @@ const probeMeta = {
     'probe.destroyed': { http: 'probe.destroyed' },
   },
   widgetVisibility: { probe_visible: VISIBLE },
-  widgetEnable: { 'probe_action.click': ENABLE },
-  widgetLifecycle: { probe_action: { created: CREATED, destroyed: DESTROYED } },
+  widgetEnable: { probe_action: ENABLE },
+  widgetLifecycle: { probe_action: { showed: CREATED, hided: DESTROYED } },
 } as unknown as PageMeta
 
 const probeLoaders = {
@@ -84,8 +87,8 @@ function onRefresh(payload: PageRefresh) {
 const api = {
   call: async (operation: string, params: Record<string, unknown>) => {
     calls.push({ operation, params })
-    if (fail) {
-      const error = Object.assign(new Error('forced failure'), { code: 'platform.errors.account.errors.AccountAlreadyDeleted' })
+    if (fail || failCode && (!failOperation || operation === failOperation)) {
+      const error = Object.assign(new Error('forced failure'), { code: failCode || 'platform.errors.account.errors.AccountAlreadyDeleted' })
       throw error
     }
     if (operation === 'cap.protocols.http.account.paths.admin.v1.account.post') return { id: 'A-101', number: 'A-101' }
@@ -107,4 +110,5 @@ const api = {
   <PageShell v-else-if="refreshMode" :page="page" :api="api" :route-params="routeParams" :refresh="onRefresh" />
   <PageShell v-else :page="page" :api="api" :route-params="routeParams" @refresh="onRefresh" />
   <CommonToastHost />
+  <CommonAlertHost />
 </template>

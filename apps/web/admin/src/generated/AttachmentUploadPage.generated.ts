@@ -119,7 +119,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.pages.attachment_upload",
@@ -134,8 +134,8 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.attachment_upload.actions._submit",
-          "from": "params"
+          "kind": "to_params",
+          "action": "feature.pages.attachment_upload.actions.submit"
         }
       ],
       "widgets": [
@@ -251,9 +251,31 @@ export const pageMeta = {
       ]
     }
   },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    }
+  },
   "actions": [
     {
-      "name": "_submit",
+      "name": "submit",
       "summary": "创建附件上传",
       "params": [
         {
@@ -321,7 +343,7 @@ export const pageMeta = {
         {
           "id": "ticket",
           "type": "cap.services.attachment.schemas.UploadTicket",
-          "value": "feature.pages.attachment_upload.actions._submit.steps.call.output.ticket",
+          "value": "feature.pages.attachment_upload.actions.submit.steps.call.output.ticket",
           "nullable": false
         }
       ],
@@ -392,8 +414,12 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.common.errors.AttachmentInvalid",
-              "show": "field",
+              "code": 30010,
               "description": "附件字段不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.attachment_upload.ui.body.uploadForm"
+              },
               "sources": [
                 "feature.flows.attachment.operations.createUpload.steps.validateUploadMetadata",
                 "feature.flows.attachment.operations.createUpload.steps.validate",
@@ -402,8 +428,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.common.errors.AttachmentObjectKeyTaken",
-              "show": "inline",
+              "code": 30008,
               "description": "对象 key 已被占用",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.attachment_upload.ui.body.uploadForm"
+              },
               "sources": [
                 "feature.flows.attachment.operations.createUpload.steps.validate",
                 "feature.flows.attachment.operations.createUpload.steps.create"
@@ -411,8 +441,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.common.errors.AttachmentOwnerInvalid",
-              "show": "field",
+              "code": 30009,
               "description": "附件所有者不存在或不可用",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.attachment_upload.ui.body.uploadForm"
+              },
               "sources": [
                 "feature.flows.attachment.operations.createUpload.steps.create"
               ]
@@ -500,8 +534,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -518,7 +552,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_uploadForm = () => isVisible("uploadForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.attachment_upload.actions._submit") } }, [fieldBlock("ownerTableName"), fieldBlock("ownerID"), fieldBlock("purpose"), fieldBlock("sort"), fieldBlock("originalName"), fieldBlock("contentType"), fieldBlock("sizeBytes"), fieldBlock("sha256"), fieldBlock("visibility"), fieldBlock("replacesID"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("uploadForm", 'submit'), 'data-testid': "page.attachment_upload.action.feature.pages.attachment_upload.actions._submit" }, () => '提交')]) : null
+    const render_uploadForm = () => isVisible("uploadForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.attachment_upload.actions.submit") } }, [fieldBlock("ownerTableName"), fieldBlock("ownerID"), fieldBlock("purpose"), fieldBlock("sort"), fieldBlock("originalName"), fieldBlock("contentType"), fieldBlock("sizeBytes"), fieldBlock("sha256"), fieldBlock("visibility"), fieldBlock("replacesID"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("uploadForm"), 'data-testid': "page.attachment_upload.action.feature.pages.attachment_upload.actions.submit" }, () => '提交')]) : null
     return () => renderWidget("page", { class: "ui-dialog ui-page ui-page--centered", 'data-page': "attachment_upload", 'data-presentation': "dialog", 'data-testid': "page.attachment_upload" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.attachment_upload.element.uploadForm" }, [render_uploadForm()]),

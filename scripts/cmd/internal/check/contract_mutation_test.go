@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/yamlstyle"
 )
 
 type contractMutationCase struct {
@@ -264,23 +266,23 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			name:     "duplicate page widget id across slots",
 			file:     "contracts/features/pages/not_found.yaml",
 			old:      "  header: [ ]\n",
-			new:      "  header:\n    - id: backBtn\n      summary: \"重复的页脚按钮 ID\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, action: feature.pages.not_found.actions._back, summary: \"返回上一页\" }\n",
+			new:      "  header:\n    - id: backBtn\n      summary: \"重复的页脚按钮 ID\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, action: feature.pages.not_found.actions.back, summary: \"返回上一页\" }\n",
 			wantRule: "page-structure",
 			wantText: "duplicate widget id backBtn",
 		},
 		{
-			name:     "duplicate page topic consumer",
-			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "    - { id: accountDeleted, consumer: feature.pages.account_detail.actions._refreshAfterDelete }\n",
-			new:      "    - { id: accountDeleted, consumer: feature.pages.account_detail.actions._refreshAfterDelete }\n    - { id: account_updated, consumer: feature.pages.account_detail.actions._refreshAfterDelete }\n",
-			wantRule: "page-topics",
-			wantText: "duplicate topic consumer feature.pages.account_detail.actions._refreshAfterDelete",
+			name:     "topic subscriber must exist",
+			file:     "contracts/features/topics.yaml",
+			old:      "      - feature.pages.account_detail.actions.refreshAfterDelete\n",
+			new:      "      - feature.pages.account_detail.actions.ghostSubscriber\n",
+			wantRule: "topic-structure",
+			wantText: "subscriber feature.pages.account_detail.actions.ghostSubscriber is not a declared container action",
 		},
 		{
 			name:     "duplicate page route entry",
 			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "      - { action: feature.pages.account_create.actions._submit.steps.navigate, value: default }\n",
-			new:      "      - { action: feature.pages.account_create.actions._submit.steps.navigate, value: default }\n      - { action: feature.pages.account_create.actions._submit.steps.navigate, value: default }\n",
+			old:      "      - {action: feature.pages.account_create.actions.submit.steps.navigate, value: default}\n",
+			new:      "      - { action: feature.pages.account_create.actions.submit.steps.navigate, value: default }\n      - { action: feature.pages.account_create.actions.submit.steps.navigate, value: default }\n",
 			wantRule: "page-refs",
 			wantText: "info.routes.entry is stale",
 		},
@@ -303,7 +305,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "page operations input must be an operation param",
 			file:     "contracts/features/pages/account_create.yaml",
-			old:      "          - { id: number, value: params.number, description: \"输入 number\" }\n",
+			old:      "          - {id: number, value: params.number, description: \"输入 number\"}\n",
 			new:      "          - { id: ghost, value: params.number, description: \"输入 number\" }\n",
 			wantRule: "page-params",
 			wantText: "input ghost is not a parameter of feature.flows.account.operations.create",
@@ -311,8 +313,8 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "page operation input type must match operation param",
 			file:     "contracts/features/pages/dictionary_detail.yaml",
-			old:      "          - { id: parentID, value: params.id, description: \"输入 parent_id\" }\n",
-			new:      "          - { id: parentID, value: params.offset, description: \"输入 parent_id\" }\n",
+			old:      "          - {id: parentID, value: params.id, description: \"输入 parent_id\"}\n",
+			new:      "          - {id: parentID, value: params.offset, description: \"输入 parent_id\"}\n",
 			wantRule: "page-params",
 			wantText: "input parentID type _types.customs.PageOffset does not match operation param parentID type _types.customs.Id",
 		},
@@ -335,58 +337,58 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "page info params source type must match operation param",
 			file:     "contracts/features/pages/dictionary_detail.yaml",
-			old:      "      - { id: id, type: _types.customs.Id, required: true, description: \"字典节点 ID\" }\n",
-			new:      "      - { id: id, type: _types.basics.integer.32, required: true, description: \"字典节点 ID\" }\n",
+			old:      "      - {id: id, type: _types.customs.Id, required: true, description: \"字典节点 ID\"}\n",
+			new:      "      - {id: id, type: _types.basics.integer.32, required: true, description: \"字典节点 ID\"}\n",
 			wantRule: "page-params",
 			wantText: "input id type _types.basics.integer.32 does not match operation param id type _types.customs.Id",
 		},
 		{
 			name:     "page actions error must belong to target action error closure",
 			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "          - error: platform.errors.base.errors.CommonForbidden\n            code: 10003\n            show: alert\n            description: \"无权限查看账号\"\n",
-			new:      "          - error: platform.errors.account.errors.AccountUserIdInvalid\n            code: 10003\n            show: alert\n            description: \"无权限查看账号\"\n",
+			old:      "          - error: platform.errors.base.errors.CommonForbidden\n            code: 10003\n            description: \"无权限查看账号\"\n            show: {kind: alert, target: feature.popups.common_alert}\n",
+			new:      "          - error: platform.errors.account.errors.AccountUserIdInvalid\n            code: 10003\n            description: \"无权限查看账号\"\n            show: {kind: alert, target: feature.popups.common_alert}\n",
 			wantRule: "page-lifecycle",
-			wantText: "error platform.errors.account.errors.AccountUserIdInvalid is not in feature.pages.account_detail.actions._loadDetail error closure",
+			wantText: "error platform.errors.account.errors.AccountUserIdInvalid is not in feature.pages.account_detail.actions.loadDetail error closure",
 		},
 		{
 			name:     "page actions lifecycle must map missing target action error",
 			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "          - error: platform.errors.account.errors.AccountNotFound\n            code: 60001\n            show: alert\n            description: \"账号不存在\"\n            sources:\n              - feature.pages.account_detail.actions._loadDetail.steps.load\n",
-			new:      "          - error: platform.errors.base.errors.CommonForbidden\n            code: 60001\n            show: alert\n            description: \"账号不存在\"\n            sources:\n              - feature.pages.account_detail.actions._loadDetail.steps.load\n",
+			old:      "          - error: platform.errors.account.errors.AccountNotFound\n            code: 60001\n            description: \"账号不存在\"\n            show: {kind: alert, target: feature.popups.common_alert}\n            sources:\n              - feature.pages.account_detail.actions.loadDetail.steps.load\n",
+			new:      "          - error: platform.errors.base.errors.CommonForbidden\n            code: 60001\n            description: \"账号不存在\"\n            show: {kind: alert, target: feature.popups.common_alert}\n            sources:\n              - feature.pages.account_detail.actions.loadDetail.steps.load\n",
 			wantRule: "page-lifecycle",
-			wantText: "error platform.errors.account.errors.AccountNotFound from feature.pages.account_detail.actions._loadDetail is not mapped by this step",
+			wantText: "error platform.errors.account.errors.AccountNotFound from feature.pages.account_detail.actions.loadDetail is not mapped by this step",
 		},
 		{
 			name:     "page action call input must be a target param",
 			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "          - { id: id, value: params.id, description: \"账号 ID\" }\n",
-			new:      "          - { id: ghost, value: params.id, description: \"账号 ID\" }\n",
+			old:      "          - {id: id, value: params.id, description: \"账号 ID\"}\n",
+			new:      "          - {id: ghost, value: params.id, description: \"账号 ID\"}\n",
 			wantRule: "page-action-call",
-			wantText: "input ghost is not a parameter of feature.pages.account_detail.actions._loadDetail",
+			wantText: "input ghost is not a parameter of feature.pages.account_detail.actions.loadDetail",
 		},
 		{
 			name:     "page action call input type must match target param",
 			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "      - { id: id, type: _types.customs.Id, nullable: false, description: \"被删除账号的标识\" }\n",
-			new:      "      - { id: id, type: _types.basics.integer.32, nullable: false, description: \"被删除账号的标识\" }\n",
+			old:      "      - {id: id, type: _types.customs.Id, nullable: false, description: \"被删除账号的标识\"}\n",
+			new:      "      - {id: id, type: _types.basics.integer.32, nullable: false, description: \"被删除账号的标识\"}\n",
 			wantRule: "page-action-call",
-			wantText: "input id type _types.basics.integer.32 does not match feature.pages.account_detail.actions._loadDetail param type _types.customs.Id",
+			wantText: "input id type _types.basics.integer.32 does not match feature.pages.account_detail.actions.loadDetail param type _types.customs.Id",
 		},
 		{
 			name:     "page action call must not form a cycle",
 			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "        action: feature.pages.account_detail.actions._loadDetail\n",
-			new:      "        action: feature.pages.account_detail.actions._refreshAfterDelete\n",
+			old:      "        action: feature.pages.account_detail.actions.loadDetail\n",
+			new:      "        action: feature.pages.account_detail.actions.refreshAfterDelete\n",
 			wantRule: "page-action-call",
-			wantText: "action call cycle through feature.pages.account_detail.actions._refreshAfterDelete",
+			wantText: "action call cycle through feature.pages.account_detail.actions.refreshAfterDelete",
 		},
 		{
 			name:     "page action call output must be a target return",
 			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "        output: [ ]\n        errors:\n          - error: platform.errors.account.errors.AccountNotFound\n            code: 60001\n            show: alert\n            description: \"账号不存在\"\n            sources:\n              - feature.pages.account_detail.actions._loadDetail.steps.load\n",
-			new:      "        output:\n          - { id: ghost, type: _types.basics.string, nullable: false }\n        errors:\n          - error: platform.errors.account.errors.AccountNotFound\n            code: 60001\n            show: alert\n            description: \"账号不存在\"\n            sources:\n              - feature.pages.account_detail.actions._loadDetail.steps.load\n",
+			old:      "        output: [ ]\n        errors:\n          - error: platform.errors.account.errors.AccountNotFound\n            code: 60001\n            description: \"账号不存在\"\n            show: {kind: alert, target: feature.popups.common_alert}\n            sources:\n              - feature.pages.account_detail.actions.loadDetail.steps.load\n",
+			new:      "        output:\n          - { id: ghost, type: _types.basics.string, nullable: false }\n        errors:\n          - error: platform.errors.account.errors.AccountNotFound\n            code: 60001\n            description: \"账号不存在\"\n            show: {kind: alert, target: feature.popups.common_alert}\n            sources:\n              - feature.pages.account_detail.actions.loadDetail.steps.load\n",
 			wantRule: "page-action-call",
-			wantText: "output ghost is not a return of feature.pages.account_detail.actions._loadDetail",
+			wantText: "output ghost is not a return of feature.pages.account_detail.actions.loadDetail",
 		},
 		{
 			name:     "page operation error source must produce error",
@@ -399,10 +401,10 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "page action error source must produce error",
 			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "          - error: platform.errors.account.errors.AccountNotFound\n            code: 60001\n            show: alert\n            description: \"账号不存在\"\n            sources:\n              - feature.pages.account_detail.actions._loadDetail.steps.load\n",
-			new:      "          - error: platform.errors.account.errors.AccountNotFound\n            code: 60001\n            show: alert\n            description: \"账号不存在\"\n            sources:\n              - feature.pages.account_detail.actions._loadDetail.steps.call\n",
+			old:      "          - error: platform.errors.account.errors.AccountNotFound\n            code: 60001\n            description: \"账号不存在\"\n            show: {kind: alert, target: feature.popups.common_alert}\n            sources:\n              - feature.pages.account_detail.actions.loadDetail.steps.load\n",
+			new:      "          - error: platform.errors.account.errors.AccountNotFound\n            code: 60001\n            description: \"账号不存在\"\n            show: {kind: alert, target: feature.popups.common_alert}\n            sources:\n              - feature.pages.account_detail.actions.loadDetail.steps.call\n",
 			wantRule: "page-lifecycle",
-			wantText: "error platform.errors.account.errors.AccountNotFound source feature.pages.account_detail.actions._loadDetail.steps.call does not produce the error in feature.pages.account_detail.actions._loadDetail",
+			wantText: "error platform.errors.account.errors.AccountNotFound source feature.pages.account_detail.actions.loadDetail.steps.call does not produce the error in feature.pages.account_detail.actions.loadDetail",
 		},
 		{
 			name:     "page error must not show backend error",
@@ -431,15 +433,15 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "page widget form requires click trigger",
 			file:     "contracts/features/pages/account_create.yaml",
-			old:      "        - { event: click, action: feature.pages.account_create.actions._submit, summary: \"创建账号\" }\n",
-			new:      "        - { event: submit, action: feature.pages.account_create.actions._submit, summary: \"创建账号\" }\n",
+			old:      "        - {event: click, action: feature.pages.account_create.actions.submit, summary: \"创建账号\"}\n",
+			new:      "        - {event: submit, action: feature.pages.account_create.actions.submit, summary: \"创建账号\"}\n",
 			wantRule: "page-widget-shape",
 			wantText: "form requires click trigger",
 		},
 		{
 			name:     "page widget pagination requires exactly one bind",
 			file:     "contracts/features/pages/account_list.yaml",
-			old:      "      summary: \"账号列表分页导航\"\n      kind: navigation\n      widget: _widgets.navigation.pagination.variants.default\n      bind: [ list ]\n",
+			old:      "      summary: \"账号列表分页导航\"\n      kind: navigation\n      widget: _widgets.navigation.pagination.variants.default\n      bind: [sources.list]\n",
 			new:      "      summary: \"账号列表分页导航\"\n      kind: navigation\n      widget: _widgets.navigation.pagination.variants.default\n      bind: [ ]\n",
 			wantRule: "page-widget-shape",
 			wantText: "pagination requires exactly one bind",
@@ -447,23 +449,23 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "page widget table bind must resolve to source fields",
 			file:     "contracts/features/pages/account_list.yaml",
-			old:      "      summary: \"账号列表表格\"\n      kind: display\n      widget: _widgets.display.table.variants.default\n      bind: [ list ]\n",
-			new:      "      summary: \"账号列表表格\"\n      kind: display\n      widget: _widgets.display.table.variants.default\n      bind: [ info ]\n",
+			old:      "      summary: \"账号列表表格\"\n      kind: display\n      widget: _widgets.display.table.variants.default\n      bind: [sources.list]\n",
+			new:      "      summary: \"账号列表表格\"\n      kind: display\n      widget: _widgets.display.table.variants.default\n      bind: [sources.ghost]\n",
 			wantRule: "page-widget-shape",
 			wantText: "table bound sources must declare fields",
 		},
 		{
 			name:     "page widget form bind must resolve to source fields",
 			file:     "contracts/features/pages/account_create.yaml",
-			old:      "      widget: _widgets.input.form.variants.default\n      bind: [ form ]\n",
-			new:      "      widget: _widgets.input.form.variants.default\n      bind: [ info ]\n",
+			old:      "      widget: _widgets.input.form.variants.default\n      bind: [sources.form]\n",
+			new:      "      widget: _widgets.input.form.variants.default\n      bind: [sources.ghost]\n",
 			wantRule: "page-widget-shape",
 			wantText: "form bound sources must declare fields",
 		},
 		{
 			name:     "page widget detail requires bind source fields",
 			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "      summary: \"账号资料详情\"\n      kind: display\n      widget: _widgets.display.detail.variants.default\n      bind: [ detail ]\n",
+			old:      "      summary: \"账号资料详情\"\n      kind: display\n      widget: _widgets.display.detail.variants.default\n      bind: [sources.detail]\n",
 			new:      "      summary: \"账号资料详情\"\n      kind: display\n      widget: _widgets.display.detail.variants.default\n      bind: [ ]\n",
 			wantRule: "page-widget-shape",
 			wantText: "detail requires bind source fields",
@@ -471,7 +473,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "page widget field requires exactly one bind",
 			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "    - id: numberTitle\n      summary: \"账号编号展示\"\n      kind: input\n      widget: _widgets.input.field.variants.default\n      bind: [ detail ]\n",
+			old:      "    - id: numberTitle\n      summary: \"账号编号展示\"\n      kind: input\n      widget: _widgets.input.field.variants.default\n      bind: [sources.detail]\n",
 			new:      "    - id: numberTitle\n      summary: \"账号编号展示\"\n      kind: input\n      widget: _widgets.input.field.variants.default\n      bind: [ ]\n",
 			wantRule: "page-widget-shape",
 			wantText: "field widget requires exactly one bind",
@@ -479,7 +481,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "page widget text requires exactly one bind",
 			file:     "contracts/features/pages/not_found.yaml",
-			old:      "    - id: titleCopy\n      summary: \"404 提示标题\"\n      kind: display\n      widget: _widgets.display.text.variants.body\n      bind: [ info ]\n",
+			old:      "    - id: titleCopy\n      summary: \"404 提示标题\"\n      kind: display\n      widget: _widgets.display.text.variants.body\n      bind: [ info.params.default ]\n",
 			new:      "    - id: titleCopy\n      summary: \"404 提示标题\"\n      kind: display\n      widget: _widgets.display.text.variants.body\n      bind: [ ]\n",
 			wantRule: "page-widget-shape",
 			wantText: "text widget requires exactly one bind",
@@ -487,15 +489,15 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "page widget button requires trigger binding",
 			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "    - id: securityBtn\n      summary: \"账号安全\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, action: feature.pages.account_detail.actions._openSecurity, summary: \"账号安全\" }\n",
+			old:      "    - id: securityBtn\n      summary: \"账号安全\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, action: feature.pages.account_detail.actions.openSecurity, summary: \"账号安全\" }\n",
 			new:      "    - id: securityBtn\n      summary: \"账号安全\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers: [ ]\n",
 			wantRule: "page-widget-shape",
-			wantText: "button requires a trigger binding",
+			wantText: "kind=action requires triggers",
 		},
 		{
 			name:     "page widget form requires bind",
 			file:     "contracts/features/pages/account_create.yaml",
-			old:      "      widget: _widgets.input.form.variants.default\n      bind: [ form ]\n",
+			old:      "      widget: _widgets.input.form.variants.default\n      bind: [sources.form]\n",
 			new:      "      widget: _widgets.input.form.variants.default\n      bind: [ ]\n",
 			wantRule: "page-widget-shape",
 			wantText: "form requires bind",
@@ -519,16 +521,16 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		{
 			name:     "page action param must be consumed",
 			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "          - { id: id, value: params.id, description: \"输入 id\" }\n",
-			new:      "          - { id: id, value: params.other, description: \"输入 id\" }\n",
+			old:      "          - {id: id, value: params.id, description: \"输入 id\"}\n",
+			new:      "          - {id: id, value: params.other, description: \"输入 id\"}\n",
 			wantRule: "page-field-binding",
-			wantText: "action _loadDetail param id is not consumed by a source or step.input",
+			wantText: "action loadDetail param id is not consumed by a source or step.input",
 		},
 		{
 			name:     "edit source field must be consumed by step input",
 			file:     "contracts/features/pages/account_create.yaml",
-			old:      "          - { id: number, value: params.number, description: \"输入 number\" }\n",
-			new:      "          - { id: number, value: params.nickname, description: \"输入 number\" }\n",
+			old:      "          - {id: number, value: params.number, description: \"输入 number\"}\n",
+			new:      "          - {id: number, value: params.nickname, description: \"输入 number\"}\n",
 			wantRule: "page-field-refs",
 			wantText: "form field number is not consumed by any operations step",
 		},
@@ -573,10 +575,15 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 				if !ok {
 					body = sources[tc.file]
 				}
-				if !strings.Contains(body, tc.old) {
+				oldText, newText := tc.old, tc.new
+				if strings.HasPrefix(tc.file, "contracts/features/") {
+					oldText = string(yamlstyle.SpaceFlowCollections([]byte(oldText)))
+					newText = string(yamlstyle.SpaceFlowCollections([]byte(newText)))
+				}
+				if !strings.Contains(body, oldText) {
 					t.Fatalf("mutation target not found in %s: %q", tc.file, tc.old)
 				}
-				bodies[tc.file] = strings.Replace(body, tc.old, tc.new, 1)
+				bodies[tc.file] = strings.Replace(body, oldText, newText, 1)
 			}
 			for file, body := range bodies {
 				path := filepath.Join(tmp, file)

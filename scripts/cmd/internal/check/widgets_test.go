@@ -517,42 +517,6 @@ func TestWidgetMixedKeyOrderFollowsControlOrder(t *testing.T) {
 	}
 }
 
-func TestBuildPageInfoReadsSlotsAndSources(t *testing.T) {
-	doc := map[string]any{
-		"sources": map[string]any{
-			"detail": map[string]any{
-				"actions": []any{map[string]any{"action": "feature.pages.x.actions.load", "from": "returns", "field": "account"}},
-				"widgets": []any{"detail"},
-			},
-		},
-		"info": map[string]any{
-			"name": "x", "summary": "x", "presentation": "dialog",
-			"init": []string{"feature.pages.x.actions.load"},
-		},
-		"ui": map[string]any{
-			"body": []any{
-				map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "props": []any{
-					map[string]any{"bind": "detail", "type": "data.entities.account", "fields": []any{map[string]any{"name": "id", "type": "_types.basics.string"}}},
-				}},
-			},
-			"footer": []any{
-				map[string]any{"id": "back", "widget": "button", "triggers": []any{map[string]any{"on": "click", "action": "feature.pages.x.actions.go"}}},
-			},
-		},
-	}
-	pi := buildPageInfo("feature.pages.x", doc)
-	if _, ok := pi.Sources["detail"]; !ok {
-		t.Fatalf("source detail not indexed: %#v", pi.Sources)
-	}
-	if len(pi.WidgetOrder) != 2 || pi.WidgetOrder[0] != "back" || pi.WidgetOrder[1] != "detail" {
-		t.Fatalf("slot order not indexed: %#v", pi.WidgetOrder)
-	}
-	props := pi.Widgets["detail"].Props
-	if len(props) != 1 || props[0].Bind != "detail" || len(props[0].Fields) != 1 || props[0].Fields[0].Name != "id" {
-		t.Fatalf("widget props not indexed: %#v", pi.Widgets["detail"])
-	}
-}
-
 func TestWidgetPropsAndTriggersKeyOrder(t *testing.T) {
 	body := strings.Replace(widgetRegistryFixture, "    interactive: false\n    base:\n      display: block", "    props:\n      $description: \"properties\"\n    triggers: [click]\n    interactive: false\n    base:\n      display: block", 1)
 	c := widgetTestRoot(t, body)

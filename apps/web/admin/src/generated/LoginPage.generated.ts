@@ -108,7 +108,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.pages.login",
@@ -120,8 +120,8 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.login.actions._submit",
-          "from": "params"
+          "kind": "to_params",
+          "action": "feature.pages.login.actions.submit"
         }
       ],
       "widgets": [
@@ -168,8 +168,8 @@ export const pageMeta = {
     "verify_code_form": {
       "actions": [
         {
-          "action": "feature.pages.login.actions._verifyCode",
-          "from": "params"
+          "kind": "to_params",
+          "action": "feature.pages.login.actions.verifyCode"
         }
       ],
       "widgets": [
@@ -252,9 +252,31 @@ export const pageMeta = {
       ]
     }
   },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    }
+  },
   "actions": [
     {
-      "name": "_back",
+      "name": "back",
       "summary": "返回上一页",
       "steps": [
         {
@@ -270,7 +292,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_sendCode",
+      "name": "sendCode",
       "summary": "发送验证码",
       "params": [
         {
@@ -302,7 +324,7 @@ export const pageMeta = {
         {
           "id": "verification",
           "type": "cap.services.verification.schemas.VerificationSent",
-          "value": "feature.pages.login.actions._sendCode.steps.call.output.verification",
+          "value": "feature.pages.login.actions.sendCode.steps.call.output.verification",
           "nullable": false
         }
       ],
@@ -343,8 +365,12 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AuthEmailInvalid",
-              "show": "field",
+              "code": 60014,
               "description": "邮箱格式不合法",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.auth.operations.sendCode.steps.validateTarget",
                 "feature.flows.auth.operations.sendCode.steps.normalize",
@@ -353,8 +379,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthPhoneInvalid",
-              "show": "field",
+              "code": 60013,
               "description": "手机号格式不合法",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.auth.operations.sendCode.steps.validateTarget",
                 "feature.flows.auth.operations.sendCode.steps.normalize",
@@ -362,18 +392,13 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.base.errors.CommonInternal",
-              "show": "alert",
-              "description": "服务端错误",
-              "sources": [
-                "feature.flows.auth.operations.sendCode.steps.validate",
-                "feature.flows.auth.operations.sendCode.steps.send"
-              ]
-            },
-            {
               "error": "platform.errors.account.errors.AuthVerificationInvalid",
-              "show": "inline",
+              "code": 60016,
               "description": "验证码不正确",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.auth.operations.sendCode.steps.validate",
                 "feature.flows.auth.operations.sendCode.steps.send"
@@ -381,8 +406,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthVerificationTargetInvalid",
-              "show": "field",
+              "code": 60019,
               "description": "验证目标格式不合法",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.auth.operations.sendCode.steps.validateTarget",
                 "feature.flows.auth.operations.sendCode.steps.normalize",
@@ -392,16 +421,24 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthEmailTaken",
-              "show": "field",
+              "code": 60012,
               "description": "邮箱已被绑定",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.auth.operations.sendCode.steps.send"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthPhoneTaken",
-              "show": "field",
+              "code": 60011,
               "description": "手机号已被绑定",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.auth.operations.sendCode.steps.send"
               ]
@@ -413,7 +450,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_submit",
+      "name": "submit",
       "summary": "登录",
       "params": [
         {
@@ -439,7 +476,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.auth.schemas.AuthResult",
-          "value": "feature.pages.login.actions._submit.steps.call.output.result",
+          "value": "feature.pages.login.actions.submit.steps.call.output.result",
           "nullable": false
         }
       ],
@@ -480,7 +517,7 @@ export const pageMeta = {
             },
             {
               "id": "deviceID",
-              "value": "feature.pages.login.actions._submit.steps.readDevice.output.deviceID",
+              "value": "feature.pages.login.actions.submit.steps.readDevice.output.deviceID",
               "description": "输入 device_id"
             }
           ],
@@ -494,8 +531,12 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountSuspended",
-              "show": "inline",
+              "code": 60005,
               "description": "账号已被封禁",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.passwordForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.login.steps.validate",
                 "feature.flows.auth.operations.login.steps.login"
@@ -503,16 +544,24 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthEmailInvalid",
-              "show": "field",
+              "code": 60014,
               "description": "邮箱格式不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.passwordForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.login.steps.login"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthInvalidCredentials",
-              "show": "inline",
+              "code": 60008,
               "description": "账号标识或凭据不正确",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.passwordForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.login.steps.validateLoginForm",
                 "feature.flows.auth.operations.login.steps.validate",
@@ -521,49 +570,49 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthLocked",
-              "show": "inline",
+              "code": 60009,
               "description": "认证已锁定，请稍后再试",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.passwordForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.login.steps.validate",
                 "feature.flows.auth.operations.login.steps.login"
               ]
             },
             {
-              "error": "platform.errors.base.errors.CommonInternal",
-              "show": "alert",
-              "description": "服务端错误",
-              "sources": [
-                "feature.flows.auth.operations.login.steps.login"
-              ]
-            },
-            {
-              "error": "platform.errors.account.errors.AuthTokenInvalid",
-              "show": "inline",
-              "description": "令牌无效",
-              "sources": [
-                "feature.flows.auth.operations.login.steps.login"
-              ]
-            },
-            {
               "error": "platform.errors.account.errors.AuthEmailTaken",
-              "show": "field",
+              "code": 60012,
               "description": "邮箱已被绑定",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.passwordForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.login.steps.login"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthPhoneTaken",
-              "show": "field",
+              "code": 60011,
               "description": "手机号已被绑定",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.passwordForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.login.steps.login"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthUsernameTaken",
-              "show": "field",
+              "code": 60010,
               "description": "登录名已被使用",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.passwordForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.login.steps.login"
               ]
@@ -585,7 +634,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_verifyCode",
+      "name": "verifyCode",
       "summary": "校验验证码",
       "params": [
         {
@@ -623,7 +672,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.verification.schemas.VerificationResult",
-          "value": "feature.pages.login.actions._verifyCode.steps.call.output.result",
+          "value": "feature.pages.login.actions.verifyCode.steps.call.output.result",
           "nullable": false
         }
       ],
@@ -669,8 +718,12 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
-              "show": "toast",
+              "code": 60006,
               "description": "当前状态不允许该操作",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.auth.operations.verifyCode.steps.validate",
                 "feature.flows.auth.operations.verifyCode.steps.verify"
@@ -678,33 +731,36 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthEmailInvalid",
-              "show": "field",
+              "code": 60014,
               "description": "邮箱格式不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.codeForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthPhoneInvalid",
-              "show": "field",
+              "code": 60013,
               "description": "手机号格式不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.codeForm"
+              },
               "sources": [
-                "feature.flows.auth.operations.verifyCode.steps.verify"
-              ]
-            },
-            {
-              "error": "platform.errors.base.errors.CommonInternal",
-              "show": "alert",
-              "description": "服务端错误",
-              "sources": [
-                "feature.flows.auth.operations.verifyCode.steps.validate",
                 "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthVerificationAttemptsExceeded",
-              "show": "inline",
+              "code": 60018,
               "description": "验证码尝试次数过多",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.codeForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.verifyCode.steps.validate",
                 "feature.flows.auth.operations.verifyCode.steps.verify"
@@ -712,8 +768,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthVerificationExpired",
-              "show": "inline",
+              "code": 60017,
               "description": "验证码已过期",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.codeForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.verifyCode.steps.validate",
                 "feature.flows.auth.operations.verifyCode.steps.verify"
@@ -721,8 +781,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthVerificationInvalid",
-              "show": "inline",
+              "code": 60016,
               "description": "验证码不正确",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.codeForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.verifyCode.steps.validateCode",
                 "feature.flows.auth.operations.verifyCode.steps.validate",
@@ -731,8 +795,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthVerificationTargetInvalid",
-              "show": "field",
+              "code": 60019,
               "description": "验证目标格式不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.codeForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.verifyCode.steps.validate",
                 "feature.flows.auth.operations.verifyCode.steps.verify"
@@ -740,16 +808,24 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthEmailTaken",
-              "show": "field",
+              "code": 60012,
               "description": "邮箱已被绑定",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.codeForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthPhoneTaken",
-              "show": "field",
+              "code": 60011,
               "description": "手机号已被绑定",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.login.ui.body.codeForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.verifyCode.steps.verify"
               ]
@@ -827,8 +903,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -845,10 +921,10 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.login.actions._back") }, () => "返回上一页") : null
-    const render_codeForm = () => isVisible("codeForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions._verifyCode") } }, [fieldBlock("authType"), fieldBlock("identifier"), fieldBlock("purpose"), fieldBlock("accountID"), fieldBlock("code"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("codeForm", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions._verifyCode" }, () => '提交')]) : null
-    const render_passwordForm = () => isVisible("passwordForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions._submit") } }, [fieldBlock("authType"), fieldBlock("identifier"), fieldBlock("password"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("passwordForm", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions._submit" }, () => '提交')]) : null
-    const render_sendCodeBtn = () => isVisible("sendCodeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions._sendCode", disabled: !isEnabled("sendCodeBtn", 'click'), onClick: () => emit('action', "feature.pages.login.actions._sendCode") }, () => "发送验证码") : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions.back", disabled: !isEnabled("backBtn"), onClick: () => emit('action', "feature.pages.login.actions.back") }, () => "返回上一页") : null
+    const render_codeForm = () => isVisible("codeForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions.verifyCode") } }, [fieldBlock("authType"), fieldBlock("identifier"), fieldBlock("purpose"), fieldBlock("accountID"), fieldBlock("code"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("codeForm"), 'data-testid': "page.login.action.feature.pages.login.actions.verifyCode" }, () => '提交')]) : null
+    const render_passwordForm = () => isVisible("passwordForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions.submit") } }, [fieldBlock("authType"), fieldBlock("identifier"), fieldBlock("password"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("passwordForm"), 'data-testid': "page.login.action.feature.pages.login.actions.submit" }, () => '提交')]) : null
+    const render_sendCodeBtn = () => isVisible("sendCodeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions.sendCode", disabled: !isEnabled("sendCodeBtn"), onClick: () => emit('action', "feature.pages.login.actions.sendCode") }, () => "发送验证码") : null
     return () => renderWidget("auth", { class: "ui-auth ui-auth--card", 'data-page': "login", 'data-presentation': "route", 'data-testid': "page.login" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.login.element.backBtn" }, [render_backBtn()]),

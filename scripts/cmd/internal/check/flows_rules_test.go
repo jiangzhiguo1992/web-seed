@@ -48,30 +48,16 @@ rules:
 func validFlowPageYAML() string {
 	return `id: feature.pages.x
 summary: "x"
-page: { name: x, presentation: route }
-ui:
-  body:
-    - { id: submit_form, widget: form, props: { fields: [ id ] }, triggers: [ { on: submit, action: submit } ] }
-  fields:
-    - id: id
-      widget: string
-      bind:
-        write: form.id
-        mode: write
-        to: [ { widget: submit_form, prop: fields } ]
+owner_client: platform.registry.clients.web
+info:
+  name: XPage
 actions:
   submit:
     summary: "提交"
-    params: []
-    returns: []
     steps:
       - id: call
         kind: operations
         summary: "调用创建接口"
-        input:
-          - { id: id, value: form.id, description: "id" }
-        output: [ ]
-        errors: [ ]
         operation: feature.flows.x.operations.create
         goto: $end
 `
@@ -110,7 +96,6 @@ func newFlowChecker(t *testing.T, flow, page string) *Checker {
 		},
 		errorUsedBy: map[string][]i18nusage.Ref{},
 	}
-	c.pages = nil
 	c.errs = nil
 	c.checkFeatureFlows()
 	return c
@@ -118,7 +103,6 @@ func newFlowChecker(t *testing.T, flow, page string) *Checker {
 
 func reloadFlow(t *testing.T, c *Checker, flow string) {
 	writeCapFile(t, c.root, "contracts/features/flows/x.yaml", flow)
-	c.pages = nil
 	c.errs = nil
 	c.checkFeatureFlows()
 }
@@ -233,82 +217,6 @@ func TestFlowDataBoundaryTextIsProse(t *testing.T) {
 	})
 	if len(c.errs) != 0 {
 		t.Fatalf("rule text must be treated as prose: %v", c.errs)
-	}
-}
-
-func TestPageActionAndFieldRules(t *testing.T) {
-	c := &Checker{errCodeSet: map[string]bool{}}
-	c.pageFlowOps = map[string]pageFlowOp{
-		"feature.flows.x.operations.go": {ID: "feature.flows.x.operations.go", Errors: map[string]bool{"platform.errors.x.errors.Nope": true}},
-	}
-	lifecycleDoc := map[string]any{
-		"actions": map[string]any{
-			"submit": map[string]any{
-				"summary": "submit",
-				"steps": []any{map[string]any{
-					"id": "call", "kind": "operations", "summary": "call",
-					"operation": "feature.flows.x.operations.go", "goto": "$end",
-					"errors": []any{map[string]any{"error": "platform.errors.x.errors.Nope", "show": "toast"}},
-				}},
-			},
-		},
-	}
-	c.checkPageActionSteps("x.yaml", buildPageInfo("feature.pages.x", lifecycleDoc))
-	mustContainRule(t, c.errs, "page-lifecycle")
-
-	c = &Checker{
-		entities: map[string]*entityInfo{
-			"data.entities.x": {Fields: []entityFieldInfo{
-				{JSONName: "known", Sensitivity: "public"},
-				{JSONName: "password", Sensitivity: "secret"},
-			}},
-		},
-		pageFlowOps: map[string]pageFlowOp{
-			"feature.flows.x.operations.get": {ID: "feature.flows.x.operations.get"},
-		},
-	}
-	ghostDoc := map[string]any{
-		"info": map[string]any{"name": "x", "summary": "x"},
-		"sources": map[string]any{
-			"detail": map[string]any{
-				"actions": []any{map[string]any{"action": "feature.pages.x.actions.load", "from": "returns", "field": "page"}},
-				"widgets": []any{"detail"},
-			},
-		},
-		"actions": map[string]any{
-			"load": map[string]any{"summary": "load", "params": []any{}, "returns": []any{map[string]any{"id": "page", "type": "data.entities.x", "description": "x"}}, "steps": []any{map[string]any{"id": "load", "kind": "when", "summary": "load", "input": []any{map[string]any{"id": "x", "value": "params.x"}}, "when": []any{map[string]any{"inputs": []any{"x"}, "description": "x 非空时跳转", "goto": "$end"}}, "goto": "$end"}}},
-		},
-		"ui": map[string]any{
-			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "props": []any{map[string]any{"bind": "detail", "type": "data.entities.x", "fields": []any{map[string]any{"name": "ghost", "type": "_types.basics.string", "nullable": true, "edit": false}}}}}},
-		},
-	}
-	ghostPi := buildPageInfo("feature.pages.x", ghostDoc)
-	c.checkWidgetProps("x.yaml", "ui.detail", ghostPi.Widgets["detail"], ghostPi)
-	mustContainRule(t, c.errs, "page-widget-binds")
-
-	c.errs = nil
-	secretDoc := map[string]any{
-		"info": map[string]any{"name": "x", "summary": "x"},
-		"sources": map[string]any{
-			"detail": map[string]any{
-				"actions": []any{map[string]any{"action": "feature.pages.x.actions.load", "from": "returns", "field": "page"}},
-				"widgets": []any{"detail"},
-			},
-		},
-		"actions": map[string]any{
-			"load": map[string]any{"summary": "load", "params": []any{}, "returns": []any{map[string]any{"id": "page", "type": "data.entities.x", "description": "x"}}, "steps": []any{map[string]any{"id": "load", "kind": "when", "summary": "load", "input": []any{map[string]any{"id": "x", "value": "params.x"}}, "when": []any{map[string]any{"inputs": []any{"x"}, "description": "x 非空时跳转", "goto": "$end"}}, "goto": "$end"}}},
-		},
-		"ui": map[string]any{
-			"body": []any{map[string]any{"id": "detail", "widget": "_widgets.display.detail.variants.default", "props": []any{map[string]any{"bind": "detail", "type": "data.entities.x", "fields": []any{map[string]any{"name": "password", "type": "_types.basics.string", "nullable": true, "edit": false}}}}}},
-		},
-	}
-	secretPi := buildPageInfo("feature.pages.x", secretDoc)
-	c.checkWidgetProps("x.yaml", "ui.detail", secretPi.Widgets["detail"], secretPi)
-	mustContainRule(t, c.errs, "page-field-sensitivity")
-
-	c.errs = nil
-	if got := strings.Join(c.errs, "\n"); strings.Contains(got, "known") {
-		t.Fatalf("known field should not be reported: %s", got)
 	}
 }
 

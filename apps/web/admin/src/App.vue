@@ -24,6 +24,7 @@ import {
 import type { ChartSeries, SelectOption, TabItem, TableColumn, TableRow } from '@webseed/ui-kit'
 import CurrentAccount from './shared/CurrentAccountHost.vue'
 import CommonToastHost from './shared/CommonToastHost.vue'
+import CommonAlertHost from './shared/CommonAlertHost.vue'
 import PageShell from './shared/PageShell.vue'
 import WidgetHarness from './generated/WidgetHarness.vue'
 import { openCommonToast } from './shared/common-toast'
@@ -225,4 +226,5 @@ const chartSeries: ChartSeries[] = [
 
   </main>
   <CommonToastHost />
+  <CommonAlertHost />
 </template>

@@ -86,12 +86,6 @@ func (c *Checker) checkFeatureFlows() {
 		c.flowOperations[f.ID] = map[string]bool{}
 		c.flowOwnerClient[f.ID] = f.Owner
 		for _, op := range f.Ops {
-			if op.Export && strings.HasPrefix(op.ID, "_") {
-				c.rulef("flow-structure", "%s: exported operation %q must not use the private _ prefix", f.Rel, op.ID)
-			}
-			if !op.Export && !strings.HasPrefix(op.ID, "_") {
-				c.rulef("flow-structure", "%s: unexported operation %q must use the private _ prefix", f.Rel, op.ID)
-			}
 			allOps[op.FullID] = op
 			c.flowOperations[f.ID][op.ID] = true
 			params := map[string]string{}

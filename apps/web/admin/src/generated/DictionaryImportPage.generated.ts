@@ -97,7 +97,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.pages.dictionary_import",
@@ -112,8 +112,8 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.dictionary_import.actions._submit",
-          "from": "params"
+          "kind": "to_params",
+          "action": "feature.pages.dictionary_import.actions.submit"
         }
       ],
       "widgets": [
@@ -148,9 +148,31 @@ export const pageMeta = {
       ]
     }
   },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    }
+  },
   "actions": [
     {
-      "name": "_submit",
+      "name": "submit",
       "summary": "批量导入字典",
       "params": [
         {
@@ -164,7 +186,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.dictionary.schemas.ImportResult",
-          "value": "feature.pages.dictionary_import.actions._submit.steps.call.output.result",
+          "value": "feature.pages.dictionary_import.actions.submit.steps.call.output.result",
           "nullable": false
         }
       ],
@@ -190,16 +212,24 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.common.errors.DictionaryCodeTaken",
-              "show": "inline",
+              "code": 30002,
               "description": "字典编码已被使用",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.dictionary_import.ui.body.importForm"
+              },
               "sources": [
                 "feature.flows.dictionary.operations.import.steps.import"
               ]
             },
             {
               "error": "platform.errors.common.errors.DictionaryInvalid",
-              "show": "inline",
+              "code": 30003,
               "description": "字典字段不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.dictionary_import.ui.body.importForm"
+              },
               "sources": [
                 "feature.flows.dictionary.operations.import.steps.validateImportInput",
                 "feature.flows.dictionary.operations.import.steps.import"
@@ -207,8 +237,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.common.errors.DictionaryParentInvalid",
-              "show": "inline",
+              "code": 30004,
               "description": "父节点不存在或不可用",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.dictionary_import.ui.body.importForm"
+              },
               "sources": [
                 "feature.flows.dictionary.operations.import.steps.import"
               ]
@@ -296,8 +330,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -314,7 +348,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_importForm = () => isVisible("importForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_import.actions._submit") } }, [fieldBlock("input"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("importForm", 'submit'), 'data-testid': "page.dictionary_import.action.feature.pages.dictionary_import.actions._submit" }, () => '提交')]) : null
+    const render_importForm = () => isVisible("importForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_import.actions.submit") } }, [fieldBlock("input"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("importForm"), 'data-testid': "page.dictionary_import.action.feature.pages.dictionary_import.actions.submit" }, () => '提交')]) : null
     return () => renderWidget("page", { class: "ui-dialog ui-page ui-page--centered", 'data-page': "dictionary_import", 'data-presentation': "dialog", 'data-testid': "page.dictionary_import" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_import.element.importForm" }, [render_importForm()]),

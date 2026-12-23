@@ -1146,3 +1146,20 @@ func TestServiceQueryModule(t *testing.T) {
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	mustContainRule(t, c.errs, "service-query-module")
 }
+
+func TestServiceWhenRefsRuleID(t *testing.T) {
+	c := &Checker{}
+	doc := map[string]any{
+		"summary": "x",
+		"params":  []any{map[string]any{"id": "flag", "type": "boolean"}},
+		"returns": []any{},
+		"steps": []any{map[string]any{
+			"id": "branch", "kind": "when", "summary": "x", "goto": "$end",
+			"input": []any{map[string]any{"id": "flag", "value": "params.flag", "description": "x"}},
+			"when":  []any{map[string]any{"inputs": []any{"missing"}, "description": "missing 为真时跳转", "goto": "$end"}},
+		}},
+	}
+	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x",
+		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	mustContainRule(t, c.errs, "service-when-refs")
+}

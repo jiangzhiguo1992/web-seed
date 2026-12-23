@@ -454,7 +454,8 @@ stability: draft
 do_not: ["page"]
 info:
   name: ScaffoldPage
-  params: {}
+  params:
+    default: []
   returns: {}
   routes:
     entry: []
@@ -462,10 +463,11 @@ info:
     pages: []
     iframes: []
     popups: []
+  flows: []
   topics: []
   exports: []
   inits:
-    - feature.pages.scaffold.actions._load
+    - feature.pages.scaffold.actions.load
 ui:
   page: _widgets.page.page.variants.default
   header: []
@@ -476,14 +478,14 @@ ui:
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: feature.pages.scaffold.actions._open, summary: "打开自身" }
+        - { event: click, action: feature.pages.scaffold.actions.open, summary: "打开自身" }
     - id: closeBtn
       summary: "关闭自身"
       kind: action
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: feature.pages.scaffold.actions._close, summary: "关闭自身" }
+        - { event: click, action: feature.pages.scaffold.actions.close, summary: "关闭自身" }
   nav: []
   aside: []
   body:
@@ -491,11 +493,10 @@ ui:
       summary: "标题"
       kind: display
       widget: _widgets.display.text.variants.body
-      bind:
-        - info
+      bind: [ info.params.default ]
 sources: {}
 actions:
-  _load:
+  load:
     summary: "加载"
     params: []
     returns: []
@@ -508,7 +509,7 @@ actions:
         errors: []
         operation: feature.flows.scaffold.operations.example
         goto: $end
-  _open:
+  open:
     summary: "打开自身"
     params: []
     returns: []
@@ -521,7 +522,7 @@ actions:
         errors: []
         views: {kind: page_in, target: feature.pages.scaffold}
         goto: $end
-  _close:
+  close:
     summary: "关闭自身"
     params: []
     returns: []
@@ -778,7 +779,8 @@ stability: draft
 do_not: ["page"]
 info:
   name: ScaffoldPage
-  params: {}
+  params:
+    default: []
   returns: {}
   routes:
     entry: []
@@ -786,10 +788,11 @@ info:
     pages: []
     iframes: []
     popups: []
+  flows: []
   topics: []
   exports: []
   inits:
-    - feature.pages.scaffold.actions._load
+    - feature.pages.scaffold.actions.load
 ui:
   page: _widgets.page.page.variants.default
   header: []
@@ -800,14 +803,14 @@ ui:
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: feature.pages.scaffold.actions._open, summary: "打开自身" }
+        - { event: click, action: feature.pages.scaffold.actions.open, summary: "打开自身" }
     - id: closeBtn
       summary: "关闭自身"
       kind: action
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: feature.pages.scaffold.actions._close, summary: "关闭自身" }
+        - { event: click, action: feature.pages.scaffold.actions.close, summary: "关闭自身" }
   nav: []
   aside: []
   body:
@@ -815,11 +818,10 @@ ui:
       summary: "标题"
       kind: display
       widget: _widgets.display.text.variants.body
-      bind:
-        - info
+      bind: [ info.params.default ]
 sources: {}
 actions:
-  _load:
+  load:
     summary: "加载"
     params: []
     returns: []
@@ -832,7 +834,7 @@ actions:
         errors: []
         operation: feature.flows.scaffold.operations.example
         goto: $end
-  _open:
+  open:
     summary: "打开自身"
     params: []
     returns: []
@@ -845,7 +847,7 @@ actions:
         errors: []
         views: {kind: page_in, target: feature.pages.scaffold}
         goto: $end
-  _close:
+  close:
     summary: "关闭自身"
     params: []
     returns: []

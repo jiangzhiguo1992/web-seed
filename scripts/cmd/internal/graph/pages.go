@@ -109,10 +109,22 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 			from := p.id + ".actions." + actionName
 			for _, rawStep := range asList(action["steps"]) {
 				step, _ := asMap(rawStep)
+				stepID, _ := step["id"].(string)
+				if stepID != "" {
+					for _, rawErr := range asList(step["errors"]) {
+						errEntry, _ := asMap(rawErr)
+						show, _ := asMap(errEntry["show"])
+						switch stringValue(show["kind"]) {
+						case "alert", "toast":
+							if t := docs[stringValue(show["target"])]; t != nil {
+								addKV(get(t.id).entry, from+".steps."+stepID, "")
+							}
+						}
+					}
+				}
 				if stringValue(step["kind"]) != "views" {
 					continue
 				}
-				stepID, _ := step["id"].(string)
 				if stepID == "" {
 					continue
 				}

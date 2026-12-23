@@ -30,6 +30,10 @@ type pageFile struct {
 	Display pageDisplay           `yaml:"-"`
 	// ContainerFamily 是 feature.pages / feature.iframes / feature.popups。
 	ContainerFamily string `yaml:"-"`
+	// TopicMeta 是 pageMeta 下发给运行时的 {id,consumer} 视图，由 topics.yaml 的 subscribers 推导。
+	TopicMeta []pageTopic `yaml:"-"`
+	// RouteCodes 是 feature.routes.codes 下发给运行时的公共业务码统一视图处理映射。
+	RouteCodes map[string]pageErrorShow `yaml:"-"`
 }
 
 // pageDisplay 是字段格式化使用的项目级 locale/timezone，来源是 contracts/project.yaml。
@@ -43,7 +47,6 @@ type pageInfo struct {
 	Summary string                     `yaml:"summary"`
 	Params  map[string][]pageInfoParam `yaml:"params"`
 	Returns map[string][]pageReturn    `yaml:"returns"`
-	Topics  []pageTopic                `yaml:"topics"`
 	Inits   []string                   `yaml:"inits"`
 }
 
@@ -128,9 +131,8 @@ type pageSource struct {
 }
 
 type pageSourceAction struct {
+	Kind   string `yaml:"kind" json:"kind"`
 	Action string `yaml:"action" json:"action"`
-	From   string `yaml:"from" json:"from"`
-	Field  string `yaml:"field" json:"field,omitempty"`
 }
 
 type pageSourceSchema struct {
@@ -145,20 +147,21 @@ type pageProp struct {
 }
 
 type pagePropField struct {
-	Description  string `yaml:"description" json:"description"`
-	ID           string `yaml:"id" json:"id"`
-	Value        string `yaml:"value" json:"value"`
-	Type         string `yaml:"type" json:"type"`
-	Nullable     bool   `yaml:"nullable" json:"nullable"`
-	Default      any    `yaml:"default" json:"default,omitempty"`
-	Edit         bool   `yaml:"edit" json:"edit"`
-	Validation   string `yaml:"validation" json:"validation,omitempty"`
-	Autocomplete string `yaml:"autocomplete" json:"autocomplete,omitempty"`
-	Secret       bool   `yaml:"secret" json:"secret,omitempty"`
-	Render       string `yaml:"-" json:"-"`
-	Enum         string `yaml:"-" json:"-"`
-	Control      string `yaml:"-" json:"-"`
-	SourcePath   string `yaml:"-" json:"-"`
+	Description  string          `yaml:"description" json:"description"`
+	ID           string          `yaml:"id" json:"id"`
+	Value        string          `yaml:"value" json:"value"`
+	Type         string          `yaml:"type" json:"type"`
+	Nullable     bool            `yaml:"nullable" json:"nullable"`
+	Default      any             `yaml:"default" json:"default,omitempty"`
+	Edit         bool            `yaml:"edit" json:"edit"`
+	Validation   string          `yaml:"validation" json:"validation,omitempty"`
+	Autocomplete string          `yaml:"autocomplete" json:"autocomplete,omitempty"`
+	Secret       bool            `yaml:"secret" json:"secret,omitempty"`
+	Fields       []pagePropField `yaml:"fields,omitempty" json:"fields,omitempty"`
+	Render       string          `yaml:"-" json:"-"`
+	Enum         string          `yaml:"-" json:"-"`
+	Control      string          `yaml:"-" json:"-"`
+	SourcePath   string          `yaml:"-" json:"-"`
 }
 
 type pageWidget struct {
@@ -169,9 +172,10 @@ type pageWidget struct {
 	Group       string            `yaml:"-" json:"-"`
 	Variant     string            `yaml:"-" json:"-"`
 	Variants    map[string]string `yaml:"-" json:"-"`
+	Enable      string            `yaml:"enable"`
 	Visible     string            `yaml:"visible"`
-	OnCreated   string            `yaml:"on_created"`
-	OnDestroyed string            `yaml:"on_destroyed"`
+	OnShowed    string            `yaml:"on_showed"`
+	OnHided     string            `yaml:"on_hided"`
 	OnRefreshed string            `yaml:"on_refreshed"`
 	Bind        []string          `yaml:"bind"`
 	// Props 是绑定解析后的内部字段视图，不是契约字段；由 hydrateBindings 从 bind + sources[].schemas 生成。
@@ -182,16 +186,10 @@ type pageWidget struct {
 }
 
 type pageContainer struct {
-	Layout   string              `yaml:"layout" json:"layout"`
-	Scroll   string              `yaml:"scroll" json:"scroll"`
-	Overflow string              `yaml:"overflow" json:"overflow"`
-	Stretch  bool                `yaml:"stretch" json:"stretch"`
-	Items    []pageContainerItem `yaml:"items" json:"items"`
-}
-
-type pageContainerItem struct {
-	ID     string `yaml:"id" json:"id"`
-	Layout string `yaml:"layout" json:"layout"`
+	Layout   string `yaml:"layout" json:"layout"`
+	Scroll   string `yaml:"scroll" json:"scroll"`
+	Overflow string `yaml:"overflow" json:"overflow"`
+	Stretch  bool   `yaml:"stretch" json:"stretch"`
 }
 
 type pageTrigger struct {
@@ -255,11 +253,17 @@ type pageWhenBranch struct {
 	Goto        string   `yaml:"goto" json:"goto"`
 }
 
+type pageErrorShow struct {
+	Kind   string `yaml:"kind" json:"kind"`
+	Target string `yaml:"target" json:"target"`
+}
+
 type pageError struct {
-	Error       string   `yaml:"error" json:"error"`
-	Show        string   `yaml:"show" json:"show"`
-	Description string   `yaml:"description" json:"description"`
-	Sources     []string `yaml:"sources" json:"sources"`
+	Error       string        `yaml:"error" json:"error"`
+	Code        int           `yaml:"code,omitempty" json:"code,omitempty"`
+	Description string        `yaml:"description" json:"description"`
+	Show        pageErrorShow `yaml:"show" json:"show"`
+	Sources     []string      `yaml:"sources" json:"sources"`
 }
 
 type pageFilter struct {
@@ -276,6 +280,23 @@ type pageRouteInfo struct {
 
 // hydrateBindings derives the internal field render model from widget.bind and
 // sources.<key>.schemas[]. It replaces the old inline props field.
+func flattenPagePropFields(schemaType string, fields []pagePropField) []pagePropField {
+	var out []pagePropField
+	for _, field := range fields {
+		next := field
+		if strings.HasPrefix(next.Value, schemaType+".") {
+			next.SourcePath = strings.TrimPrefix(next.Value, schemaType+".")
+		}
+		out = append(out, next)
+		if len(next.Fields) > 0 {
+			out = append(out, flattenPagePropFields(schemaType, next.Fields)...)
+		}
+	}
+	return out
+}
+
+// hydrateBindings derives the internal field render model from widget.bind and
+// sources.<key>.schemas[]. It replaces the old inline props field.
 func (f *pageFile) hydrateBindings() {
 	var walk func([]pageWidget)
 	walk = func(items []pageWidget) {
@@ -283,23 +304,18 @@ func (f *pageFile) hydrateBindings() {
 			w := &items[i]
 			if len(w.Props) == 0 {
 				for _, bind := range w.Bind {
-					if bind == "info" {
+					if strings.HasPrefix(bind, "info.") {
 						w.Props = append(w.Props, pageProp{Bind: "info", Type: "_types.structures.object", Fields: []pagePropField{{ID: "summary", Type: "_types.basics.string", Description: "页面标题", Nullable: false}}})
 						continue
 					}
-					source, ok := f.Sources[bind]
+					key := strings.TrimPrefix(bind, "sources.")
+					source, ok := f.Sources[key]
 					if !ok {
 						continue
 					}
 					for _, schema := range source.Schemas {
-						fields := make([]pagePropField, len(schema.Fields))
-						copy(fields, schema.Fields)
-						for i := range fields {
-							if strings.HasPrefix(fields[i].Value, schema.Type+".") {
-								fields[i].SourcePath = strings.TrimPrefix(fields[i].Value, schema.Type+".")
-							}
-						}
-						w.Props = append(w.Props, pageProp{Bind: bind, Type: schema.Type, Fields: fields})
+						fields := flattenPagePropFields(schema.Type, schema.Fields)
+						w.Props = append(w.Props, pageProp{Bind: key, Type: schema.Type, Fields: fields})
 					}
 				}
 			}
@@ -313,7 +329,6 @@ func (f *pageFile) hydrateBindings() {
 	walk(f.UI.Body)
 }
 
-// loadPageRoutes 返回三类容器 ID -> 路由与声明的 not_found 页面；feature.routes 是唯一挂载源。
 func loadPageRoutes(root string) (map[string]pageRouteInfo, string, error) {
 	routesPath := filepath.Join(root, "contracts/features/routes.yaml")
 	if schema, _, err := contractspec.LoadSchemaByType(root, "feature.routes"); err == nil {
@@ -365,6 +380,24 @@ func loadPageRoutes(root string) (map[string]pageRouteInfo, string, error) {
 	}
 	notFound, _ := doc["not_found"].(string)
 	return out, notFound, nil
+}
+
+func loadPageRouteCodes(root string) (map[string]pageErrorShow, error) {
+	routesPath := filepath.Join(root, "contracts/features/routes.yaml")
+	if schema, _, err := contractspec.LoadSchemaByType(root, "feature.routes"); err == nil {
+		routesPath = filepath.Join(root, schema.Targets.Dir, schema.Targets.Glob)
+	}
+	raw, err := os.ReadFile(routesPath)
+	if err != nil {
+		return nil, err
+	}
+	var doc struct {
+		Codes map[string]pageErrorShow `yaml:"codes"`
+	}
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		return nil, fmt.Errorf("%s: %w", routesPath, err)
+	}
+	return doc.Codes, nil
 }
 
 // asMap/asList are local decoding helpers shared by the page generator.

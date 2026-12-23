@@ -14,13 +14,16 @@ const renderWidget = (widget: string, attrs?: Record<string, unknown> | null, ch
 }
 
 const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; control: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
+  "createdAt": { label: "当前账号创建时间", render: "date", enum: "", widget: "string", control: "date", required: false, autocomplete: "", edit: false, default: null },
   "number": { label: "当前账号的永久编号", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "status": { label: "当前账号生命周期状态", render: "badge", enum: "data.enums.account.enums.AccountStatus", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
 }
 
 const fieldSourceKeys: Record<string, string> = {
+  "createdAt": "created_at",
 }
 const rowFieldSourceKeys: Record<string, string> = {
+  "createdAt": "created_at",
 }
 const readSourcePath = (value: unknown, path: string): unknown => {
   const segments = path.split('.')
@@ -99,12 +102,12 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.pages.current_account",
   "inits": [
-    "_loadCurrent"
+    "loadCurrent"
   ],
   "params": {
     "default": []
@@ -113,13 +116,13 @@ export const pageMeta = {
     "current": {
       "actions": [
         {
-          "action": "feature.pages.current_account.actions._loadCurrent",
-          "from": "returns",
-          "field": "account"
+          "kind": "by_returns",
+          "action": "feature.pages.current_account.actions.loadCurrent"
         }
       ],
       "widgets": [
-        "ui.body.accountInfo"
+        "ui.body.accountInfo",
+        "ui.body.accountSince"
       ],
       "schemas": [
         {
@@ -138,6 +141,14 @@ export const pageMeta = {
               "id": "status",
               "value": "data.entities.account.status",
               "type": "data.enums.account.enums.AccountStatus",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "当前账号创建时间",
+              "id": "createdAt",
+              "value": "data.entities.account.created_at",
+              "type": "_types.basics.timestamp.long",
               "nullable": true,
               "edit": false
             }
@@ -163,9 +174,31 @@ export const pageMeta = {
       ]
     }
   },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    }
+  },
   "actions": [
     {
-      "name": "_back",
+      "name": "back",
       "summary": "返回上一页",
       "steps": [
         {
@@ -181,7 +214,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_backToLogin",
+      "name": "backToLogin",
       "summary": "返回登录",
       "steps": [
         {
@@ -197,13 +230,13 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_loadCurrent",
+      "name": "loadCurrent",
       "summary": "加载当前账号",
       "returns": [
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.current_account.actions._loadCurrent.steps.load.output.account",
+          "value": "feature.pages.current_account.actions.loadCurrent.steps.load.output.account",
           "nullable": false
         }
       ],
@@ -219,39 +252,13 @@ export const pageMeta = {
               "nullable": false
             }
           ],
-          "errors": [
-            {
-              "error": "platform.errors.account.errors.AuthTokenExpired",
-              "show": "alert",
-              "description": "令牌已过期",
-              "sources": [
-                "feature.flows.auth.operations.profile.steps.verify"
-              ]
-            },
-            {
-              "error": "platform.errors.account.errors.AuthTokenInvalid",
-              "show": "alert",
-              "description": "令牌无效",
-              "sources": [
-                "feature.flows.auth.operations.profile.steps.verify"
-              ]
-            },
-            {
-              "error": "platform.errors.base.errors.CommonInternal",
-              "show": "alert",
-              "description": "服务端错误",
-              "sources": [
-                "feature.flows.auth.operations.profile.steps.verify"
-              ]
-            }
-          ],
           "operation": "feature.flows.auth.operations.profile",
           "goto": "$end"
         }
       ]
     },
     {
-      "name": "_logout",
+      "name": "logout",
       "summary": "退出登录",
       "steps": [
         {
@@ -275,26 +282,8 @@ export const pageMeta = {
           "input": [
             {
               "id": "refreshToken",
-              "value": "feature.pages.current_account.actions._logout.steps.readSession.output.refreshToken",
+              "value": "feature.pages.current_account.actions.logout.steps.readSession.output.refreshToken",
               "description": "输入 refresh_token"
-            }
-          ],
-          "errors": [
-            {
-              "error": "platform.errors.account.errors.AuthTokenInvalid",
-              "show": "toast",
-              "description": "令牌无效",
-              "sources": [
-                "feature.flows.auth.operations.logout.steps.logout"
-              ]
-            },
-            {
-              "error": "platform.errors.base.errors.CommonInternal",
-              "show": "alert",
-              "description": "服务端错误",
-              "sources": [
-                "feature.flows.auth.operations.logout.steps.logout"
-              ]
             }
           ],
           "operation": "feature.flows.auth.operations.logout",
@@ -313,7 +302,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_refresh",
+      "name": "refresh",
       "summary": "刷新 JWT",
       "params": [
         {
@@ -335,7 +324,7 @@ export const pageMeta = {
         {
           "id": "result",
           "type": "cap.services.token.schemas.RefreshResult",
-          "value": "feature.pages.current_account.actions._refresh.steps.call.output.result",
+          "value": "feature.pages.current_account.actions.refresh.steps.call.output.result",
           "nullable": false
         }
       ],
@@ -361,7 +350,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "refreshToken",
-              "value": "feature.pages.current_account.actions._refresh.steps.readSession.output.refreshToken",
+              "value": "feature.pages.current_account.actions.refresh.steps.readSession.output.refreshToken",
               "description": "输入 refresh_token"
             }
           ],
@@ -370,33 +359,6 @@ export const pageMeta = {
               "id": "result",
               "type": "cap.services.token.schemas.RefreshResult",
               "nullable": false
-            }
-          ],
-          "errors": [
-            {
-              "error": "platform.errors.base.errors.CommonInternal",
-              "show": "alert",
-              "description": "服务端错误",
-              "sources": [
-                "feature.flows.auth.operations.refresh.steps.refresh"
-              ]
-            },
-            {
-              "error": "platform.errors.account.errors.AuthTokenExpired",
-              "show": "toast",
-              "description": "令牌已过期",
-              "sources": [
-                "feature.flows.auth.operations.refresh.steps.refresh"
-              ]
-            },
-            {
-              "error": "platform.errors.account.errors.AuthTokenInvalid",
-              "show": "toast",
-              "description": "令牌无效",
-              "sources": [
-                "feature.flows.auth.operations.refresh.steps.guard",
-                "feature.flows.auth.operations.refresh.steps.refresh"
-              ]
             }
           ],
           "operation": "feature.flows.auth.operations.refresh",
@@ -495,8 +457,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -514,13 +476,12 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_accountInfo = () => isVisible("accountInfo") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "current"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "current"))]),]) : null
+    const render_accountInfo = () => isVisible("accountInfo") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "current"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "current"))]),h('div', { key: "createdAt" }, [h('span', { class: 'ui-text-label' }, fieldLabel("createdAt")), fieldDisplay("createdAt", fieldValue("createdAt", "current"))]),]) : null
     const render_accountSince = () => isVisible("accountSince") ? renderWidget('date_picker', { modelValue: date_accountSince.value, 'onUpdate:modelValue': (value: string) => { date_accountSince.value = value }, label: '日期', min: "", max: "" }) : null
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions._back") }, () => "返回上一页") : null
-    const render_loginBtn = () => isVisible("loginBtn") ? renderWidget('button', { intent: "ghost", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions._backToLogin", disabled: !isEnabled("loginBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions._backToLogin") }, () => "返回登录") : null
-    const render_logoutBtn = () => isVisible("logoutBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions._logout", disabled: !isEnabled("logoutBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions._logout") }, () => "退出登录") : null
-    const render_profileProgress = () => isVisible("profileProgress") ? renderWidget('progress', { value: 0, variant: "default" }) : null
-    const render_refreshBtn = () => isVisible("refreshBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions._refresh", disabled: !isEnabled("refreshBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions._refresh") }, () => "刷新 JWT") : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.back", disabled: !isEnabled("backBtn"), onClick: () => emit('action', "feature.pages.current_account.actions.back") }, () => "返回上一页") : null
+    const render_loginBtn = () => isVisible("loginBtn") ? renderWidget('button', { intent: "ghost", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.backToLogin", disabled: !isEnabled("loginBtn"), onClick: () => emit('action', "feature.pages.current_account.actions.backToLogin") }, () => "返回登录") : null
+    const render_logoutBtn = () => isVisible("logoutBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.logout", disabled: !isEnabled("logoutBtn"), onClick: () => emit('action', "feature.pages.current_account.actions.logout") }, () => "退出登录") : null
+    const render_refreshBtn = () => isVisible("refreshBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions.refresh", disabled: !isEnabled("refreshBtn"), onClick: () => emit('action', "feature.pages.current_account.actions.refresh") }, () => "刷新 JWT") : null
     return () => renderWidget("page", { class: "ui-page", 'data-page': "current_account", 'data-presentation': "route", 'data-testid': "page.current_account" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.current_account.element.refreshBtn" }, [render_refreshBtn()]),
@@ -531,7 +492,6 @@ export default defineComponent({
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.current_account.element.accountInfo" }, [render_accountInfo()]),
         h('div', { 'data-testid': "page.current_account.element.accountSince" }, [render_accountSince()]),
-        h('div', { 'data-testid': "page.current_account.element.profileProgress" }, [render_profileProgress()]),
       ]),
     ])
   },

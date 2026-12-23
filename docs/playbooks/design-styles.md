@@ -142,7 +142,7 @@ make check-docs           # 文档链接
 - [ ] 每个 variant 都有 `properties` 映射；非 default 的 style 变体至少有一个属性/状态；behavior 变体已显式标注
 - [ ] `apps/web` 中没有未登记的 `ui-*` 变体/尺寸类，也没有裸 `flex-col`/`grid-cols-2/3/4` 绕过 `flex`/`grid` 变体
 - [ ] 每个 part 有 `selector`，且 selector 不逃逸成全局选择器
-- [ ] 每个生成页只使用 `gen_pages` 支持的页面 widget（`page-renderer`）；`make gen-pages-coverage` 对未归类条目直接失败（当前 46/46，已接入 `gen-check-core`/`doctor`）
+- [ ] 每个生成页只使用 `gen_pages` 支持的页面 widget；`make gen-pages-coverage` 对未归类条目直接失败（当前 48/48，已接入 `gen-check-core`/`doctor`）
 - [ ] 所有正文对比度 ≥ 4.5，UI 边界与焦点 ≥ 3.0（WCAG AA），按每个主题×品牌组合
 - [ ] 目标尺寸 ≥ 24px，焦点可见，`prefers-reduced-motion` 时动效为 0ms
 - [ ] `make gen-styles-check` 无 diff

@@ -131,7 +131,7 @@ func (c *Checker) checkClientBindings() {
 	routesRel := "contracts/features/routes.yaml"
 	routesClients := map[string]bool{}
 	for key := range routes {
-		if key == "id" || key == "summary" || key == "schema_version" || key == "stability" || key == "do_not" || key == "not_found" || key == "redirects" {
+		if key == "id" || key == "summary" || key == "schema_version" || key == "stability" || key == "do_not" || key == "not_found" || key == "redirects" || key == "codes" {
 			continue
 		}
 		if _, ok := asMap(routes[key]); ok {

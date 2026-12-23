@@ -5,6 +5,7 @@ import { pageLoaders, pageRoutes } from '../generated/page-registry'
 import { apiError } from '../generated/errors'
 import type { PageAction, PageMeta, PageStep, PageStepInput } from '../generated/page-types'
 import { openCommonToast } from './common-toast'
+import { openCommonAlert } from './common-alert'
 import { pageFromPath, pagePath, pageRouteFromPath, routePath, type PageRefresh } from './page-route'
 
 type PageApi = {
@@ -120,7 +121,7 @@ async function ensureLoaded(page: string | null) {
     await runAction(loaded.value[page], name)
   }
   await evaluateGuards(page)
-  await runLifecycle(page, 'created')
+  await runLifecycle(page, 'showed')
 }
 
 watch(currentPage, (page) => void ensureLoaded(page), { immediate: true })
@@ -170,7 +171,7 @@ async function evaluateGuards(page: string) {
   guardStates.value = { ...guardStates.value, [page]: values }
 }
 
-async function runLifecycle(page: string | null | undefined, phase: 'created' | 'destroyed') {
+async function runLifecycle(page: string | null | undefined, phase: 'showed' | 'hided') {
   if (!page) return
   const entry = loaded.value[page]
   const lifecycle = entry?.meta.widgetLifecycle
@@ -183,7 +184,7 @@ async function runLifecycle(page: string | null | undefined, phase: 'created' | 
   for (const ref of actions) {
     await runAction(entry, ref, undefined, undefined, undefined, undefined, true)
   }
-  if (phase === 'created') void evaluateGuards(page)
+  if (phase === 'showed') void evaluateGuards(page)
 }
 
 async function loadSources(meta: PageMeta, sources: string[], page: string, reportError = true) {
@@ -192,12 +193,11 @@ async function loadSources(meta: PageMeta, sources: string[], page: string, repo
   await Promise.all(sources.map(async (key) => {
     const source = meta.sources?.[key]
     if (!source) return
-    const binding = source.actions.find((item) => item.from === 'returns')
+    const binding = source.actions.find((item) => item.kind === 'by_returns')
     if (!binding) return
     const action = meta.actions.find((item) => item.name === actionNameFromRef(binding.action))
     if (!action) return
-    const step = action.steps.find((item) => item.kind === 'operations' && item.operation && item.output?.some((output) => output.id === binding.field)) ??
-      action.steps.find((item) => item.kind === 'operations' && item.operation)
+    const step = action.steps.find((item) => item.kind === 'operations' && item.operation)
     if (!step?.operation) return
     const loadKey = `${page}:${key}`
     let task = sourceLoads.get(loadKey)
@@ -224,7 +224,7 @@ function closeDialog(refresh: boolean, returns?: Record<string, unknown>) {
   pendingOpen = null
   const closed = dialogPage.value
   const hostPage = pending?.pageID ?? currentPage.value
-  void runLifecycle(closed, 'destroyed')
+  void runLifecycle(closed, 'hided')
   dialogPage.value = null
   dialogData.value = {}
   if (closed) setState(closed, 'idle')
@@ -248,7 +248,7 @@ function switchPage(page: string, mode: 'push' | 'replace' | 'none', params?: Re
   }
   setState(currentPage.value, 'idle')
   setState(page, 'idle')
-  void runLifecycle(currentPage.value, 'destroyed')
+  void runLifecycle(currentPage.value, 'hided')
   currentPage.value = page
   dialogPage.value = null
   dialogData.value = {}
@@ -312,7 +312,7 @@ function onField(name: string, value: unknown, page: string | null) {
 onMounted(() => window.addEventListener('popstate', onPopState))
 onUnmounted(() => {
   window.removeEventListener('popstate', onPopState)
-  void runLifecycle(currentPage.value, 'destroyed')
+  void runLifecycle(currentPage.value, 'hided')
 })
 
 const entry = computed(() => loaded.value[currentPage.value])
@@ -379,8 +379,7 @@ function resolvePageRef(from: string, page: string | null, outputs: Record<strin
     const meta = page ? (loaded.value[page] as LoadedPage | undefined)?.meta : undefined
     for (const [key, source] of Object.entries(meta?.sources ?? {})) {
       for (const binding of source.actions) {
-        if (binding.from !== 'returns' || binding.field !== out) continue
-        if (actionNameFromRef(binding.action) !== action) continue
+        if (binding.kind !== 'by_returns' || actionNameFromRef(binding.action) !== action) continue
         return readPath(dataFor(page)[key], path)
       }
     }
@@ -439,13 +438,26 @@ function errorCode(error: unknown): string {
   return typeof code === 'string' && code !== '' ? code : 'platform.errors.base.errors.CommonInternal'
 }
 
-function handleError(step: PageStep, error: unknown, pageID: string | undefined) {
+function handleError(step: PageStep, error: unknown, pageID: string | undefined, meta?: PageMeta) {
   const code = errorCode(error)
-  const mapping = step.errors?.find((item) => item.error === code)
-  const show = mapping?.show ?? 'toast'
+  let show = step.errors?.find((item) => item.error === code)?.show
+  if (!show) {
+    const bizCode = apiError(code)?.bizCode
+    if (bizCode !== undefined) show = meta?.routeCodes?.[String(bizCode)]
+  }
+  const kind = show?.kind ?? 'toast'
   const message = apiError(code)?.message ?? code
-  if (show === 'toast') {
+  if (kind === 'toast') {
     openCommonToast(`${step.summary}: ${message}`, 'error')
+    return
+  }
+  if (kind === 'alert') {
+    openCommonAlert(`${step.summary}: ${message}`, 'error')
+    return
+  }
+  if (kind === 'page' && show?.target && loaders()[show.target]) {
+    const routeID = Object.entries(routes).find(([, target]) => target === show.target)?.[0]
+    navigateTo(show.target, undefined, routeID)
     return
   }
   setState(pageID, 'error')
@@ -502,7 +514,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
   const sourceActionNames = new Set<string>()
   for (const source of Object.values(meta.sources ?? {})) {
     for (const binding of source.actions) {
-      if (binding.from === 'returns') sourceActionNames.add(actionNameFromRef(binding.action))
+      if (binding.kind === 'by_returns') sourceActionNames.add(actionNameFromRef(binding.action))
     }
   }
   const indexByID = new Map<string, number>()
@@ -540,6 +552,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
         const binding = operationID ? meta.operations?.[operationID] : undefined
         const permissions = binding?.permissions ?? []
         if (!sourceActionNames.has(name) && permissions.some((permission) => !api.can(permission))) {
+          openCommonAlert('无权限执行该操作', 'error')
           setState(pageID, 'forbidden')
           return
         }
@@ -550,8 +563,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
           outputs[step.id] = returns.length > 0 ? { [returns[0]]: value } : value
           for (const [sourceKey, source] of Object.entries(meta.sources ?? {})) {
             for (const sourceBinding of source.actions) {
-              if (sourceBinding.from !== 'returns' || actionNameFromRef(sourceBinding.action) !== name) continue
-              if (sourceBinding.field && !returns.includes(sourceBinding.field) && !step.output?.some((output) => output.id === sourceBinding.field)) continue
+              if (sourceBinding.kind !== 'by_returns' || actionNameFromRef(sourceBinding.action) !== name) continue
               setData(pageID, sourceKey, value)
             }
           }
@@ -619,7 +631,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
     }
     return result
   } catch (error) {
-    if (currentStep) handleError(currentStep, error, pageID)
+    if (currentStep) handleError(currentStep, error, pageID, pageID ? loaded.value[pageID]?.meta : undefined)
     else openCommonToast(String(error), 'error')
   }
 }

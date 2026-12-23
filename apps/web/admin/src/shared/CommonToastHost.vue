@@ -32,7 +32,7 @@ function resumeClose() {
 }
 
 function onAction(action: string) {
-  if (action.endsWith('actions._close') || action === '_close') closeCommonToast()
+  if (action.endsWith('actions.close') || action === 'close') closeCommonToast()
 }
 
 watch(() => current.value?.id, () => {

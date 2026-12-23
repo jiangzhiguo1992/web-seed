@@ -26,13 +26,14 @@ type pageFileScaffold struct {
 }
 
 type pageInfoScaffold struct {
-	Name    string              `yaml:"name"`
-	Params  map[string][]any    `yaml:"params"`
-	Returns map[string][]any    `yaml:"returns"`
-	Routes  pageRoutesScaffold  `yaml:"routes"`
-	Topics  []pageTopicScaffold `yaml:"topics"`
-	Exports []string            `yaml:"exports"`
-	Inits   []string            `yaml:"inits"`
+	Name    string             `yaml:"name"`
+	Params  map[string][]any   `yaml:"params"`
+	Returns map[string][]any   `yaml:"returns"`
+	Routes  pageRoutesScaffold `yaml:"routes"`
+	Flows   []string           `yaml:"flows"`
+	Topics  []string           `yaml:"topics"`
+	Exports []string           `yaml:"exports"`
+	Inits   []string           `yaml:"inits"`
 }
 
 type pageRoutesScaffold struct {
@@ -43,11 +44,6 @@ type pageRoutesScaffold struct {
 	Popups  []any `yaml:"popups"`
 }
 
-type pageTopicScaffold struct {
-	ID       string `yaml:"id"`
-	Consumer string `yaml:"consumer"`
-}
-
 type pageSourceScaffold struct {
 	Schemas []pageSourceSchemaScaffold `yaml:"schemas"`
 	Actions []pageSourceActionScaffold `yaml:"actions"`
@@ -55,9 +51,8 @@ type pageSourceScaffold struct {
 }
 
 type pageSourceActionScaffold struct {
+	Kind   string `yaml:"kind"`
 	Action string `yaml:"action"`
-	From   string `yaml:"from"`
-	Field  string `yaml:"field,omitempty"`
 }
 
 type pageSourceSchemaScaffold struct {
@@ -66,16 +61,17 @@ type pageSourceSchemaScaffold struct {
 }
 
 type pageSourceFieldScaffold struct {
-	Description  string `yaml:"description"`
-	ID           string `yaml:"id"`
-	Value        string `yaml:"value"`
-	Type         string `yaml:"type"`
-	Nullable     bool   `yaml:"nullable"`
-	Default      any    `yaml:"default,omitempty"`
-	Edit         bool   `yaml:"edit,omitempty"`
-	Validation   string `yaml:"validation,omitempty"`
-	Autocomplete string `yaml:"autocomplete,omitempty"`
-	Secret       bool   `yaml:"secret,omitempty"`
+	ID           string                    `yaml:"id"`
+	Description  string                    `yaml:"description"`
+	Value        string                    `yaml:"value"`
+	Type         string                    `yaml:"type"`
+	Nullable     bool                      `yaml:"nullable"`
+	Default      any                       `yaml:"default,omitempty"`
+	Edit         bool                      `yaml:"edit,omitempty"`
+	Validation   string                    `yaml:"validation,omitempty"`
+	Autocomplete string                    `yaml:"autocomplete,omitempty"`
+	Secret       bool                      `yaml:"secret,omitempty"`
+	Fields       []pageSourceFieldScaffold `yaml:"fields,omitempty"`
 }
 
 type pageUIScaffold struct {
@@ -149,11 +145,17 @@ type pageStepOutputScaffold struct {
 	Nullable bool   `yaml:"nullable"`
 }
 
+type pageErrorShowScaffold struct {
+	Kind   string `yaml:"kind"`
+	Target string `yaml:"target"`
+}
+
 type pageErrorScaffold struct {
-	Error       string   `yaml:"error"`
-	Show        string   `yaml:"show"`
-	Description string   `yaml:"description"`
-	Sources     []string `yaml:"sources"`
+	Error       string                `yaml:"error"`
+	Code        int                   `yaml:"code,omitempty"`
+	Description string                `yaml:"description"`
+	Show        pageErrorShowScaffold `yaml:"show"`
+	Sources     []string              `yaml:"sources"`
 }
 
 type pageWhenBranchScaffold struct {
@@ -167,10 +169,11 @@ type pageWidgetScaffold struct {
 	Summary     string                 `yaml:"summary"`
 	Kind        string                 `yaml:"kind"`
 	Widget      string                 `yaml:"widget"`
-	Bind        []string               `yaml:"bind"`
+	Bind        []string               `yaml:"bind,omitempty"`
+	Enable      string                 `yaml:"enable,omitempty"`
 	Visible     string                 `yaml:"visible,omitempty"`
-	OnCreated   string                 `yaml:"on_created,omitempty"`
-	OnDestroyed string                 `yaml:"on_destroyed,omitempty"`
+	OnShowed    string                 `yaml:"on_showed,omitempty"`
+	OnHided     string                 `yaml:"on_hided,omitempty"`
 	OnRefreshed string                 `yaml:"on_refreshed,omitempty"`
 	Triggers    []pageTriggerScaffold  `yaml:"triggers,omitempty"`
 	Container   *pageContainerScaffold `yaml:"container,omitempty"`
@@ -178,22 +181,15 @@ type pageWidgetScaffold struct {
 }
 
 type pageContainerScaffold struct {
-	Layout   string                      `yaml:"layout"`
-	Scroll   string                      `yaml:"scroll"`
-	Overflow string                      `yaml:"overflow"`
-	Stretch  bool                        `yaml:"stretch"`
-	Items    []pageContainerItemScaffold `yaml:"items"`
-}
-
-type pageContainerItemScaffold struct {
-	ID     string `yaml:"id"`
-	Layout string `yaml:"layout"`
+	Layout   string `yaml:"layout"`
+	Scroll   string `yaml:"scroll"`
+	Overflow string `yaml:"overflow"`
+	Stretch  bool   `yaml:"stretch"`
 }
 
 type pageTriggerScaffold struct {
 	Event   string `yaml:"event"`
 	Action  string `yaml:"action"`
-	Enable  string `yaml:"enable,omitempty"`
 	Summary string `yaml:"summary"`
 }
 
@@ -276,7 +272,7 @@ func RenderPagePreset(s *Schema, preset, name, summary string, clients ...string
 		DoNot:         []string{fmt.Sprintf("TODO: %s 实例级负向约束", name)},
 		Info: pageInfoScaffold{
 			Name:    upperCamel(name) + "Page",
-			Params:  map[string][]any{},
+			Params:  map[string][]any{"default": {}},
 			Returns: map[string][]any{},
 			Exports: []string{},
 			Topics:  content.Topics,
@@ -374,7 +370,7 @@ type pageScaffoldContent struct {
 	Footer  []pageWidgetScaffold
 	Sources map[string]pageSourceScaffold
 	Actions map[string]pageActionScaffold
-	Topics  []pageTopicScaffold
+	Topics  []string
 	Inits   []string
 }
 
@@ -386,7 +382,7 @@ func pageScaffold(preset, name, fileID string) (*pageScaffoldContent, error) {
 		Nav:     []pageWidgetScaffold{},
 		Aside:   []pageWidgetScaffold{},
 		Body:    []pageWidgetScaffold{},
-		Topics:  []pageTopicScaffold{},
+		Topics:  []string{},
 		Sources: map[string]pageSourceScaffold{},
 		Actions: map[string]pageActionScaffold{},
 	}
@@ -413,11 +409,11 @@ func pageScaffold(preset, name, fileID string) (*pageScaffoldContent, error) {
 		}
 	}
 	body := func(widget pageWidgetScaffold) { add("body", widget) }
-	actionID := func(action string) string { return fileID + ".actions._" + action }
+	actionID := func(action string) string { return fileID + ".actions." + action }
 	title := func() {
 		body(pageWidgetScaffold{
 			ID: "titleCopy", Summary: "标题", Widget: "_widgets.display.text.variants.body",
-			Bind: []string{"info"},
+			Bind: []string{"info.params.default"},
 		})
 	}
 	readField := func(name string) pageSourceFieldScaffold {
@@ -445,7 +441,7 @@ func pageScaffold(preset, name, fileID string) (*pageScaffoldContent, error) {
 		for _, f := range widgets {
 			params = append(params, pageParamScaffold{ID: f.ID, Type: f.Type, Nullable: f.Nullable, Description: "TODO: 来源参数"})
 		}
-		c.Actions["_"+action] = pageActionScaffold{
+		c.Actions[""+action] = pageActionScaffold{
 			Summary: "加载 " + source,
 			Params:  params,
 			Returns: []pageReturnScaffold{},
@@ -454,7 +450,7 @@ func pageScaffold(preset, name, fileID string) (*pageScaffoldContent, error) {
 		c.Inits = append(c.Inits, actionID(action))
 		c.Sources[source] = pageSourceScaffold{
 			Actions: []pageSourceActionScaffold{{
-				Action: actionID(action), From: "params",
+				Action: actionID(action), Kind: "to_params",
 			}},
 			Widgets: []string{widgetID},
 			Schemas: []pageSourceSchemaScaffold{{Type: "_types.structures.object", Fields: widgets}},
@@ -486,41 +482,41 @@ func pageScaffold(preset, name, fileID string) (*pageScaffoldContent, error) {
 	case "list":
 		title()
 		add("header", pageWidgetScaffold{ID: "createBtn", Summary: "新建", Widget: "_widgets.action.button.variants.primary", Bind: []string{}, Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("create"), Summary: "新建"}}})
-		body(pageWidgetScaffold{ID: "dataTable", Summary: "列表", Widget: "_widgets.display.table.variants.default", Bind: []string{"items"}})
-		add("footer", pageWidgetScaffold{ID: "pager", Summary: "分页", Widget: "_widgets.navigation.pagination.variants.default", Bind: []string{"items"}})
+		body(pageWidgetScaffold{ID: "dataTable", Summary: "列表", Widget: "_widgets.display.table.variants.default", Bind: []string{"sources.items"}})
+		add("footer", pageWidgetScaffold{ID: "pager", Summary: "分页", Widget: "_widgets.navigation.pagination.variants.default", Bind: []string{"sources.items"}, Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("loadItems"), Summary: "翻页"}}})
 		readID := readField("id")
 		load("items", "ui.body.dataTable", []string{"id"}, readID)
 		entry := c.Sources["items"]
 		entry.Widgets = append(entry.Widgets, "ui.footer.pager")
 		c.Sources["items"] = entry
-		c.Actions["_create"] = navAction("新建")
+		c.Actions["create"] = navAction("新建")
 	case "detail":
 		title()
-		body(pageWidgetScaffold{ID: "detailFields", Summary: "详情", Widget: "_widgets.display.detail.variants.default", Bind: []string{"item"}})
+		body(pageWidgetScaffold{ID: "detailFields", Summary: "详情", Widget: "_widgets.display.detail.variants.default", Bind: []string{"sources.item"}})
 		load("item", "ui.body.detailFields", []string{"id"}, readField("id"))
 	case "form":
 		title()
 		f := writeField("name")
-		body(pageWidgetScaffold{ID: "mainForm", Summary: "表单", Widget: "_widgets.input.form.variants.default", Bind: []string{"form"}, Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("submit"), Summary: "提交"}}})
-		c.Actions["_submit"] = formAction("提交", f)
-		c.Sources["form"] = pageSourceScaffold{Actions: []pageSourceActionScaffold{{Action: actionID("submit"), From: "params"}}, Widgets: []string{"ui.body.mainForm"}, Schemas: []pageSourceSchemaScaffold{{Type: "_types.structures.object", Fields: []pageSourceFieldScaffold{f}}}}
+		body(pageWidgetScaffold{ID: "mainForm", Summary: "表单", Widget: "_widgets.input.form.variants.default", Bind: []string{"sources.form"}, Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("submit"), Summary: "提交"}}})
+		c.Actions["submit"] = formAction("提交", f)
+		c.Sources["form"] = pageSourceScaffold{Actions: []pageSourceActionScaffold{{Action: actionID("submit"), Kind: "to_params"}}, Widgets: []string{"ui.body.mainForm"}, Schemas: []pageSourceSchemaScaffold{{Type: "_types.structures.object", Fields: []pageSourceFieldScaffold{f}}}}
 	case "auth":
 		fs := []pageSourceFieldScaffold{writeField("identifier"), writeField("password")}
-		body(pageWidgetScaffold{ID: "mainForm", Summary: "登录表单", Widget: "_widgets.input.form.variants.default", Bind: []string{"form"}, Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("submit"), Summary: "登录"}}})
-		c.Actions["_submit"] = formAction("登录", fs...)
-		c.Sources["form"] = pageSourceScaffold{Actions: []pageSourceActionScaffold{{Action: actionID("submit"), From: "params"}}, Widgets: []string{"ui.body.mainForm"}, Schemas: []pageSourceSchemaScaffold{{Type: "_types.structures.object", Fields: fs}}}
+		body(pageWidgetScaffold{ID: "mainForm", Summary: "登录表单", Widget: "_widgets.input.form.variants.default", Bind: []string{"sources.form"}, Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("submit"), Summary: "登录"}}})
+		c.Actions["submit"] = formAction("登录", fs...)
+		c.Sources["form"] = pageSourceScaffold{Actions: []pageSourceActionScaffold{{Action: actionID("submit"), Kind: "to_params"}}, Widgets: []string{"ui.body.mainForm"}, Schemas: []pageSourceSchemaScaffold{{Type: "_types.structures.object", Fields: fs}}}
 	case "dashboard":
 		title()
-		body(pageWidgetScaffold{ID: "mainChart", Summary: "指标图", Widget: "_widgets.display.chart.variants.default", Bind: []string{"metrics"}})
+		body(pageWidgetScaffold{ID: "mainChart", Summary: "指标图", Widget: "_widgets.display.chart.variants.default", Bind: []string{"sources.metrics"}})
 		load("metrics", "ui.body.mainChart", []string{"label", "value"}, readField("label"), readField("value"))
 	case "activity":
 		title()
-		body(pageWidgetScaffold{ID: "activityTimeline", Summary: "活动流", Widget: "_widgets.display.timeline.variants.default", Bind: []string{"events"}})
+		body(pageWidgetScaffold{ID: "activityTimeline", Summary: "活动流", Widget: "_widgets.display.timeline.variants.default", Bind: []string{"sources.events"}})
 		load("events", "ui.body.activityTimeline", []string{"id"}, readField("id"))
 	case "dialog":
-		body(pageWidgetScaffold{ID: "dialogTitle", Summary: "标题", Widget: "_widgets.display.text.variants.body", Bind: []string{"info"}})
+		body(pageWidgetScaffold{ID: "dialogTitle", Summary: "标题", Widget: "_widgets.display.text.variants.body", Bind: []string{"info.params.default"}})
 		add("footer", pageWidgetScaffold{ID: "cancelBtn", Summary: "关闭", Widget: "_widgets.action.button.variants.secondary", Bind: []string{}, Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("cancel"), Summary: "关闭"}}})
-		c.Actions["_cancel"] = pageActionScaffold{
+		c.Actions["cancel"] = pageActionScaffold{
 			Summary: "关闭", Params: []pageParamScaffold{}, Returns: []pageReturnScaffold{},
 			Steps: []pageStepScaffold{{ID: "close", Kind: "views", Summary: "关闭页面", Input: []pageStepInputScaffold{}, Output: []pageStepOutputScaffold{}, Errors: []pageErrorScaffold{}, Views: &pageStepViewsScaffold{Kind: "page_out", Target: fileID}, Goto: "$end"}},
 		}

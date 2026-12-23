@@ -110,12 +110,12 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.pages.account_security",
   "inits": [
-    "_loadAccount"
+    "loadAccount"
   ],
   "params": {
     "default": [
@@ -130,9 +130,8 @@ export const pageMeta = {
     "account": {
       "actions": [
         {
-          "action": "feature.pages.account_security.actions._loadAccount",
-          "from": "returns",
-          "field": "account"
+          "kind": "by_returns",
+          "action": "feature.pages.account_security.actions.loadAccount"
         }
       ],
       "widgets": [
@@ -165,8 +164,8 @@ export const pageMeta = {
     "bind_email_form": {
       "actions": [
         {
-          "action": "feature.pages.account_security.actions._bindEmail",
-          "from": "params"
+          "kind": "to_params",
+          "action": "feature.pages.account_security.actions.bindEmail"
         }
       ],
       "widgets": [
@@ -210,8 +209,8 @@ export const pageMeta = {
     "bind_phone_form": {
       "actions": [
         {
-          "action": "feature.pages.account_security.actions._bindPhone",
-          "from": "params"
+          "kind": "to_params",
+          "action": "feature.pages.account_security.actions.bindPhone"
         }
       ],
       "widgets": [
@@ -256,8 +255,8 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.account_security.actions._bindPassword",
-          "from": "params"
+          "kind": "to_params",
+          "action": "feature.pages.account_security.actions.bindPassword"
         }
       ],
       "widgets": [
@@ -339,9 +338,31 @@ export const pageMeta = {
       ]
     }
   },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    }
+  },
   "actions": [
     {
-      "name": "_back",
+      "name": "back",
       "summary": "返回账号详情",
       "steps": [
         {
@@ -357,7 +378,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_bindEmail",
+      "name": "bindEmail",
       "summary": "绑定邮箱",
       "params": [
         {
@@ -383,7 +404,7 @@ export const pageMeta = {
         {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthContactBinding",
-          "value": "feature.pages.account_security.actions._bindEmail.steps.call.output.binding",
+          "value": "feature.pages.account_security.actions.bindEmail.steps.call.output.binding",
           "nullable": false
         }
       ],
@@ -424,8 +445,12 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
-              "show": "alert",
+              "code": 60007,
               "description": "账号已删除",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindEmail.steps.validate",
                 "feature.flows.auth.operations.bindEmail.steps.bind"
@@ -433,16 +458,24 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
-              "show": "toast",
+              "code": 60006,
               "description": "当前状态不允许该操作",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindEmail.steps.bind"
               ]
             },
             {
               "error": "platform.errors.account.errors.AccountSuspended",
-              "show": "alert",
+              "code": 60005,
               "description": "账号已被封禁",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindEmail.steps.validate",
                 "feature.flows.auth.operations.bindEmail.steps.bind"
@@ -450,8 +483,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthEmailInvalid",
-              "show": "field",
+              "code": 60014,
               "description": "邮箱格式不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_security.ui.body.emailForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindEmail.steps.validateEmail",
                 "feature.flows.auth.operations.bindEmail.steps.bind"
@@ -459,25 +496,24 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthEmailTaken",
-              "show": "field",
+              "code": 60012,
               "description": "邮箱已被绑定",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_security.ui.body.emailForm"
+              },
               "sources": [
-                "feature.flows.auth.operations.bindEmail.steps.bind"
-              ]
-            },
-            {
-              "error": "platform.errors.base.errors.CommonInternal",
-              "show": "alert",
-              "description": "服务端错误",
-              "sources": [
-                "feature.flows.auth.operations.bindEmail.steps.validate",
                 "feature.flows.auth.operations.bindEmail.steps.bind"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthVerificationTargetInvalid",
-              "show": "field",
+              "code": 60019,
               "description": "验证目标格式不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_security.ui.body.emailForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindEmail.steps.validate",
                 "feature.flows.auth.operations.bindEmail.steps.bind"
@@ -490,7 +526,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_bindPassword",
+      "name": "bindPassword",
       "summary": "设置密码",
       "params": [
         {
@@ -516,7 +552,7 @@ export const pageMeta = {
         {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthPwdBinding",
-          "value": "feature.pages.account_security.actions._bindPassword.steps.call.output.binding",
+          "value": "feature.pages.account_security.actions.bindPassword.steps.call.output.binding",
           "nullable": false
         }
       ],
@@ -557,8 +593,12 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
-              "show": "alert",
+              "code": 60007,
               "description": "账号已删除",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindPassword.steps.validate",
                 "feature.flows.auth.operations.bindPassword.steps.bind"
@@ -566,16 +606,24 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
-              "show": "toast",
+              "code": 60006,
               "description": "当前状态不允许该操作",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindPassword.steps.bind"
               ]
             },
             {
               "error": "platform.errors.account.errors.AccountSuspended",
-              "show": "alert",
+              "code": 60005,
               "description": "账号已被封禁",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindPassword.steps.validate",
                 "feature.flows.auth.operations.bindPassword.steps.bind"
@@ -583,8 +631,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthInvalidCredentials",
-              "show": "field",
+              "code": 60008,
               "description": "账号标识或凭据不正确",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_security.ui.body.passwordForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindPassword.steps.validatePassword",
                 "feature.flows.auth.operations.bindPassword.steps.bind"
@@ -592,16 +644,24 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthUsernameTaken",
-              "show": "field",
+              "code": 60010,
               "description": "登录名已被使用",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_security.ui.body.passwordForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindPassword.steps.bind"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthWeakPassword",
-              "show": "field",
+              "code": 60015,
               "description": "密码强度不足",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_security.ui.body.passwordForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindPassword.steps.validatePassword",
                 "feature.flows.auth.operations.bindPassword.steps.validate",
@@ -609,17 +669,13 @@ export const pageMeta = {
               ]
             },
             {
-              "error": "platform.errors.base.errors.CommonInternal",
-              "show": "alert",
-              "description": "服务端错误",
-              "sources": [
-                "feature.flows.auth.operations.bindPassword.steps.bind"
-              ]
-            },
-            {
               "error": "platform.errors.account.errors.AuthVerificationTargetInvalid",
-              "show": "field",
+              "code": 60019,
               "description": "验证目标格式不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_security.ui.body.passwordForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindPassword.steps.bind"
               ]
@@ -631,7 +687,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_bindPhone",
+      "name": "bindPhone",
       "summary": "绑定手机号",
       "params": [
         {
@@ -657,7 +713,7 @@ export const pageMeta = {
         {
           "id": "binding",
           "type": "cap.services.auth.schemas.AuthContactBinding",
-          "value": "feature.pages.account_security.actions._bindPhone.steps.call.output.binding",
+          "value": "feature.pages.account_security.actions.bindPhone.steps.call.output.binding",
           "nullable": false
         }
       ],
@@ -698,8 +754,12 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
-              "show": "alert",
+              "code": 60007,
               "description": "账号已删除",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindPhone.steps.validate",
                 "feature.flows.auth.operations.bindPhone.steps.bind"
@@ -707,16 +767,24 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
-              "show": "toast",
+              "code": 60006,
               "description": "当前状态不允许该操作",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindPhone.steps.bind"
               ]
             },
             {
               "error": "platform.errors.account.errors.AccountSuspended",
-              "show": "alert",
+              "code": 60005,
               "description": "账号已被封禁",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindPhone.steps.validate",
                 "feature.flows.auth.operations.bindPhone.steps.bind"
@@ -724,8 +792,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthPhoneInvalid",
-              "show": "field",
+              "code": 60013,
               "description": "手机号格式不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_security.ui.body.phoneForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindPhone.steps.validatePhone",
                 "feature.flows.auth.operations.bindPhone.steps.bind"
@@ -733,25 +805,24 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AuthPhoneTaken",
-              "show": "field",
+              "code": 60011,
               "description": "手机号已被绑定",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_security.ui.body.phoneForm"
+              },
               "sources": [
-                "feature.flows.auth.operations.bindPhone.steps.bind"
-              ]
-            },
-            {
-              "error": "platform.errors.base.errors.CommonInternal",
-              "show": "alert",
-              "description": "服务端错误",
-              "sources": [
-                "feature.flows.auth.operations.bindPhone.steps.validate",
                 "feature.flows.auth.operations.bindPhone.steps.bind"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthVerificationTargetInvalid",
-              "show": "field",
+              "code": 60019,
               "description": "验证目标格式不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_security.ui.body.phoneForm"
+              },
               "sources": [
                 "feature.flows.auth.operations.bindPhone.steps.validate",
                 "feature.flows.auth.operations.bindPhone.steps.bind"
@@ -764,7 +835,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_loadAccount",
+      "name": "loadAccount",
       "summary": "加载账号",
       "params": [
         {
@@ -778,7 +849,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.account_security.actions._loadAccount.steps.load.output.account",
+          "value": "feature.pages.account_security.actions.loadAccount.steps.load.output.account",
           "nullable": false
         }
       ],
@@ -804,8 +875,12 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountNotFound",
-              "show": "alert",
+              "code": 60001,
               "description": "账号不存在",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.view.steps.read",
                 "feature.flows.account.operations.view.steps.authorize"
@@ -813,8 +888,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.base.errors.CommonForbidden",
-              "show": "alert",
+              "code": 10003,
               "description": "无权限",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.view.steps.read",
                 "feature.flows.account.operations.view.steps.authorize"
@@ -893,8 +972,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -912,10 +991,10 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_accountInfo = () => isVisible("accountInfo") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "account"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "account"))]),]) : null
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_security.action.feature.pages.account_security.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.account_security.actions._back") }, () => "返回账号详情") : null
-    const render_emailForm = () => isVisible("emailForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions._bindEmail") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("email"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("emailForm", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions._bindEmail" }, () => '提交')]) : null
-    const render_passwordForm = () => isVisible("passwordForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions._bindPassword") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("password"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("passwordForm", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions._bindPassword" }, () => '提交')]) : null
-    const render_phoneForm = () => isVisible("phoneForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions._bindPhone") } }, [fieldBlock("action"), fieldBlock("code"), fieldBlock("phone"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("phoneForm", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions._bindPhone" }, () => '提交')]) : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_security.action.feature.pages.account_security.actions.back", disabled: !isEnabled("backBtn"), onClick: () => emit('action', "feature.pages.account_security.actions.back") }, () => "返回账号详情") : null
+    const render_emailForm = () => isVisible("emailForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bindEmail") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("email"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("emailForm"), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bindEmail" }, () => '提交')]) : null
+    const render_passwordForm = () => isVisible("passwordForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bindPassword") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("password"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("passwordForm"), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bindPassword" }, () => '提交')]) : null
+    const render_phoneForm = () => isVisible("phoneForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions.bindPhone") } }, [fieldBlock("action"), fieldBlock("code"), fieldBlock("phone"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("phoneForm"), 'data-testid': "page.account_security.action.feature.pages.account_security.actions.bindPhone" }, () => '提交')]) : null
     return () => renderWidget("page", { class: "ui-page", 'data-page': "account_security", 'data-presentation': "route", 'data-testid': "page.account_security" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.account_security.element.accountInfo" }, [render_accountInfo()]),

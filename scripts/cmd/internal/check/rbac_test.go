@@ -228,47 +228,6 @@ func TestRBACBearerOperationWithoutPermissionsIsAllowed(t *testing.T) {
 	}
 }
 
-func TestRBACPermissionStep(t *testing.T) {
-	c := &Checker{permissionSet: map[string]bool{"platform.rbac.permissions.xCreate": true}}
-	c.checkPagePermStep("where", pageStepInfo{Kind: "perm"}, map[string]int{"where": 0}, 0)
-	mustContainRule(t, c.errs, "permission-step")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "requires non-empty permissions") {
-		t.Fatalf("missing page permissions not reported: %v", c.errs)
-	}
-
-	c = &Checker{permissionSet: map[string]bool{"platform.rbac.permissions.xCreate": true}}
-	c.checkPagePermStep("where", pageStepInfo{Kind: "perm", Permissions: []string{"platform.rbac.permissions.xCreate"}, Output: []pageStepOutput{{ID: "x"}}}, map[string]int{"where": 0}, 0)
-	mustContainRule(t, c.errs, "permission-step")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "must not declare output/errors") {
-		t.Fatalf("page perm output not reported: %v", c.errs)
-	}
-
-	c = &Checker{permissionSet: map[string]bool{"platform.rbac.permissions.xCreate": true}}
-	c.checkPagePermStep("where", pageStepInfo{Kind: "perm", Permissions: []string{"platform.rbac.permissions.xCreate", "platform.rbac.permissions.xCreate"}}, map[string]int{"where": 0}, 0)
-	mustContainRule(t, c.errs, "permission-step")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "duplicates permission") {
-		t.Fatalf("duplicate page perm step permission not reported: %v", c.errs)
-	}
-
-	c = &Checker{root: t.TempDir(), permissionSet: map[string]bool{}}
-	writeCapFile(t, c.root, "contracts/platform/rbac.yaml", rbacBaseDoc)
-	stepDoc := map[string]any{
-		"summary": "x",
-		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
-		"returns": []any{},
-		"steps": []any{map[string]any{
-			"id": "p", "kind": "logic", "summary": "x", "input": []any{}, "output": []any{},
-			"errors": []any{}, "rules": []any{}, "permissions": []any{"platform.rbac.permissions.unknown"}, "goto": "$end",
-		}},
-	}
-	c.errCodeSet = map[string]bool{"CommonInternal": true}
-	c.checkServiceItem(stepDoc, "f", "cap.services.x.services.s", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
-	mustContainRule(t, c.errs, "permission-catalog")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "step p references unknown permission") {
-		t.Fatalf("service step unknown permission not reported: %v", c.errs)
-	}
-}
-
 func TestRBACRequirementEdgeCases(t *testing.T) {
 	t.Run("empty permissions", func(t *testing.T) {
 		body := strings.Replace(rbacBaseDoc,
@@ -325,49 +284,6 @@ func TestRBACRequirementEdgeCases(t *testing.T) {
 			t.Fatalf("empty requirement groups rejected: %v", c.errs)
 		}
 	})
-}
-
-func TestRBACPermStepWhenBranches(t *testing.T) {
-	c := &Checker{permissionSet: map[string]bool{"platform.rbac.permissions.xCreate": true}}
-	c.checkPagePermStep("where", pageStepInfo{
-		Kind:        "perm",
-		Permissions: []string{"platform.rbac.permissions.xCreate"},
-		When:        []pageStepWhen{{Inputs: []string{"missing"}, Description: "missing 为 1 时执行", Goto: "$end"}},
-	}, map[string]int{"where": 0}, 0)
-	mustContainRule(t, c.errs, "page-action-steps")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "when.inputs missing is not declared") {
-		t.Fatalf("page perm when undeclared input not reported: %v", c.errs)
-	}
-
-	ok := &Checker{permissionSet: map[string]bool{"platform.rbac.permissions.xCreate": true}}
-	ok.checkPagePermStep("where", pageStepInfo{
-		Kind:        "perm",
-		Permissions: []string{"platform.rbac.permissions.xCreate"},
-		Input:       []pageStepInput{{ID: "flag", Value: "params.flag", Description: "x"}},
-		When:        []pageStepWhen{{Inputs: []string{"flag"}, Description: "flag 为 true 时执行", Goto: "$end"}},
-	}, map[string]int{"where": 0}, 0)
-	if len(ok.errs) != 0 {
-		t.Fatalf("valid page perm when branch rejected: %v", ok.errs)
-	}
-
-	doc := map[string]any{
-		"summary": "x",
-		"params":  []any{map[string]any{"id": "ctx", "type": "context.Context"}},
-		"returns": []any{},
-		"steps": []any{map[string]any{
-			"id": "p", "kind": "when", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{},
-			"permissions": []any{"platform.rbac.permissions.xCreate"},
-			"when":        []any{map[string]any{"inputs": []any{"flag"}, "description": "flag 为 true 时执行", "goto": "$end"}},
-			"goto":        "$end",
-		}},
-	}
-	sc := &Checker{root: t.TempDir(), permissionSet: map[string]bool{"platform.rbac.permissions.xCreate": true}}
-	writeCapFile(t, sc.root, "contracts/platform/rbac.yaml", rbacBaseDoc)
-	got := runServiceItem(t, doc, sc)
-	mustContainRule(t, sc.errs, "service-when-refs")
-	if !strings.Contains(got, "when inputs contains flag which is not declared by step input") {
-		t.Fatalf("service perm when undeclared input not reported: %s", got)
-	}
 }
 
 func TestRBACMiddlewareCoexistence(t *testing.T) {

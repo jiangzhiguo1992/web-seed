@@ -110,12 +110,12 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {"detailFields":{"created":"feature.pages.account_detail.actions._lifecycleCreated","destroyed":"feature.pages.account_detail.actions._lifecycleDestroyed","refreshed":"feature.pages.account_detail.actions._loadDetail"}}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {"detailFields":{"showed":"feature.pages.account_detail.actions.lifecycleCreated","hided":"feature.pages.account_detail.actions.lifecycleDestroyed","refreshed":"feature.pages.account_detail.actions.loadDetail"}}
 
 export const pageMeta = {
   "id": "feature.pages.account_detail",
   "inits": [
-    "_loadDetail"
+    "loadDetail"
   ],
   "params": {
     "default": [
@@ -130,9 +130,8 @@ export const pageMeta = {
     "detail": {
       "actions": [
         {
-          "action": "feature.pages.account_detail.actions._loadDetail",
-          "from": "returns",
-          "field": "account"
+          "kind": "by_returns",
+          "action": "feature.pages.account_detail.actions.loadDetail"
         }
       ],
       "widgets": [
@@ -201,8 +200,8 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.account_detail.actions._suspend",
-          "from": "params"
+          "kind": "to_params",
+          "action": "feature.pages.account_detail.actions.suspend"
         }
       ],
       "widgets": [
@@ -228,8 +227,8 @@ export const pageMeta = {
   },
   "topics": [
     {
-      "id": "accountDeleted",
-      "consumer": "feature.pages.account_detail.actions._refreshAfterDelete"
+      "id": "feature.topics.broadcasts.accountDeleted",
+      "consumer": "feature.pages.account_detail.actions.refreshAfterDelete"
     }
   ],
   "operations": {
@@ -278,20 +277,42 @@ export const pageMeta = {
   },
   "widgetLifecycle": {
     "detailFields": {
-      "created": "feature.pages.account_detail.actions._lifecycleCreated",
-      "destroyed": "feature.pages.account_detail.actions._lifecycleDestroyed",
-      "refreshed": "feature.pages.account_detail.actions._loadDetail"
+      "showed": "feature.pages.account_detail.actions.lifecycleCreated",
+      "hided": "feature.pages.account_detail.actions.lifecycleDestroyed",
+      "refreshed": "feature.pages.account_detail.actions.loadDetail"
+    }
+  },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
     }
   },
   "actions": [
     {
-      "name": "_activate",
+      "name": "activate",
       "summary": "激活账号",
       "returns": [
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.account_detail.actions._activate.steps.call.output.account",
+          "value": "feature.pages.account_detail.actions.activate.steps.call.output.account",
           "nullable": false
         }
       ],
@@ -317,8 +338,12 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
-              "show": "alert",
+              "code": 60007,
               "description": "账号已删除",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.activate.steps.guard",
                 "feature.flows.account.operations.activate.steps.activate"
@@ -326,8 +351,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
-              "show": "toast",
+              "code": 60006,
               "description": "当前状态不允许该操作",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.account.operations.activate.steps.guard",
                 "feature.flows.account.operations.activate.steps.activate"
@@ -335,8 +364,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountNotFound",
-              "show": "alert",
+              "code": 60001,
               "description": "账号不存在",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.activate.steps.guard",
                 "feature.flows.account.operations.activate.steps.activate"
@@ -349,7 +382,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_back",
+      "name": "back",
       "summary": "返回账号列表",
       "steps": [
         {
@@ -365,7 +398,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_delete",
+      "name": "delete",
       "summary": "删除账号",
       "steps": [
         {
@@ -382,48 +415,60 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
-              "show": "alert",
+              "code": 60007,
               "description": "账号已删除",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.delete.steps.delete"
               ]
             },
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
-              "show": "toast",
+              "code": 60006,
               "description": "当前状态不允许该操作",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.account.operations.delete.steps.delete"
               ]
             },
             {
               "error": "platform.errors.account.errors.AccountNotFound",
-              "show": "alert",
+              "code": 60001,
               "description": "账号不存在",
-              "sources": [
-                "feature.flows.account.operations.delete.steps.delete"
-              ]
-            },
-            {
-              "error": "platform.errors.base.errors.CommonInternal",
-              "show": "alert",
-              "description": "服务端错误",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.delete.steps.delete"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthEmailTaken",
-              "show": "field",
+              "code": 60012,
               "description": "邮箱已被绑定",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.delete.steps.delete"
               ]
             },
             {
               "error": "platform.errors.account.errors.AuthPhoneTaken",
-              "show": "field",
+              "code": 60011,
               "description": "手机号已被绑定",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.delete.steps.delete"
               ]
@@ -445,7 +490,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_edit",
+      "name": "edit",
       "summary": "保存账号资料",
       "params": [
         {
@@ -459,7 +504,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.account_detail.actions._edit.steps.call.output.account",
+          "value": "feature.pages.account_detail.actions.edit.steps.call.output.account",
           "nullable": false
         }
       ],
@@ -490,8 +535,12 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
-              "show": "alert",
+              "code": 60007,
               "description": "账号已删除",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.update.steps.authorize",
                 "feature.flows.account.operations.update.steps.validate",
@@ -500,8 +549,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountNicknameInvalid",
-              "show": "field",
+              "code": 60004,
               "description": "昵称长度不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_detail.ui.body.editForm"
+              },
               "sources": [
                 "feature.flows.account.operations.update.steps.validateForm",
                 "feature.flows.account.operations.update.steps.authorize",
@@ -511,8 +564,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountNotFound",
-              "show": "alert",
+              "code": 60001,
               "description": "账号不存在",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.update.steps.authorize",
                 "feature.flows.account.operations.update.steps.validate",
@@ -521,8 +578,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.base.errors.CommonForbidden",
-              "show": "alert",
+              "code": 10003,
               "description": "无权限",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.update.steps.authorize",
                 "feature.flows.account.operations.update.steps.validate",
@@ -536,7 +597,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_lifecycleCreated",
+      "name": "lifecycleCreated",
       "summary": "详情创建后刷新 detail",
       "steps": [
         {
@@ -552,7 +613,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_lifecycleDestroyed",
+      "name": "lifecycleDestroyed",
       "summary": "详情销毁前刷新 detail",
       "steps": [
         {
@@ -568,7 +629,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_loadDetail",
+      "name": "loadDetail",
       "summary": "加载账号详情",
       "params": [
         {
@@ -582,7 +643,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.account_detail.actions._loadDetail.steps.load.output.account",
+          "value": "feature.pages.account_detail.actions.loadDetail.steps.load.output.account",
           "nullable": false
         }
       ],
@@ -608,8 +669,12 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountNotFound",
-              "show": "alert",
+              "code": 60001,
               "description": "账号不存在",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.view.steps.read",
                 "feature.flows.account.operations.view.steps.authorize"
@@ -617,8 +682,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.base.errors.CommonForbidden",
-              "show": "alert",
+              "code": 10003,
               "description": "无权限",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.view.steps.read",
                 "feature.flows.account.operations.view.steps.authorize"
@@ -631,7 +700,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_openAttachments",
+      "name": "openAttachments",
       "summary": "进入附件列表",
       "steps": [
         {
@@ -654,7 +723,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_openDeleteConfirm",
+      "name": "openDeleteConfirm",
       "summary": "打开删除确认弹窗",
       "steps": [
         {
@@ -677,7 +746,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_openSecurity",
+      "name": "openSecurity",
       "summary": "进入账号安全",
       "steps": [
         {
@@ -700,7 +769,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_refreshAfterDelete",
+      "name": "refreshAfterDelete",
       "summary": "删除后重新加载详情",
       "params": [
         {
@@ -725,28 +794,36 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountNotFound",
-              "show": "alert",
+              "code": 60001,
               "description": "账号不存在",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
-                "feature.pages.account_detail.actions._loadDetail.steps.load"
+                "feature.pages.account_detail.actions.loadDetail.steps.load"
               ]
             },
             {
               "error": "platform.errors.base.errors.CommonForbidden",
-              "show": "alert",
+              "code": 10003,
               "description": "无权限查看账号",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
-                "feature.pages.account_detail.actions._loadDetail.steps.load"
+                "feature.pages.account_detail.actions.loadDetail.steps.load"
               ]
             }
           ],
-          "action": "feature.pages.account_detail.actions._loadDetail",
+          "action": "feature.pages.account_detail.actions.loadDetail",
           "goto": "$end"
         }
       ]
     },
     {
-      "name": "_suspend",
+      "name": "suspend",
       "summary": "封禁账号",
       "params": [
         {
@@ -760,7 +837,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.account_detail.actions._suspend.steps.call.output.account",
+          "value": "feature.pages.account_detail.actions.suspend.steps.call.output.account",
           "nullable": false
         }
       ],
@@ -791,8 +868,12 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
-              "show": "alert",
+              "code": 60007,
               "description": "账号已删除",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.suspend.steps.guard",
                 "feature.flows.account.operations.suspend.steps.suspend"
@@ -800,8 +881,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
-              "show": "toast",
+              "code": 60006,
               "description": "当前状态不允许该操作",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.account.operations.suspend.steps.guard",
                 "feature.flows.account.operations.suspend.steps.suspend"
@@ -809,8 +894,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountNotFound",
-              "show": "alert",
+              "code": 60001,
               "description": "账号不存在",
+              "show": {
+                "kind": "alert",
+                "target": "feature.popups.common_alert"
+              },
               "sources": [
                 "feature.flows.account.operations.suspend.steps.guard",
                 "feature.flows.account.operations.suspend.steps.suspend"
@@ -889,8 +978,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -907,20 +996,17 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_activateBtn = () => isVisible("activateBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._activate", disabled: !isEnabled("activateBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._activate") }, () => "激活") : null
-    const render_attachmentsBtn = () => isVisible("attachmentsBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._openAttachments", disabled: !isEnabled("attachmentsBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._openAttachments") }, () => "附件") : null
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._back") }, () => "返回账号列表") : null
-    const render_deleteBtn = () => isVisible("deleteBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._delete", disabled: !isEnabled("deleteBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._delete") }, () => "删除") : null
-    const render_deleteConfirmBtn = () => isVisible("deleteConfirmBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._openDeleteConfirm", disabled: !isEnabled("deleteConfirmBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._openDeleteConfirm") }, () => "删除（弹窗确认）") : null
-    const render_detailError = () => isVisible("detailError") ? renderWidget('alert', { class: alertClass("error") }, stateMessage("error")) : null
+    const render_activateBtn = () => isVisible("activateBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.activate", disabled: !isEnabled("activateBtn"), onClick: () => emit('action', "feature.pages.account_detail.actions.activate") }, () => "激活") : null
+    const render_attachmentsBtn = () => isVisible("attachmentsBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.openAttachments", disabled: !isEnabled("attachmentsBtn"), onClick: () => emit('action', "feature.pages.account_detail.actions.openAttachments") }, () => "附件") : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.back", disabled: !isEnabled("backBtn"), onClick: () => emit('action', "feature.pages.account_detail.actions.back") }, () => "返回账号列表") : null
+    const render_deleteBtn = () => isVisible("deleteBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.delete", disabled: !isEnabled("deleteBtn"), onClick: () => emit('action', "feature.pages.account_detail.actions.delete") }, () => "删除") : null
+    const render_deleteConfirmBtn = () => isVisible("deleteConfirmBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.openDeleteConfirm", disabled: !isEnabled("deleteConfirmBtn"), onClick: () => emit('action', "feature.pages.account_detail.actions.openDeleteConfirm") }, () => "删除（弹窗确认）") : null
     const render_detailFields = () => isVisible("detailFields") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "nickname" }, [h('span', { class: 'ui-text-label' }, fieldLabel("nickname")), fieldDisplay("nickname", fieldValue("nickname", "detail"))]),h('div', { key: "userId" }, [h('span', { class: 'ui-text-label' }, fieldLabel("userId")), fieldDisplay("userId", fieldValue("userId", "detail"))]),h('div', { key: "createdAt" }, [h('span', { class: 'ui-text-label' }, fieldLabel("createdAt")), fieldDisplay("createdAt", fieldValue("createdAt", "detail"))]),h('div', { key: "updatedAt" }, [h('span', { class: 'ui-text-label' }, fieldLabel("updatedAt")), fieldDisplay("updatedAt", fieldValue("updatedAt", "detail"))]),]) : null
-    const render_detailForbidden = () => isVisible("detailForbidden") ? renderWidget('alert', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
-    const render_editForm = () => isVisible("editForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions._edit") } }, [fieldBlock("nickname"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("editForm", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._edit" }, () => '提交')]) : null
-    const render_loadingSkeleton = () => isVisible("loadingSkeleton") ? renderWidget('skeleton', { class: "ui-skeleton ui-skeleton--detail" }) : null
+    const render_editForm = () => isVisible("editForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions.edit") } }, [fieldBlock("nickname"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("editForm"), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.edit" }, () => '提交')]) : null
     const render_numberTitle = () => isVisible("numberTitle") ? renderWidget('field', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "detail"))]) : null
-    const render_securityBtn = () => isVisible("securityBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._openSecurity", disabled: !isEnabled("securityBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._openSecurity") }, () => "账号安全") : null
+    const render_securityBtn = () => isVisible("securityBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.openSecurity", disabled: !isEnabled("securityBtn"), onClick: () => emit('action', "feature.pages.account_detail.actions.openSecurity") }, () => "账号安全") : null
     const render_statusBadge = () => isVisible("statusBadge") ? renderWidget('field', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "detail"))]) : null
-    const render_suspendForm = () => isVisible("suspendForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions._suspend") } }, [fieldBlock("reason"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("suspendForm", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._suspend" }, () => '提交')]) : null
+    const render_suspendForm = () => isVisible("suspendForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions.suspend") } }, [fieldBlock("reason"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("suspendForm"), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions.suspend" }, () => '提交')]) : null
     return () => renderWidget("page", { class: "ui-page", 'data-page': "account_detail", 'data-presentation': "route", 'data-testid': "page.account_detail" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.account_detail.element.numberTitle" }, [render_numberTitle()]),
@@ -935,9 +1021,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.account_detail.element.deleteConfirmBtn" }, [render_deleteConfirmBtn()]),
       ]),
       h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.account_detail.element.detailError" }, [render_detailError()]),
-        h('div', { 'data-testid': "page.account_detail.element.detailForbidden" }, [render_detailForbidden()]),
-        h('div', { 'data-testid': "page.account_detail.element.loadingSkeleton" }, [render_loadingSkeleton()]),
         h('div', { 'data-testid': "page.account_detail.element.detailFields" }, [render_detailFields()]),
         h('div', { 'data-testid': "page.account_detail.element.editForm" }, [render_editForm()]),
         h('div', { 'data-testid': "page.account_detail.element.suspendForm" }, [render_suspendForm()]),

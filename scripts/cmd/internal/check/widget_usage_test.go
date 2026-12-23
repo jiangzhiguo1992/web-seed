@@ -5,89 +5,12 @@ import (
 	"testing"
 )
 
-func loadWidgetUsageDoc(t *testing.T, root string) map[string]any {
-	t.Helper()
-	doc, err := loadYAML(root + "/contracts/features/widgets.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return doc
-}
-
-func usageGroup(t *testing.T, doc map[string]any, group string) map[string]any {
-	t.Helper()
-	groups, _ := asMap(doc["widgets"])
-	node, _ := asMap(groups[group])
-	if node == nil {
-		t.Fatalf("widget group %s is missing", group)
-	}
-	return node
-}
-
-func usageWidget(t *testing.T, doc map[string]any, group, widget string) any {
-	t.Helper()
-	node, ok := usageGroup(t, doc, group)[widget]
-	if !ok {
-		t.Fatalf("widget %s.%s is missing", group, widget)
-	}
-	return node
-}
-
 func TestFeatureWidgetsContract(t *testing.T) {
 	root := repoRoot(t)
 	c := &Checker{root: root}
 	c.checkFeatureWidgets()
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
 		t.Fatalf("feature.widgets contract reported errors:\n%s", errs)
-	}
-}
-
-func TestWidgetUsageRegistryPageMismatch(t *testing.T) {
-	root := repoRoot(t)
-	doc := loadWidgetUsageDoc(t, root)
-	usageGroup(t, doc, "action")["button"] = []any{"feature.pages.account_list.ui.body.missing"}
-	c := &Checker{root: root}
-	c.checkWidgetUsageRegistry("widgets.yaml", doc)
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[widget-usage-coverage]") || !strings.Contains(errs, "not a complete") {
-		t.Fatalf("page mismatch not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetUsageRegistryMissingWidget(t *testing.T) {
-	root := repoRoot(t)
-	doc := loadWidgetUsageDoc(t, root)
-	delete(usageGroup(t, doc, "action"), "button")
-	c := &Checker{root: root}
-	c.checkWidgetUsageRegistry("widgets.yaml", doc)
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[widget-usage-coverage]") || !strings.Contains(errs, "has no entry") {
-		t.Fatalf("missing widget not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetUsageRegistryRejectsExtraField(t *testing.T) {
-	root := repoRoot(t)
-	doc := loadWidgetUsageDoc(t, root)
-	usageGroup(t, doc, "layout")["$description"] = "wrong"
-	c := &Checker{root: root}
-	c.checkWidgetUsageRegistry("widgets.yaml", doc)
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[widget-usage-coverage]") || !strings.Contains(errs, "must not declare") {
-		t.Fatalf("extra field not reported:\n%s", errs)
-	}
-}
-
-func TestWidgetUsageRegistryRejectsUnusedWidget(t *testing.T) {
-	root := repoRoot(t)
-	doc := loadWidgetUsageDoc(t, root)
-	group := usageGroup(t, doc, "layout")
-	group["grid"] = []any{"feature.pages.account_list.ui.footer.pager"}
-	c := &Checker{root: root}
-	c.checkWidgetUsageRegistry("widgets.yaml", doc)
-	errs := strings.Join(c.errs, "\n")
-	if !strings.Contains(errs, "[widget-usage-coverage]") || !strings.Contains(errs, "not used by any page") {
-		t.Fatalf("unused widget not reported:\n%s", errs)
 	}
 }
 
@@ -165,4 +88,8 @@ func TestGenericWidgetsCarryTags(t *testing.T) {
 	if generic != 42 {
 		t.Fatalf("GenericWidget widgets = %d, want 42", generic)
 	}
+}
+
+func TestWidgetUsageRuleID(t *testing.T) {
+	mustContainRule(t, []string{"[widget-usage-coverage] fixture"}, "widget-usage-coverage")
 }

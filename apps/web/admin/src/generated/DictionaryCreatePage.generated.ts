@@ -105,7 +105,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.pages.dictionary_create",
@@ -131,8 +131,8 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.dictionary_create.actions._submit",
-          "from": "params"
+          "kind": "to_params",
+          "action": "feature.pages.dictionary_create.actions.submit"
         }
       ],
       "widgets": [
@@ -221,9 +221,31 @@ export const pageMeta = {
       ]
     }
   },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    }
+  },
   "actions": [
     {
-      "name": "_submit",
+      "name": "submit",
       "summary": "创建字典",
       "params": [
         {
@@ -273,19 +295,19 @@ export const pageMeta = {
         {
           "id": "dictionary",
           "type": "data.entities.dictionary",
-          "value": "feature.pages.dictionary_create.actions._submit.steps.call.output.dictionary",
+          "value": "feature.pages.dictionary_create.actions.submit.steps.call.output.dictionary",
           "nullable": false
         },
         {
           "id": "id",
           "type": "_types.customs.Id",
-          "value": "feature.pages.dictionary_create.actions._submit.steps.close.output.id",
+          "value": "feature.pages.dictionary_create.actions.submit.steps.close.output.id",
           "nullable": false
         },
         {
           "id": "code",
           "type": "_types.basics.string",
-          "value": "feature.pages.dictionary_create.actions._submit.steps.close.output.code",
+          "value": "feature.pages.dictionary_create.actions.submit.steps.close.output.code",
           "nullable": false
         }
       ],
@@ -341,16 +363,24 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.common.errors.DictionaryCodeTaken",
-              "show": "field",
+              "code": 30002,
               "description": "字典编码已被使用",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.dictionary_create.ui.body.createForm"
+              },
               "sources": [
                 "feature.flows.dictionary.operations.create.steps.create"
               ]
             },
             {
               "error": "platform.errors.common.errors.DictionaryInvalid",
-              "show": "field",
+              "code": 30003,
               "description": "字典字段不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.dictionary_create.ui.body.createForm"
+              },
               "sources": [
                 "feature.flows.dictionary.operations.create.steps.validateDictionaryInput",
                 "feature.flows.dictionary.operations.create.steps.validate",
@@ -359,8 +389,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.common.errors.DictionaryParentInvalid",
-              "show": "field",
+              "code": 30004,
               "description": "父节点不存在或不可用",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.dictionary_create.ui.body.createForm"
+              },
               "sources": [
                 "feature.flows.dictionary.operations.create.steps.create"
               ]
@@ -376,7 +410,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "feature.pages.dictionary_create.actions._submit.steps.call.output.dictionary.id",
+              "value": "feature.pages.dictionary_create.actions.submit.steps.call.output.dictionary.id",
               "description": "输入 id"
             },
             {
@@ -472,8 +506,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -490,7 +524,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_createForm = () => isVisible("createForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_create.actions._submit") } }, [fieldBlock("parentID"), fieldBlock("code"), fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("createForm", 'submit'), 'data-testid': "page.dictionary_create.action.feature.pages.dictionary_create.actions._submit" }, () => '提交')]) : null
+    const render_createForm = () => isVisible("createForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_create.actions.submit") } }, [fieldBlock("parentID"), fieldBlock("code"), fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("createForm"), 'data-testid': "page.dictionary_create.action.feature.pages.dictionary_create.actions.submit" }, () => '提交')]) : null
     return () => renderWidget("page", { class: "ui-dialog ui-page ui-page--centered", 'data-page': "dictionary_create", 'data-presentation': "dialog", 'data-testid': "page.dictionary_create" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_create.element.createForm" }, [render_createForm()]),

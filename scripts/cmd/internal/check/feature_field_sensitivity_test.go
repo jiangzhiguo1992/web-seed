@@ -25,7 +25,7 @@ func TestFeatureFieldSensitivitySecretSourceField(t *testing.T) {
 					map[string]any{"id": "password_hash", "value": "data.entities.auth.password_hash", "type": "_types.basics.string", "edit": true},
 				}}},
 				"actions": []any{map[string]any{
-					"action": "feature.pages.x.actions.submit", "from": "returns", "field": "result",
+					"action": "feature.pages.x.actions.submit", "kind": "by_returns",
 				}},
 			},
 		},
@@ -37,6 +37,7 @@ func TestFeatureFieldSensitivitySecretSourceField(t *testing.T) {
 	}
 
 	c.errs = nil
+	fd.SourceFields = nil
 	fd.Sources["form"].(map[string]any)["schemas"].([]any)[0].(map[string]any)["fields"] = []any{
 		map[string]any{"id": "password_hash", "value": "data.entities.auth.password_hash", "type": "_types.basics.string", "edit": false, "secret": true},
 	}

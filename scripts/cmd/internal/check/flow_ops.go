@@ -404,6 +404,30 @@ func (c *Checker) flowStepSourceType(op *rawFlowOp, value string) string {
 	return ""
 }
 
+func (c *Checker) cachedOperationErrorClosure(op *rawFlowOp, ops map[string]*rawFlowOp) map[string]bool {
+	if c.operationClosureCache == nil {
+		c.operationClosureCache = map[string]map[string]bool{}
+	}
+	if v, ok := c.operationClosureCache[op.ID]; ok {
+		return v
+	}
+	v := c.operationErrorClosure(op, ops, map[string]bool{})
+	c.operationClosureCache[op.ID] = v
+	return v
+}
+
+func (c *Checker) cachedOperationErrorSources(op *rawFlowOp, ops map[string]*rawFlowOp) map[string]map[string]bool {
+	if c.operationSourcesCache == nil {
+		c.operationSourcesCache = map[string]map[string]map[string]bool{}
+	}
+	if v, ok := c.operationSourcesCache[op.ID]; ok {
+		return v
+	}
+	v := c.operationErrorSources(op, ops, map[string]bool{})
+	c.operationSourcesCache[op.ID] = v
+	return v
+}
+
 // operationErrorSources 返回 operation error closure 内每个错误对应的 flow step 来源集合。
 func (c *Checker) operationErrorSources(op *rawFlowOp, ops map[string]*rawFlowOp, stack map[string]bool) map[string]map[string]bool {
 	out := map[string]map[string]bool{}

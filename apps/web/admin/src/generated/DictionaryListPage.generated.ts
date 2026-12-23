@@ -23,7 +23,11 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
 }
 
 const fieldSourceKeys: Record<string, string> = {
-  "createdAt": "created_at",
+  "code": "items[].code",
+  "createdAt": "items[].created_at",
+  "name": "items[].name",
+  "sort": "items[].sort",
+  "status": "items[].status",
 }
 const rowFieldSourceKeys: Record<string, string> = {
   "createdAt": "created_at",
@@ -105,7 +109,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {}
 
 const columns_dictionaryTable: TableColumn[] = [
   { key: "items", label: fieldSpecs["items"]?.label || "items" },
@@ -119,7 +123,7 @@ const columns_dictionaryTable: TableColumn[] = [
 export const pageMeta = {
   "id": "feature.pages.dictionary_list",
   "inits": [
-    "_loadList"
+    "loadList"
   ],
   "params": {
     "default": []
@@ -128,9 +132,8 @@ export const pageMeta = {
     "list": {
       "actions": [
         {
-          "action": "feature.pages.dictionary_list.actions._loadList",
-          "from": "returns",
-          "field": "page"
+          "kind": "by_returns",
+          "action": "feature.pages.dictionary_list.actions.loadList"
         }
       ],
       "widgets": [
@@ -147,52 +150,49 @@ export const pageMeta = {
               "value": "cap.services.dictionary.schemas.DictionaryPage.items",
               "type": "_types.structures.list\u003cdata.entities.dictionary\u003e",
               "nullable": true,
-              "edit": false
-            }
-          ]
-        },
-        {
-          "type": "data.entities.dictionary",
-          "fields": [
-            {
-              "description": "字典节点唯一编码",
-              "id": "code",
-              "value": "data.entities.dictionary.code",
-              "type": "_types.basics.string",
-              "nullable": true,
-              "edit": false
-            },
-            {
-              "description": "字典节点展示名称",
-              "id": "name",
-              "value": "data.entities.dictionary.name",
-              "type": "_types.basics.string",
-              "nullable": true,
-              "edit": false
-            },
-            {
-              "description": "字典节点启停状态",
-              "id": "status",
-              "value": "data.entities.dictionary.status",
-              "type": "data.enums.common.enums.DictionaryStatus",
-              "nullable": true,
-              "edit": false
-            },
-            {
-              "description": "同级字典节点排序值",
-              "id": "sort",
-              "value": "data.entities.dictionary.sort",
-              "type": "_types.basics.integer.32",
-              "nullable": true,
-              "edit": false
-            },
-            {
-              "description": "字典节点创建时间",
-              "id": "createdAt",
-              "value": "data.entities.dictionary.created_at",
-              "type": "_types.basics.timestamp.long",
-              "nullable": true,
-              "edit": false
+              "edit": false,
+              "fields": [
+                {
+                  "description": "字典节点唯一编码",
+                  "id": "code",
+                  "value": "cap.services.dictionary.schemas.DictionaryPage.items[].code",
+                  "type": "_types.basics.string",
+                  "nullable": true,
+                  "edit": false
+                },
+                {
+                  "description": "字典节点展示名称",
+                  "id": "name",
+                  "value": "cap.services.dictionary.schemas.DictionaryPage.items[].name",
+                  "type": "_types.basics.string",
+                  "nullable": true,
+                  "edit": false
+                },
+                {
+                  "description": "字典节点启停状态",
+                  "id": "status",
+                  "value": "cap.services.dictionary.schemas.DictionaryPage.items[].status",
+                  "type": "data.enums.common.enums.DictionaryStatus",
+                  "nullable": true,
+                  "edit": false
+                },
+                {
+                  "description": "同级字典节点排序值",
+                  "id": "sort",
+                  "value": "cap.services.dictionary.schemas.DictionaryPage.items[].sort",
+                  "type": "_types.basics.integer.32",
+                  "nullable": true,
+                  "edit": false
+                },
+                {
+                  "description": "字典节点创建时间",
+                  "id": "createdAt",
+                  "value": "cap.services.dictionary.schemas.DictionaryPage.items[].created_at",
+                  "type": "_types.basics.timestamp.long",
+                  "nullable": true,
+                  "edit": false
+                }
+              ]
             }
           ]
         }
@@ -210,9 +210,31 @@ export const pageMeta = {
       ]
     }
   },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    }
+  },
   "actions": [
     {
-      "name": "_backHome",
+      "name": "backHome",
       "summary": "返回账号列表",
       "steps": [
         {
@@ -228,7 +250,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_loadList",
+      "name": "loadList",
       "summary": "加载字典列表",
       "params": [
         {
@@ -250,7 +272,7 @@ export const pageMeta = {
         {
           "id": "page",
           "type": "cap.services.dictionary.schemas.DictionaryPage",
-          "value": "feature.pages.dictionary_list.actions._loadList.steps.load.output.page",
+          "value": "feature.pages.dictionary_list.actions.loadList.steps.load.output.page",
           "nullable": false
         }
       ],
@@ -286,7 +308,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_openCode",
+      "name": "openCode",
       "summary": "查看编码详情",
       "steps": [
         {
@@ -296,7 +318,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "code",
-              "value": "feature.pages.dictionary_list.actions._loadList.steps.load.output.page.items.code",
+              "value": "feature.pages.dictionary_list.actions.loadList.steps.load.output.page.items.code",
               "description": "输入 code"
             }
           ],
@@ -309,7 +331,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_openCreate",
+      "name": "openCreate",
       "summary": "新建字典",
       "steps": [
         {
@@ -325,7 +347,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_openDetail",
+      "name": "openDetail",
       "summary": "查看字典详情",
       "steps": [
         {
@@ -335,7 +357,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "feature.pages.dictionary_list.actions._loadList.steps.load.output.page.items.id",
+              "value": "feature.pages.dictionary_list.actions.loadList.steps.load.output.page.items.id",
               "description": "输入 id"
             }
           ],
@@ -348,7 +370,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_openImport",
+      "name": "openImport",
       "summary": "批量导入字典",
       "steps": [
         {
@@ -430,8 +452,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -448,10 +470,10 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions._backHome", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions._backHome") }, () => "返回账号列表") : null
-    const render_createBtn = () => isVisible("createBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions._openCreate", disabled: !isEnabled("createBtn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions._openCreate") }, () => "新建字典") : null
-    const render_dictionaryTable = () => isVisible("dictionaryTable") ? renderWidget('table', { columns: columns_dictionaryTable, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]).map(normalizeRow) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? []).map(normalizeRow)), view: "default", size: "default", rowTestId: "page.dictionary_list.row.dictionaryTable" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value), 'cell-createdAt': ({ value }: { value: unknown }) => fieldDisplay("createdAt", value), 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions._openDetail", disabled: !isEnabled("dictionaryTable", 'row_click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions._openDetail", undefined, row) }, () => "查看字典"), renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions._openCode", disabled: !isEnabled("dictionaryTable", 'row_click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions._openCode", undefined, row) }, () => "查看编码")]) }) : null
-    const render_importBtn = () => isVisible("importBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions._openImport", disabled: !isEnabled("importBtn", 'click'), onClick: () => emit('action', "feature.pages.dictionary_list.actions._openImport") }, () => "批量导入") : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.backHome", disabled: !isEnabled("backBtn"), onClick: () => emit('action', "feature.pages.dictionary_list.actions.backHome") }, () => "返回账号列表") : null
+    const render_createBtn = () => isVisible("createBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.openCreate", disabled: !isEnabled("createBtn"), onClick: () => emit('action', "feature.pages.dictionary_list.actions.openCreate") }, () => "新建字典") : null
+    const render_dictionaryTable = () => isVisible("dictionaryTable") ? renderWidget('table', { columns: columns_dictionaryTable, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]).map(normalizeRow) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? []).map(normalizeRow)), view: "default", size: "default", rowTestId: "page.dictionary_list.row.dictionaryTable" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value), 'cell-createdAt': ({ value }: { value: unknown }) => fieldDisplay("createdAt", value), 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.openDetail", disabled: !isEnabled("dictionaryTable"), onClick: () => emit('action', "feature.pages.dictionary_list.actions.openDetail", undefined, row) }, () => "查看字典"), renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.openCode", disabled: !isEnabled("dictionaryTable"), onClick: () => emit('action', "feature.pages.dictionary_list.actions.openCode", undefined, row) }, () => "查看编码")]) }) : null
+    const render_importBtn = () => isVisible("importBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.dictionary_list.action.feature.pages.dictionary_list.actions.openImport", disabled: !isEnabled("importBtn"), onClick: () => emit('action', "feature.pages.dictionary_list.actions.openImport") }, () => "批量导入") : null
     const render_pager = () => isVisible("pager") ? renderWidget('pagination', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
     return () => renderWidget("dashboard", { class: "ui-dashboard ui-dashboard--compact", 'data-page': "dictionary_list", 'data-presentation': "route", 'data-testid': "page.dictionary_list" }, [
       h('section', { 'data-region': "header" }, [

@@ -98,12 +98,12 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.popups.common_toast",
   "inits": [
-    "_present"
+    "present"
   ],
   "params": {
     "default": [
@@ -126,8 +126,8 @@ export const pageMeta = {
     "toast": {
       "actions": [
         {
-          "action": "feature.popups.common_toast.actions._present",
-          "from": "params"
+          "kind": "to_params",
+          "action": "feature.popups.common_toast.actions.present"
         }
       ],
       "widgets": [
@@ -158,9 +158,31 @@ export const pageMeta = {
       ]
     }
   },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    }
+  },
   "actions": [
     {
-      "name": "_close",
+      "name": "close",
       "summary": "关闭通用轻提示",
       "steps": [
         {
@@ -176,7 +198,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_present",
+      "name": "present",
       "summary": "接收并确认轻提示参数",
       "params": [
         {
@@ -290,8 +312,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -308,7 +330,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_closeBtn = () => isVisible("closeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.common_toast.action.feature.popups.common_toast.actions._close", disabled: !isEnabled("closeBtn", 'click'), onClick: () => emit('action', "feature.popups.common_toast.actions._close") }, () => "关闭轻提示") : null
+    const render_closeBtn = () => isVisible("closeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.common_toast.action.feature.popups.common_toast.actions.close", disabled: !isEnabled("closeBtn"), onClick: () => emit('action', "feature.popups.common_toast.actions.close") }, () => "关闭轻提示") : null
     const render_messageCopy = () => isVisible("messageCopy") ? renderWidget('field', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("message")), fieldDisplay("message", fieldValue("message", "toast"))]) : null
     return () => renderWidget("page", { as: "div", class: "ui-dialog", 'data-page': "common_toast", 'data-presentation': "dialog", 'data-testid': "page.common_toast" }, [
       h('section', { 'data-region': "body" }, [

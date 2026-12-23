@@ -1,7 +1,6 @@
 package graph
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -38,6 +37,7 @@ func flowFiles(root string) []string {
 func derivedFeatureLists(root string) (derivedLists, error) {
 	out := derivedLists{}
 	docs := map[string]map[string]any{}
+	fileByID := map[string]string{}
 	filesBases, err := containerBaseFiles(root)
 	if err != nil {
 		return nil, err
@@ -52,8 +52,9 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 			continue
 		}
 		docs[id] = d
-		relf := rel(root, f)
-		out[relf] = map[string][]string{}
+		r := rel(root, f)
+		fileByID[id] = r
+		out[r] = map[string][]string{}
 	}
 	flows := map[string]map[string]any{}
 	flowByFile := map[string]string{}
@@ -67,30 +68,45 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 			continue
 		}
 		flows[id] = d
-		flowByFile[id] = rel(root, f)
-		out[rel(root, f)] = map[string][]string{}
+		r := rel(root, f)
+		flowByFile[id] = r
+		out[r] = map[string][]string{}
 	}
-	// container exports + used_by
-	for id, d := range docs {
-		relf := rel(root, filesBases[0]) // overwritten below
-		_ = relf
-		file := ""
-		for _, f := range filesBases {
-			dd, _ := loadYAML(f)
-			if dd["id"] == id {
-				file = rel(root, f)
-				break
+	topicsDoc, topicsErr := loadYAML(filepath.Join(root, "contracts/features/topics.yaml"))
+	topicRefsByAction := map[string][]string{}
+	topicSubsByContainer := map[string]map[string]bool{}
+	if topicsErr == nil {
+		for _, rt := range asList(topicsDoc["broadcasts"]) {
+			tm, _ := asMap(rt)
+			tid, _ := tm["id"].(string)
+			if tid == "" {
+				continue
+			}
+			full := "feature.topics.broadcasts." + tid
+			for _, raw := range asList(tm["subscribers"]) {
+				sub, _ := raw.(string)
+				idx := strings.Index(sub, ".actions.")
+				if idx <= 0 {
+					continue
+				}
+				cid := sub[:idx]
+				if topicSubsByContainer[cid] == nil {
+					topicSubsByContainer[cid] = map[string]bool{}
+				}
+				topicSubsByContainer[cid][full] = true
+				topicRefsByAction[sub] = append(topicRefsByAction[sub], full)
 			}
 		}
+	}
+	// container exports + used_by + info.flows + info.topics
+	for id, d := range docs {
+		file := fileByID[id]
 		actions, _ := asMap(d["actions"])
 		var exports []string
 		used := map[string]map[string]bool{}
 		add := func(action, ref string) {
-			if action == "" {
+			if action == "" || ref == "" {
 				return
-			}
-			if idx := strings.LastIndex(action, ".actions."); idx >= 0 {
-				action = action[idx+len(".actions."):]
 			}
 			if used[action] == nil {
 				used[action] = map[string]bool{}
@@ -98,13 +114,19 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 			used[action][ref] = true
 		}
 		sources, _ := asMap(d["sources"])
-		for k, rs := range sources {
+		for _, rs := range sources {
 			sm, _ := asMap(rs)
+			widgets := stringList(sm["widgets"])
+
 			for _, ra := range asList(sm["actions"]) {
 				am, _ := asMap(ra)
 				a, _ := am["action"].(string)
-				if strings.HasPrefix(a, id+".actions.") {
-					add(a, id+".sources."+k)
+				if !strings.HasPrefix(a, id+".actions.") {
+					continue
+				}
+				action := strings.TrimPrefix(a, id+".actions.")
+				for _, wp := range widgets {
+					add(action, id+"."+wp)
 				}
 			}
 		}
@@ -123,17 +145,15 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 				}
 				for _, rt := range asList(m["triggers"]) {
 					tm, _ := asMap(rt)
-					for _, tn := range []string{"action", "enable"} {
-						a, _ := tm[tn].(string)
-						if strings.HasPrefix(a, id+".actions.") {
-							add(a, id+"."+path)
-						}
+					a, _ := tm["action"].(string)
+					if strings.HasPrefix(a, id+".actions.") {
+						add(strings.TrimPrefix(a, id+".actions."), id+"."+path)
 					}
 				}
-				for _, fn := range []string{"visible", "on_created", "on_destroyed", "on_refreshed"} {
+				for _, fn := range []string{"enable", "visible", "on_showed", "on_hided", "on_refreshed"} {
 					a, _ := m[fn].(string)
 					if strings.HasPrefix(a, id+".actions.") {
-						add(a, id+"."+path)
+						add(strings.TrimPrefix(a, id+".actions."), id+"."+path)
 					}
 				}
 				walk(asList(m["children"]), path+".children")
@@ -151,21 +171,30 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 		for _, rawInit := range asList(info["inits"]) {
 			a, _ := rawInit.(string)
 			if strings.HasPrefix(a, id+".actions.") {
-				add(a, id+".info.inits."+strings.TrimPrefix(a, id+".actions."))
+				action := strings.TrimPrefix(a, id+".actions.")
+				add(action, id+".info.inits."+action)
 			}
 		}
-		for _, rawTopic := range asList(info["topics"]) {
-			tm, _ := asMap(rawTopic)
-			a, _ := tm["consumer"].(string)
-			if strings.HasPrefix(a, id+".actions.") {
-				add(a, id+".info.topics."+stringValue(tm["id"]))
-			}
-		}
+		flowRefs := map[string]bool{}
 		for an, ra := range actions {
 			am, _ := asMap(ra)
 			exp, _ := am["export"].(bool)
 			if exp {
 				exports = append(exports, id+".actions."+an)
+			}
+			for _, ref := range topicRefsByAction[id+".actions."+an] {
+				add(an, ref)
+			}
+			for _, rs := range asList(am["steps"]) {
+				sm, _ := asMap(rs)
+				if stringValue(sm["kind"]) != "operations" {
+					continue
+				}
+				op := stringValue(sm["operation"])
+				stepID := stringValue(sm["id"])
+				if op != "" && stepID != "" {
+					flowRefs[op+".steps."+stepID] = true
+				}
 			}
 			vals := []string{}
 			for v := range used[an] {
@@ -176,6 +205,18 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 		}
 		sort.Strings(exports)
 		out[file]["info.exports"] = exports
+		flowsList := []string{}
+		for ref := range flowRefs {
+			flowsList = append(flowsList, ref)
+		}
+		sort.Strings(flowsList)
+		out[file]["info.flows"] = flowsList
+		topicsList := []string{}
+		for ref := range topicSubsByContainer[id] {
+			topicsList = append(topicsList, ref)
+		}
+		sort.Strings(topicsList)
+		out[file]["info.topics"] = topicsList
 	}
 	// flow derived
 	for id, d := range flows {
@@ -262,16 +303,16 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 			out[file]["operations."+oid+".used_by"] = v
 		}
 	}
-	// topics publishers/subscribers
-	topicsDoc, err := loadYAML(filepath.Join(root, "contracts/features/topics.yaml"))
-	if err == nil {
+	// topics publishers (subscribers are hand-written source of truth)
+	if topicsErr == nil {
 		tfile := rel(root, filepath.Join(root, "contracts/features/topics.yaml"))
-		out[tfile] = map[string][]string{}
+		if out[tfile] == nil {
+			out[tfile] = map[string][]string{}
+		}
 		for _, rt := range asList(topicsDoc["broadcasts"]) {
 			tm, _ := asMap(rt)
 			tid, _ := tm["id"].(string)
 			pubs := map[string]bool{}
-			subs := map[string]bool{}
 			for cid, cd := range docs {
 				actions, _ := asMap(cd["actions"])
 				for an, ra := range actions {
@@ -283,26 +324,13 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 						}
 					}
 				}
-				info, _ := asMap(cd["info"])
-				for _, rt := range asList(info["topics"]) {
-					tm, _ := asMap(rt)
-					if stringValue(tm["id"]) == tid {
-						subs[stringValue(tm["consumer"])] = true
-					}
-				}
 			}
 			pv := []string{}
 			for x := range pubs {
 				pv = append(pv, x)
 			}
 			sort.Strings(pv)
-			sv := []string{}
-			for x := range subs {
-				sv = append(sv, x)
-			}
-			sort.Strings(sv)
 			out[tfile]["broadcasts."+tid+".publishers"] = pv
-			out[tfile]["broadcasts."+tid+".subscribers"] = sv
 		}
 	}
 	return out, nil
@@ -413,18 +441,14 @@ func syncDerivedRoot(root string, check bool) ([]string, error) {
 	}(), nil
 }
 
-// marshalDerivedNode keeps the two-space block style used by source contracts.
+// marshalDerivedNode keeps the two-space block style, blank-line sections and
+// spaced flow collections used by source contracts.
 func marshalDerivedNode(n *yaml.Node) ([]byte, error) {
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(n); err != nil {
+	b, err := yaml.Dump(n, yaml.WithV3Defaults(), yaml.WithIndent(2), yaml.WithLineWidth(-1))
+	if err != nil {
 		return nil, err
 	}
-	if err := enc.Close(); err != nil {
-		return nil, err
-	}
-	return yamlstyle.SpaceEmptyCollections(buf.Bytes()), nil
+	return yamlstyle.FeatureDocument(b), nil
 }
 func nodeSeqEquals(n *yaml.Node, vals []string) bool {
 	a := nodeSeqValues(n)

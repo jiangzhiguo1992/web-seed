@@ -20,7 +20,7 @@ export type PageStepWhen = {
 }
 
 export type PageStepViews = {
-  kind: 'page_in' | 'page_out' | 'iframe_in' | 'iframe_out' | 'popup_in' | 'popup_out' | 'refresh' | 'animation'
+  kind: 'page_in' | 'page_out' | 'iframe_in' | 'iframe_out' | 'popup_in' | 'popup_out' | 'visible' | 'refresh' | 'animation'
   target?: string
   description?: string
 }
@@ -30,10 +30,16 @@ export type PageStepAsync = {
   goto?: string
 }
 
+export type PageErrorShow = {
+  kind: 'page' | 'iframes' | 'alert' | 'field' | 'toast'
+  target: string
+}
+
 export type PageError = {
   error: string
-  show: string
+  code?: number
   description: string
+  show: PageErrorShow
   sources: readonly string[]
 }
 
@@ -71,8 +77,8 @@ export type PageAction = {
 }
 
 export type PageWidgetLifecycle = {
-  created?: string
-  destroyed?: string
+  showed?: string
+  hided?: string
   refreshed?: string
 }
 
@@ -92,6 +98,7 @@ export type PageSourceField = {
   validation?: string
   autocomplete?: string
   secret?: boolean
+  fields?: readonly PageSourceField[]
 }
 
 export type PageSourceSchema = {
@@ -100,9 +107,8 @@ export type PageSourceSchema = {
 }
 
 export type PageSourceAction = {
+  kind: 'to_params' | 'by_returns'
   action: string
-  from: 'params' | 'returns'
-  field?: string
 }
 
 export type PageSource = {
@@ -147,5 +153,6 @@ export type PageMeta = {
   widgetVisibility?: Readonly<Record<string, string>>
   widgetEnable?: Readonly<Record<string, string>>
   widgetLifecycle?: Readonly<Record<string, PageWidgetLifecycle>>
+  routeCodes?: Readonly<Record<string, PageErrorShow>>
   actions: readonly PageAction[]
 }

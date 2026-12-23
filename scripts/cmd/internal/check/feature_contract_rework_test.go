@@ -102,7 +102,7 @@ func TestContractTemplateReworkConstraints(t *testing.T) {
 			t.Fatal(err)
 		}
 		pageInfo := requireField(t, schema.Fields, "info")
-		requireOrder(t, pageInfo.Fields, "routes", "topics", "exports", "inits")
+		requireOrder(t, pageInfo.Fields, "routes", "flows", "topics", "exports", "inits")
 		sources := requireField(t, schema.Fields, "sources")
 		if _, ok := contractspec.FindField(sources.ItemFields, "schema"); ok {
 			t.Fatalf("%s sources must not keep single schema", typ)
@@ -112,19 +112,27 @@ func TestContractTemplateReworkConstraints(t *testing.T) {
 			t.Fatalf("%s sources.schemas must be required list<object>: %+v", typ, schemas)
 		}
 		fields := requireField(t, schemas.ItemFields, "fields")
-		if _, ok := contractspec.FindField(fields.ItemFields, "name"); ok {
+		if fields.NodeRef == "" {
+			t.Fatalf("%s source fields must reference the recursive source_field node", typ)
+		}
+		sourceField := schema.Nodes[fields.NodeRef]
+		if _, ok := contractspec.FindField(sourceField, "name"); ok {
 			t.Fatalf("%s source field must use id, not name", typ)
 		}
-		if _, ok := contractspec.FindField(fields.ItemFields, "expr"); ok {
+		if _, ok := contractspec.FindField(sourceField, "expr"); ok {
 			t.Fatalf("%s source field must not declare expr", typ)
 		}
 		for _, name := range []string{"id", "value"} {
-			if f := requireField(t, fields.ItemFields, name); !f.Required {
+			if f := requireField(t, sourceField, name); !f.Required {
 				t.Fatalf("%s source field %s must be required: %+v", typ, name, f)
 			}
 		}
-		if f := requireField(t, fields.ItemFields, "validation"); f.Required {
+		if f := requireField(t, sourceField, "validation"); f.Required {
 			t.Fatalf("%s source field validation must be optional in schema: %+v", typ, f)
+		}
+		requireOrder(t, sourceField, "id", "description")
+		if f := requireField(t, sourceField, "fields"); f.NodeRef != "source_field" {
+			t.Fatalf("%s source field must recursively reference source_field: %+v", typ, f)
 		}
 		actions := requireField(t, schema.Fields, "actions")
 		pageSteps := requireField(t, actions.ItemFields, "steps")

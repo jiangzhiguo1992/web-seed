@@ -35,7 +35,7 @@ test('permission denial keeps the dialog open and shows forbidden', async ({ pag
   await page.getByRole('button', { name: '删除（弹窗确认）' }).click()
   await page.getByRole('button', { name: '确认删除' }).click()
   await expect(page.locator('[data-page="account_delete_confirm"]')).toBeVisible()
-  await expect(page.locator('[data-page="account_delete_confirm"]').getByText('无权限执行该操作')).toBeVisible()
+  await expect(page.locator('[data-page="common_alert"]')).toContainText('无权限执行该操作')
 })
 
 test('api failure maps to the action onError ui', async ({ page }) => {
@@ -44,7 +44,24 @@ test('api failure maps to the action onError ui', async ({ page }) => {
   await page.getByRole('button', { name: '删除（弹窗确认）' }).click()
   await page.getByRole('button', { name: '确认删除' }).click()
   await expect(page.locator('[data-page="account_delete_confirm"]')).toBeVisible()
-  await expect(page.locator('[data-page="account_delete_confirm"]').getByText('操作失败，请重试')).toBeVisible()
+  await expect(page.locator('[data-page="common_alert"]')).toContainText('账号已删除')
+})
+
+test('common routes.codes open the global alert', async ({ page }) => {
+  page.on('dialog', (dialog) => dialog.accept())
+  await page.goto('/e2e/pages.html?failCode=platform.errors.base.errors.CommonInternal&failOperation=cap.protocols.http.account.paths.admin.v1.account/%7Bid%7D.delete')
+  await page.getByRole('button', { name: '删除（弹窗确认）' }).click()
+  await page.getByRole('button', { name: '确认删除' }).click()
+  await expect(page.locator('[data-page="account_delete_confirm"]')).toBeVisible()
+  await expect(page.locator('[data-page="common_alert"]')).toContainText('服务端错误')
+})
+
+test('common routes.codes navigate to the target page', async ({ page }) => {
+  page.on('dialog', (dialog) => dialog.accept())
+  await page.goto('/e2e/pages.html?failCode=platform.errors.account.errors.AuthTokenExpired&failOperation=cap.protocols.http.account.paths.admin.v1.account/%7Bid%7D.delete')
+  await page.getByRole('button', { name: '删除（弹窗确认）' }).click()
+  await page.getByRole('button', { name: '确认删除' }).click()
+  await expect(page.locator('[data-page="login"]')).toBeVisible()
 })
 
 test('drawer page opens and closes through open_page/close_page', async ({ page }) => {

@@ -171,6 +171,7 @@ entries:
   - { id: feature.pages.account_security, path: features/pages/account_security.yaml, summary: "账号认证安全页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.popups.account_delete_confirm, path: features/popups/account_delete_confirm.yaml, summary: "删除账号确认弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.popups.common_toast, path: features/popups/common_toast.yaml, summary: "通用轻提示弹框", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: feature.popups.common_alert, path: features/popups/common_alert.yaml, summary: "通用提示框", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.iframes.attachment_guide, path: features/iframes/attachment_guide.yaml, summary: "附件上传规范说明", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.current_account, path: features/pages/current_account.yaml, summary: "当前账号页", consumers: [ web/admin ], enforcement: tested, stability: draft }
   - { id: feature.pages.login, path: features/pages/login.yaml, summary: "登录页", consumers: [ web/admin ], enforcement: tested, stability: draft }
@@ -277,7 +278,7 @@ enforcement_gates:
     cap.protocols.http: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
     cap.protocols.external: [ scripts/cmd/internal/check/external_protocol_test.go ]
     cap.routes: [ scripts/cmd/internal/check/cap_routes_test.go ]
-    feature.pages: [ scripts/cmd/internal/check/pages_test.go ]
+    feature.pages: [ scripts/cmd/internal/check/feature_contracts_test.go ]
     feature.iframes: [ scripts/cmd/internal/check/feature_contracts_test.go ]
     feature.popups: [ scripts/cmd/internal/check/feature_contracts_test.go ]
     feature.widgets: [ scripts/cmd/internal/check/widget_usage_test.go ]

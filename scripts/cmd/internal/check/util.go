@@ -549,3 +549,11 @@ func errorCodeName(ref string) string {
 	}
 	return ref
 }
+
+func stringSetFromAny(raw any) map[string]bool {
+	out := map[string]bool{}
+	for _, item := range stringList(raw) {
+		out[item] = true
+	}
+	return out
+}

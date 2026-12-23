@@ -97,14 +97,39 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.iframes.attachment_guide",
   "inits": [],
+  "params": {
+    "default": []
+  },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    }
+  },
   "actions": [
     {
-      "name": "_close",
+      "name": "close",
       "summary": "关闭上传规范",
       "steps": [
         {
@@ -186,8 +211,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -204,7 +229,7 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_closeBtn = () => isVisible("closeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_guide.action.feature.iframes.attachment_guide.actions._close", disabled: !isEnabled("closeBtn", 'click'), onClick: () => emit('action', "feature.iframes.attachment_guide.actions._close") }, () => "关闭") : null
+    const render_closeBtn = () => isVisible("closeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_guide.action.feature.iframes.attachment_guide.actions.close", disabled: !isEnabled("closeBtn"), onClick: () => emit('action', "feature.iframes.attachment_guide.actions.close") }, () => "关闭") : null
     const render_guideText = () => isVisible("guideText") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
     return () => renderWidget("page", { as: "div", class: "ui-dialog", 'data-page': "attachment_guide", 'data-presentation': "iframe", 'data-testid': "page.attachment_guide" }, [
       h('section', { 'data-region': "body" }, [

@@ -425,7 +425,7 @@ func TestPageMetaOmitsEmptyCallParams(t *testing.T) {
 	file := pageFile{
 		ID:      "feature.pages.probe",
 		Info:    pageInfo{Name: "ProbePage", Summary: "probe"},
-		Sources: pageSources{"list": {Actions: []pageSourceAction{{Action: "feature.pages.probe.actions.go", From: "returns", Field: "page"}}, Widgets: []string{"table"}}},
+		Sources: pageSources{"list": {Actions: []pageSourceAction{{Kind: "by_returns", Action: "feature.pages.probe.actions.go"}}, Widgets: []string{"table"}}},
 		Action: map[string]pageAction{
 			"go": {
 				Summary: "go",
@@ -562,7 +562,7 @@ func TestRenderWidgetFunctionRendersNestedWidgets(t *testing.T) {
 		ID:        "body_layout",
 		Widget:    "flex",
 		Variant:   "column",
-		Container: &pageContainer{Scroll: "vertical", Overflow: "clip", Stretch: true, Items: []pageContainerItem{{ID: "title_copy", Layout: "grow"}}},
+		Container: &pageContainer{Scroll: "vertical", Overflow: "clip", Stretch: true},
 		Children:  []pageWidget{{ID: "title_copy", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{ID: "summary", Type: "_types.basics.string"}}}}}},
 	})
 	if err != nil {
@@ -571,7 +571,7 @@ func TestRenderWidgetFunctionRendersNestedWidgets(t *testing.T) {
 	if !strings.Contains(source, `style: { overflowX: "clip", overflowY: 'auto', flexGrow: 1, alignSelf: 'stretch', minHeight: 0 }`) {
 		t.Fatalf("generated flex is missing container style: %s", source)
 	}
-	if !strings.Contains(source, `h('div', { class: 'ui-container-item', 'data-layout': "grow" }, [render_title_copy()])`) {
+	if !strings.Contains(source, `h('div', { class: 'ui-container-item' }, [render_title_copy()])`) {
 		t.Fatalf("generated flex is missing nested children: %s", source)
 	}
 }
@@ -803,14 +803,13 @@ func TestRenderWidgetFunctionConsumesContainerLayout(t *testing.T) {
 		Container: &pageContainer{
 			Layout: "_widgets.layout.flex.variants.column",
 			Scroll: "none", Overflow: "clip",
-			Items: []pageContainerItem{{ID: "titleCopy", Layout: "grow"}},
 		},
 		Children: []pageWidget{{ID: "titleCopy", Widget: "text", Variant: "body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{ID: "summary", Type: "_types.basics.string"}}}}}},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`renderWidget('flex', { variant: "column"`, `render_titleCopy()`, `'data-layout': "grow"`, `renderWidget('detail'`} {
+	for _, want := range []string{`renderWidget('flex', { variant: "column"`, `render_titleCopy()`, `renderWidget('detail'`} {
 		if !strings.Contains(source, want) {
 			t.Fatalf("container layout output missing %q: %s", want, source)
 		}
@@ -829,7 +828,7 @@ func TestGeneratedNestedObjectEditFieldReadsNestedValueAndEmitsFieldId(t *testin
 		}}}},
 		UI: pageUI{Body: []pageWidget{{
 			ID: "editForm", Widget: "_widgets.input.form.variants.default", Bind: []string{"detail"},
-			Triggers: []pageTrigger{{Event: "click", Action: "feature.pages.nested_edit.actions._save", Summary: "保存"}},
+			Triggers: []pageTrigger{{Event: "click", Action: "feature.pages.nested_edit.actions.save", Summary: "保存"}},
 		}}},
 		Action: map[string]pageAction{"_save": {Summary: "保存"}},
 	}
@@ -846,5 +845,25 @@ func TestGeneratedNestedObjectEditFieldReadsNestedValueAndEmitsFieldId(t *testin
 	}
 	if !strings.Contains(body, `readSourcePath(scope, raw)`) {
 		t.Fatal("nested edit initial value must be read through the nested source path")
+	}
+}
+
+func TestPageMetaIncludesRouteCodes(t *testing.T) {
+	file := pageFile{
+		ID:   "feature.pages.probe",
+		Info: pageInfo{Name: "ProbePage", Summary: "probe"},
+		RouteCodes: map[string]pageErrorShow{
+			"10007": {Kind: "alert", Target: "feature.popups.common_alert"},
+		},
+	}
+	body, err := pageMetaSource(file, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(body)
+	for _, want := range []string{`"routeCodes"`, `"10007"`, `"alert"`, `"feature.popups.common_alert"`} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("generated pageMeta missing %s: %s", want, got)
+		}
 	}
 }

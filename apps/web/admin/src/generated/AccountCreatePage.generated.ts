@@ -101,7 +101,7 @@ const widgetVisible: Record<string, boolean> = {
 
 const widgetVisibility: Record<string, string> = {}
 const widgetEnable: Record<string, string> = {}
-const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = {}
+const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = {}
 
 export const pageMeta = {
   "id": "feature.pages.account_create",
@@ -113,8 +113,8 @@ export const pageMeta = {
     "form": {
       "actions": [
         {
-          "action": "feature.pages.account_create.actions._submit",
-          "from": "params"
+          "kind": "to_params",
+          "action": "feature.pages.account_create.actions.submit"
         }
       ],
       "widgets": [
@@ -167,9 +167,31 @@ export const pageMeta = {
       ]
     }
   },
+  "routeCodes": {
+    "10002": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "10006": {
+      "kind": "toast",
+      "target": "feature.popups.common_toast"
+    },
+    "10007": {
+      "kind": "alert",
+      "target": "feature.popups.common_alert"
+    },
+    "60020": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    },
+    "60021": {
+      "kind": "page",
+      "target": "feature.pages.login"
+    }
+  },
   "actions": [
     {
-      "name": "_back",
+      "name": "back",
       "summary": "返回账号列表",
       "steps": [
         {
@@ -185,7 +207,7 @@ export const pageMeta = {
       ]
     },
     {
-      "name": "_submit",
+      "name": "submit",
       "summary": "创建账号",
       "params": [
         {
@@ -211,7 +233,7 @@ export const pageMeta = {
         {
           "id": "account",
           "type": "data.entities.account",
-          "value": "feature.pages.account_create.actions._submit.steps.call.output.account",
+          "value": "feature.pages.account_create.actions.submit.steps.call.output.account",
           "nullable": false
         }
       ],
@@ -247,8 +269,12 @@ export const pageMeta = {
           "errors": [
             {
               "error": "platform.errors.account.errors.AccountNicknameInvalid",
-              "show": "field",
+              "code": 60004,
               "description": "昵称长度不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_create.ui.body.createForm"
+              },
               "sources": [
                 "feature.flows.account.operations.create.steps.validateForm",
                 "feature.flows.account.operations.create.steps.validate",
@@ -257,8 +283,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountNumberInvalid",
-              "show": "field",
+              "code": 60003,
               "description": "账号编号格式不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_create.ui.body.createForm"
+              },
               "sources": [
                 "feature.flows.account.operations.create.steps.validateForm",
                 "feature.flows.account.operations.create.steps.validate",
@@ -267,8 +297,12 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountNumberTaken",
-              "show": "field",
+              "code": 60002,
               "description": "账号编号已被使用",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_create.ui.body.createForm"
+              },
               "sources": [
                 "feature.flows.account.operations.create.steps.validate",
                 "feature.flows.account.operations.create.steps.create"
@@ -276,16 +310,23 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountUserIdInvalid",
-              "show": "field",
               "description": "关联用户 ID 格式不合法",
+              "show": {
+                "kind": "field",
+                "target": "feature.pages.account_create.ui.body.createForm"
+              },
               "sources": [
                 "feature.flows.account.operations.create.steps.validateUser"
               ]
             },
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
-              "show": "toast",
+              "code": 60006,
               "description": "当前状态不允许该操作",
+              "show": {
+                "kind": "toast",
+                "target": "feature.popups.common_toast"
+              },
               "sources": [
                 "feature.flows.account.operations.create.steps.validate",
                 "feature.flows.account.operations.create.steps.create"
@@ -302,7 +343,7 @@ export const pageMeta = {
           "input": [
             {
               "id": "id",
-              "value": "feature.pages.account_create.actions._submit.steps.call.output.account.id",
+              "value": "feature.pages.account_create.actions.submit.steps.call.output.account.id",
               "description": "输入 id"
             }
           ],
@@ -381,8 +422,8 @@ export default defineComponent({
       const guard = widgetVisibility[id]
       return !guard || props.guards[guard] !== false
     }
-    const isEnabled = (id: string, on: string) => {
-      const guard = widgetEnable[`${id}.${on}`]
+    const isEnabled = (id: string) => {
+      const guard = widgetEnable[id]
       return !guard || props.guards[guard] !== false
     }
     const stateMessage = (variant: string) => {
@@ -399,8 +440,8 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_create.action.feature.pages.account_create.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.account_create.actions._back") }, () => "返回账号列表") : null
-    const render_createForm = () => isVisible("createForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_create.actions._submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("userID"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("createForm", 'submit'), 'data-testid': "page.account_create.action.feature.pages.account_create.actions._submit" }, () => '提交')]) : null
+    const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_create.action.feature.pages.account_create.actions.back", disabled: !isEnabled("backBtn"), onClick: () => emit('action', "feature.pages.account_create.actions.back") }, () => "返回账号列表") : null
+    const render_createForm = () => isVisible("createForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_create.actions.submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("userID"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("createForm"), 'data-testid': "page.account_create.action.feature.pages.account_create.actions.submit" }, () => '提交')]) : null
     return () => renderWidget("page", { class: "ui-page ui-page--centered", 'data-page': "account_create", 'data-presentation': "route", 'data-testid': "page.account_create" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.account_create.element.backBtn" }, [render_backBtn()]),

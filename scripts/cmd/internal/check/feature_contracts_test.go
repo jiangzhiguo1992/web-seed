@@ -3,8 +3,12 @@ package check
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/yamlstyle"
 )
 
 // TestFeatureContainerRuleIDs 确保新增的 iframe/popup 结构规则已进入规则映射。
@@ -32,10 +36,12 @@ func mutateFeatureRepo(t *testing.T, mutations []featureMutation) []string {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(string(data), m.old) {
+		oldText := string(yamlstyle.SpaceFlowCollections([]byte(m.old)))
+		newText := string(yamlstyle.SpaceFlowCollections([]byte(m.new)))
+		if !strings.Contains(string(data), oldText) {
 			t.Fatalf("mutation target not found in %s: %q", m.file, m.old)
 		}
-		next := strings.Replace(string(data), m.old, m.new, 1)
+		next := strings.Replace(string(data), oldText, newText, 1)
 		if err := os.WriteFile(path, []byte(next), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -52,15 +58,15 @@ func TestFeatureContractHardGates(t *testing.T) {
 		{"contracts/features/flows/account.yaml", "- feature.pages.account_create", "- feature.pages.not_found"},
 		{"contracts/features/flows/account.yaml", "platform.rbac.permissions.accountUpdate", "platform.rbac.permissions.accountDelete"},
 		{"contracts/features/flows/account.yaml", "code: 60007", "code: 99999"},
-		{"contracts/features/pages/account_create.yaml", "- feature.pages.account_create.sources.form", "- feature.pages.nope.sources.x"},
+		{"contracts/features/pages/account_create.yaml", "- feature.pages.account_create.ui.body.createForm", "- feature.pages.nope.ui.body.createForm"},
 		{"contracts/features/pages/login.yaml", "      - type: cap.services.auth.schemas.LoginInput", "      - type: _types.basics.string"},
 		{"contracts/features/pages/login.yaml", "        goto: call\n      - id: call", "        async: {open: true, goto: read_device}\n        goto: call\n      - id: call"},
 		{"contracts/features/pages/login.yaml", "        kind: providers", "        kind: perm"},
-		{"contracts/features/pages/not_found.yaml", "  header: [ ]\n", "  header:\n    - id: backBtn\n      summary: \"重复的页脚按钮 ID\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, action: feature.pages.not_found.actions._back, summary: \"返回上一页\" }\n"},
-		{"contracts/features/pages/attachment_detail.yaml", "views: { kind: iframe_in, target: feature.iframes.attachment_guide }", "views: {kind: iframe_in, target: feature.pages.account_list}"},
+		{"contracts/features/pages/not_found.yaml", "  header: [ ]\n", "  header:\n    - id: backBtn\n      summary: \"重复的页脚按钮 ID\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, action: feature.pages.not_found.actions.back, summary: \"返回上一页\" }\n"},
+		{"contracts/features/pages/attachment_detail.yaml", "views: {kind: iframe_in, target: feature.iframes.attachment_guide}", "views: {kind: iframe_in, target: feature.pages.account_list}"},
 		{"contracts/features/popups/account_filter_drawer.yaml", "owner_client: platform.registry.clients.admin", "owner_client: platform.registry.clients.ghost"},
-		{"contracts/features/topics.yaml", "- feature.popups.account_delete_confirm.actions._confirm.steps.notify", "- feature.pages.not_found.actions._backHome.steps.nope"},
-		{"contracts/features/widgets.yaml", "- feature.pages.account_detail.ui.body.detailError", "- feature.pages.nope.ui.body.x"},
+		{"contracts/features/topics.yaml", "- feature.popups.account_delete_confirm.actions.confirm.steps.notify", "- feature.pages.not_found.actions.backHome.steps.nope"},
+		{"contracts/features/widgets.yaml", "feature.pages.account_detail.ui.body.detailFields", "feature.pages.nope.ui.body.unknown"},
 		{"contracts/features/routes.yaml", "page: feature.pages.account_list", "page: feature.pages.nope"},
 	}
 	wants := []string{
@@ -82,7 +88,7 @@ func TestFeatureReverseDestructiveGuards(t *testing.T) {
 	t.Parallel()
 	t.Run("source schema must cover every required action param", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/pages/login.yaml", "          - { description: \"密码\", id: password, value: cap.services.auth.schemas.LoginInput.password, type: _types.basics.string, nullable: true, edit: true, validation: \"可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。\", autocomplete: current-password, secret: true }\n", ""},
+			{"contracts/features/pages/login.yaml", "          - { id: password, description: \"密码\", value: cap.services.auth.schemas.LoginInput.password, type: _types.basics.string, nullable: true, edit: true, validation: \"可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。\", autocomplete: current-password, secret: true }\n", ""},
 		})
 		joined := strings.Join(errs, "\n")
 		want := "schemas are missing required action param password"
@@ -129,80 +135,40 @@ func TestFlowStepAnchorGuards(t *testing.T) {
 	})
 }
 
-func TestFlowOperationExportPrefixIsEnforced(t *testing.T) {
+func TestExportedIdentifiersDoNotUseUnderscorePrefix(t *testing.T) {
 	t.Parallel()
-	const browse = "  - id: browse\n    summary: \"查看账号列表\"\n    export: true\n"
-	cases := []struct {
-		name string
-		old  string
-		new  string
-		want string
+	root := repoRoot(t)
+	flows, _, err := contractspec.LoadSchemaByType(root, "feature.flows")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ops := requireField(t, flows.Fields, "operations")
+	opID := requireField(t, ops.ItemFields, "id")
+	for _, tc := range []struct {
+		id string
+		ok bool
 	}{
-		{
-			name: "unexported operation requires underscore",
-			old:  browse,
-			new:  "  - id: browse\n    summary: \"查看账号列表\"\n    export: false\n",
-			want: "unexported operation \"browse\" must use the private _ prefix",
-		},
-		{
-			name: "exported operation rejects underscore",
-			old:  "  - id: browse\n    summary: \"查看账号列表\"\n",
-			new:  "  - id: _browse\n    summary: \"查看账号列表\"\n",
-			want: "exported operation \"_browse\" must not use the private _ prefix",
-		},
+		{"browse", true},
+		{"_browse", false},
+	} {
+		re := regexp.MustCompile(opID.Pattern)
+		if re.MatchString(tc.id) != tc.ok {
+			t.Fatalf("feature.flows operation id pattern %q on %q: got %v, want %v", opID.Pattern, tc.id, !tc.ok, tc.ok)
+		}
 	}
-	for _, tc := range cases {
-		tc := tc
-		t.Run(tc.name, func(t *testing.T) {
-			errs := mutateFeatureRepo(t, []featureMutation{
-				{"contracts/features/flows/account.yaml", tc.old, tc.new},
-			})
-			joined := strings.Join(errs, "\n")
-			if !strings.Contains(joined, tc.want) {
-				t.Fatalf("expected %q, got:\n%s", tc.want, joined)
-			}
-			if !strings.Contains(joined, "[flow-structure]") {
-				t.Fatalf("expected flow-structure rule, got:\n%s", joined)
-			}
-		})
+	pages, _, err := contractspec.LoadSchemaByType(root, "feature.pages")
+	if err != nil {
+		t.Fatal(err)
 	}
-}
-
-func TestPageActionExportPrefixIsEnforced(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name string
-		old  string
-		new  string
-		want string
-	}{
-		{
-			name: "unexported action requires underscore",
-			old:  "  _loadList:\n",
-			new:  "  loadList:\n",
-			want: "unexported action loadList must use the private _ prefix",
-		},
-		{
-			name: "exported action rejects underscore",
-			old:  "  _loadList:\n    summary: \"加载账号列表\"\n",
-			new:  "  _loadList:\n    summary: \"加载账号列表\"\n    export: true\n",
-			want: "exported action _loadList must not use the private _ prefix",
-		},
+	actions := requireField(t, pages.Fields, "actions")
+	matched := false
+	for _, pattern := range actions.KeyPatterns {
+		if pattern == "^[a-z][a-zA-Z0-9]*$" {
+			matched = true
+		}
 	}
-	for _, tc := range cases {
-		tc := tc
-		t.Run(tc.name, func(t *testing.T) {
-			errs := mutateFeatureRepo(t, []featureMutation{
-				{"contracts/features/pages/account_list.yaml", tc.old, tc.new},
-			})
-			joined := strings.Join(errs, "\n")
-			if !strings.Contains(joined, tc.want) {
-				t.Fatalf("expected %q, got:\n%s", tc.want, joined)
-			}
-			if !strings.Contains(joined, "[page-structure]") {
-				t.Fatalf("expected page-structure rule, got:\n%s", joined)
-			}
-		})
+	if !matched {
+		t.Fatalf("feature.pages actions key_patterns must allow lowerCamelCase without underscore prefix: %v", actions.KeyPatterns)
 	}
 }
 
@@ -278,8 +244,8 @@ func TestFeaturePageSchemaReworkEnforcement(t *testing.T) {
 		},
 		{
 			"contracts/features/pages/account_list.yaml",
-			"value: data.entities.account.nickname",
-			"value: data.entities.account.ghost_field",
+			"value: \"cap.services.account.schemas.AccountPage.items[].nickname\"",
+			"value: \"cap.services.account.schemas.AccountPage.items[].ghost_field\"",
 		},
 		{
 			"contracts/features/pages/account_list.yaml",
@@ -288,8 +254,8 @@ func TestFeaturePageSchemaReworkEnforcement(t *testing.T) {
 		},
 		{
 			"contracts/features/pages/account_list.yaml",
-			"inputs: [ status ]",
-			"inputs: [ status, ghost ]",
+			"inputs: [status]",
+			"inputs: [status, ghost]",
 		},
 		{
 			"contracts/features/pages/login.yaml",
@@ -308,15 +274,15 @@ func TestFeaturePageSchemaReworkEnforcement(t *testing.T) {
 		},
 		{
 			"contracts/features/pages/not_found.yaml",
-			"    - id: titleCopy\n      summary: \"404 提示标题\"\n      kind: display\n      widget: _widgets.display.text.variants.body\n      bind: [ info ]\n",
-			"    - id: titleCopy\n      summary: \"404 提示标题\"\n      kind: display\n      widget: _widgets.display.text.variants.body\n      bind: [ info ]\n      container:\n        layout: _widgets.page.page.variants.default\n        scroll: none\n        overflow: clip\n        stretch: false\n        items:\n          - { id: extraCopy, layout: \"按父级布局排列\" }\n      children:\n        - id: extraCopy\n          summary: \"附加提示\"\n          kind: display\n          widget: _widgets.display.text.variants.body\n          bind: [ info ]\n",
+			"    - id: titleCopy\n      summary: \"404 提示标题\"\n      kind: display\n      widget: _widgets.display.text.variants.body\n      bind: [ info.params.default ]\n",
+			"    - id: titleCopy\n      summary: \"404 提示标题\"\n      kind: display\n      widget: _widgets.display.text.variants.body\n      bind: [ info.params.default ]\n      container:\n        layout: _widgets.page.page.variants.default\n        scroll: none\n        overflow: clip\n        stretch: false\n      children:\n        - id: extraCopy\n          summary: \"附加提示\"\n          kind: display\n          widget: _widgets.display.text.variants.body\n          bind: [ info.params.default ]\n",
 		},
 	}
 	errs := mutateFeatureRepo(t, mutations)
 	joined := strings.Join(errs, "\n")
 	for _, want := range []string{
 		"group display must equal kind action",
-		"must reference a field that exists in data.entities.account",
+		"must reference a field that exists in cap.services.account.schemas.AccountPage",
 		"validation must be natural-language validation text",
 		"when inputs contains ghost which is not declared in step.input",
 		"providers step provider must be a natural-language step description",
@@ -335,13 +301,13 @@ func TestFeaturePageWhenAcceptsMultipleInputs(t *testing.T) {
 	errs := mutateFeatureRepo(t, []featureMutation{
 		{
 			"contracts/features/pages/account_list.yaml",
-			"          - { id: status, value: feature.pages.account_list.actions._loadList.steps.load.output.page.items.status, description: \"输入 status\" }\n",
-			"          - { id: status, value: feature.pages.account_list.actions._loadList.steps.load.output.page.items.status, description: \"输入 status\" }\n          - { id: nickname, value: feature.pages.account_list.actions._loadList.steps.load.output.page.items.nickname, description: \"输入昵称\" }\n",
+			"          - { id: status, value: feature.pages.account_list.actions.loadList.steps.load.output.page.items.status, description: \"输入 status\" }\n",
+			"          - {id: status, value: feature.pages.account_list.actions.loadList.steps.load.output.page.items.status,\n            description: \"输入 status\"}\n          - {id: nickname, value: feature.pages.account_list.actions.loadList.steps.load.output.page.items.nickname, description: \"输入昵称\"}\n",
 		},
 		{
 			"contracts/features/pages/account_list.yaml",
-			"inputs: [ status ]",
-			"inputs: [ status, nickname ]",
+			"inputs: [status]",
+			"inputs: [status, nickname]",
 		},
 	})
 	if len(errs) != 0 {

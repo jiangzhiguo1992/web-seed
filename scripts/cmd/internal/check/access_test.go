@@ -371,22 +371,6 @@ must_test:
 `)
 }
 
-func loadAccessPagesForTest(t *testing.T, root string) map[string]*pageInfo {
-	t.Helper()
-	out := map[string]*pageInfo{}
-	for _, file := range glob(root, "contracts/features/pages/*.yaml") {
-		doc, err := loadYAML(file)
-		if err != nil {
-			t.Fatal(err)
-		}
-		id := stringValue(doc["id"])
-		if id != "" {
-			out[id] = buildPageInfo(id, doc)
-		}
-	}
-	return out
-}
-
 func accessErrors(t *testing.T, doc string) []string {
 	t.Helper()
 	return accessErrorsWithSupport(t, doc, "", "")
@@ -422,7 +406,6 @@ func accessErrorsWithSupport(t *testing.T, doc, rel, body string) []string {
 		}
 		c.tableDocs[id] = doc
 	}
-	c.pages = loadAccessPagesForTest(t, root)
 	c.httpRoutes = loadAccessHTTPRoutesForTest(t, root)
 	c.checkAccess()
 	return c.errs

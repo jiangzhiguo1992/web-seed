@@ -111,6 +111,14 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 	if err != nil {
 		return nil, err
 	}
+	topicMeta, err := loadPageTopicMeta(root)
+	if err != nil {
+		return nil, err
+	}
+	routeCodes, err := loadPageRouteCodes(root)
+	if err != nil {
+		return nil, err
+	}
 	type containerSource struct{ family, dir string }
 	var containers []containerSource
 	for _, family := range []string{"pages", "iframes", "popups"} {
@@ -147,6 +155,10 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 			pages = append(pages, file)
 		}
 	}
+	for i := range pages {
+		pages[i].TopicMeta = topicMeta[pages[i].ID]
+		pages[i].RouteCodes = routeCodes
+	}
 	var out []pageComponentFile
 	for _, file := range pages {
 		route := routes[file.ID]
@@ -161,6 +173,47 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 			RouteID:   route.ID,
 			RoutePath: route.Path,
 			Body:      body,
+		})
+	}
+	return out, nil
+}
+
+func loadPageTopicMeta(root string) (map[string][]pageTopic, error) {
+	path := filepath.Join(root, "contracts/features/topics.yaml")
+	raw, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return map[string][]pageTopic{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var doc struct {
+		Broadcasts []struct {
+			ID          string   `yaml:"id"`
+			Subscribers []string `yaml:"subscribers"`
+		} `yaml:"broadcasts"`
+	}
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	out := map[string][]pageTopic{}
+	for _, topic := range doc.Broadcasts {
+		fullID := "feature.topics.broadcasts." + topic.ID
+		for _, sub := range topic.Subscribers {
+			idx := strings.Index(sub, ".actions.")
+			if idx <= 0 {
+				continue
+			}
+			containerID := sub[:idx]
+			out[containerID] = append(out[containerID], pageTopic{ID: fullID, Consumer: sub})
+		}
+	}
+	for id := range out {
+		sort.Slice(out[id], func(i, j int) bool {
+			if out[id][i].ID != out[id][j].ID {
+				return out[id][i].ID < out[id][j].ID
+			}
+			return out[id][i].Consumer < out[id][j].Consumer
 		})
 	}
 	return out, nil
@@ -312,28 +365,18 @@ func (w pageWidget) labelForAction(action string) string {
 	return action
 }
 
-// triggerEnable 返回某个动作的启用守卫。
-func (w pageWidget) triggerEnable(action string) string {
-	for _, trigger := range w.Triggers {
-		if trigger.Action == action {
-			return trigger.Enable
-		}
-	}
-	return ""
-}
-
-// actionEmit 生成 emit('action', name) 表达式；enable 守卫作为第五参传给 PageShell。
+// actionEmit 生成 emit('action', name) 表达式；widget.enable 守卫作为第五参传给 PageShell。
 func actionEmit(w pageWidget, action string) string {
-	if enable := w.triggerEnable(action); enable != "" {
-		return fmt.Sprintf("emit('action', %s, undefined, undefined, %s)", jsString(action), jsString(enable))
+	if w.Enable != "" {
+		return fmt.Sprintf("emit('action', %s, undefined, undefined, %s)", jsString(action), jsString(w.Enable))
 	}
 	return fmt.Sprintf("emit('action', %s)", jsString(action))
 }
 
 // actionEmitRow 生成 table 行级 emit，第三参固定传当前行，供 row.* 参数解析。
 func actionEmitRow(w pageWidget, action string) string {
-	if enable := w.triggerEnable(action); enable != "" {
-		return fmt.Sprintf("emit('action', %s, undefined, row, %s)", jsString(action), jsString(enable))
+	if w.Enable != "" {
+		return fmt.Sprintf("emit('action', %s, undefined, row, %s)", jsString(action), jsString(w.Enable))
 	}
 	return fmt.Sprintf("emit('action', %s, undefined, row)", jsString(action))
 }
@@ -686,13 +729,11 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 		if widget.Visible != "" {
 			visibility[id] = widget.Visible
 		}
-		for _, trigger := range widget.Triggers {
-			if trigger.Enable != "" {
-				enable[id+"."+trigger.Event] = trigger.Enable
-			}
+		if widget.Enable != "" {
+			enable[id] = widget.Enable
 		}
-		if widget.OnCreated != "" || widget.OnDestroyed != "" || widget.OnRefreshed != "" {
-			lifecycle[id] = pageWidgetLifecycle{Created: widget.OnCreated, Destroyed: widget.OnDestroyed, Refreshed: widget.OnRefreshed}
+		if widget.OnShowed != "" || widget.OnHided != "" || widget.OnRefreshed != "" {
+			lifecycle[id] = pageWidgetLifecycle{Showed: widget.OnShowed, Hided: widget.OnHided, Refreshed: widget.OnRefreshed}
 		}
 	}
 	encodedVisibility, _ := json.Marshal(visibility)
@@ -700,7 +741,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	encodedLifecycle, _ := json.Marshal(lifecycle)
 	fmt.Fprintf(&b, "const widgetVisibility: Record<string, string> = %s\n", encodedVisibility)
 	fmt.Fprintf(&b, "const widgetEnable: Record<string, string> = %s\n", encodedEnable)
-	fmt.Fprintf(&b, "const widgetLifecycle: Record<string, { created?: string; destroyed?: string; refreshed?: string }> = %s\n\n", encodedLifecycle)
+	fmt.Fprintf(&b, "const widgetLifecycle: Record<string, { showed?: string; hided?: string; refreshed?: string }> = %s\n\n", encodedLifecycle)
 
 	// 常量留在模块级；状态必须在 setup 内创建，避免引用未定义的 props。
 	var refs bytes.Buffer
@@ -805,8 +846,8 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("      const guard = widgetVisibility[id]\n")
 	b.WriteString("      return !guard || props.guards[guard] !== false\n")
 	b.WriteString("    }\n")
-	b.WriteString("    const isEnabled = (id: string, on: string) => {\n")
-	b.WriteString("      const guard = widgetEnable[`${id}.${on}`]\n")
+	b.WriteString("    const isEnabled = (id: string) => {\n")
+	b.WriteString("      const guard = widgetEnable[id]\n")
 	b.WriteString("      return !guard || props.guards[guard] !== false\n")
 	b.WriteString("    }\n")
 	b.WriteString("    const stateMessage = (variant: string) => {\n")
@@ -959,7 +1000,7 @@ func renderWidgetFunction(widget pageWidget, axisMaps ...map[string]map[string]s
 		if widget.Page != "" {
 			testArg = fmt.Sprintf(", 'data-testid': %s", jsString("page."+widget.Page+".action."+action))
 		}
-		fmt.Fprintf(&b, "renderWidget('button', { intent: %s, shape: %s, width: %s%s%s%s, disabled: !isEnabled(%s, 'click'), onClick: () => %s }, %s)", jsString(defaultString(widget.Variant, "default")), jsString(shape), jsString(width), sizeArg, ariaArg, testArg, jsString(id), actionEmit(widget, action), content)
+		fmt.Fprintf(&b, "renderWidget('button', { intent: %s, shape: %s, width: %s%s%s%s, disabled: !isEnabled(%s), onClick: () => %s }, %s)", jsString(defaultString(widget.Variant, "default")), jsString(shape), jsString(width), sizeArg, ariaArg, testArg, jsString(id), actionEmit(widget, action), content)
 	case "skeleton":
 		fmt.Fprintf(&b, "renderWidget('skeleton', { class: %s })", jsString(skeletonClass(widget.Variant)))
 	case "alert":
@@ -991,8 +1032,7 @@ func renderWidgetFunction(widget pageWidget, axisMaps ...map[string]map[string]s
 		if len(widget.Children) > 0 {
 			var calls []string
 			for _, child := range widget.Children {
-				layout := containerLayout(widget, child.ID)
-				calls = append(calls, fmt.Sprintf("h('div', { class: 'ui-container-item', 'data-layout': %s }, [render_%s()])", jsString(layout), child.ID))
+				calls = append(calls, fmt.Sprintf("h('div', { class: 'ui-container-item' }, [render_%s()])", child.ID))
 			}
 			children = fmt.Sprintf(", [%s]", strings.Join(calls, ", "))
 		}
@@ -1018,7 +1058,7 @@ func renderWidgetFunction(widget pageWidget, axisMaps ...map[string]map[string]s
 		if widget.Page != "" {
 			testArg = fmt.Sprintf(", 'data-testid': %s", jsString("page."+widget.Page+".action."+action))
 		}
-		children = append(children, fmt.Sprintf("renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled(%s, 'submit')%s }, () => '提交')", jsString(id), testArg))
+		children = append(children, fmt.Sprintf("renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled(%s)%s }, () => '提交')", jsString(id), testArg))
 		fmt.Fprintf(&b, "renderWidget('form', { class: %s, onSubmit: (event: Event) => { event.preventDefault(); %s } }, [%s])", jsString(formClass(widget.Variant)), actionEmit(widget, action), strings.Join(children, ", "))
 	case "field":
 		field := widget.field()
@@ -1130,8 +1170,7 @@ func renderContainerLayout(widget pageWidget, core string, axes map[string]map[s
 	variant := primaryPageVariant(name, names, axes)
 	items := []string{core}
 	for _, child := range widget.Children {
-		layout := containerLayout(widget, child.ID)
-		items = append(items, fmt.Sprintf("h('div', { class: 'ui-container-item', 'data-layout': %s }, [render_%s()])", jsString(layout), child.ID))
+		items = append(items, fmt.Sprintf("h('div', { class: 'ui-container-item' }, [render_%s()])", child.ID))
 	}
 	style := containerStyle(widget)
 	if name == "flex" {
@@ -1161,7 +1200,7 @@ func rowSourcePath(path string) string {
 	return path
 }
 
-// containerStyle 把 container 的滚动/溢出/拉伸语义转成内联样式；items[].layout 只作为 data-layout 提示。
+// containerStyle 把 container 的滚动/溢出/拉伸语义转成内联样式。
 func containerStyle(widget pageWidget) string {
 	c := widget.Container
 	if c == nil {
@@ -1186,18 +1225,6 @@ func containerStyle(widget pageWidget) string {
 		parts = append(parts, "flexGrow: 1", "alignSelf: 'stretch'", "minHeight: 0")
 	}
 	return strings.Join(parts, ", ")
-}
-
-func containerLayout(widget pageWidget, childID string) string {
-	if widget.Container == nil {
-		return ""
-	}
-	for _, item := range widget.Container.Items {
-		if item.ID == childID {
-			return item.Layout
-		}
-	}
-	return ""
 }
 
 func flexArgs(widget pageWidget) (string, error) {
@@ -1258,7 +1285,7 @@ func tableSlots(widget pageWidget) string {
 			if widget.Page != "" {
 				testArg = fmt.Sprintf(", 'data-testid': %s", jsString("page."+widget.Page+".action."+action))
 			}
-			calls = append(calls, fmt.Sprintf("renderWidget('button', { intent: 'link', size: 'sm'%s, disabled: !isEnabled(%s, 'row_click'), onClick: () => %s }, () => %s)", testArg, jsString(widget.ID), actionEmitRow(widget, action), jsString(widget.labelForAction(action))))
+			calls = append(calls, fmt.Sprintf("renderWidget('button', { intent: 'link', size: 'sm'%s, disabled: !isEnabled(%s), onClick: () => %s }, () => %s)", testArg, jsString(widget.ID), actionEmitRow(widget, action), jsString(widget.labelForAction(action))))
 		}
 		slots = append(slots, fmt.Sprintf("'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [%s])", strings.Join(calls, ", ")))
 	}
@@ -1427,8 +1454,8 @@ type pageMetaAction struct {
 }
 
 type pageWidgetLifecycle struct {
-	Created   string `json:"created,omitempty"`
-	Destroyed string `json:"destroyed,omitempty"`
+	Showed    string `json:"showed,omitempty"`
+	Hided     string `json:"hided,omitempty"`
 	Refreshed string `json:"refreshed,omitempty"`
 }
 
@@ -1449,6 +1476,7 @@ type pageMetaDoc struct {
 	WidgetVisibility map[string]string               `json:"widgetVisibility,omitempty"`
 	WidgetEnable     map[string]string               `json:"widgetEnable,omitempty"`
 	WidgetLifecycle  map[string]pageWidgetLifecycle  `json:"widgetLifecycle,omitempty"`
+	RouteCodes       map[string]pageErrorShow        `json:"routeCodes,omitempty"`
 	Actions          []pageMetaAction                `json:"actions"`
 }
 
@@ -1511,13 +1539,11 @@ func pageMetaSource(file pageFile, operations map[string]pageOperationBinding) (
 		if widget.Visible != "" {
 			widgetVisibility[id] = widget.Visible
 		}
-		for _, trigger := range widget.Triggers {
-			if trigger.Enable != "" {
-				widgetEnable[id+"."+trigger.Event] = trigger.Enable
-			}
+		if widget.Enable != "" {
+			widgetEnable[id] = widget.Enable
 		}
-		if widget.OnCreated != "" || widget.OnDestroyed != "" || widget.OnRefreshed != "" {
-			widgetLifecycle[id] = pageWidgetLifecycle{Created: widget.OnCreated, Destroyed: widget.OnDestroyed, Refreshed: widget.OnRefreshed}
+		if widget.OnShowed != "" || widget.OnHided != "" || widget.OnRefreshed != "" {
+			widgetLifecycle[id] = pageWidgetLifecycle{Showed: widget.OnShowed, Hided: widget.OnHided, Refreshed: widget.OnRefreshed}
 		}
 	}
 	usedOperations := map[string]pageOperationBinding{}
@@ -1535,11 +1561,12 @@ func pageMetaSource(file pageFile, operations map[string]pageOperationBinding) (
 		Params:           file.Info.Params,
 		Returns:          file.Info.Returns,
 		Sources:          sources,
-		Topics:           file.Info.Topics,
+		Topics:           file.TopicMeta,
 		Operations:       usedOperations,
 		WidgetVisibility: emptyStringMap(widgetVisibility),
 		WidgetEnable:     emptyStringMap(widgetEnable),
 		WidgetLifecycle:  emptyLifecycleMap(widgetLifecycle),
+		RouteCodes:       file.RouteCodes,
 		Actions:          actions,
 	}, "", "  ")
 	if err != nil {
@@ -1698,7 +1725,7 @@ export type PageStepWhen = {
 }
 
 export type PageStepViews = {
-  kind: 'page_in' | 'page_out' | 'iframe_in' | 'iframe_out' | 'popup_in' | 'popup_out' | 'refresh' | 'animation'
+  kind: 'page_in' | 'page_out' | 'iframe_in' | 'iframe_out' | 'popup_in' | 'popup_out' | 'visible' | 'refresh' | 'animation'
   target?: string
   description?: string
 }
@@ -1708,10 +1735,16 @@ export type PageStepAsync = {
   goto?: string
 }
 
+export type PageErrorShow = {
+  kind: 'page' | 'iframes' | 'alert' | 'field' | 'toast'
+  target: string
+}
+
 export type PageError = {
   error: string
-  show: string
+  code?: number
   description: string
+  show: PageErrorShow
   sources: readonly string[]
 }
 
@@ -1749,8 +1782,8 @@ export type PageAction = {
 }
 
 export type PageWidgetLifecycle = {
-  created?: string
-  destroyed?: string
+  showed?: string
+  hided?: string
   refreshed?: string
 }
 
@@ -1770,6 +1803,7 @@ export type PageSourceField = {
   validation?: string
   autocomplete?: string
   secret?: boolean
+  fields?: readonly PageSourceField[]
 }
 
 export type PageSourceSchema = {
@@ -1778,9 +1812,8 @@ export type PageSourceSchema = {
 }
 
 export type PageSourceAction = {
+  kind: 'to_params' | 'by_returns'
   action: string
-  from: 'params' | 'returns'
-  field?: string
 }
 
 export type PageSource = {
@@ -1825,6 +1858,7 @@ export type PageMeta = {
   widgetVisibility?: Readonly<Record<string, string>>
   widgetEnable?: Readonly<Record<string, string>>
   widgetLifecycle?: Readonly<Record<string, PageWidgetLifecycle>>
+  routeCodes?: Readonly<Record<string, PageErrorShow>>
   actions: readonly PageAction[]
 }
 `),
