@@ -298,7 +298,7 @@ fields:
             item_fields:
               - { name: error, type: _types.basics.string, required: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$', description: "错误码" }
               - { name: code, type: _types.basics.integer.32, required: false, description: "协议业务码；来自 flow 且 flow 错误带 code 时必填且一致" }
-              - { name: show, type: _types.basics.string, required: true, enum: [ page, inline, field, alert, toast ], description: "错误呈现方式；toast 必须通过 feature.popups.common_toast 弹框展示" }
+              - { name: show, type: _types.basics.string, required: true, enum: [ page, inline, alert, field, toast ], description: "错误呈现方式；toast 必须通过 feature.popups.common_toast 弹框展示" }
               - { name: description, type: _types.basics.string, required: true, description: "错误的业务说明" }
               - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(feature\.flows\.[a-z][a-z0-9_]*\.operations\._?[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "错误来源：flow operation 的具体 step，或被调用页面 action 的具体 step" }
           - { name: action, type: _types.basics.string, required: false, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\._?[a-z][a-zA-Z0-9]*$', description: "kind=actions 调用的其他页面 action；必须存在于页面上，并带入其 params/returns/errors" }
