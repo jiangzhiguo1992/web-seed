@@ -227,3 +227,12 @@ test('route close_self returns to the previous page', async ({ page }) => {
   await page.getByRole('button', { name: '返回账号列表' }).click()
   await expect(page).toHaveURL(/\/account$/)
 })
+
+test('current account actions open the common toast popup', async ({ page }) => {
+  await page.goto('/me')
+  await page.getByRole('button', { name: '刷新 JWT' }).click()
+  const notice = page.locator('[data-page="common_toast"]')
+  await expect(notice).toContainText('JWT 已刷新')
+  await notice.getByRole('button', { name: '关闭轻提示' }).click()
+  await expect(notice).toHaveCount(0)
+})

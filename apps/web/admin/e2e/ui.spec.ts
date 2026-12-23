@@ -36,6 +36,10 @@ test('ui-kit select, tabs and toast', async ({ page }) => {
 
   await page.getByRole('button', { name: '显示提示' }).click()
   await expect(page.getByRole('status').filter({ hasText: '已保存' })).toBeVisible()
+  const notice = page.locator('[data-page="common_toast"]')
+  await expect(notice).toContainText('已保存')
+  await notice.getByRole('button', { name: '关闭轻提示' }).click()
+  await expect(notice).toHaveCount(0)
 })
 
 test('ui-kit data grid selection', async ({ page }) => {
@@ -140,4 +144,18 @@ test('current account page: date picker', async ({ page }) => {
   const now = new Date()
   const expectedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-15`
   await expect(dateTrigger).toContainText(expectedDate)
+})
+
+test('common toast queues consecutive messages until closed', async ({ page }) => {
+  await page.goto('/e2e/ui.html')
+  const trigger = page.getByRole('button', { name: '显示提示' })
+  await trigger.click()
+  const notice = page.locator('[data-page="common_toast"]')
+  await expect(notice).toContainText('已保存')
+
+  await trigger.evaluate((element: HTMLButtonElement) => element.click())
+  await notice.getByRole('button', { name: '关闭轻提示' }).click()
+  await expect(notice).toContainText('已保存')
+  await notice.getByRole('button', { name: '关闭轻提示' }).click()
+  await expect(notice).toHaveCount(0)
 })

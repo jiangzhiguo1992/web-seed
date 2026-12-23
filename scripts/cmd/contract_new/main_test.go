@@ -47,6 +47,11 @@ func addPageWidgetUsage(t *testing.T, root string, page []byte) {
 			walk(children, path+".children")
 		}
 	}
+	pageRef, _ := ui["page"].(string)
+	if parts := strings.Split(pageRef, "."); len(parts) >= 5 && parts[0] == "_widgets" && parts[3] == "variants" {
+		key := parts[1] + "." + parts[2] + "." + parts[4]
+		refs[key] = append(refs[key], pageID+".ui.page")
+	}
 	for _, slot := range []string{"header", "footer", "nav", "aside", "body"} {
 		items, _ := ui[slot].([]any)
 		walk(items, "ui."+slot)
@@ -462,16 +467,19 @@ info:
   inits:
     - feature.pages.scaffold.actions._load
 ui:
+  page: _widgets.page.page.variants.default
   header: []
   footer:
     - id: openBtn
       summary: "打开自身"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
         - { event: click, action: feature.pages.scaffold.actions._open, summary: "打开自身" }
     - id: closeBtn
       summary: "关闭自身"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
@@ -481,6 +489,7 @@ ui:
   body:
     - id: titleCopy
       summary: "标题"
+      kind: display
       widget: _widgets.display.text.variants.body
       bind:
         - info
@@ -782,16 +791,19 @@ info:
   inits:
     - feature.pages.scaffold.actions._load
 ui:
+  page: _widgets.page.page.variants.default
   header: []
   footer:
     - id: openBtn
       summary: "打开自身"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
         - { event: click, action: feature.pages.scaffold.actions._open, summary: "打开自身" }
     - id: closeBtn
       summary: "关闭自身"
+      kind: action
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
@@ -801,6 +813,7 @@ ui:
   body:
     - id: titleCopy
       summary: "标题"
+      kind: display
       widget: _widgets.display.text.variants.body
       bind:
         - info

@@ -8,6 +8,8 @@ const MaxWidgetDepth = 100
 // 新增 renderer 时同时更新这里；页面契约在生成页里使用未列出的 widget 会被 checker 拒绝。
 var Renderable = map[string]bool{
 	"page":            true,
+	"auth":            true,
+	"dashboard":       true,
 	"detail":          true,
 	"button":          true,
 	"skeleton":        true,

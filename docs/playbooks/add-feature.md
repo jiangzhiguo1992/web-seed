@@ -38,7 +38,7 @@ schema_version: 1
 stability: draft
 do_not: ["x"]
 info:
-  name: account_list
+  name: AccountListPage
   params: {}
   returns: {}
   routes: { entry: [], exit: [], pages: [], iframes: [], popups: [] }
@@ -46,28 +46,30 @@ info:
   exports: []
   inits: []
 ui:
+  page: _widgets.page.dashboard.variants.default
   header: []
   footer: []
   nav: []
   aside: []
   body:
-    - id: data_table
+    - id: dataTable
       summary: "账号列表"
+      kind: display
       widget: _widgets.display.table.variants.default
       bind: [list]
 sources:
   list:
+    schemas:
+      - type: data.entities.account
+        fields:
+          - { description: "账号编号", id: number, value: data.entities.account.number, type: _types.customs.AccountNumber, nullable: false, edit: false }
     actions:
       - action: feature.pages.account_list.actions._loadList
         from: returns
         field: page
-        schema:
-          type: _types.structures.object
-          fields:
-            - { description: "账号编号", name: number, type: _types.customs.AccountNumber, nullable: false }
-    widgets: [ui.body.data_table]
+    widgets: [ui.body.dataTable]
 actions:
-  load_list:
+  _loadList:
     summary: "加载列表"
     params: []
     returns: []
@@ -82,12 +84,13 @@ actions:
         goto: $end
 ```
 
-- `feature.pages` 的 `ui` 是固定五槽位；`feature.iframes` / `feature.popups` 的 `ui` 是 widget 列表。
+- `feature.pages` 的 `ui` 先声明必填 `page`（引用 `_widgets.page`），再声明固定五槽位；`feature.iframes` / `feature.popups` 的 `ui` 是 widget 列表。page_widget 必须声明 `kind`（`navigation|input|display|action|feedback`），`widget` 的一级分组必须与 kind 一致；`container` 必须声明 `layout`（引用 `_widgets.layout`），`container` 与 `children` 成对出现。
 - `routes.yaml` 按 client 分组，每组都有 `index`、`pages`、`iframes`、`popups` 四类；目标字段分别是 `page`/`iframe`/`popup`。路由 ID 为 `feature.routes.<client>.<category>.<id>`。
 - `info.routes` 是 gen-graph 生成字段：`entry[{action,value}]`、`exit[{action,value}]`、`pages/iframes/popups[{action,target}]`，不要手写。
 - `widget.bind` 只引用本容器 `sources` key 或 `info`；`sources.widgets` 与 `widget.bind` 必须双向一致。
-- `sources.actions[].schema` 为 `{type, fields}`；字段含 `description/name/type/nullable/default?/edit?/autocomplete?/secret?`。字段 `description` 是业务语义与展示派生规则的软约束描述（不得写表达式或伪代码）；字段类型/nullable 由 checker 与来源对齐。
-- `actions.steps[].kind` 只能是 `operations | actions | broadcasts | providers | views | when`；每步声明 `input/output/errors/goto`。
+- `sources.<key>.schemas` 是 `list<object>`，每项为 `{type, fields}`；字段含 `description/id/value/type/nullable/default?/edit?/validation?/autocomplete?/secret?`。`id` 为 lowerCamelCase 标识，`value` 必须是由所属 `schemas.type` 加 `.` 再拼该类型真实字段路径构成的全路径，支持 `items[].id` 形式，数组段 `[]` 只能跟在列表字段后；`edit: true` 时必须声明自然语言 `validation`（非表达式、非伪代码）；字段类型/nullable 由 checker 与 `value` 指向字段对齐。
+- `actions.steps[].kind` 只能是 `operations | actions | broadcasts | providers | views | when`；每步声明 `input/output/errors/goto`。providers 必须声明自然语言 `provider` 步骤描述，其他 kind 不得声明；页面 `when` 分支使用 `inputs: list<string>`。
+- toast 类展示统一通过 `feature.popups.common_toast` 弹框，不得在页面内直接使用 toast widget。
 - `views.kind` 只能是 `page_in | page_out | iframe_in | iframe_out | popup_in | popup_out | refresh | animation`；`*_in` 的 target 是对应容器 ID；`*_out` 的 target 必须是当前容器；`refresh/animation` 指向本容器 widget 全路径。
 - `async` = `{open, goto?}`：`open:true` 时同步继续走 `goto`，异步完成后转 `async.goto`（省略/`$end` 表示结束）。
 - 页面不再支持 `kind=perm`/`permissions`；权限属于 flow step，并在 `platform.rbac.requirements.flows` 登记。
@@ -114,7 +117,7 @@ make test-tools       # scripts/cmd 下 go test ./...
 
 生成器说明：
 
-- `gen_pages` 扫描 `feature.pages/iframes/popups` 三类容器，生成 `apps/web/admin/src/generated/<Pascal>Page.generated.ts`、`page-registry.ts` 与 `page-types.ts`；body 中的 `bind` 与 `sources.actions[].schema` 决定字段类型与表单控件。
+- `gen_pages` 扫描 `feature.pages/iframes/popups` 三类容器，生成 `apps/web/admin/src/generated/<Pascal>Page.generated.ts`、`page-registry.ts` 与 `page-types.ts`；`ui.page` 决定页面外壳，body 中的 `bind` 与 `sources.<key>.schemas[].fields` 决定字段类型与表单控件，`container.layout` 决定子项布局。
 - `gen-graph` 写回 `info.routes`、`info.exports`、`info.pages/iframes/popups/protocols`、`used_by`、`publishers/subscribers`、`implemented_by` 等生成字段。
 - `gen-widget-usage` 输出三级 `group.widget.variant → [完整 widget path]` 注册表。
 - 新增/删除规则后运行 `make gen-rule-ids`；最终 `make gen-rule-tests` 与 `make gen-check` 必须通过。

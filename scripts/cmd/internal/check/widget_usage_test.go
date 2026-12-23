@@ -162,7 +162,7 @@ func TestGenericWidgetsCarryTags(t *testing.T) {
 			t.Errorf("widget %s GenericWidget must declare tag and attrs: true", name)
 		}
 	}
-	if generic != 40 {
-		t.Fatalf("GenericWidget widgets = %d, want 40", generic)
+	if generic != 42 {
+		t.Fatalf("GenericWidget widgets = %d, want 42", generic)
 	}
 }

@@ -635,6 +635,7 @@
 | `display` | `accordion` | page | false | default, separated |  |  |  |
 | `feedback` | `alert` | page | false | default, error, forbidden, info, success, warning |  |  |  |
 | `navigation` | `anchor` | page | false | default, horizontal |  |  | item |
+| `page` | `auth` | page | false | card, default, split |  |  |  |
 | `display` | `avatar` | page | false | default | lg, md, sm |  | image |
 | `navigation` | `back_top` | page | true | circle, default |  |  |  |
 | `display` | `badge` | page, field_render | false | accent, danger, default, info, primary, secondary, success, warning |  |  |  |
@@ -648,6 +649,7 @@
 | `input` | `color` | field_control | false |  |  | hover, focus-visible, disabled, invalid | panel |
 | `input` | `combobox` | field_control | false |  |  | hover, focus-visible, disabled, invalid | listbox |
 | `navigation` | `command_palette` | page | false | default |  |  | input, item |
+| `page` | `dashboard` | page | false | compact, default, fluid |  |  |  |
 | `display` | `date` | field_render | false |  |  |  |  |
 | `input` | `date_picker` | page | false | calendar, default, range |  |  | day |
 | `display` | `detail` | page | false | card, default, stat |  |  |  |
@@ -666,7 +668,7 @@
 | `navigation` | `menu` | page | true | default, horizontal |  | hover, focus-visible, selected | item, submenu |
 | `navigation` | `navbar` | page | false | default |  |  |  |
 | `input` | `otp` | field_control | false |  |  | hover, focus-visible, disabled, invalid | digit |
-| `page` | `page` | page | false |  |  |  |  |
+| `page` | `page` | page | false | centered, default, full, wide |  |  |  |
 | `navigation` | `page_header` | page | false | default |  |  |  |
 | `navigation` | `pagination` | page | true | default |  | hover, focus-visible, disabled, selected | item |
 | `feedback` | `popover` | page | false | confirm, default |  |  |  |

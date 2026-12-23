@@ -22,6 +22,10 @@ page:
     interactive: false
     base:
       display: block
+    variants:
+      default:
+        $description: "默认页面样式。"
+        properties: { }
 layout:
   $description: "布局容器"
   section:

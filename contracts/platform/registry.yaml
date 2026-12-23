@@ -35,6 +35,7 @@ clients:
     popups:
       - feature.popups.account_delete_confirm
       - feature.popups.account_filter_drawer
+      - feature.popups.common_toast
     flows:
       - feature.flows.account
       - feature.flows.attachment

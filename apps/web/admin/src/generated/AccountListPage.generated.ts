@@ -14,11 +14,43 @@ const renderWidget = (widget: string, attrs?: Record<string, unknown> | null, ch
 }
 
 const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; control: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "created_at": { label: "账号创建时间", render: "date", enum: "", widget: "string", control: "date", required: false, autocomplete: "", edit: false, default: null },
+  "createdAt": { label: "账号创建时间", render: "date", enum: "", widget: "string", control: "date", required: false, autocomplete: "", edit: false, default: null },
   "items": { label: "当前页账号记录", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "nickname": { label: "账号昵称", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "number": { label: "账号永久编号", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "status": { label: "按账号生命周期状态筛选", render: "badge", enum: "data.enums.account.enums.AccountStatus", widget: "string", control: "select", required: false, autocomplete: "", edit: true, default: null },
+}
+
+const fieldSourceKeys: Record<string, string> = {
+  "createdAt": "created_at",
+}
+const rowFieldSourceKeys: Record<string, string> = {
+  "createdAt": "created_at",
+}
+const readSourcePath = (value: unknown, path: string): unknown => {
+  const segments = path.split('.')
+  const read = (current: unknown, index: number): unknown => {
+    if (index >= segments.length) return current
+    if (current === null || current === undefined || typeof current !== 'object' || Array.isArray(current)) return undefined
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)((?:\[\])*)$/.exec(segments[index]!)
+    if (!match) return undefined
+    const next = (current as Record<string, unknown>)[match[1]!]
+    const step = (item: unknown, depth: number): unknown => {
+      if (depth === 0) return read(item, index + 1)
+      return Array.isArray(item) ? item.map((entry) => step(entry, depth - 1)) : undefined
+    }
+    return step(next, match[2]!.length / 2)
+  }
+  return read(value, 0)
+}
+const normalizeRow = (row: Record<string, unknown>) => {
+  const out: Record<string, unknown> = { ...row }
+  for (const [id, raw] of Object.entries(rowFieldSourceKeys)) {
+    if (id in out) continue
+    const value = readSourcePath(row, raw)
+    if (value !== undefined) out[id] = value
+  }
+  return out as TableRow
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
@@ -80,7 +112,7 @@ const columns_accountTable: TableColumn[] = [
   { key: "number", label: fieldSpecs["number"]?.label || "number" },
   { key: "nickname", label: fieldSpecs["nickname"]?.label || "nickname" },
   { key: "status", label: fieldSpecs["status"]?.label || "status" },
-  { key: "created_at", label: fieldSpecs["created_at"]?.label || "created_at" },
+  { key: "createdAt", label: fieldSpecs["createdAt"]?.label || "createdAt" },
   { key: "__actions", label: "操作" },
 ]
 export const pageMeta = {
@@ -102,18 +134,22 @@ export const pageMeta = {
       "widgets": [
         "ui.header.filters"
       ],
-      "schema": {
-        "type": "_types.structures.object",
-        "fields": [
-          {
-            "description": "按账号生命周期状态筛选",
-            "name": "status",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": true
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "data.entities.account",
+          "fields": [
+            {
+              "description": "按账号生命周期状态筛选",
+              "id": "status",
+              "value": "data.entities.account.status",
+              "type": "data.enums.account.enums.AccountStatus",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。"
+            }
+          ]
+        }
+      ]
     },
     "list": {
       "actions": [
@@ -127,46 +163,58 @@ export const pageMeta = {
         "ui.footer.pager",
         "ui.body.accountTable"
       ],
-      "schema": {
-        "type": "cap.services.account.schemas.AccountPage",
-        "fields": [
-          {
-            "description": "当前页账号记录",
-            "name": "items",
-            "type": "data.entities.account",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "账号永久编号",
-            "name": "number",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "账号昵称",
-            "name": "nickname",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "账号当前状态",
-            "name": "status",
-            "type": "data.enums.account.enums.AccountStatus",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "账号创建时间",
-            "name": "created_at",
-            "type": "_types.basics.timestamp.long",
-            "nullable": true,
-            "edit": false
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "cap.services.account.schemas.AccountPage",
+          "fields": [
+            {
+              "description": "当前页账号记录",
+              "id": "items",
+              "value": "cap.services.account.schemas.AccountPage.items",
+              "type": "_types.structures.list\u003cdata.entities.account\u003e",
+              "nullable": true,
+              "edit": false
+            }
+          ]
+        },
+        {
+          "type": "data.entities.account",
+          "fields": [
+            {
+              "description": "账号永久编号",
+              "id": "number",
+              "value": "data.entities.account.number",
+              "type": "_types.customs.AccountNumber",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "账号昵称",
+              "id": "nickname",
+              "value": "data.entities.account.nickname",
+              "type": "_types.customs.AccountNickname",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "账号当前状态",
+              "id": "status",
+              "value": "data.entities.account.status",
+              "type": "data.enums.account.enums.AccountStatus",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "账号创建时间",
+              "id": "createdAt",
+              "value": "data.entities.account.created_at",
+              "type": "_types.basics.timestamp.long",
+              "nullable": true,
+              "edit": false
+            }
+          ]
+        }
+      ]
     }
   },
   "operations": {
@@ -213,7 +261,9 @@ export const pageMeta = {
           ],
           "when": [
             {
-              "input": "status",
+              "inputs": [
+                "status"
+              ],
               "description": "状态不是 pending 时直接结束该分支",
               "goto": "$end"
             }
@@ -484,9 +534,10 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
-      return scope[name] ?? '—'
+      const raw = fieldSourceKeys[name]
+      return scope[name] ?? (raw ? readSourcePath(scope, raw) : undefined) ?? '—'
     }
-    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
+    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]).map(normalizeRow) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
@@ -552,14 +603,14 @@ export default defineComponent({
     onMounted(() => window.addEventListener('keydown', onKeydown))
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-    const render_accountTable = () => isVisible("accountTable") ? renderWidget('table', { columns: columns_accountTable, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? [])), view: "default", size: "default", rowTestId: "page.account_list.row.accountTable" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value), 'cell-created_at': ({ value }: { value: unknown }) => fieldDisplay("created_at", value), 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions._activate", disabled: !isEnabled("accountTable", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions._activate", undefined, row) }, () => "激活"), renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions._delete", disabled: !isEnabled("accountTable", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions._delete", undefined, row) }, () => "删除")]) }) : null
+    const render_accountTable = () => isVisible("accountTable") ? renderWidget('table', { columns: columns_accountTable, rows: (Array.isArray(props.data["list"]) ? (props.data["list"] as TableRow[]).map(normalizeRow) : ((props.data["list"] as { items?: TableRow[] } | undefined)?.items ?? []).map(normalizeRow)), view: "default", size: "default", rowTestId: "page.account_list.row.accountTable" }, { 'cell-status': ({ value }: { value: unknown }) => fieldDisplay("status", value), 'cell-createdAt': ({ value }: { value: unknown }) => fieldDisplay("createdAt", value), 'cell-__actions': ({ row }: { row: TableRow }) => h('div', null, [renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions._activate", disabled: !isEnabled("accountTable", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions._activate", undefined, row) }, () => "激活"), renderWidget('button', { intent: 'link', size: 'sm', 'data-testid': "page.account_list.action.feature.pages.account_list.actions._delete", disabled: !isEnabled("accountTable", 'row_click'), onClick: () => emit('action', "feature.pages.account_list.actions._delete", undefined, row) }, () => "删除")]) }) : null
     const render_createBtn = () => isVisible("createBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions._create", disabled: !isEnabled("createBtn", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions._create") }, () => "新建账号") : null
     const render_currentAccountNav = () => isVisible("currentAccountNav") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions._openCurrentAccount", disabled: !isEnabled("currentAccountNav", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions._openCurrentAccount") }, () => "当前账号") : null
     const render_dictionaryNav = () => isVisible("dictionaryNav") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions._openDictionary", disabled: !isEnabled("dictionaryNav", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions._openDictionary") }, () => "字典管理") : null
     const render_filterDrawerBtn = () => isVisible("filterDrawerBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_list.action.feature.pages.account_list.actions._openFiltersDrawer", disabled: !isEnabled("filterDrawerBtn", 'click'), onClick: () => emit('action', "feature.pages.account_list.actions._openFiltersDrawer") }, () => "筛选（抽屉）") : null
     const render_filters = () => isVisible("filters") ? renderWidget('filters', { class: 'ui-filters' }, filterSpecs.map((filter) => h('label', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, filter.label || filter.name), h('select', { class: 'ui-select' }, filter.options.map((option) => h('option', { value: option.value }, option.label)))]))) : null
     const render_pager = () => isVisible("pager") ? renderWidget('pagination', { class: 'ui-pagination ui-pagination--default' }, [h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '上一页'), h('span', { class: 'ui-pagination-item', 'data-part': 'item' }, String((Array.isArray(props.data["list"]) ? (props.data["list"] as unknown[]).length : 0))), h('button', { class: 'ui-pagination-item', 'data-part': 'item', type: 'button' }, '下一页')]) : null
-    return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "account_list", 'data-presentation': "route", 'data-testid': "page.account_list" }, [
+    return () => renderWidget("dashboard", { class: "ui-dashboard", 'data-page': "account_list", 'data-presentation': "route", 'data-testid': "page.account_list" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.account_list.element.filters" }, [render_filters()]),
         h('div', { 'data-testid': "page.account_list.element.filterDrawerBtn" }, [render_filterDrawerBtn()]),
@@ -575,7 +626,6 @@ export default defineComponent({
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_list.element.accountTable" }, [render_accountTable()]),
       ]),
-      renderWidget('toast'),
     ])
   },
 })

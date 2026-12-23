@@ -37,6 +37,8 @@ export const GenericWidget = createRenderer('GenericWidget', 'div')
 
 export const widgetRenderers = {
   page: GenericWidget,
+  auth: GenericWidget,
+  dashboard: GenericWidget,
   section: GenericWidget,
   grid: GenericWidget,
   flex: FlexWidget,
@@ -99,7 +101,9 @@ export const widgetRenderers = {
 } as const
 
 export const widgetTags: Record<string, string> = {
-  page: 'div',
+  page: 'main',
+  auth: 'main',
+  dashboard: 'main',
   section: 'section',
   grid: 'div',
   divider: 'div',

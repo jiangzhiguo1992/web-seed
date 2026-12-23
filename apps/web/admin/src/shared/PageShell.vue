@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { Component } from 'vue'
-import { Toast, toast } from '@webseed/ui-kit'
 import { pageLoaders, pageRoutes } from '../generated/page-registry'
 import { apiError } from '../generated/errors'
 import type { PageAction, PageMeta, PageStep, PageStepInput } from '../generated/page-types'
+import { openCommonToast } from './common-toast'
 import { pageFromPath, pagePath, pageRouteFromPath, routePath, type PageRefresh } from './page-route'
 
 type PageApi = {
@@ -445,7 +445,7 @@ function handleError(step: PageStep, error: unknown, pageID: string | undefined)
   const show = mapping?.show ?? 'toast'
   const message = apiError(code)?.message ?? code
   if (show === 'toast') {
-    toast(`${step.summary}: ${message}`)
+    openCommonToast(`${step.summary}: ${message}`, 'error')
     return
   }
   setState(pageID, 'error')
@@ -620,7 +620,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
     return result
   } catch (error) {
     if (currentStep) handleError(currentStep, error, pageID)
-    else toast(String(error))
+    else openCommonToast(String(error), 'error')
   }
 }
 
@@ -635,5 +635,4 @@ const onDialogField = (name: string, value: unknown) => onField(name, value, dia
   <div v-if="dialogEntry" class="ui-dialog-overlay" @click.self="closeDialog(false)">
     <component :is="dialogEntry.component" :data="dialogData" :guards="guardsFor(dialogPage)" @action="onDialogAction" @field="onDialogField" />
   </div>
-  <Toast />
 </template>

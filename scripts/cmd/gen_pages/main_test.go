@@ -131,7 +131,7 @@ func TestRenderAccountListTypedCells(t *testing.T) {
 	for _, want := range []string{
 		`"status": { label: .*render: "badge"`,
 		`'cell-status'`,
-		`'cell-created_at'`,
+		`'cell-createdAt'`,
 	} {
 		if !regexp.MustCompile(want).MatchString(body) {
 			t.Errorf("generated list page is missing %q", want)
@@ -271,7 +271,7 @@ func TestRenderWidgetFunctionConsumesTableVariants(t *testing.T) {
 		},
 		Props: []pageProp{{
 			Bind: "items", Type: "_types.structures.object",
-			Fields: []pagePropField{{Name: "id", Type: "_types.basics.integer"}, {Name: "name", Type: "_types.basics.string"}},
+			Fields: []pagePropField{{ID: "id", Type: "_types.basics.integer"}, {ID: "name", Type: "_types.basics.string"}},
 		}},
 		Triggers: []pageTrigger{{Event: "row_click", Action: "delete", Summary: "删除"}},
 	})
@@ -303,7 +303,7 @@ func TestTableSlotsPassRowToAction(t *testing.T) {
 	widget := pageWidget{
 		ID:     "table",
 		Widget: "table",
-		Props:  []pageProp{{Bind: "list", Type: "_types.structures.object", Fields: []pagePropField{{Name: "id", Type: "_types.basics.integer"}}}},
+		Props:  []pageProp{{Bind: "list", Type: "_types.structures.object", Fields: []pagePropField{{ID: "id", Type: "_types.basics.integer"}}}},
 		Triggers: []pageTrigger{
 			{Event: "row_click", Action: "delete", Summary: "删除"},
 		},
@@ -319,9 +319,9 @@ func TestTableSlotsRenderTypedCells(t *testing.T) {
 		ID:     "table",
 		Widget: "table",
 		Props: []pageProp{{Bind: "list", Fields: []pagePropField{
-			{Name: "status", Type: "data.enums.account.enums.AccountStatus"},
-			{Name: "created_at", Type: "_types.basics.timestamp.long"},
-			{Name: "name", Type: "_types.basics.string"},
+			{ID: "status", Type: "data.enums.account.enums.AccountStatus"},
+			{ID: "created_at", Type: "_types.basics.timestamp.long"},
+			{ID: "name", Type: "_types.basics.string"},
 		}}},
 	})
 	for _, want := range []string{
@@ -354,7 +354,7 @@ func TestPageComponentTextUsesInfoSummary(t *testing.T) {
 		Info:    pageInfo{Name: "NotFoundPage"},
 		UI: pageUI{
 			Body: []pageWidget{
-				{ID: "title", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}},
+				{ID: "title", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{ID: "summary", Type: "_types.basics.string"}}}}},
 			},
 		},
 	}, nil, nil, nil, true, nil)
@@ -381,8 +381,8 @@ func TestPageComponentUsesSlotOrder(t *testing.T) {
 		Info: pageInfo{Name: "XPage", Summary: "x"},
 		UI: pageUI{
 			Footer: []pageWidget{{ID: "back", Widget: "_widgets.action.button.variants.secondary", Variant: "secondary", Triggers: []pageTrigger{{Event: "click", Action: "go", Summary: "返回"}}}},
-			Header: []pageWidget{{ID: "title", Widget: "_widgets.display.text.variants.body", Variant: "body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
-			Body:   []pageWidget{{ID: "copy", Widget: "_widgets.display.text.variants.body", Variant: "body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
+			Header: []pageWidget{{ID: "title", Widget: "_widgets.display.text.variants.body", Variant: "body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{ID: "summary", Type: "_types.basics.string"}}}}}},
+			Body:   []pageWidget{{ID: "copy", Widget: "_widgets.display.text.variants.body", Variant: "body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{ID: "summary", Type: "_types.basics.string"}}}}}},
 		},
 		Action: map[string]pageAction{"go": {Summary: "返回"}},
 	}, nil, nil, nil, false, nil)
@@ -400,7 +400,7 @@ func TestPageComponentRejectsDuplicateWidgetID(t *testing.T) {
 	_, err := pageComponentSource(pageFile{
 		Info: pageInfo{Name: "XPage", Summary: "x"},
 		UI: pageUI{
-			Body:   []pageWidget{{ID: "title", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
+			Body:   []pageWidget{{ID: "title", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{ID: "summary", Type: "_types.basics.string"}}}}}},
 			Footer: []pageWidget{{ID: "title", Widget: "_widgets.action.button.variants.secondary", Triggers: []pageTrigger{{Event: "click", Action: "go", Summary: "返回"}}}},
 		},
 	}, nil, nil, nil, false, nil)
@@ -563,7 +563,7 @@ func TestRenderWidgetFunctionRendersNestedWidgets(t *testing.T) {
 		Widget:    "flex",
 		Variant:   "column",
 		Container: &pageContainer{Scroll: "vertical", Overflow: "clip", Stretch: true, Items: []pageContainerItem{{ID: "title_copy", Layout: "grow"}}},
-		Children:  []pageWidget{{ID: "title_copy", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}}},
+		Children:  []pageWidget{{ID: "title_copy", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{ID: "summary", Type: "_types.basics.string"}}}}}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -605,7 +605,7 @@ func TestPageComponentEmitsItemsWithoutWidgetStates(t *testing.T) {
 		UI: pageUI{Body: []pageWidget{
 			{ID: "error_panel", Widget: "_widgets.feedback.alert.variants.error"},
 			{ID: "account_tabs", Widget: "_widgets.navigation.tabs.variants.default"},
-			{ID: "hidden", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string"}}}}},
+			{ID: "hidden", Widget: "_widgets.display.text.variants.body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{ID: "summary", Type: "_types.basics.string"}}}}},
 		}},
 	}, nil, nil, nil, true, nil)
 	if err != nil {
@@ -647,7 +647,7 @@ func TestPageMetaSerializesWhenDescription(t *testing.T) {
 		Info: pageInfo{Name: "XPage", Summary: "x"},
 		Action: map[string]pageAction{"go": {Summary: "go", Steps: []pageStep{{
 			ID: "check", Kind: "when", Summary: "check",
-			When: []pageWhenBranch{{Input: "status", Description: "状态不是 pending 时结束", Goto: "$end"}},
+			When: []pageWhenBranch{{Inputs: []string{"status"}, Description: "状态不是 pending 时结束", Goto: "$end"}},
 			Goto: "$end",
 		}}}},
 	}, nil)
@@ -669,8 +669,8 @@ func TestFormWidgetFiltersNonEditableFields(t *testing.T) {
 		UI: pageUI{Body: []pageWidget{{
 			ID: "form", Summary: "form", Widget: "_widgets.input.form.variants.default",
 			Props: []pageProp{{Bind: "form", Type: "_types.structures.object", Fields: []pagePropField{
-				{Name: "name", Type: "_types.basics.string", Edit: true, Default: "guest"},
-				{Name: "readonly", Type: "_types.basics.string", Edit: false},
+				{ID: "name", Type: "_types.basics.string", Edit: true, Default: "guest"},
+				{ID: "readonly", Type: "_types.basics.string", Edit: false},
 			}}},
 			Triggers: []pageTrigger{{Event: "click", Action: "feature.pages.x.actions.submit", Summary: "submit"}},
 		}}},
@@ -702,8 +702,8 @@ func TestFieldControlWidgetUsesAppliesToKinds(t *testing.T) {
 		{pagePropField{Type: "_types.basics.string", Secret: true}, "password"},
 		{pagePropField{Type: "_types.basics.string", Autocomplete: "one-time-code", Secret: true}, "password"},
 		{pagePropField{Type: "_types.basics.string", Autocomplete: "one-time-code"}, "otp"},
-		{pagePropField{Name: "email", Type: "_types.basics.string"}, "email"},
-		{pagePropField{Name: "phone", Type: "_types.basics.string"}, "tel"},
+		{pagePropField{ID: "email", Type: "_types.basics.string"}, "email"},
+		{pagePropField{ID: "phone", Type: "_types.basics.string"}, "tel"},
 		{pagePropField{Type: "_types.basics.timestamp.long"}, "date"},
 		{pagePropField{Type: "_types.basics.integer.32"}, "number"},
 		{pagePropField{Type: "_types.basics.string"}, "text"},
@@ -746,5 +746,105 @@ func TestStalePageRenderers(t *testing.T) {
 	}
 	if len(stale) != 0 {
 		t.Fatalf("stale page renderers after cleanup = %v", stale)
+	}
+}
+
+func TestRenderPageConsumesUiPageAndMetadataShapes(t *testing.T) {
+	files, err := renderPageComponents(filepath.Join("..", "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bodies := map[string]string{}
+	for _, file := range files {
+		bodies[filepath.Base(file.Path)] = string(file.Body)
+		if strings.Contains(string(file.Body), "renderWidget('toast')") {
+			t.Fatalf("%s must not inject a direct toast widget", file.Path)
+		}
+	}
+	if !strings.Contains(bodies["LoginPage.generated.ts"], `renderWidget("auth", { class: "ui-auth ui-auth--card"`) {
+		t.Fatal("login page must consume _widgets.page.auth with its card variant")
+	}
+	if !strings.Contains(bodies["AccountListPage.generated.ts"], `renderWidget("dashboard", { class: "ui-dashboard"`) {
+		t.Fatal("account list must consume _widgets.page.dashboard")
+	}
+	if !strings.Contains(bodies["AttachmentUploadPage.generated.ts"], `class: "ui-dialog ui-page ui-page--centered"`) {
+		t.Fatal("non-route page must retain ui-dialog while using its ui.page shell")
+	}
+	current := bodies["CurrentAccountPage.generated.ts"]
+	for _, want := range []string{`"provider": "从本地会话存储读取当前用户的刷新令牌，为刷新 JWT 准备凭据。"`, `"schemas": [`} {
+		if !strings.Contains(current, want) {
+			t.Fatalf("generated metadata is missing %s", want)
+		}
+	}
+	accountList := bodies["AccountListPage.generated.ts"]
+	if !strings.Contains(accountList, `"createdAt": "created_at"`) {
+		t.Fatal("generated page must map camelCase field id back to its source wire field")
+	}
+	attachmentList := bodies["AttachmentListPage.generated.ts"]
+	for _, want := range []string{`"originalName": "items[].original_name"`, `"originalName": "original_name"`, `const readSourcePath =`} {
+		if !strings.Contains(attachmentList, want) {
+			t.Fatalf("generated page is missing nested source path output %q", want)
+		}
+	}
+	if !strings.Contains(bodies["AttachmentDetailPage.generated.ts"], `"replacedOriginalName": "replaces.original_name"`) {
+		t.Fatal("generated page must consume nested object source paths")
+	}
+	for _, want := range []string{`"inputs": [`, `"id": "status"`, `"validation":`} {
+		if !strings.Contains(accountList, want) {
+			t.Fatalf("generated metadata is missing %s", want)
+		}
+	}
+}
+
+func TestRenderWidgetFunctionConsumesContainerLayout(t *testing.T) {
+	source, err := renderWidgetFunction(pageWidget{
+		ID: "detailBlock", Widget: "detail", Variant: "default",
+		Props: []pageProp{{Bind: "detail", Type: "data.entities.account", Fields: []pagePropField{{ID: "nickname", Type: "_types.basics.string"}}}},
+		Container: &pageContainer{
+			Layout: "_widgets.layout.flex.variants.column",
+			Scroll: "none", Overflow: "clip",
+			Items: []pageContainerItem{{ID: "titleCopy", Layout: "grow"}},
+		},
+		Children: []pageWidget{{ID: "titleCopy", Widget: "text", Variant: "body", Props: []pageProp{{Bind: "info", Fields: []pagePropField{{ID: "summary", Type: "_types.basics.string"}}}}}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`renderWidget('flex', { variant: "column"`, `render_titleCopy()`, `'data-layout': "grow"`, `renderWidget('detail'`} {
+		if !strings.Contains(source, want) {
+			t.Fatalf("container layout output missing %q: %s", want, source)
+		}
+	}
+}
+
+func TestGeneratedNestedObjectEditFieldReadsNestedValueAndEmitsFieldId(t *testing.T) {
+	file := pageFile{
+		Info: pageInfo{Name: "NestedEditPage", Summary: "嵌套对象编辑"},
+		Sources: pageSources{"detail": {Schemas: []pageSourceSchema{{
+			Type: "data.entities.account",
+			Fields: []pagePropField{{
+				ID: "phoneNumber", Value: "data.entities.account.auth_phone.number", Description: "手机号",
+				Type: "_types.customs.PhoneNumber", Nullable: false, Edit: true, Validation: "必须为合法手机号。",
+			}},
+		}}}},
+		UI: pageUI{Body: []pageWidget{{
+			ID: "editForm", Widget: "_widgets.input.form.variants.default", Bind: []string{"detail"},
+			Triggers: []pageTrigger{{Event: "click", Action: "feature.pages.nested_edit.actions._save", Summary: "保存"}},
+		}}},
+		Action: map[string]pageAction{"_save": {Summary: "保存"}},
+	}
+	file.hydrateBindings()
+	source, err := pageComponentSource(file, nil, nil, nil, true, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(source)
+	for _, want := range []string{`"phoneNumber": "auth_phone.number"`, `fieldBlock("phoneNumber")`, `required: true`, `edit: true`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("nested edit generation is missing %q: %s", want, body)
+		}
+	}
+	if !strings.Contains(body, `readSourcePath(scope, raw)`) {
+		t.Fatal("nested edit initial value must be read through the nested source path")
 	}
 }

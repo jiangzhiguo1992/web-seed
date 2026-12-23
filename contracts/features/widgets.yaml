@@ -10,7 +10,34 @@ do_not:
 
 widgets:
   page:
-    page: { }
+    page:
+      default:
+        - feature.pages.account_detail.ui.page
+        - feature.pages.account_security.ui.page
+        - feature.pages.attachment_detail.ui.page
+        - feature.pages.current_account.ui.page
+        - feature.pages.dictionary_code_detail.ui.page
+        - feature.pages.dictionary_detail.ui.page
+      centered:
+        - feature.pages.account_create.ui.page
+        - feature.pages.attachment_upload.ui.page
+        - feature.pages.dictionary_create.ui.page
+        - feature.pages.dictionary_import.ui.page
+        - feature.pages.not_found.ui.page
+      wide: [ ]
+      full: [ ]
+    auth:
+      default: [ ]
+      card:
+        - feature.pages.login.ui.page
+      split: [ ]
+    dashboard:
+      default:
+        - feature.pages.account_list.ui.page
+      compact:
+        - feature.pages.dictionary_list.ui.page
+      fluid:
+        - feature.pages.attachment_list.ui.page
 
   layout:
     section:
@@ -29,8 +56,7 @@ widgets:
     flex:
       default: [ ]
       row: [ ]
-      column:
-        - feature.pages.not_found.ui.body.bodyLayout
+      column: [ ]
       col: [ ]
       wrap: [ ]
       between: [ ]
@@ -104,6 +130,7 @@ widgets:
       default:
         - feature.pages.account_detail.ui.header.numberTitle
         - feature.pages.account_detail.ui.header.statusBadge
+        - feature.popups.common_toast.ui.messageCopy
       inline: [ ]
     filters:
       default:
@@ -170,7 +197,7 @@ widgets:
       default: [ ]
       body:
         - feature.iframes.attachment_guide.ui.guideText
-        - feature.pages.not_found.ui.body.bodyLayout.children.titleCopy
+        - feature.pages.not_found.ui.body.titleCopy
         - feature.popups.account_delete_confirm.ui.descriptionCopy
         - feature.popups.account_delete_confirm.ui.titleCopy
         - feature.popups.account_filter_drawer.ui.titleCopy
@@ -278,6 +305,7 @@ widgets:
         - feature.pages.not_found.ui.footer.backHomeBtn
         - feature.popups.account_delete_confirm.ui.cancelBtn
         - feature.popups.account_filter_drawer.ui.cancelBtn
+        - feature.popups.common_toast.ui.closeBtn
       support: [ ]
       accent: [ ]
       danger:

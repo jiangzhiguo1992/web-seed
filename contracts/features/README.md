@@ -26,7 +26,7 @@ flows.info.protocols ───────────────────> 
 flows.info.exports ─────────────────────> 全部 export: true 的 operation（gen-graph 写回）
 flows.operations[].used_by ─────────────> 调用该 operation 的容器 action step（gen-graph 写回）
 container.widget.bind ──────────────────> container.sources.<key> 或 info
-container.sources.<key>.actions[].schema ─> 该来源的 type 与 fields（用于字段展示与校验）
+container.sources.<key>.schemas[] ────────> 该来源绑定的多个 type 与 fields（用于字段展示与校验）
 container.info.routes ──────────────────> entry/exit/pages/iframes/popups（gen-graph 写回）
 container.info.topics / steps.broadcasts ─> topics.yaml（gen-graph 写回）
 flows.rules[].used_by ──────────────────> flow/service step（gen-graph 写回）
@@ -34,7 +34,7 @@ flows.rules[].used_by ──────────────────> fl
 
 ## 3. 三类容器：info / ui / sources / actions
 
-三类容器共享同一套 schema；路由页面用 `ui` 固定五槽位 `header/footer/nav/aside/body`，iframe/popup 的 `ui` 是 widget 列表。
+三类容器共享同一套 schema；路由页面用 `ui.page` 引用 `_widgets.page` 的页面外壳，再声明固定五槽位 `header/footer/nav/aside/body`；iframe/popup 的 `ui` 是 widget 列表。
 
 ```yaml
 id: feature.pages.account_list
@@ -44,7 +44,7 @@ schema_version: 1
 stability: draft
 do_not: ["x"]
 info:
-  name: account_list
+  name: AccountListPage
   params: {}
   returns: {}
   routes: { entry: [], exit: [], pages: [], iframes: [], popups: [] }
@@ -52,27 +52,29 @@ info:
   exports: []
   inits: [feature.pages.account_list.actions._loadList]
 ui:
+  page: _widgets.page.dashboard.variants.default
   header: []
   footer: []
   nav: []
   aside: []
   body:
-    - id: title_copy
+    - id: titleCopy
       summary: "标题"
+      kind: display
       widget: _widgets.display.text.variants.body
       bind: [info]
 sources:
   items:
+    schemas:
+      - type: data.entities.account
+        fields:
+          - { description: "账号编号", id: number, value: data.entities.account.number, type: _types.customs.AccountNumber, nullable: true, edit: false }
     actions:
       - action: feature.pages.account_list.actions._loadList
         from: params
-        schema:
-          type: _types.structures.object
-          fields:
-            - { description: "账号编号", name: number, type: _types.customs.AccountNumber, nullable: true }
-    widgets: [ui.body.items_table]
+    widgets: [ui.body.titleCopy]
 actions:
-  load_list:
+  _loadList:
     summary: "加载列表"
     params: []
     returns: []
@@ -97,28 +99,29 @@ actions:
 
 ### 3.2 sources 与 bind
 
-- `sources.<key>.actions[]` = `{action, from, field?, schema}`；`from: returns` 取 action 的返回值，`field` 定位返回字段；`from: params` 是动作入参，`field` 可省略。
-- `schema` = `{type, fields}`，`fields[]` 为 `{description,name,type,nullable,default?,edit?,autocomplete?,secret?}`。字段 `description` 是业务语义与展示派生规则的软约束描述（不得写表达式或伪代码）；字段 type/nullable 必须与来源兼容；`edit: true` 的字段必须被 step 输入以 `params.<field>` 消费。
+- `sources.<key>.schemas` 是 `list<object>`，每项为 `{type, fields}`，用于承载一个来源可以绑定的多个对象与多个类型；`sources.<key>.actions[]` = `{action, from, field?}`，`from: returns` 取动作返回值并由 `field` 定位，`from: params` 是动作入参且 `field` 可省略。
+- `schemas[].fields[]` 为 `{description,id,value,type,nullable,default?,edit?,validation?,autocomplete?,secret?}`。`id` 是 lowerCamelCase 字段标识，`value` 必须由所属 `schemas.type` 的值加 `.` 再拼该类型真实存在的字段路径构成，支持逐级字段与数组段（如 `items[].id`），每一段都必须存在且 `[]` 只能跟在列表字段后；字段 `type`、`nullable` 必须与 `value` 指向的来源字段兼容。
+- `fields[].description` 是业务语义软约束描述；`edit: true` 的字段必须声明非空 `validation`，用自然语言写清校验内容，不能写表达式或伪代码，并且必须被 step 输入以 `params.<id>` 消费。
 - `widget.bind` 是来源名列表，值只能是该容器 `sources` 的 key 或 `info`；`sources.<key>.widgets` 与 `widget.bind` 双向精确一致。`info` 绑定读取容器 `name` 与 `summary`。
 
 ### 3.3 ui 与 widget
 
-- 五槽位字段顺序：`header → footer → nav → aside → body`（iframe/popup 直接为列表）；只有 `body` 必须非空。
-- widget 字段顺序：`id → summary → widget → bind → visible → on_created → on_destroyed → on_refreshed → triggers → container → children`。
-- `widget` 引用 `_widgets.<group>.<widget>.variants.<variant>`，变体必须由 `_widgets.yaml` 声明；`widgets.yaml` 按三级 `group.widget.variant → 路径列表` 生成。
+- 页面 `ui` 字段顺序：`page → header → footer → nav → aside → body`；`ui.page` 必填并引用 `_widgets.page.<widget>.variants.<variant>`。iframe/popup 的 `ui` 直接是 widget 列表。
+- page_widget 字段顺序：`id → summary → kind → widget → bind → visible → on_created → on_destroyed → on_refreshed → triggers → container → children`。`kind` 必填，枚举为 `navigation | input | display | action | feedback`，`widget` 必须引用对应 kind 分组的 `_widgets.<kind>.<widget>.variants.<variant>`；`layout` 不能作为 page_widget，只能通过 `container.layout` 引用。
 - `triggers[]` = `{event, action, enable?, summary}`；`event` 由目标 widget 的 `_widgets` 声明；`action`/`enable` 是本容器动作完整 ID。
-- `container` 与 `children` 成对出现；`container.items[]` 与 `children` 一一对应。
+- `container` 与 `children` 成对出现；`container.layout` 必填并引用 `_widgets.layout.<widget>.variants.<variant>`；`container.items[]` 与 `children` 一一对应。
 
 ### 3.4 actions、steps、views 与 async
 
 - 动作字段：`summary/params/returns/steps`。`params[]` = `{id,type,nullable,default?,description}`；`returns[]` = `{id,type,value,nullable,description}`。
-- `steps[].kind` 只能是 `operations | actions | broadcasts | providers | views | when`；每步必须声明 `input/output/errors` 与 `goto`，`goto` 只能指向后续 step 或 `$end`。
+- `steps[].kind` 只能是 `operations | actions | broadcasts | providers | views | when`；每步必须声明 `input/output/errors` 与 `goto`，`goto` 只能指向后续 step 或 `$end`。`kind=providers` 时必须声明非空 `provider` 自然语言步骤描述（不是表达式或伪代码），其他 kind 不得声明 `provider`。
 - `steps[].views.kind` 只能是：`page_in | page_out | iframe_in | iframe_out | popup_in | popup_out | refresh | animation`。`*_in` 的 target 是对应容器的完整 ID 且 input 命中目标 params 签名；`*_out` 必须 target 当前容器且 output 命中本容器 returns 签名；`refresh` / `animation` 的 target 是本容器内 widget 全路径，refresh 目标必须声明 `on_refreshed`。
 - `async` = `{open: bool, goto?: string}`：`open: true` 时同步流程仍按 `goto` 继续；异步完成转 `async.goto`（省略或 `$end` 表示结束），`async.goto` 必须指向后续 step 或 `$end`。
-- 页面 `when` 分支为 `{input,description,goto}`，`description` 是触发条件的业务描述（软约束，不是表达式）；flow `when` 分支为 `{inputs: list<string>,description,goto}`，可同时判断多个输入值；cap.services 的 when 同为 `{inputs: list<string>,description,goto}`。
+- 页面 `when` 分支为 `{inputs: list<string>,description,goto}`，`inputs` 每项都必须在本步 `input` 中声明，可同时判断多个输入值；`description` 是触发条件的业务描述（软约束，不是表达式）；flow 与 cap.services 的 when 同形。
 - 页面动作不再支持 `kind=perm` 或 `permissions`；权限由 flow step 的 `permissions` 与 `platform.rbac.requirements.flows` 双向对齐。
 - `steps[].errors` 为 `{error, show, description, sources}`；`show` ∈ `inline|toast|field|alert|page`；`sources` 必须指向实际产生该错误的 flow step（字符串 stepRef），错误码必须已声明；operations 的错误覆盖 operation 的错误闭包。
 - 每个 action 必须被 trigger、init、topic、生命周期等引用，且 binding 与 `used_by` 由 checker/gen-graph 精确对账。
+- 所有 toast 类展示统一调用 `feature.popups.common_toast`；页面/iframe/popup 不得直接渲染 `_widgets.feedback.toast`。
 
 ## 4. flow：operations / rules / steps
 

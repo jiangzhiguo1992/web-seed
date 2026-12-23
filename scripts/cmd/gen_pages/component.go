@@ -262,13 +262,13 @@ func fieldControlWidget(field pagePropField, controls map[string]string) string 
 		kind = "otp"
 	case field.Type == "_types.basics.boolean":
 		kind = "switch"
-	case strings.Contains(field.Name, "email"):
+	case strings.Contains(field.ID, "email"):
 		kind = "email"
-	case strings.Contains(field.Name, "phone"), strings.Contains(field.Name, "mobile"):
+	case strings.Contains(field.ID, "phone"), strings.Contains(field.ID, "mobile"):
 		kind = "tel"
-	case strings.Contains(field.Name, "url"), strings.Contains(field.Name, "link"):
+	case strings.Contains(field.ID, "url"), strings.Contains(field.ID, "link"):
 		kind = "url"
-	case strings.Contains(field.Name, "password"):
+	case strings.Contains(field.ID, "password"):
 		kind = "password"
 	case strings.HasPrefix(field.Type, "data.enums."):
 		kind = "select"
@@ -343,8 +343,8 @@ func (w pageWidget) bindFields() []string {
 	var out []string
 	for _, prop := range w.Props {
 		for _, field := range prop.Fields {
-			if field.Name != "" {
-				out = append(out, field.Name)
+			if field.ID != "" {
+				out = append(out, field.ID)
 			}
 		}
 	}
@@ -356,8 +356,8 @@ func (w pageWidget) editFields() []string {
 	var out []string
 	for _, prop := range w.Props {
 		for _, field := range prop.Fields {
-			if field.Name != "" && field.Edit {
-				out = append(out, field.Name)
+			if field.ID != "" && field.Edit {
+				out = append(out, field.ID)
 			}
 		}
 	}
@@ -519,22 +519,22 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	for _, widget := range ordered {
 		for _, prop := range widget.Props {
 			for _, field := range prop.Fields {
-				if field.Name == "" {
+				if field.ID == "" {
 					continue
 				}
 				field.Render = pageFieldRender(field.Type)
 				field.Enum = pageFieldEnum(field.Type)
 				field.Control = fieldControlWidget(field, fieldControls)
-				if existing, exists := fieldSpecs[field.Name]; exists {
+				if existing, exists := fieldSpecs[field.ID]; exists {
 					if renderPriority(field.Render) > renderPriority(existing.Render) {
 						existing.Render = field.Render
 						existing.Enum = field.Enum
 						existing.Control = fieldControlWidget(existing, fieldControls)
-						fieldSpecs[field.Name] = existing
+						fieldSpecs[field.ID] = existing
 					}
 					continue
 				}
-				fieldSpecs[field.Name] = field
+				fieldSpecs[field.ID] = field
 			}
 		}
 	}
@@ -561,6 +561,58 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 		}
 		fmt.Fprintf(&b, "  %s: { label: %s, render: %s, enum: %s, widget: %s, control: %s, required: %t, autocomplete: %s, edit: %t, default: %s },\n", jsString(name), jsString(label), jsString(field.Render), jsString(field.Enum), jsString(widget), jsString(field.Control), !field.Nullable, jsString(field.Autocomplete), field.Edit, defaultLiteral)
 	}
+	b.WriteString("}\n\n")
+	fieldSourceKeys := map[string]string{}
+	rowFieldSourceKeys := map[string]string{}
+	for _, id := range fieldNames {
+		field := fieldSpecs[id]
+		raw := field.SourcePath
+		if raw == "" || raw == field.ID {
+			continue
+		}
+		fieldSourceKeys[field.ID] = raw
+		if row := rowSourcePath(raw); row != "" && row != field.ID {
+			rowFieldSourceKeys[field.ID] = row
+		}
+	}
+	b.WriteString("const fieldSourceKeys: Record<string, string> = {\n")
+	for _, id := range fieldNames {
+		if raw, ok := fieldSourceKeys[id]; ok {
+			fmt.Fprintf(&b, "  %s: %s,\n", jsString(id), jsString(raw))
+		}
+	}
+	b.WriteString("}\n")
+	b.WriteString("const rowFieldSourceKeys: Record<string, string> = {\n")
+	for _, id := range fieldNames {
+		if raw, ok := rowFieldSourceKeys[id]; ok {
+			fmt.Fprintf(&b, "  %s: %s,\n", jsString(id), jsString(raw))
+		}
+	}
+	b.WriteString("}\n")
+	b.WriteString("const readSourcePath = (value: unknown, path: string): unknown => {\n")
+	b.WriteString("  const segments = path.split('.')\n")
+	b.WriteString("  const read = (current: unknown, index: number): unknown => {\n")
+	b.WriteString("    if (index >= segments.length) return current\n")
+	b.WriteString("    if (current === null || current === undefined || typeof current !== 'object' || Array.isArray(current)) return undefined\n")
+	b.WriteString("    const match = /^([A-Za-z_][A-Za-z0-9_]*)((?:\\[\\])*)$/.exec(segments[index]!)\n")
+	b.WriteString("    if (!match) return undefined\n")
+	b.WriteString("    const next = (current as Record<string, unknown>)[match[1]!]\n")
+	b.WriteString("    const step = (item: unknown, depth: number): unknown => {\n")
+	b.WriteString("      if (depth === 0) return read(item, index + 1)\n")
+	b.WriteString("      return Array.isArray(item) ? item.map((entry) => step(entry, depth - 1)) : undefined\n")
+	b.WriteString("    }\n")
+	b.WriteString("    return step(next, match[2]!.length / 2)\n")
+	b.WriteString("  }\n")
+	b.WriteString("  return read(value, 0)\n")
+	b.WriteString("}\n")
+	b.WriteString("const normalizeRow = (row: Record<string, unknown>) => {\n")
+	b.WriteString("  const out: Record<string, unknown> = { ...row }\n")
+	b.WriteString("  for (const [id, raw] of Object.entries(rowFieldSourceKeys)) {\n")
+	b.WriteString("    if (id in out) continue\n")
+	b.WriteString("    const value = readSourcePath(row, raw)\n")
+	b.WriteString("    if (value !== undefined) out[id] = value\n")
+	b.WriteString("  }\n")
+	b.WriteString("  return out as TableRow\n")
 	b.WriteString("}\n\n")
 	usedEnums := map[string]bool{}
 	for _, field := range fieldSpecs {
@@ -601,11 +653,11 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 		}
 		for _, prop := range widget.Props {
 			for _, field := range prop.Fields {
-				if field.Name == "" || seenFilters[field.Name] {
+				if field.ID == "" || seenFilters[field.ID] {
 					continue
 				}
-				seenFilters[field.Name] = true
-				fmt.Fprintf(&b, "  { name: %s, label: %s, options: [] },\n", jsString(field.Name), jsString(field.Description))
+				seenFilters[field.ID] = true
+				fmt.Fprintf(&b, "  { name: %s, label: %s, options: [] },\n", jsString(field.ID), jsString(field.Description))
 			}
 		}
 	}
@@ -695,15 +747,15 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 	b.WriteString("  props: {\n")
 	b.WriteString("    data: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },\n")
 	b.WriteString("    guards: { type: Object as PropType<Record<string, boolean>>, default: () => ({}) },\n")
-	b.WriteString("")
 	b.WriteString("  },\n")
 	b.WriteString("  emits: ['action', 'field'],\n")
 	b.WriteString("  setup(props, { emit }) {\n")
 	b.WriteString("    const fieldValue = (name: string, source = '') => {\n")
 	b.WriteString("      const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data\n")
-	b.WriteString("      return scope[name] ?? '—'\n")
+	b.WriteString("      const raw = fieldSourceKeys[name]\n")
+	b.WriteString("      return scope[name] ?? (raw ? readSourcePath(scope, raw) : undefined) ?? '—'\n")
 	b.WriteString("    }\n")
-	b.WriteString("    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []\n")
+	b.WriteString("    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]).map(normalizeRow) : []\n")
 	b.WriteString("    const fieldLabel = (name: string) => fieldSpecs[name]?.label || name\n")
 	b.WriteString("    const copyText = (field: string) => copyTexts[field] ?? ''\n")
 	b.WriteString("    const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'\n")
@@ -780,7 +832,7 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 
 	for _, id := range ids {
 		widget := widgets[id]
-		source, err := renderWidgetFunction(widget)
+		source, err := renderWidgetFunction(widget, axes)
 		if err != nil {
 			return nil, err
 		}
@@ -792,20 +844,44 @@ func pageComponentSource(file pageFile, enums map[string][]pageEnumOption, axes 
 		return nil, fmt.Errorf("page %s: %w", file.Info.Name, err)
 	}
 	tag := "div"
-	class := jsString("ui-dialog")
+	class := "ui-dialog"
 	dataPresentation := jsString("dialog")
 	if file.ContainerFamily == "iframes" {
 		dataPresentation = jsString("iframe")
 	}
 	if isRoute {
 		tag = "main"
-		class = jsString("ui-page")
+		class = "ui-page"
 		dataPresentation = jsString("route")
 	}
-	rootProps := fmt.Sprintf("class: %s, 'data-page': %s, 'data-presentation': %s, 'data-testid': %s", class, jsString(slug), dataPresentation, jsString("page."+slug))
-	fmt.Fprintf(&b, "    return () => renderWidget('page', { as: %s, %s }, [\n", jsString(tag), rootProps)
+	rootWidget := "page"
+	explicitTag := true
+	if file.UI.Page != "" {
+		group, shell, names, ok := splitWidgetRef(file.UI.Page)
+		if !ok || group != "page" {
+			return nil, fmt.Errorf("page %s: ui.page has invalid page widget reference %q", file.Info.Name, file.UI.Page)
+		}
+		variant := primaryPageVariant(shell, names, axes)
+		rootWidget = shell
+		shellClass := "ui-" + shell
+		if variant != "" && variant != "default" {
+			shellClass += " ui-" + shell + "--" + variant
+		}
+		if isRoute {
+			class = shellClass
+		} else {
+			class = "ui-dialog " + shellClass
+		}
+		explicitTag = false
+	}
+	tagArg := ""
+	if explicitTag {
+		tagArg = fmt.Sprintf("as: %s, ", jsString(tag))
+	}
+	rootProps := fmt.Sprintf("%sclass: %s, 'data-page': %s, 'data-presentation': %s, 'data-testid': %s", tagArg, jsString(class), jsString(slug), dataPresentation, jsString("page."+slug))
+	fmt.Fprintf(&b, "    return () => renderWidget(%s, { %s }, [\n", jsString(rootWidget), rootProps)
 	b.WriteString(sections)
-	b.WriteString("      renderWidget('toast'),\n")
+	b.WriteString("")
 	b.WriteString("    ])\n")
 	b.WriteString("  },\n")
 	b.WriteString("})\n")
@@ -839,7 +915,7 @@ func slotSections(slots map[string][]pageWidget, sectionIndent, childIndent, pag
 	return b.String(), nil
 }
 
-func renderWidgetFunction(widget pageWidget) (string, error) {
+func renderWidgetFunction(widget pageWidget, axisMaps ...map[string]map[string]string) (string, error) {
 	id := widget.ID
 	allowedAxes := []string{}
 	switch widget.Widget {
@@ -853,8 +929,8 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 	if err := checkWidgetVariants(widget, allowedAxes...); err != nil {
 		return "", err
 	}
+	head := fmt.Sprintf("    const render_%s = () => isVisible(%s) ? ", id, jsString(id))
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "    const render_%s = () => isVisible(%s) ? ", id, jsString(id))
 	switch widget.Widget {
 	case "detail":
 		fields := widget.bindFields()
@@ -1012,8 +1088,77 @@ func renderWidgetFunction(widget pageWidget) (string, error) {
 		}
 		return "", fmt.Errorf("widget %s (%s) is missing a renderer case", id, widget.Widget)
 	}
-	b.WriteString(" : null\n")
-	return b.String(), nil
+	core := b.String()
+	if widget.Container != nil && widget.Widget != "flex" {
+		var axes map[string]map[string]string
+		if len(axisMaps) > 0 {
+			axes = axisMaps[0]
+		}
+		wrapped, err := renderContainerLayout(widget, core, axes)
+		if err != nil {
+			return "", err
+		}
+		core = wrapped
+	}
+	return head + core + " : null\n", nil
+}
+
+func primaryPageVariant(widget string, names []string, axes map[string]map[string]string) string {
+	primary := "style"
+	for variant, axis := range axes[widget] {
+		if variant == "default" {
+			primary = axis
+		}
+	}
+	for _, name := range names {
+		if axes[widget][name] == primary {
+			return name
+		}
+	}
+	if len(names) > 0 {
+		return names[0]
+	}
+	return "default"
+}
+
+// renderContainerLayout 把 page_widget 的 container.layout 解析成真实布局组件，并包裹当前 widget 与子 widget。
+func renderContainerLayout(widget pageWidget, core string, axes map[string]map[string]string) (string, error) {
+	group, name, names, ok := splitWidgetRef(widget.Container.Layout)
+	if !ok || group != "layout" {
+		return "", fmt.Errorf("widget %s has invalid container.layout %q", widget.ID, widget.Container.Layout)
+	}
+	variant := primaryPageVariant(name, names, axes)
+	items := []string{core}
+	for _, child := range widget.Children {
+		layout := containerLayout(widget, child.ID)
+		items = append(items, fmt.Sprintf("h('div', { class: 'ui-container-item', 'data-layout': %s }, [render_%s()])", jsString(layout), child.ID))
+	}
+	style := containerStyle(widget)
+	if name == "flex" {
+		args := "variant: " + jsString(variant)
+		if style != "" {
+			args += ", style: { " + style + " }"
+		}
+		return fmt.Sprintf("renderWidget('flex', { %s }, [%s])", args, strings.Join(items, ", ")), nil
+	}
+	class := "ui-" + name
+	if variant != "" && variant != "default" {
+		class += " ui-" + name + "--" + variant
+	}
+	args := "class: " + jsString(class)
+	if style != "" {
+		args += ", style: { " + style + " }"
+	}
+	return fmt.Sprintf("renderWidget(%s, { %s }, [%s])", jsString(name), args, strings.Join(items, ", ")), nil
+}
+
+// rowSourcePath 把表格行来源路径转换成行内相对路径；行数据已由顶层数组字段解包。
+func rowSourcePath(path string) string {
+	parts := strings.Split(path, ".")
+	if len(parts) > 1 && strings.HasSuffix(parts[0], "[]") {
+		return strings.Join(parts[1:], ".")
+	}
+	return path
 }
 
 // containerStyle 把 container 的滚动/溢出/拉伸语义转成内联样式；items[].layout 只作为 data-layout 提示。
@@ -1090,7 +1235,7 @@ func tableRowsExpr(widget pageWidget) string {
 	if source == "" {
 		return "[]"
 	}
-	return fmt.Sprintf("(Array.isArray(props.data[%s]) ? (props.data[%s] as TableRow[]) : ((props.data[%s] as { items?: TableRow[] } | undefined)?.items ?? []))", jsString(source), jsString(source), jsString(source))
+	return fmt.Sprintf("(Array.isArray(props.data[%s]) ? (props.data[%s] as TableRow[]).map(normalizeRow) : ((props.data[%s] as { items?: TableRow[] } | undefined)?.items ?? []).map(normalizeRow))", jsString(source), jsString(source), jsString(source))
 }
 
 func tableSlots(widget pageWidget) string {
@@ -1098,11 +1243,11 @@ func tableSlots(widget pageWidget) string {
 	seen := map[string]bool{}
 	for _, prop := range widget.Props {
 		for _, field := range prop.Fields {
-			if field.Name == "" || seen[field.Name] || pageFieldRender(field.Type) == "text" {
+			if field.ID == "" || seen[field.ID] || pageFieldRender(field.Type) == "text" {
 				continue
 			}
-			seen[field.Name] = true
-			slots = append(slots, fmt.Sprintf("'cell-%s': ({ value }: { value: unknown }) => fieldDisplay(%s, value)", field.Name, jsString(field.Name)))
+			seen[field.ID] = true
+			slots = append(slots, fmt.Sprintf("'cell-%s': ({ value }: { value: unknown }) => fieldDisplay(%s, value)", field.ID, jsString(field.ID)))
 		}
 	}
 	actions := widget.triggerActions("row_click")
@@ -1547,7 +1692,7 @@ export type PageStepOutput = {
 }
 
 export type PageStepWhen = {
-  input: string
+  inputs: readonly string[]
   description: string
   goto: string
 }
@@ -1577,6 +1722,7 @@ export type PageStep = {
   operation?: string
   action?: string
   broadcast?: string
+  provider?: string
   views?: PageStepViews
   input?: readonly PageStepInput[]
   output?: readonly PageStepOutput[]
@@ -1615,11 +1761,13 @@ export type PageTopic = {
 
 export type PageSourceField = {
   description: string
-  name: string
+  id: string
+  value: string
   type: string
   nullable: boolean
   default?: unknown
   edit?: boolean
+  validation?: string
   autocomplete?: string
   secret?: boolean
 }
@@ -1638,7 +1786,7 @@ export type PageSourceAction = {
 export type PageSource = {
   actions: readonly PageSourceAction[]
   widgets: readonly string[]
-  schema: PageSourceSchema
+  schemas: readonly PageSourceSchema[]
 }
 
 export type PageOperationBinding = {

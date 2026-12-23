@@ -14,13 +14,49 @@ const renderWidget = (widget: string, attrs?: Record<string, unknown> | null, ch
 }
 
 const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; control: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "created_at": { label: "账号创建时间", render: "date", enum: "", widget: "string", control: "date", required: false, autocomplete: "", edit: false, default: null },
+  "createdAt": { label: "账号创建时间", render: "date", enum: "", widget: "string", control: "date", required: false, autocomplete: "", edit: false, default: null },
   "nickname": { label: "账号对外展示的昵称", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
   "number": { label: "账号的永久业务编号，用于检索与审计", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "reason": { label: "封禁账号的业务原因，便于审计追溯", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: true, default: null },
   "status": { label: "账号当前生命周期状态：待激活、正常、封禁或已删除", render: "badge", enum: "data.enums.account.enums.AccountStatus", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
-  "updated_at": { label: "账号资料最近更新时间", render: "date", enum: "", widget: "string", control: "date", required: false, autocomplete: "", edit: false, default: null },
-  "user_id": { label: "账号关联的用户标识", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
+  "updatedAt": { label: "账号资料最近更新时间", render: "date", enum: "", widget: "string", control: "date", required: false, autocomplete: "", edit: false, default: null },
+  "userId": { label: "账号关联的用户标识", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
+}
+
+const fieldSourceKeys: Record<string, string> = {
+  "createdAt": "created_at",
+  "updatedAt": "updated_at",
+  "userId": "user_id",
+}
+const rowFieldSourceKeys: Record<string, string> = {
+  "createdAt": "created_at",
+  "updatedAt": "updated_at",
+  "userId": "user_id",
+}
+const readSourcePath = (value: unknown, path: string): unknown => {
+  const segments = path.split('.')
+  const read = (current: unknown, index: number): unknown => {
+    if (index >= segments.length) return current
+    if (current === null || current === undefined || typeof current !== 'object' || Array.isArray(current)) return undefined
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)((?:\[\])*)$/.exec(segments[index]!)
+    if (!match) return undefined
+    const next = (current as Record<string, unknown>)[match[1]!]
+    const step = (item: unknown, depth: number): unknown => {
+      if (depth === 0) return read(item, index + 1)
+      return Array.isArray(item) ? item.map((entry) => step(entry, depth - 1)) : undefined
+    }
+    return step(next, match[2]!.length / 2)
+  }
+  return read(value, 0)
+}
+const normalizeRow = (row: Record<string, unknown>) => {
+  const out: Record<string, unknown> = { ...row }
+  for (const [id, raw] of Object.entries(rowFieldSourceKeys)) {
+    if (id in out) continue
+    const value = readSourcePath(row, raw)
+    if (value !== undefined) out[id] = value
+  }
+  return out as TableRow
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
@@ -105,53 +141,62 @@ export const pageMeta = {
         "ui.body.detailFields",
         "ui.body.editForm"
       ],
-      "schema": {
-        "type": "data.entities.account",
-        "fields": [
-          {
-            "description": "账号的永久业务编号，用于检索与审计",
-            "name": "number",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "账号当前生命周期状态：待激活、正常、封禁或已删除",
-            "name": "status",
-            "type": "data.enums.account.enums.AccountStatus",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "账号对外展示的昵称",
-            "name": "nickname",
-            "type": "_types.customs.AccountNickname",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "账号关联的用户标识",
-            "name": "user_id",
-            "type": "_types.customs.Id",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "账号创建时间",
-            "name": "created_at",
-            "type": "_types.basics.timestamp.long",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "账号资料最近更新时间",
-            "name": "updated_at",
-            "type": "_types.basics.timestamp.long",
-            "nullable": true,
-            "edit": false
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "data.entities.account",
+          "fields": [
+            {
+              "description": "账号的永久业务编号，用于检索与审计",
+              "id": "number",
+              "value": "data.entities.account.number",
+              "type": "_types.customs.AccountNumber",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "账号当前生命周期状态：待激活、正常、封禁或已删除",
+              "id": "status",
+              "value": "data.entities.account.status",
+              "type": "data.enums.account.enums.AccountStatus",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "账号对外展示的昵称",
+              "id": "nickname",
+              "value": "data.entities.account.nickname",
+              "type": "_types.customs.AccountNickname",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为 1 到 100 个字符的账号昵称。"
+            },
+            {
+              "description": "账号关联的用户标识",
+              "id": "userId",
+              "value": "data.entities.account.user_id",
+              "type": "_types.customs.Id",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "账号创建时间",
+              "id": "createdAt",
+              "value": "data.entities.account.created_at",
+              "type": "_types.basics.timestamp.long",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "账号资料最近更新时间",
+              "id": "updatedAt",
+              "value": "data.entities.account.updated_at",
+              "type": "_types.basics.timestamp.long",
+              "nullable": true,
+              "edit": false
+            }
+          ]
+        }
+      ]
     },
     "form": {
       "actions": [
@@ -163,18 +208,22 @@ export const pageMeta = {
       "widgets": [
         "ui.body.suspendForm"
       ],
-      "schema": {
-        "type": "_types.structures.object",
-        "fields": [
-          {
-            "description": "封禁账号的业务原因，便于审计追溯",
-            "name": "reason",
-            "type": "_types.customs.AccountSuspendReason",
-            "nullable": false,
-            "edit": true
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "cap.services.account.schemas.SuspendAccountInput",
+          "fields": [
+            {
+              "description": "封禁账号的业务原因，便于审计追溯",
+              "id": "reason",
+              "value": "cap.services.account.schemas.SuspendAccountInput.reason",
+              "type": "_types.customs.AccountSuspendReason",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须填写明确的账号封禁原因。"
+            }
+          ]
+        }
+      ]
     }
   },
   "topics": [
@@ -789,9 +838,10 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
-      return scope[name] ?? '—'
+      const raw = fieldSourceKeys[name]
+      return scope[name] ?? (raw ? readSourcePath(scope, raw) : undefined) ?? '—'
     }
-    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
+    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]).map(normalizeRow) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
@@ -863,7 +913,7 @@ export default defineComponent({
     const render_deleteBtn = () => isVisible("deleteBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._delete", disabled: !isEnabled("deleteBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._delete") }, () => "删除") : null
     const render_deleteConfirmBtn = () => isVisible("deleteConfirmBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._openDeleteConfirm", disabled: !isEnabled("deleteConfirmBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._openDeleteConfirm") }, () => "删除（弹窗确认）") : null
     const render_detailError = () => isVisible("detailError") ? renderWidget('alert', { class: alertClass("error") }, stateMessage("error")) : null
-    const render_detailFields = () => isVisible("detailFields") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "nickname" }, [h('span', { class: 'ui-text-label' }, fieldLabel("nickname")), fieldDisplay("nickname", fieldValue("nickname", "detail"))]),h('div', { key: "user_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("user_id")), fieldDisplay("user_id", fieldValue("user_id", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),h('div', { key: "updated_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("updated_at")), fieldDisplay("updated_at", fieldValue("updated_at", "detail"))]),]) : null
+    const render_detailFields = () => isVisible("detailFields") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "number" }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "nickname" }, [h('span', { class: 'ui-text-label' }, fieldLabel("nickname")), fieldDisplay("nickname", fieldValue("nickname", "detail"))]),h('div', { key: "userId" }, [h('span', { class: 'ui-text-label' }, fieldLabel("userId")), fieldDisplay("userId", fieldValue("userId", "detail"))]),h('div', { key: "createdAt" }, [h('span', { class: 'ui-text-label' }, fieldLabel("createdAt")), fieldDisplay("createdAt", fieldValue("createdAt", "detail"))]),h('div', { key: "updatedAt" }, [h('span', { class: 'ui-text-label' }, fieldLabel("updatedAt")), fieldDisplay("updatedAt", fieldValue("updatedAt", "detail"))]),]) : null
     const render_detailForbidden = () => isVisible("detailForbidden") ? renderWidget('alert', { class: alertClass("forbidden") }, stateMessage("forbidden")) : null
     const render_editForm = () => isVisible("editForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions._edit") } }, [fieldBlock("nickname"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("editForm", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._edit" }, () => '提交')]) : null
     const render_loadingSkeleton = () => isVisible("loadingSkeleton") ? renderWidget('skeleton', { class: "ui-skeleton ui-skeleton--detail" }) : null
@@ -871,7 +921,7 @@ export default defineComponent({
     const render_securityBtn = () => isVisible("securityBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._openSecurity", disabled: !isEnabled("securityBtn", 'click'), onClick: () => emit('action', "feature.pages.account_detail.actions._openSecurity") }, () => "账号安全") : null
     const render_statusBadge = () => isVisible("statusBadge") ? renderWidget('field', { class: 'ui-field' }, [h('span', { class: 'ui-text-label' }, fieldLabel("number")), fieldDisplay("number", fieldValue("number", "detail"))]) : null
     const render_suspendForm = () => isVisible("suspendForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_detail.actions._suspend") } }, [fieldBlock("reason"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("suspendForm", 'submit'), 'data-testid': "page.account_detail.action.feature.pages.account_detail.actions._suspend" }, () => '提交')]) : null
-    return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "account_detail", 'data-presentation': "route", 'data-testid': "page.account_detail" }, [
+    return () => renderWidget("page", { class: "ui-page", 'data-page': "account_detail", 'data-presentation': "route", 'data-testid': "page.account_detail" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.account_detail.element.numberTitle" }, [render_numberTitle()]),
         h('div', { 'data-testid': "page.account_detail.element.statusBadge" }, [render_statusBadge()]),
@@ -892,7 +942,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.account_detail.element.editForm" }, [render_editForm()]),
         h('div', { 'data-testid': "page.account_detail.element.suspendForm" }, [render_suspendForm()]),
       ]),
-      renderWidget('toast'),
     ])
   },
 })

@@ -23,6 +23,38 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "sort": { label: "排序", render: "text", enum: "", widget: "string", control: "number", required: true, autocomplete: "", edit: true, default: null },
 }
 
+const fieldSourceKeys: Record<string, string> = {
+  "parentID": "parent_id",
+}
+const rowFieldSourceKeys: Record<string, string> = {
+  "parentID": "parent_id",
+}
+const readSourcePath = (value: unknown, path: string): unknown => {
+  const segments = path.split('.')
+  const read = (current: unknown, index: number): unknown => {
+    if (index >= segments.length) return current
+    if (current === null || current === undefined || typeof current !== 'object' || Array.isArray(current)) return undefined
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)((?:\[\])*)$/.exec(segments[index]!)
+    if (!match) return undefined
+    const next = (current as Record<string, unknown>)[match[1]!]
+    const step = (item: unknown, depth: number): unknown => {
+      if (depth === 0) return read(item, index + 1)
+      return Array.isArray(item) ? item.map((entry) => step(entry, depth - 1)) : undefined
+    }
+    return step(next, match[2]!.length / 2)
+  }
+  return read(value, 0)
+}
+const normalizeRow = (row: Record<string, unknown>) => {
+  const out: Record<string, unknown> = { ...row }
+  for (const [id, raw] of Object.entries(rowFieldSourceKeys)) {
+    if (id in out) continue
+    const value = readSourcePath(row, raw)
+    if (value !== undefined) out[id] = value
+  }
+  return out as TableRow
+}
+
 const enumLabels: Record<string, Record<string, string>> = {
 }
 
@@ -106,60 +138,76 @@ export const pageMeta = {
       "widgets": [
         "ui.body.createForm"
       ],
-      "schema": {
-        "type": "_types.structures.object",
-        "fields": [
-          {
-            "description": "父节点 ID",
-            "name": "parentID",
-            "type": "_types.customs.Id",
-            "nullable": true,
-            "edit": true
-          },
-          {
-            "description": "字典编码",
-            "name": "code",
-            "type": "_types.basics.string",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "展示名",
-            "name": "name",
-            "type": "_types.basics.string",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "展示颜色",
-            "name": "color",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": true
-          },
-          {
-            "description": "排序",
-            "name": "sort",
-            "type": "_types.basics.integer.32",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "备注",
-            "name": "remark",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": true
-          },
-          {
-            "description": "扩展元数据",
-            "name": "extra",
-            "type": "_types.basics.json",
-            "nullable": true,
-            "edit": true
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "cap.services.dictionary.schemas.CreateDictionaryInput",
+          "fields": [
+            {
+              "description": "父节点 ID",
+              "id": "parentID",
+              "value": "cap.services.dictionary.schemas.CreateDictionaryInput.parent_id",
+              "type": "_types.customs.Id",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为正整数标识，并确保对应记录存在。"
+            },
+            {
+              "description": "字典编码",
+              "id": "code",
+              "value": "cap.services.dictionary.schemas.CreateDictionaryInput.code",
+              "type": "_types.basics.string",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。"
+            },
+            {
+              "description": "展示名",
+              "id": "name",
+              "value": "cap.services.dictionary.schemas.CreateDictionaryInput.name",
+              "type": "_types.basics.string",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。"
+            },
+            {
+              "description": "展示颜色",
+              "id": "color",
+              "value": "cap.services.dictionary.schemas.CreateDictionaryInput.color",
+              "type": "_types.basics.string",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。"
+            },
+            {
+              "description": "排序",
+              "id": "sort",
+              "value": "cap.services.dictionary.schemas.CreateDictionaryInput.sort",
+              "type": "_types.basics.integer.32",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须满足字段说明对应的类型与格式要求。"
+            },
+            {
+              "description": "备注",
+              "id": "remark",
+              "value": "cap.services.dictionary.schemas.CreateDictionaryInput.remark",
+              "type": "_types.basics.string",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。"
+            },
+            {
+              "description": "扩展元数据",
+              "id": "extra",
+              "value": "cap.services.dictionary.schemas.CreateDictionaryInput.extra",
+              "type": "_types.basics.json",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为合法 JSON 值。"
+            }
+          ]
+        }
+      ]
     }
   },
   "operations": {
@@ -373,9 +421,10 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
-      return scope[name] ?? '—'
+      const raw = fieldSourceKeys[name]
+      return scope[name] ?? (raw ? readSourcePath(scope, raw) : undefined) ?? '—'
     }
-    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
+    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]).map(normalizeRow) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
@@ -442,11 +491,10 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_createForm = () => isVisible("createForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.dictionary_create.actions._submit") } }, [fieldBlock("parentID"), fieldBlock("code"), fieldBlock("name"), fieldBlock("color"), fieldBlock("sort"), fieldBlock("remark"), fieldBlock("extra"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("createForm", 'submit'), 'data-testid': "page.dictionary_create.action.feature.pages.dictionary_create.actions._submit" }, () => '提交')]) : null
-    return () => renderWidget('page', { as: "div", class: "ui-dialog", 'data-page': "dictionary_create", 'data-presentation': "dialog", 'data-testid': "page.dictionary_create" }, [
+    return () => renderWidget("page", { class: "ui-dialog ui-page ui-page--centered", 'data-page': "dictionary_create", 'data-presentation': "dialog", 'data-testid': "page.dictionary_create" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.dictionary_create.element.createForm" }, [render_createForm()]),
       ]),
-      renderWidget('toast'),
     ])
   },
 })

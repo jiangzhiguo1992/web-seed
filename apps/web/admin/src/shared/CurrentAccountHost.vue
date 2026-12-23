@@ -14,8 +14,9 @@ const data = {
 const { refresh, logout, onCommand } = useAccountActions()
 
 function onAction(name: string) {
-  if (name === 'refresh') refresh()
-  else if (name === 'logout') logout()
+  const action = name.slice(name.lastIndexOf('.') + 1)
+  if (action === '_refresh') refresh()
+  else if (action === '_logout') logout()
   else onCommand(name)
 }
 </script>

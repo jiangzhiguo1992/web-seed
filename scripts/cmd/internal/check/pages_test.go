@@ -535,11 +535,11 @@ func TestPageWhenDescriptionRequired(t *testing.T) {
 		ID:    "check",
 		Kind:  "when",
 		Input: []pageStepInput{{ID: "x", Value: "params.x"}},
-		When:  []pageStepWhen{{Input: "x", Description: "", Goto: "$end"}},
+		When:  []pageStepWhen{{Inputs: []string{"x"}, Description: "", Goto: "$end"}},
 	}
 	c.checkPageWhenStep("x.yaml", step, map[string]int{"check": 0, "$end": 1}, 0)
 	mustContainRule(t, c.errs, "page-action-steps")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "when requires input, description and goto") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "when requires non-empty inputs, description and goto") {
 		t.Fatalf("missing branch description error: %v", c.errs)
 	}
 }
@@ -613,7 +613,7 @@ func TestPageWhenUndeclaredInputReportsOnce(t *testing.T) {
 	step := pageStepInfo{
 		ID:   "branch",
 		Kind: "when",
-		When: []pageStepWhen{{Input: "x", Description: "x 为 y 时执行", Goto: "$end"}},
+		When: []pageStepWhen{{Inputs: []string{"x"}, Description: "x 为 y 时执行", Goto: "$end"}},
 		Goto: "$end",
 	}
 	c.checkPageWhenStep("x.yaml", step, map[string]int{"branch": 0}, 0)

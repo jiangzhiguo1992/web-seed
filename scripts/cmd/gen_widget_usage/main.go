@@ -143,6 +143,7 @@ func loadUsage(root string) (map[string]*usage, error) {
 			id, _ := doc["id"].(string)
 			ui, _ := doc["ui"].(map[string]any)
 			if typ == "feature.pages" {
+				recordUsage(stringValue(ui["page"]), id, "ui.page", out)
 				for _, slot := range []string{"header", "footer", "nav", "aside", "body"} {
 					walkUsage(ui[slot], id, "ui."+slot, out)
 				}
@@ -167,16 +168,25 @@ func walkUsage(raw any, pageID, prefix string, out map[string]*usage) {
 		id, _ := entry["id"].(string)
 		path := prefix + "." + id
 		ref, _ := entry["widget"].(string)
-		parts := strings.Split(ref, ".")
-		if len(parts) >= 5 && parts[0] == "_widgets" && parts[3] == "variants" {
-			key := parts[1] + "." + parts[2] + "." + parts[4]
-			if out[key] == nil {
-				out[key] = &usage{paths: map[string]bool{}}
-			}
-			out[key].paths[pageID+"."+path] = true
-		}
+		recordUsage(ref, pageID, path, out)
 		walkUsage(entry["children"], pageID, path+".children", out)
 	}
+}
+
+func recordUsage(ref, pageID, prefix string, out map[string]*usage) {
+	parts := strings.Split(ref, ".")
+	if len(parts) >= 5 && parts[0] == "_widgets" && parts[3] == "variants" {
+		key := parts[1] + "." + parts[2] + "." + parts[4]
+		if out[key] == nil {
+			out[key] = &usage{paths: map[string]bool{}}
+		}
+		out[key].paths[pageID+"."+prefix] = true
+	}
+}
+
+func stringValue(v any) string {
+	s, _ := v.(string)
+	return s
 }
 
 func render(groups []groupDef, used map[string]*usage) []byte {

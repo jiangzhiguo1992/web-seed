@@ -24,6 +24,40 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "username": { label: "登录用户名", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
 }
 
+const fieldSourceKeys: Record<string, string> = {
+  "email": "domain",
+  "phone": "number",
+}
+const rowFieldSourceKeys: Record<string, string> = {
+  "email": "domain",
+  "phone": "number",
+}
+const readSourcePath = (value: unknown, path: string): unknown => {
+  const segments = path.split('.')
+  const read = (current: unknown, index: number): unknown => {
+    if (index >= segments.length) return current
+    if (current === null || current === undefined || typeof current !== 'object' || Array.isArray(current)) return undefined
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)((?:\[\])*)$/.exec(segments[index]!)
+    if (!match) return undefined
+    const next = (current as Record<string, unknown>)[match[1]!]
+    const step = (item: unknown, depth: number): unknown => {
+      if (depth === 0) return read(item, index + 1)
+      return Array.isArray(item) ? item.map((entry) => step(entry, depth - 1)) : undefined
+    }
+    return step(next, match[2]!.length / 2)
+  }
+  return read(value, 0)
+}
+const normalizeRow = (row: Record<string, unknown>) => {
+  const out: Record<string, unknown> = { ...row }
+  for (const [id, raw] of Object.entries(rowFieldSourceKeys)) {
+    if (id in out) continue
+    const value = readSourcePath(row, raw)
+    if (value !== undefined) out[id] = value
+  }
+  return out as TableRow
+}
+
 const enumLabels: Record<string, Record<string, string>> = {
   "data.enums.account.enums.AccountStatus": { "Pending": "待激活，不能登录", "Active": "正常，可登录", "Suspended": "已封禁，不能登录", "Deleted": "已软删，终态；与 deleted_at 同步", },
   "data.enums.account.enums.AuthPasswordAction": { "Create": "创建密码", "Update": "修改密码", "Enable": "启用密码", "Disable": "停用密码", },
@@ -104,25 +138,29 @@ export const pageMeta = {
       "widgets": [
         "ui.header.accountInfo"
       ],
-      "schema": {
-        "type": "data.entities.account",
-        "fields": [
-          {
-            "description": "账号永久编号",
-            "name": "number",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "账号当前生命周期状态",
-            "name": "status",
-            "type": "data.enums.account.enums.AccountStatus",
-            "nullable": true,
-            "edit": false
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "data.entities.account",
+          "fields": [
+            {
+              "description": "账号永久编号",
+              "id": "number",
+              "value": "data.entities.account.number",
+              "type": "_types.customs.AccountNumber",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "账号当前生命周期状态",
+              "id": "status",
+              "value": "data.entities.account.status",
+              "type": "data.enums.account.enums.AccountStatus",
+              "nullable": true,
+              "edit": false
+            }
+          ]
+        }
+      ]
     },
     "bind_email_form": {
       "actions": [
@@ -134,32 +172,40 @@ export const pageMeta = {
       "widgets": [
         "ui.body.emailForm"
       ],
-      "schema": {
-        "type": "_types.structures.object",
-        "fields": [
-          {
-            "description": "密码认证操作类型：创建、修改、启用或停用",
-            "name": "action",
-            "type": "data.enums.account.enums.AuthBindAction",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "登录用户名",
-            "name": "username",
-            "type": "_types.customs.EmailUsername",
-            "nullable": true,
-            "edit": true
-          },
-          {
-            "description": "待绑定的邮箱地址",
-            "name": "email",
-            "type": "_types.customs.EmailDomain",
-            "nullable": true,
-            "edit": true
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "cap.services.auth.schemas.BindEmailInput",
+          "fields": [
+            {
+              "description": "密码认证操作类型：创建、修改、启用或停用",
+              "id": "action",
+              "value": "cap.services.auth.schemas.BindEmailInput.action",
+              "type": "data.enums.account.enums.AuthBindAction",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为字段说明对应的合法枚举值。"
+            },
+            {
+              "description": "登录用户名",
+              "id": "username",
+              "value": "cap.services.auth.schemas.BindEmailInput.username",
+              "type": "_types.customs.EmailUsername",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为合法邮箱用户名。"
+            },
+            {
+              "description": "待绑定的邮箱地址",
+              "id": "email",
+              "value": "cap.services.auth.schemas.BindEmailInput.domain",
+              "type": "_types.customs.EmailDomain",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为合法邮箱域名。"
+            }
+          ]
+        }
+      ]
     },
     "bind_phone_form": {
       "actions": [
@@ -171,33 +217,41 @@ export const pageMeta = {
       "widgets": [
         "ui.body.phoneForm"
       ],
-      "schema": {
-        "type": "_types.structures.object",
-        "fields": [
-          {
-            "description": "密码认证操作类型：创建、修改、启用或停用",
-            "name": "action",
-            "type": "data.enums.account.enums.AuthBindAction",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "收到的短信验证码",
-            "name": "code",
-            "type": "_types.customs.PhoneCode",
-            "nullable": true,
-            "edit": true,
-            "autocomplete": "one-time-code"
-          },
-          {
-            "description": "待绑定的手机号",
-            "name": "phone",
-            "type": "_types.customs.PhoneNumber",
-            "nullable": true,
-            "edit": true
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "cap.services.auth.schemas.BindPhoneInput",
+          "fields": [
+            {
+              "description": "密码认证操作类型：创建、修改、启用或停用",
+              "id": "action",
+              "value": "cap.services.auth.schemas.BindPhoneInput.action",
+              "type": "data.enums.account.enums.AuthBindAction",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为字段说明对应的合法枚举值。"
+            },
+            {
+              "description": "收到的短信验证码",
+              "id": "code",
+              "value": "cap.services.auth.schemas.BindPhoneInput.code",
+              "type": "_types.customs.PhoneCode",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为合法短信验证码。",
+              "autocomplete": "one-time-code"
+            },
+            {
+              "description": "待绑定的手机号",
+              "id": "phone",
+              "value": "cap.services.auth.schemas.BindPhoneInput.number",
+              "type": "_types.customs.PhoneNumber",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为合法手机号，只允许数字。"
+            }
+          ]
+        }
+      ]
     },
     "form": {
       "actions": [
@@ -209,34 +263,42 @@ export const pageMeta = {
       "widgets": [
         "ui.body.passwordForm"
       ],
-      "schema": {
-        "type": "_types.structures.object",
-        "fields": [
-          {
-            "description": "密码认证操作类型：创建、修改、启用或停用",
-            "name": "action",
-            "type": "data.enums.account.enums.AuthPasswordAction",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "登录用户名",
-            "name": "username",
-            "type": "_types.customs.AuthUsername",
-            "nullable": true,
-            "edit": true
-          },
-          {
-            "description": "新的登录密码",
-            "name": "password",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": true,
-            "autocomplete": "new-password",
-            "secret": true
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "cap.services.auth.schemas.BindPasswordInput",
+          "fields": [
+            {
+              "description": "密码认证操作类型：创建、修改、启用或停用",
+              "id": "action",
+              "value": "cap.services.auth.schemas.BindPasswordInput.action",
+              "type": "data.enums.account.enums.AuthPasswordAction",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为字段说明对应的合法枚举值。"
+            },
+            {
+              "description": "登录用户名",
+              "id": "username",
+              "value": "cap.services.auth.schemas.BindPasswordInput.username",
+              "type": "_types.customs.AuthUsername",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为合法用户名。"
+            },
+            {
+              "description": "新的登录密码",
+              "id": "password",
+              "value": "cap.services.auth.schemas.BindPasswordInput.password",
+              "type": "_types.basics.string",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。",
+              "autocomplete": "new-password",
+              "secret": true
+            }
+          ]
+        }
+      ]
     }
   },
   "operations": {
@@ -780,9 +842,10 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
-      return scope[name] ?? '—'
+      const raw = fieldSourceKeys[name]
+      return scope[name] ?? (raw ? readSourcePath(scope, raw) : undefined) ?? '—'
     }
-    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
+    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]).map(normalizeRow) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
@@ -853,7 +916,7 @@ export default defineComponent({
     const render_emailForm = () => isVisible("emailForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions._bindEmail") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("email"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("emailForm", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions._bindEmail" }, () => '提交')]) : null
     const render_passwordForm = () => isVisible("passwordForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions._bindPassword") } }, [fieldBlock("action"), fieldBlock("username"), fieldBlock("password"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("passwordForm", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions._bindPassword" }, () => '提交')]) : null
     const render_phoneForm = () => isVisible("phoneForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_security.actions._bindPhone") } }, [fieldBlock("action"), fieldBlock("code"), fieldBlock("phone"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("phoneForm", 'submit'), 'data-testid': "page.account_security.action.feature.pages.account_security.actions._bindPhone" }, () => '提交')]) : null
-    return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "account_security", 'data-presentation': "route", 'data-testid': "page.account_security" }, [
+    return () => renderWidget("page", { class: "ui-page", 'data-page': "account_security", 'data-presentation': "route", 'data-testid': "page.account_security" }, [
       h('section', { 'data-region': "header" }, [
         h('div', { 'data-testid': "page.account_security.element.accountInfo" }, [render_accountInfo()]),
       ]),
@@ -865,7 +928,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.account_security.element.phoneForm" }, [render_phoneForm()]),
         h('div', { 'data-testid': "page.account_security.element.emailForm" }, [render_emailForm()]),
       ]),
-      renderWidget('toast'),
     ])
   },
 })

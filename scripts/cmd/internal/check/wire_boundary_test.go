@@ -60,15 +60,17 @@ func TestWireNamesStaySnakeCaseWhileCodeNamesAreCamel(t *testing.T) {
 		t.Fatalf("flow protocol step input must use the normalized lowerCamelCase name: %v", protocolInputs)
 	}
 
-	// Page source display fields follow entity JSON names; form fields follow action params.
+	// Page source ids are lowerCamelCase code names; value keeps the original wire field path.
 	detailDoc := load("contracts/features/pages/account_detail.yaml")
-	detailFields := asList(m(m(m(detailDoc["sources"])["detail"])["schema"])["fields"])
-	if !hasStringField(detailFields, "name", "user_id") {
-		t.Fatalf("display source field must follow entity JSON snake_case: %v", detailFields)
+	detailSchemas := asList(m(m(detailDoc["sources"])["detail"])["schemas"])
+	detailFields := asList(m(detailSchemas[0])["fields"])
+	if !hasStringField(detailFields, "id", "userId") || !hasStringField(detailFields, "value", "data.entities.account.user_id") {
+		t.Fatalf("display source field must map lowerCamel id to entity JSON field: %v", detailFields)
 	}
 	formDoc := load("contracts/features/pages/account_create.yaml")
-	formFields := asList(m(m(m(formDoc["sources"])["form"])["schema"])["fields"])
-	if !hasStringField(formFields, "name", "userID") {
-		t.Fatalf("form source field must follow action param lowerCamelCase: %v", formFields)
+	formSchemas := asList(m(m(formDoc["sources"])["form"])["schemas"])
+	formFields := asList(m(formSchemas[0])["fields"])
+	if !hasStringField(formFields, "id", "userID") || !hasStringField(formFields, "value", "cap.services.account.schemas.CreateAccountInput.user_id") {
+		t.Fatalf("form source field must map action param id to service schema field: %v", formFields)
 	}
 }

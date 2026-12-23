@@ -19,6 +19,38 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "userID": { label: "关联用户", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: true, default: null },
 }
 
+const fieldSourceKeys: Record<string, string> = {
+  "userID": "user_id",
+}
+const rowFieldSourceKeys: Record<string, string> = {
+  "userID": "user_id",
+}
+const readSourcePath = (value: unknown, path: string): unknown => {
+  const segments = path.split('.')
+  const read = (current: unknown, index: number): unknown => {
+    if (index >= segments.length) return current
+    if (current === null || current === undefined || typeof current !== 'object' || Array.isArray(current)) return undefined
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)((?:\[\])*)$/.exec(segments[index]!)
+    if (!match) return undefined
+    const next = (current as Record<string, unknown>)[match[1]!]
+    const step = (item: unknown, depth: number): unknown => {
+      if (depth === 0) return read(item, index + 1)
+      return Array.isArray(item) ? item.map((entry) => step(entry, depth - 1)) : undefined
+    }
+    return step(next, match[2]!.length / 2)
+  }
+  return read(value, 0)
+}
+const normalizeRow = (row: Record<string, unknown>) => {
+  const out: Record<string, unknown> = { ...row }
+  for (const [id, raw] of Object.entries(rowFieldSourceKeys)) {
+    if (id in out) continue
+    const value = readSourcePath(row, raw)
+    if (value !== undefined) out[id] = value
+  }
+  return out as TableRow
+}
+
 const enumLabels: Record<string, Record<string, string>> = {
 }
 
@@ -88,32 +120,40 @@ export const pageMeta = {
       "widgets": [
         "ui.body.createForm"
       ],
-      "schema": {
-        "type": "_types.structures.object",
-        "fields": [
-          {
-            "description": "账号编号",
-            "name": "number",
-            "type": "_types.customs.AccountNumber",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "昵称",
-            "name": "nickname",
-            "type": "_types.customs.AccountNickname",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "关联用户",
-            "name": "userID",
-            "type": "_types.customs.Id",
-            "nullable": true,
-            "edit": true
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "cap.services.account.schemas.CreateAccountInput",
+          "fields": [
+            {
+              "description": "账号编号",
+              "id": "number",
+              "value": "cap.services.account.schemas.CreateAccountInput.number",
+              "type": "_types.customs.AccountNumber",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为合法账号编号，满足格式与唯一性要求。"
+            },
+            {
+              "description": "昵称",
+              "id": "nickname",
+              "value": "cap.services.account.schemas.CreateAccountInput.nickname",
+              "type": "_types.customs.AccountNickname",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为 1 到 100 个字符的账号昵称。"
+            },
+            {
+              "description": "关联用户",
+              "id": "userID",
+              "value": "cap.services.account.schemas.CreateAccountInput.user_id",
+              "type": "_types.customs.Id",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为正整数标识，并确保对应记录存在。"
+            }
+          ]
+        }
+      ]
     }
   },
   "operations": {
@@ -290,9 +330,10 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
-      return scope[name] ?? '—'
+      const raw = fieldSourceKeys[name]
+      return scope[name] ?? (raw ? readSourcePath(scope, raw) : undefined) ?? '—'
     }
-    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
+    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]).map(normalizeRow) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
@@ -360,14 +401,13 @@ export default defineComponent({
 
     const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.account_create.action.feature.pages.account_create.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.account_create.actions._back") }, () => "返回账号列表") : null
     const render_createForm = () => isVisible("createForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.account_create.actions._submit") } }, [fieldBlock("number"), fieldBlock("nickname"), fieldBlock("userID"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("createForm", 'submit'), 'data-testid': "page.account_create.action.feature.pages.account_create.actions._submit" }, () => '提交')]) : null
-    return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "account_create", 'data-presentation': "route", 'data-testid': "page.account_create" }, [
+    return () => renderWidget("page", { class: "ui-page ui-page--centered", 'data-page': "account_create", 'data-presentation': "route", 'data-testid': "page.account_create" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.account_create.element.backBtn" }, [render_backBtn()]),
       ]),
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.account_create.element.createForm" }, [render_createForm()]),
       ]),
-      renderWidget('toast'),
     ])
   },
 })

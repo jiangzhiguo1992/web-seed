@@ -81,6 +81,7 @@ type pageActionReturn struct {
 }
 
 type pageUI struct {
+	Page   string       `yaml:"page"`
 	Header []pageWidget `yaml:"header"`
 	Footer []pageWidget `yaml:"footer"`
 	Nav    []pageWidget `yaml:"nav"`
@@ -123,7 +124,7 @@ type pageSources map[string]pageSource
 type pageSource struct {
 	Actions []pageSourceAction `yaml:"actions" json:"actions"`
 	Widgets []string           `yaml:"widgets" json:"widgets"`
-	Schema  pageSourceSchema   `yaml:"schema" json:"schema"`
+	Schemas []pageSourceSchema `yaml:"schemas" json:"schemas"`
 }
 
 type pageSourceAction struct {
@@ -145,16 +146,19 @@ type pageProp struct {
 
 type pagePropField struct {
 	Description  string `yaml:"description" json:"description"`
-	Name         string `yaml:"name" json:"name"`
+	ID           string `yaml:"id" json:"id"`
+	Value        string `yaml:"value" json:"value"`
 	Type         string `yaml:"type" json:"type"`
 	Nullable     bool   `yaml:"nullable" json:"nullable"`
 	Default      any    `yaml:"default" json:"default,omitempty"`
 	Edit         bool   `yaml:"edit" json:"edit"`
+	Validation   string `yaml:"validation" json:"validation,omitempty"`
 	Autocomplete string `yaml:"autocomplete" json:"autocomplete,omitempty"`
 	Secret       bool   `yaml:"secret" json:"secret,omitempty"`
 	Render       string `yaml:"-" json:"-"`
 	Enum         string `yaml:"-" json:"-"`
 	Control      string `yaml:"-" json:"-"`
+	SourcePath   string `yaml:"-" json:"-"`
 }
 
 type pageWidget struct {
@@ -170,7 +174,7 @@ type pageWidget struct {
 	OnDestroyed string            `yaml:"on_destroyed"`
 	OnRefreshed string            `yaml:"on_refreshed"`
 	Bind        []string          `yaml:"bind"`
-	// Props 是绑定解析后的内部字段视图，不是契约字段；由 hydrateBindings 从 bind + sources[].actions[].schema 生成。
+	// Props 是绑定解析后的内部字段视图，不是契约字段；由 hydrateBindings 从 bind + sources[].schemas 生成。
 	Props     []pageProp     `yaml:"-"`
 	Triggers  []pageTrigger  `yaml:"triggers"`
 	Container *pageContainer `yaml:"container"`
@@ -178,6 +182,7 @@ type pageWidget struct {
 }
 
 type pageContainer struct {
+	Layout   string              `yaml:"layout" json:"layout"`
 	Scroll   string              `yaml:"scroll" json:"scroll"`
 	Overflow string              `yaml:"overflow" json:"overflow"`
 	Stretch  bool                `yaml:"stretch" json:"stretch"`
@@ -213,6 +218,7 @@ type pageStep struct {
 	Action    string           `yaml:"action" json:"action,omitempty"`
 	Operation string           `yaml:"operation" json:"operation,omitempty"`
 	Broadcast string           `yaml:"broadcast" json:"broadcast,omitempty"`
+	Provider  string           `yaml:"provider" json:"provider,omitempty"`
 	Views     *pageStepViews   `yaml:"views" json:"views,omitempty"`
 	When      []pageWhenBranch `yaml:"when" json:"when,omitempty"`
 	Async     *pageStepAsync   `yaml:"async" json:"async,omitempty"`
@@ -244,9 +250,9 @@ type pageStepOutput struct {
 }
 
 type pageWhenBranch struct {
-	Input       string `yaml:"input" json:"input"`
-	Description string `yaml:"description" json:"description"`
-	Goto        string `yaml:"goto" json:"goto"`
+	Inputs      []string `yaml:"inputs" json:"inputs"`
+	Description string   `yaml:"description" json:"description"`
+	Goto        string   `yaml:"goto" json:"goto"`
 }
 
 type pageError struct {
@@ -269,7 +275,7 @@ type pageRouteInfo struct {
 }
 
 // hydrateBindings derives the internal field render model from widget.bind and
-// sources.<key>.actions[].schema. It replaces the old inline props field.
+// sources.<key>.schemas[]. It replaces the old inline props field.
 func (f *pageFile) hydrateBindings() {
 	var walk func([]pageWidget)
 	walk = func(items []pageWidget) {
@@ -278,14 +284,23 @@ func (f *pageFile) hydrateBindings() {
 			if len(w.Props) == 0 {
 				for _, bind := range w.Bind {
 					if bind == "info" {
-						w.Props = append(w.Props, pageProp{Bind: "info", Type: "_types.structures.object", Fields: []pagePropField{{Name: "summary", Type: "_types.basics.string", Description: "页面标题", Nullable: false}}})
+						w.Props = append(w.Props, pageProp{Bind: "info", Type: "_types.structures.object", Fields: []pagePropField{{ID: "summary", Type: "_types.basics.string", Description: "页面标题", Nullable: false}}})
 						continue
 					}
 					source, ok := f.Sources[bind]
 					if !ok {
 						continue
 					}
-					w.Props = append(w.Props, pageProp{Bind: bind, Type: source.Schema.Type, Fields: source.Schema.Fields})
+					for _, schema := range source.Schemas {
+						fields := make([]pagePropField, len(schema.Fields))
+						copy(fields, schema.Fields)
+						for i := range fields {
+							if strings.HasPrefix(fields[i].Value, schema.Type+".") {
+								fields[i].SourcePath = strings.TrimPrefix(fields[i].Value, schema.Type+".")
+							}
+						}
+						w.Props = append(w.Props, pageProp{Bind: bind, Type: schema.Type, Fields: fields})
+					}
 				}
 			}
 			walk(w.Children)

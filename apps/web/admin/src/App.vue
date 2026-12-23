@@ -19,14 +19,14 @@ import {
   Switch,
   Table,
   Tabs,
-  Toast,
   Tooltip,
-  toast,
 } from '@webseed/ui-kit'
 import type { ChartSeries, SelectOption, TabItem, TableColumn, TableRow } from '@webseed/ui-kit'
 import CurrentAccount from './shared/CurrentAccountHost.vue'
+import CommonToastHost from './shared/CommonToastHost.vue'
 import PageShell from './shared/PageShell.vue'
 import WidgetHarness from './generated/WidgetHarness.vue'
+import { openCommonToast } from './shared/common-toast'
 import { useAccountActions } from './shared/useAccountActions'
 import { createApiClient } from '@webseed/api-client'
 import { pageFromPath, pageRouteFromPath } from './shared/page-route'
@@ -52,7 +52,7 @@ const menuItems = [
   { label: '编辑', value: 'edit' },
   { label: '删除', value: 'delete' },
 ]
-const onMenuSelect = (value: string) => toast(`已选择 ${value}`)
+const onMenuSelect = (value: string) => openCommonToast(`已选择 ${value}`)
 const commandOpen = ref(false)
 const dateValue = ref('2026-11-27')
 const { commands, onCommand } = useAccountActions()
@@ -169,7 +169,7 @@ const chartSeries: ChartSeries[] = [
           <span class="ui-text-label">角色</span>
           <Select v-model="role" :options="roles" label="角色" class="mt-2" />
         </div>
-        <Button intent="secondary" @click="toast('已保存', 'success')">显示提示</Button>
+        <Button intent="secondary" @click="openCommonToast('已保存', 'success')">显示提示</Button>
       </div>
       <Tabs v-model="tab" :tabs="tabs" label="账号视图" class="mt-6">
         <template #panel-overview>
@@ -223,6 +223,6 @@ const chartSeries: ChartSeries[] = [
       <Chart class="mt-4" type="line" title="账号趋势" :labels="chartLabels" :series="chartSeries" />
     </section>
 
-    <Toast />
   </main>
+  <CommonToastHost />
 </template>

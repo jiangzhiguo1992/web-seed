@@ -26,6 +26,48 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "visibility": { label: "访问级别", render: "badge", enum: "data.enums.common.enums.AttachmentVisibility", widget: "string", control: "select", required: true, autocomplete: "", edit: true, default: null },
 }
 
+const fieldSourceKeys: Record<string, string> = {
+  "contentType": "content_type",
+  "originalName": "original_name",
+  "ownerID": "owner_id",
+  "ownerTableName": "owner_table_name",
+  "replacesID": "replaces_id",
+  "sizeBytes": "size_bytes",
+}
+const rowFieldSourceKeys: Record<string, string> = {
+  "contentType": "content_type",
+  "originalName": "original_name",
+  "ownerID": "owner_id",
+  "ownerTableName": "owner_table_name",
+  "replacesID": "replaces_id",
+  "sizeBytes": "size_bytes",
+}
+const readSourcePath = (value: unknown, path: string): unknown => {
+  const segments = path.split('.')
+  const read = (current: unknown, index: number): unknown => {
+    if (index >= segments.length) return current
+    if (current === null || current === undefined || typeof current !== 'object' || Array.isArray(current)) return undefined
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)((?:\[\])*)$/.exec(segments[index]!)
+    if (!match) return undefined
+    const next = (current as Record<string, unknown>)[match[1]!]
+    const step = (item: unknown, depth: number): unknown => {
+      if (depth === 0) return read(item, index + 1)
+      return Array.isArray(item) ? item.map((entry) => step(entry, depth - 1)) : undefined
+    }
+    return step(next, match[2]!.length / 2)
+  }
+  return read(value, 0)
+}
+const normalizeRow = (row: Record<string, unknown>) => {
+  const out: Record<string, unknown> = { ...row }
+  for (const [id, raw] of Object.entries(rowFieldSourceKeys)) {
+    if (id in out) continue
+    const value = readSourcePath(row, raw)
+    if (value !== undefined) out[id] = value
+  }
+  return out as TableRow
+}
+
 const enumLabels: Record<string, Record<string, string>> = {
   "data.enums.common.enums.AttachmentVisibility": { "Private": "私有；只能通过签名 URL 访问", "Public": "公开；可直接访问", },
 }
@@ -99,81 +141,103 @@ export const pageMeta = {
       "widgets": [
         "ui.body.uploadForm"
       ],
-      "schema": {
-        "type": "_types.structures.object",
-        "fields": [
-          {
-            "description": "所有者表名",
-            "name": "ownerTableName",
-            "type": "_types.basics.string",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "所有者 ID",
-            "name": "ownerID",
-            "type": "_types.customs.Id",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "用途",
-            "name": "purpose",
-            "type": "_types.basics.string",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "排序",
-            "name": "sort",
-            "type": "_types.basics.integer.32",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "原始文件名",
-            "name": "originalName",
-            "type": "_types.basics.string",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "MIME 类型",
-            "name": "contentType",
-            "type": "_types.basics.string",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "大小（字节）",
-            "name": "sizeBytes",
-            "type": "_types.customs.ByteSize",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "SHA-256",
-            "name": "sha256",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": true
-          },
-          {
-            "description": "访问级别",
-            "name": "visibility",
-            "type": "data.enums.common.enums.AttachmentVisibility",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "替换附件 ID",
-            "name": "replacesID",
-            "type": "_types.customs.Id",
-            "nullable": true,
-            "edit": true
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "cap.services.attachment.schemas.CreateUploadInput",
+          "fields": [
+            {
+              "description": "所有者表名",
+              "id": "ownerTableName",
+              "value": "cap.services.attachment.schemas.CreateUploadInput.owner_table_name",
+              "type": "_types.basics.string",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。"
+            },
+            {
+              "description": "所有者 ID",
+              "id": "ownerID",
+              "value": "cap.services.attachment.schemas.CreateUploadInput.owner_id",
+              "type": "_types.customs.Id",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为正整数标识，并确保对应记录存在。"
+            },
+            {
+              "description": "用途",
+              "id": "purpose",
+              "value": "cap.services.attachment.schemas.CreateUploadInput.purpose",
+              "type": "_types.basics.string",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。"
+            },
+            {
+              "description": "排序",
+              "id": "sort",
+              "value": "cap.services.attachment.schemas.CreateUploadInput.sort",
+              "type": "_types.basics.integer.32",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须满足字段说明对应的类型与格式要求。"
+            },
+            {
+              "description": "原始文件名",
+              "id": "originalName",
+              "value": "cap.services.attachment.schemas.CreateUploadInput.original_name",
+              "type": "_types.basics.string",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。"
+            },
+            {
+              "description": "MIME 类型",
+              "id": "contentType",
+              "value": "cap.services.attachment.schemas.CreateUploadInput.content_type",
+              "type": "_types.basics.string",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。"
+            },
+            {
+              "description": "大小（字节）",
+              "id": "sizeBytes",
+              "value": "cap.services.attachment.schemas.CreateUploadInput.size_bytes",
+              "type": "_types.customs.ByteSize",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为非负文件字节数。"
+            },
+            {
+              "description": "SHA-256",
+              "id": "sha256",
+              "value": "cap.services.attachment.schemas.CreateUploadInput.sha256",
+              "type": "_types.basics.string",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。"
+            },
+            {
+              "description": "访问级别",
+              "id": "visibility",
+              "value": "cap.services.attachment.schemas.CreateUploadInput.visibility",
+              "type": "data.enums.common.enums.AttachmentVisibility",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为字段说明对应的合法枚举值。"
+            },
+            {
+              "description": "替换附件 ID",
+              "id": "replacesID",
+              "value": "cap.services.attachment.schemas.CreateUploadInput.replaces_id",
+              "type": "_types.customs.Id",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为正整数标识，并确保对应记录存在。"
+            }
+          ]
+        }
+      ]
     }
   },
   "operations": {
@@ -385,9 +449,10 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
-      return scope[name] ?? '—'
+      const raw = fieldSourceKeys[name]
+      return scope[name] ?? (raw ? readSourcePath(scope, raw) : undefined) ?? '—'
     }
-    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
+    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]).map(normalizeRow) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
@@ -454,11 +519,10 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     const render_uploadForm = () => isVisible("uploadForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.attachment_upload.actions._submit") } }, [fieldBlock("ownerTableName"), fieldBlock("ownerID"), fieldBlock("purpose"), fieldBlock("sort"), fieldBlock("originalName"), fieldBlock("contentType"), fieldBlock("sizeBytes"), fieldBlock("sha256"), fieldBlock("visibility"), fieldBlock("replacesID"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("uploadForm", 'submit'), 'data-testid': "page.attachment_upload.action.feature.pages.attachment_upload.actions._submit" }, () => '提交')]) : null
-    return () => renderWidget('page', { as: "div", class: "ui-dialog", 'data-page': "attachment_upload", 'data-presentation': "dialog", 'data-testid': "page.attachment_upload" }, [
+    return () => renderWidget("page", { class: "ui-dialog ui-page ui-page--centered", 'data-page': "attachment_upload", 'data-presentation': "dialog", 'data-testid': "page.attachment_upload" }, [
       h('section', { 'data-region': "body" }, [
         h('div', { 'data-testid': "page.attachment_upload.element.uploadForm" }, [render_uploadForm()]),
       ]),
-      renderWidget('toast'),
     ])
   },
 })

@@ -332,10 +332,10 @@ func TestRBACPermStepWhenBranches(t *testing.T) {
 	c.checkPagePermStep("where", pageStepInfo{
 		Kind:        "perm",
 		Permissions: []string{"platform.rbac.permissions.xCreate"},
-		When:        []pageStepWhen{{Input: "missing", Description: "missing 为 1 时执行", Goto: "$end"}},
+		When:        []pageStepWhen{{Inputs: []string{"missing"}, Description: "missing 为 1 时执行", Goto: "$end"}},
 	}, map[string]int{"where": 0}, 0)
 	mustContainRule(t, c.errs, "page-action-steps")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "when.input missing is not declared") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "when.inputs missing is not declared") {
 		t.Fatalf("page perm when undeclared input not reported: %v", c.errs)
 	}
 
@@ -344,7 +344,7 @@ func TestRBACPermStepWhenBranches(t *testing.T) {
 		Kind:        "perm",
 		Permissions: []string{"platform.rbac.permissions.xCreate"},
 		Input:       []pageStepInput{{ID: "flag", Value: "params.flag", Description: "x"}},
-		When:        []pageStepWhen{{Input: "flag", Description: "flag 为 true 时执行", Goto: "$end"}},
+		When:        []pageStepWhen{{Inputs: []string{"flag"}, Description: "flag 为 true 时执行", Goto: "$end"}},
 	}, map[string]int{"where": 0}, 0)
 	if len(ok.errs) != 0 {
 		t.Fatalf("valid page perm when branch rejected: %v", ok.errs)

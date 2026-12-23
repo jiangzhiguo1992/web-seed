@@ -236,7 +236,7 @@ func TestCheckStylesRecipeRejectsThemeReference(t *testing.T) {
 func TestCheckStylesRecipeAllowsInternalPrimitiveReference(t *testing.T) {
 	root, body := styleTestRoot(t)
 	_ = body
-	mutateWidgets(t, root, "      min-height: \"{primitives.size.full}\"\n      background: \"{semantics.color.surface.canvas}\"", "      min-height: \"{primitives.size.full}\"\n      background: \"{primitives.color.neutral.50}\"")
+	mutateWidgets(t, root, "      min-height: \"{primitives.size.full}\"\n      background: \"{semantics.color.surface.canvas}\"\n      foreground: \"{semantics.color.text.default}\"\n      font-family: \"{primitives.font.family.sans}\"", "      min-height: \"{primitives.size.full}\"\n      background: \"{primitives.color.neutral.50}\"\n      foreground: \"{semantics.color.text.default}\"\n      font-family: \"{primitives.font.family.sans}\"")
 	errs := runStyleCheck(t, root)
 	if strings.Contains(errs, "[style-ref]") {
 		t.Fatalf("internal primitive recipe reference must be allowed:\n%s", errs)
@@ -655,24 +655,13 @@ func TestPageOnlyControlsAreNotFieldControls(t *testing.T) {
 	}
 }
 
-func TestPageWidgetSharedBlockRequiresVariant(t *testing.T) {
+func TestWidgetSharedBlockRequiresVariant(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, `  page:
-    $description: "页面容器：默认背景、正文颜色与字体。"
-    renders:
-      component: GenericWidget
-      tag: div
-      attrs: true
-      slots: [ default ]
-    placements: [ page ]
-    interactive: false
-    base:`, `  page:
-    $description: "页面容器：默认背景、正文颜色与字体。"
-    placements: [page]
-    interactive: false
-    focus:
-      foreground: "{semantics.color.text.default}"
-    base:`)
+	mutateWidgets(t, root, `    variants:
+      default:
+        $description: "默认头像。"
+        properties: { }`, `    focus:
+      foreground: "{semantics.color.text.default}"`)
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "shared focus block requires at least one variant") {
 		t.Fatalf("dead shared focus block not reported:\n%s", errs)

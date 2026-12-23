@@ -18,8 +18,42 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "authType": { label: "认证方式", render: "badge", enum: "data.enums.account.enums.AuthType", widget: "string", control: "select", required: true, autocomplete: "", edit: true, default: null },
   "code": { label: "验证码", render: "text", enum: "", widget: "password", control: "password", required: true, autocomplete: "one-time-code", edit: true, default: null },
   "identifier": { label: "账号标识", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "username", edit: true, default: null },
-  "password": { label: "密码", render: "text", enum: "", widget: "password", control: "password", required: true, autocomplete: "current-password", edit: true, default: null },
+  "password": { label: "密码", render: "text", enum: "", widget: "password", control: "password", required: false, autocomplete: "current-password", edit: true, default: null },
   "purpose": { label: "验证用途", render: "badge", enum: "data.enums.account.enums.VerificationPurpose", widget: "string", control: "select", required: true, autocomplete: "", edit: true, default: null },
+}
+
+const fieldSourceKeys: Record<string, string> = {
+  "accountID": "account_id",
+  "authType": "auth_type",
+}
+const rowFieldSourceKeys: Record<string, string> = {
+  "accountID": "account_id",
+  "authType": "auth_type",
+}
+const readSourcePath = (value: unknown, path: string): unknown => {
+  const segments = path.split('.')
+  const read = (current: unknown, index: number): unknown => {
+    if (index >= segments.length) return current
+    if (current === null || current === undefined || typeof current !== 'object' || Array.isArray(current)) return undefined
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)((?:\[\])*)$/.exec(segments[index]!)
+    if (!match) return undefined
+    const next = (current as Record<string, unknown>)[match[1]!]
+    const step = (item: unknown, depth: number): unknown => {
+      if (depth === 0) return read(item, index + 1)
+      return Array.isArray(item) ? item.map((entry) => step(entry, depth - 1)) : undefined
+    }
+    return step(next, match[2]!.length / 2)
+  }
+  return read(value, 0)
+}
+const normalizeRow = (row: Record<string, unknown>) => {
+  const out: Record<string, unknown> = { ...row }
+  for (const [id, raw] of Object.entries(rowFieldSourceKeys)) {
+    if (id in out) continue
+    const value = readSourcePath(row, raw)
+    if (value !== undefined) out[id] = value
+  }
+  return out as TableRow
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
@@ -93,35 +127,43 @@ export const pageMeta = {
       "widgets": [
         "ui.body.passwordForm"
       ],
-      "schema": {
-        "type": "_types.structures.object",
-        "fields": [
-          {
-            "description": "认证方式",
-            "name": "authType",
-            "type": "data.enums.account.enums.AuthType",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "账号标识",
-            "name": "identifier",
-            "type": "_types.customs.AuthIdentifier",
-            "nullable": false,
-            "edit": true,
-            "autocomplete": "username"
-          },
-          {
-            "description": "密码",
-            "name": "password",
-            "type": "_types.basics.string",
-            "nullable": false,
-            "edit": true,
-            "autocomplete": "current-password",
-            "secret": true
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "cap.services.auth.schemas.LoginInput",
+          "fields": [
+            {
+              "description": "认证方式",
+              "id": "authType",
+              "value": "cap.services.auth.schemas.LoginInput.auth_type",
+              "type": "data.enums.account.enums.AuthType",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为字段说明对应的合法枚举值。"
+            },
+            {
+              "description": "账号标识",
+              "id": "identifier",
+              "value": "cap.services.auth.schemas.LoginInput.identifier",
+              "type": "_types.customs.AuthIdentifier",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为合法登录标识且满足格式要求。",
+              "autocomplete": "username"
+            },
+            {
+              "description": "密码",
+              "id": "password",
+              "value": "cap.services.auth.schemas.LoginInput.password",
+              "type": "_types.basics.string",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。",
+              "autocomplete": "current-password",
+              "secret": true
+            }
+          ]
+        }
+      ]
     },
     "verify_code_form": {
       "actions": [
@@ -133,49 +175,61 @@ export const pageMeta = {
       "widgets": [
         "ui.body.codeForm"
       ],
-      "schema": {
-        "type": "_types.structures.object",
-        "fields": [
-          {
-            "description": "认证方式",
-            "name": "authType",
-            "type": "data.enums.account.enums.AuthType",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "账号标识",
-            "name": "identifier",
-            "type": "_types.customs.VerificationTarget",
-            "nullable": false,
-            "edit": true,
-            "autocomplete": "username"
-          },
-          {
-            "description": "验证用途",
-            "name": "purpose",
-            "type": "data.enums.account.enums.VerificationPurpose",
-            "nullable": false,
-            "edit": true
-          },
-          {
-            "description": "账号 ID",
-            "name": "accountID",
-            "type": "_types.customs.Id",
-            "nullable": true,
-            "edit": true
-          },
-          {
-            "description": "验证码",
-            "name": "code",
-            "type": "_types.customs.VerificationCode",
-            "nullable": false,
-            "edit": true,
-            "autocomplete": "one-time-code",
-            "secret": true
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "cap.services.verification.schemas.VerifyCodeInput",
+          "fields": [
+            {
+              "description": "认证方式",
+              "id": "authType",
+              "value": "cap.services.verification.schemas.VerifyCodeInput.auth_type",
+              "type": "data.enums.account.enums.AuthType",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为字段说明对应的合法枚举值。"
+            },
+            {
+              "description": "账号标识",
+              "id": "identifier",
+              "value": "cap.services.verification.schemas.VerifyCodeInput.target",
+              "type": "_types.customs.VerificationTarget",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为合法的验证码接收目标。",
+              "autocomplete": "username"
+            },
+            {
+              "description": "验证用途",
+              "id": "purpose",
+              "value": "cap.services.verification.schemas.VerifyCodeInput.purpose",
+              "type": "data.enums.account.enums.VerificationPurpose",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为字段说明对应的合法枚举值。"
+            },
+            {
+              "description": "账号 ID",
+              "id": "accountID",
+              "value": "cap.services.verification.schemas.VerifyCodeInput.account_id",
+              "type": "_types.customs.Id",
+              "nullable": true,
+              "edit": true,
+              "validation": "可空；填写时必须为正整数标识，并确保对应记录存在。"
+            },
+            {
+              "description": "验证码",
+              "id": "code",
+              "value": "cap.services.verification.schemas.VerifyCodeInput.code",
+              "type": "_types.customs.VerificationCode",
+              "nullable": false,
+              "edit": true,
+              "validation": "不得为空；必须为合法验证码。",
+              "autocomplete": "one-time-code",
+              "secret": true
+            }
+          ]
+        }
+      ]
     }
   },
   "operations": {
@@ -401,6 +455,7 @@ export const pageMeta = {
               "nullable": false
             }
           ],
+          "provider": "读取浏览器本地保存的当前设备标识，缺失时由客户端生成并持久化。",
           "goto": "call"
         },
         {
@@ -721,9 +776,10 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
-      return scope[name] ?? '—'
+      const raw = fieldSourceKeys[name]
+      return scope[name] ?? (raw ? readSourcePath(scope, raw) : undefined) ?? '—'
     }
-    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
+    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]).map(normalizeRow) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
@@ -793,7 +849,7 @@ export default defineComponent({
     const render_codeForm = () => isVisible("codeForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions._verifyCode") } }, [fieldBlock("authType"), fieldBlock("identifier"), fieldBlock("purpose"), fieldBlock("accountID"), fieldBlock("code"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("codeForm", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions._verifyCode" }, () => '提交')]) : null
     const render_passwordForm = () => isVisible("passwordForm") ? renderWidget('form', { class: "ui-form ui-form--default", onSubmit: (event: Event) => { event.preventDefault(); emit('action', "feature.pages.login.actions._submit") } }, [fieldBlock("authType"), fieldBlock("identifier"), fieldBlock("password"), renderWidget('button', { intent: 'primary', size: 'md', type: 'submit', disabled: !isEnabled("passwordForm", 'submit'), 'data-testid': "page.login.action.feature.pages.login.actions._submit" }, () => '提交')]) : null
     const render_sendCodeBtn = () => isVisible("sendCodeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.login.action.feature.pages.login.actions._sendCode", disabled: !isEnabled("sendCodeBtn", 'click'), onClick: () => emit('action', "feature.pages.login.actions._sendCode") }, () => "发送验证码") : null
-    return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "login", 'data-presentation': "route", 'data-testid': "page.login" }, [
+    return () => renderWidget("auth", { class: "ui-auth ui-auth--card", 'data-page': "login", 'data-presentation': "route", 'data-testid': "page.login" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.login.element.backBtn" }, [render_backBtn()]),
       ]),
@@ -802,7 +858,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.login.element.codeForm" }, [render_codeForm()]),
         h('div', { 'data-testid': "page.login.element.sendCodeBtn" }, [render_sendCodeBtn()]),
       ]),
-      renderWidget('toast'),
     ])
   },
 })

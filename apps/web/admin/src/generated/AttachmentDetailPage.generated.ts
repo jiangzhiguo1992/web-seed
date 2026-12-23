@@ -14,16 +14,61 @@ const renderWidget = (widget: string, attrs?: Record<string, unknown> | null, ch
 }
 
 const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; control: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "content_type": { label: "浏览器上报的 MIME 类型", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
-  "created_at": { label: "附件创建时间", render: "date", enum: "", widget: "string", control: "date", required: false, autocomplete: "", edit: false, default: null },
-  "expires_at": { label: "下载地址失效时间", render: "date", enum: "", widget: "string", control: "date", required: false, autocomplete: "", edit: false, default: null },
-  "original_name": { label: "上传时的原始文件名", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
-  "owner_id": { label: "附件归属的业务对象标识", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
+  "contentType": { label: "浏览器上报的 MIME 类型", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
+  "createdAt": { label: "附件创建时间", render: "date", enum: "", widget: "string", control: "date", required: false, autocomplete: "", edit: false, default: null },
+  "expiresAt": { label: "下载地址失效时间", render: "date", enum: "", widget: "string", control: "date", required: false, autocomplete: "", edit: false, default: null },
+  "originalName": { label: "上传时的原始文件名", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
+  "ownerId": { label: "附件归属的业务对象标识", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
+  "replacedOriginalName": { label: "被替换的旧附件原始文件名，用于追溯替换关系", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "sha256": { label: "文件内容摘要，用于完整性校验", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
-  "size_bytes": { label: "文件字节大小", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
+  "sizeBytes": { label: "文件字节大小", render: "text", enum: "", widget: "string", control: "text", required: false, autocomplete: "", edit: false, default: null },
   "status": { label: "附件生命周期状态：上传中、可用、失败或已删除", render: "badge", enum: "data.enums.common.enums.AttachmentStatus", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
   "url": { label: "带签名的临时下载地址", render: "text", enum: "", widget: "string", control: "url", required: false, autocomplete: "", edit: false, default: null },
   "visibility": { label: "附件访问级别：私有或公开", render: "badge", enum: "data.enums.common.enums.AttachmentVisibility", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
+}
+
+const fieldSourceKeys: Record<string, string> = {
+  "contentType": "content_type",
+  "createdAt": "created_at",
+  "expiresAt": "expires_at",
+  "originalName": "original_name",
+  "ownerId": "owner_id",
+  "replacedOriginalName": "replaces.original_name",
+  "sizeBytes": "size_bytes",
+}
+const rowFieldSourceKeys: Record<string, string> = {
+  "contentType": "content_type",
+  "createdAt": "created_at",
+  "expiresAt": "expires_at",
+  "originalName": "original_name",
+  "ownerId": "owner_id",
+  "replacedOriginalName": "replaces.original_name",
+  "sizeBytes": "size_bytes",
+}
+const readSourcePath = (value: unknown, path: string): unknown => {
+  const segments = path.split('.')
+  const read = (current: unknown, index: number): unknown => {
+    if (index >= segments.length) return current
+    if (current === null || current === undefined || typeof current !== 'object' || Array.isArray(current)) return undefined
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)((?:\[\])*)$/.exec(segments[index]!)
+    if (!match) return undefined
+    const next = (current as Record<string, unknown>)[match[1]!]
+    const step = (item: unknown, depth: number): unknown => {
+      if (depth === 0) return read(item, index + 1)
+      return Array.isArray(item) ? item.map((entry) => step(entry, depth - 1)) : undefined
+    }
+    return step(next, match[2]!.length / 2)
+  }
+  return read(value, 0)
+}
+const normalizeRow = (row: Record<string, unknown>) => {
+  const out: Record<string, unknown> = { ...row }
+  for (const [id, raw] of Object.entries(rowFieldSourceKeys)) {
+    if (id in out) continue
+    const value = readSourcePath(row, raw)
+    if (value !== undefined) out[id] = value
+  }
+  return out as TableRow
 }
 
 const enumLabels: Record<string, Record<string, string>> = {
@@ -107,67 +152,85 @@ export const pageMeta = {
       "widgets": [
         "ui.body.detailWidget"
       ],
-      "schema": {
-        "type": "data.entities.attachment",
-        "fields": [
-          {
-            "description": "上传时的原始文件名",
-            "name": "original_name",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "浏览器上报的 MIME 类型",
-            "name": "content_type",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "文件字节大小",
-            "name": "size_bytes",
-            "type": "_types.customs.ByteSize",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "附件生命周期状态：上传中、可用、失败或已删除",
-            "name": "status",
-            "type": "data.enums.common.enums.AttachmentStatus",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "附件访问级别：私有或公开",
-            "name": "visibility",
-            "type": "data.enums.common.enums.AttachmentVisibility",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "文件内容摘要，用于完整性校验",
-            "name": "sha256",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "附件创建时间",
-            "name": "created_at",
-            "type": "_types.basics.timestamp.long",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "附件归属的业务对象标识",
-            "name": "owner_id",
-            "type": "_types.customs.Id",
-            "nullable": true,
-            "edit": false
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "data.entities.attachment",
+          "fields": [
+            {
+              "description": "上传时的原始文件名",
+              "id": "originalName",
+              "value": "data.entities.attachment.original_name",
+              "type": "_types.basics.string",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "浏览器上报的 MIME 类型",
+              "id": "contentType",
+              "value": "data.entities.attachment.content_type",
+              "type": "_types.basics.string",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "文件字节大小",
+              "id": "sizeBytes",
+              "value": "data.entities.attachment.size_bytes",
+              "type": "_types.customs.ByteSize",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "附件生命周期状态：上传中、可用、失败或已删除",
+              "id": "status",
+              "value": "data.entities.attachment.status",
+              "type": "data.enums.common.enums.AttachmentStatus",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "附件访问级别：私有或公开",
+              "id": "visibility",
+              "value": "data.entities.attachment.visibility",
+              "type": "data.enums.common.enums.AttachmentVisibility",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "文件内容摘要，用于完整性校验",
+              "id": "sha256",
+              "value": "data.entities.attachment.sha256",
+              "type": "_types.basics.string",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "附件归属的业务对象标识",
+              "id": "ownerId",
+              "value": "data.entities.attachment.owner_id",
+              "type": "_types.customs.Id",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "附件创建时间",
+              "id": "createdAt",
+              "value": "data.entities.attachment.created_at",
+              "type": "_types.basics.timestamp.long",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "被替换的旧附件原始文件名，用于追溯替换关系",
+              "id": "replacedOriginalName",
+              "value": "data.entities.attachment.replaces.original_name",
+              "type": "_types.basics.string",
+              "nullable": true,
+              "edit": false
+            }
+          ]
+        }
+      ]
     },
     "download": {
       "actions": [
@@ -180,25 +243,29 @@ export const pageMeta = {
       "widgets": [
         "ui.body.downloadWidget"
       ],
-      "schema": {
-        "type": "cap.services.attachment.schemas.SignedURL",
-        "fields": [
-          {
-            "description": "带签名的临时下载地址",
-            "name": "url",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "下载地址失效时间",
-            "name": "expires_at",
-            "type": "_types.basics.timestamp.long",
-            "nullable": true,
-            "edit": false
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "cap.services.attachment.schemas.SignedURL",
+          "fields": [
+            {
+              "description": "带签名的临时下载地址",
+              "id": "url",
+              "value": "cap.services.attachment.schemas.SignedURL.url",
+              "type": "_types.basics.string",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "下载地址失效时间",
+              "id": "expiresAt",
+              "value": "cap.services.attachment.schemas.SignedURL.expires_at",
+              "type": "_types.basics.timestamp.long",
+              "nullable": true,
+              "edit": false
+            }
+          ]
+        }
+      ]
     }
   },
   "operations": {
@@ -626,9 +693,10 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
-      return scope[name] ?? '—'
+      const raw = fieldSourceKeys[name]
+      return scope[name] ?? (raw ? readSourcePath(scope, raw) : undefined) ?? '—'
     }
-    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
+    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]).map(normalizeRow) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
@@ -697,11 +765,11 @@ export default defineComponent({
     const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions._back") }, () => "返回附件列表") : null
     const render_completeBtn = () => isVisible("completeBtn") ? renderWidget('button', { intent: "primary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions._complete", disabled: !isEnabled("completeBtn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions._complete") }, () => "完成上传") : null
     const render_deleteBtn = () => isVisible("deleteBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions._delete", disabled: !isEnabled("deleteBtn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions._delete") }, () => "删除") : null
-    const render_detailWidget = () => isVisible("detailWidget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "original_name" }, [h('span', { class: 'ui-text-label' }, fieldLabel("original_name")), fieldDisplay("original_name", fieldValue("original_name", "detail"))]),h('div', { key: "content_type" }, [h('span', { class: 'ui-text-label' }, fieldLabel("content_type")), fieldDisplay("content_type", fieldValue("content_type", "detail"))]),h('div', { key: "size_bytes" }, [h('span', { class: 'ui-text-label' }, fieldLabel("size_bytes")), fieldDisplay("size_bytes", fieldValue("size_bytes", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "visibility" }, [h('span', { class: 'ui-text-label' }, fieldLabel("visibility")), fieldDisplay("visibility", fieldValue("visibility", "detail"))]),h('div', { key: "sha256" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sha256")), fieldDisplay("sha256", fieldValue("sha256", "detail"))]),h('div', { key: "created_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("created_at")), fieldDisplay("created_at", fieldValue("created_at", "detail"))]),h('div', { key: "owner_id" }, [h('span', { class: 'ui-text-label' }, fieldLabel("owner_id")), fieldDisplay("owner_id", fieldValue("owner_id", "detail"))]),]) : null
-    const render_downloadWidget = () => isVisible("downloadWidget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "url" }, [h('span', { class: 'ui-text-label' }, fieldLabel("url")), fieldDisplay("url", fieldValue("url", "download"))]),h('div', { key: "expires_at" }, [h('span', { class: 'ui-text-label' }, fieldLabel("expires_at")), fieldDisplay("expires_at", fieldValue("expires_at", "download"))]),]) : null
+    const render_detailWidget = () => isVisible("detailWidget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "originalName" }, [h('span', { class: 'ui-text-label' }, fieldLabel("originalName")), fieldDisplay("originalName", fieldValue("originalName", "detail"))]),h('div', { key: "contentType" }, [h('span', { class: 'ui-text-label' }, fieldLabel("contentType")), fieldDisplay("contentType", fieldValue("contentType", "detail"))]),h('div', { key: "sizeBytes" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sizeBytes")), fieldDisplay("sizeBytes", fieldValue("sizeBytes", "detail"))]),h('div', { key: "status" }, [h('span', { class: 'ui-text-label' }, fieldLabel("status")), fieldDisplay("status", fieldValue("status", "detail"))]),h('div', { key: "visibility" }, [h('span', { class: 'ui-text-label' }, fieldLabel("visibility")), fieldDisplay("visibility", fieldValue("visibility", "detail"))]),h('div', { key: "sha256" }, [h('span', { class: 'ui-text-label' }, fieldLabel("sha256")), fieldDisplay("sha256", fieldValue("sha256", "detail"))]),h('div', { key: "ownerId" }, [h('span', { class: 'ui-text-label' }, fieldLabel("ownerId")), fieldDisplay("ownerId", fieldValue("ownerId", "detail"))]),h('div', { key: "createdAt" }, [h('span', { class: 'ui-text-label' }, fieldLabel("createdAt")), fieldDisplay("createdAt", fieldValue("createdAt", "detail"))]),h('div', { key: "replacedOriginalName" }, [h('span', { class: 'ui-text-label' }, fieldLabel("replacedOriginalName")), fieldDisplay("replacedOriginalName", fieldValue("replacedOriginalName", "detail"))]),]) : null
+    const render_downloadWidget = () => isVisible("downloadWidget") ? renderWidget('detail', { class: 'ui-detail ui-detail--default' }, [h('div', { key: "url" }, [h('span', { class: 'ui-text-label' }, fieldLabel("url")), fieldDisplay("url", fieldValue("url", "download"))]),h('div', { key: "expiresAt" }, [h('span', { class: 'ui-text-label' }, fieldLabel("expiresAt")), fieldDisplay("expiresAt", fieldValue("expiresAt", "download"))]),]) : null
     const render_failBtn = () => isVisible("failBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions._fail", disabled: !isEnabled("failBtn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions._fail") }, () => "标记失败") : null
     const render_guideBtn = () => isVisible("guideBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.attachment_detail.action.feature.pages.attachment_detail.actions._openGuide", disabled: !isEnabled("guideBtn", 'click'), onClick: () => emit('action', "feature.pages.attachment_detail.actions._openGuide") }, () => "查看上传规范") : null
-    return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "attachment_detail", 'data-presentation': "route", 'data-testid': "page.attachment_detail" }, [
+    return () => renderWidget("page", { class: "ui-page", 'data-page': "attachment_detail", 'data-presentation': "route", 'data-testid': "page.attachment_detail" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.attachment_detail.element.completeBtn" }, [render_completeBtn()]),
         h('div', { 'data-testid': "page.attachment_detail.element.failBtn" }, [render_failBtn()]),
@@ -713,7 +781,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.attachment_detail.element.downloadWidget" }, [render_downloadWidget()]),
         h('div', { 'data-testid': "page.attachment_detail.element.guideBtn" }, [render_guideBtn()]),
       ]),
-      renderWidget('toast'),
     ])
   },
 })

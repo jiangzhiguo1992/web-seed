@@ -14,7 +14,7 @@ export type PageStepOutput = {
 }
 
 export type PageStepWhen = {
-  input: string
+  inputs: readonly string[]
   description: string
   goto: string
 }
@@ -44,6 +44,7 @@ export type PageStep = {
   operation?: string
   action?: string
   broadcast?: string
+  provider?: string
   views?: PageStepViews
   input?: readonly PageStepInput[]
   output?: readonly PageStepOutput[]
@@ -82,11 +83,13 @@ export type PageTopic = {
 
 export type PageSourceField = {
   description: string
-  name: string
+  id: string
+  value: string
   type: string
   nullable: boolean
   default?: unknown
   edit?: boolean
+  validation?: string
   autocomplete?: string
   secret?: boolean
 }
@@ -105,7 +108,7 @@ export type PageSourceAction = {
 export type PageSource = {
   actions: readonly PageSourceAction[]
   widgets: readonly string[]
-  schema: PageSourceSchema
+  schemas: readonly PageSourceSchema[]
 }
 
 export type PageOperationBinding = {

@@ -109,7 +109,7 @@ type pageStepOutput struct {
 
 // pageStepWhen 是 step 的条件分支。
 type pageStepWhen struct {
-	Input       string
+	Inputs      []string
 	Description string
 	Goto        string
 }
@@ -778,11 +778,8 @@ func (c *Checker) loadWidgetRegistry() {
 				}
 				spec.Variants = append(spec.Variants, widgetVariantSpec{Name: variantName, Description: variantDesc, Effect: effect, Axis: axis})
 			}
-			if name != "page" && spec.Page && !containsWidgetVariant(spec.Variants, "default") {
+			if spec.Page && !containsWidgetVariant(spec.Variants, "default") {
 				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s variants must contain default", name)
-			}
-			if name == "page" && len(spec.Variants) > 0 {
-				c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: page widget must not declare variants")
 			}
 			if spec.Renders.Component == "" {
 				c.rulef("page-widget-renderer", "contracts/_meta/_widgets.yaml: widget %s missing renders.component", name)
@@ -1319,7 +1316,7 @@ func parsePageStep(raw any) pageStepInfo {
 		if branch == nil {
 			continue
 		}
-		step.When = append(step.When, pageStepWhen{Input: stringValue(branch["input"]), Description: stringValue(branch["description"]), Goto: stringValue(branch["goto"])})
+		step.When = append(step.When, pageStepWhen{Inputs: stringList(branch["inputs"]), Description: stringValue(branch["description"]), Goto: stringValue(branch["goto"])})
 	}
 	return step
 }
@@ -3066,28 +3063,30 @@ func (c *Checker) checkPagePermStep(where string, step pageStepInfo, index map[s
 	}
 }
 
-// checkPageWhenBranches 校验 when 分支的 input 声明、description 与 goto 可达性。
+// checkPageWhenBranches 校验 when 分支的 inputs 声明、description 与 goto 可达性。
 func (c *Checker) checkPageWhenBranches(where string, step pageStepInfo, index map[string]int, from int) {
-	checked := map[string]bool{}
+	referenced := map[string]bool{}
 	declared := map[string]bool{}
 	for _, in := range step.Input {
 		declared[in.ID] = true
 	}
 	for _, branch := range step.When {
-		if branch.Input == "" || strings.TrimSpace(branch.Description) == "" || branch.Goto == "" {
-			c.rulef("page-action-steps", "%s: when requires input, description and goto", where)
+		if len(branch.Inputs) == 0 || strings.TrimSpace(branch.Description) == "" || branch.Goto == "" {
+			c.rulef("page-action-steps", "%s: when requires non-empty inputs, description and goto", where)
 			continue
 		}
-		if !declared[branch.Input] {
-			c.rulef("page-action-steps", "%s: when.input %s is not declared in step.input", where, branch.Input)
-		} else {
-			checked[branch.Input] = true
+		for _, input := range branch.Inputs {
+			if !declared[input] {
+				c.rulef("page-action-steps", "%s: when.inputs %s is not declared in step.input", where, input)
+			} else {
+				referenced[input] = true
+			}
 		}
 		c.checkStepGoto(where, index, from, step.ID, branch.Goto)
 	}
 	for _, in := range step.Input {
-		if !checked[in.ID] {
-			c.rulef("page-action-steps", "%s: when.input %s is not referenced by any branch", where, in.ID)
+		if !referenced[in.ID] {
+			c.rulef("page-action-steps", "%s: when.inputs %s is not referenced by any branch", where, in.ID)
 		}
 	}
 }

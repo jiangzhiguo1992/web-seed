@@ -17,6 +17,36 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "summary": { label: "页面标题", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: false, default: null },
 }
 
+const fieldSourceKeys: Record<string, string> = {
+}
+const rowFieldSourceKeys: Record<string, string> = {
+}
+const readSourcePath = (value: unknown, path: string): unknown => {
+  const segments = path.split('.')
+  const read = (current: unknown, index: number): unknown => {
+    if (index >= segments.length) return current
+    if (current === null || current === undefined || typeof current !== 'object' || Array.isArray(current)) return undefined
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)((?:\[\])*)$/.exec(segments[index]!)
+    if (!match) return undefined
+    const next = (current as Record<string, unknown>)[match[1]!]
+    const step = (item: unknown, depth: number): unknown => {
+      if (depth === 0) return read(item, index + 1)
+      return Array.isArray(item) ? item.map((entry) => step(entry, depth - 1)) : undefined
+    }
+    return step(next, match[2]!.length / 2)
+  }
+  return read(value, 0)
+}
+const normalizeRow = (row: Record<string, unknown>) => {
+  const out: Record<string, unknown> = { ...row }
+  for (const [id, raw] of Object.entries(rowFieldSourceKeys)) {
+    if (id in out) continue
+    const value = readSourcePath(row, raw)
+    if (value !== undefined) out[id] = value
+  }
+  return out as TableRow
+}
+
 const enumLabels: Record<string, Record<string, string>> = {
 }
 
@@ -124,9 +154,10 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
-      return scope[name] ?? '—'
+      const raw = fieldSourceKeys[name]
+      return scope[name] ?? (raw ? readSourcePath(scope, raw) : undefined) ?? '—'
     }
-    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
+    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]).map(normalizeRow) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
@@ -194,17 +225,15 @@ export default defineComponent({
 
     const render_backBtn = () => isVisible("backBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.feature.pages.not_found.actions._back", disabled: !isEnabled("backBtn", 'click'), onClick: () => emit('action', "feature.pages.not_found.actions._back") }, () => "返回上一页") : null
     const render_backHomeBtn = () => isVisible("backHomeBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.not_found.action.feature.pages.not_found.actions._backHome", disabled: !isEnabled("backHomeBtn", 'click'), onClick: () => emit('action', "feature.pages.not_found.actions._backHome") }, () => "返回首页") : null
-    const render_bodyLayout = () => isVisible("bodyLayout") ? renderWidget('flex', { variant: "column", style: { overflow: 'hidden' } }, [h('div', { class: 'ui-container-item', 'data-layout': "按父级布局排列" }, [render_titleCopy()])]) : null
     const render_titleCopy = () => isVisible("titleCopy") ? renderWidget('text', { class: "ui-text--body" }, copyTexts["summary"] || '') : null
-    return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "not_found", 'data-presentation': "route", 'data-testid': "page.not_found" }, [
+    return () => renderWidget("page", { class: "ui-page ui-page--centered", 'data-page': "not_found", 'data-presentation': "route", 'data-testid': "page.not_found" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.not_found.element.backHomeBtn" }, [render_backHomeBtn()]),
         h('div', { 'data-testid': "page.not_found.element.backBtn" }, [render_backBtn()]),
       ]),
       h('section', { 'data-region': "body" }, [
-        h('div', { 'data-testid': "page.not_found.element.bodyLayout" }, [render_bodyLayout()]),
+        h('div', { 'data-testid': "page.not_found.element.titleCopy" }, [render_titleCopy()]),
       ]),
-      renderWidget('toast'),
     ])
   },
 })

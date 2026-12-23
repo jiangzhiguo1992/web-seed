@@ -19,6 +19,7 @@ export const pageLoaders = {
   "feature.pages.not_found": () => import('./NotFoundPage.generated'),
   "feature.popups.account_delete_confirm": () => import('./AccountDeleteConfirmPage.generated'),
   "feature.popups.account_filter_drawer": () => import('./AccountFilterDrawerPage.generated'),
+  "feature.popups.common_toast": () => import('./CommonToastPage.generated'),
 } as const
 
 export const pageRoutes = {
@@ -36,6 +37,7 @@ export const pageRoutes = {
   "feature.routes.admin.pages.login": "feature.pages.login",
   "feature.routes.admin.popups.account_delete_confirm": "feature.popups.account_delete_confirm",
   "feature.routes.admin.popups.account_filter_drawer": "feature.popups.account_filter_drawer",
+  "feature.routes.admin.popups.common_toast": "feature.popups.common_toast",
 } as const
 
 export const pageRoutePaths = {
@@ -46,6 +48,7 @@ export const pageRoutePaths = {
   "feature.routes.admin.iframes.attachment_guide": "/attachment/guide",
   "feature.routes.admin.pages.account_create": "/account/new",
   "feature.routes.admin.popups.account_filter_drawer": "/account/filter",
+  "feature.routes.admin.popups.common_toast": "/common/toast",
   "feature.routes.admin.pages.account_detail": "/account/:id",
   "feature.routes.admin.pages.attachment_detail": "/attachment/:id",
   "feature.routes.admin.pages.dictionary_detail": "/dictionary/:id",

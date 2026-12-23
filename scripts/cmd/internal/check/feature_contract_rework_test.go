@@ -104,21 +104,71 @@ func TestContractTemplateReworkConstraints(t *testing.T) {
 		pageInfo := requireField(t, schema.Fields, "info")
 		requireOrder(t, pageInfo.Fields, "routes", "topics", "exports", "inits")
 		sources := requireField(t, schema.Fields, "sources")
-		schemaField := requireField(t, sources.ItemFields, "schema")
-		fields := requireField(t, schemaField.Fields, "fields")
+		if _, ok := contractspec.FindField(sources.ItemFields, "schema"); ok {
+			t.Fatalf("%s sources must not keep single schema", typ)
+		}
+		schemas := requireField(t, sources.ItemFields, "schemas")
+		if schemas.Type != "_types.structures.list<_types.structures.object>" || !schemas.Required || fmt.Sprint(schemas.MinItems) != "1" {
+			t.Fatalf("%s sources.schemas must be required list<object>: %+v", typ, schemas)
+		}
+		fields := requireField(t, schemas.ItemFields, "fields")
+		if _, ok := contractspec.FindField(fields.ItemFields, "name"); ok {
+			t.Fatalf("%s source field must use id, not name", typ)
+		}
 		if _, ok := contractspec.FindField(fields.ItemFields, "expr"); ok {
 			t.Fatalf("%s source field must not declare expr", typ)
 		}
+		for _, name := range []string{"id", "value"} {
+			if f := requireField(t, fields.ItemFields, name); !f.Required {
+				t.Fatalf("%s source field %s must be required: %+v", typ, name, f)
+			}
+		}
+		if f := requireField(t, fields.ItemFields, "validation"); f.Required {
+			t.Fatalf("%s source field validation must be optional in schema: %+v", typ, f)
+		}
 		actions := requireField(t, schema.Fields, "actions")
 		pageSteps := requireField(t, actions.ItemFields, "steps")
+		requireOrder(t, pageSteps.ItemFields, "broadcast", "provider", "views")
+		if f := requireField(t, pageSteps.ItemFields, "provider"); f.Type != "_types.basics.string" || f.Required {
+			t.Fatalf("%s step.provider must be optional string: %+v", typ, f)
+		}
 		pageWhen := requireField(t, pageSteps.ItemFields, "when")
+		if _, ok := contractspec.FindField(pageWhen.ItemFields, "input"); ok {
+			t.Fatalf("%s when must use inputs, not input", typ)
+		}
 		if _, ok := contractspec.FindField(pageWhen.ItemFields, "expr"); ok {
 			t.Fatalf("%s when must not declare expr", typ)
+		}
+		pageInputs := requireField(t, pageWhen.ItemFields, "inputs")
+		if pageInputs.Type != "_types.structures.list<_types.basics.string>" || !pageInputs.Required || fmt.Sprint(pageInputs.MinItems) != "1" {
+			t.Fatalf("%s when.inputs must be required non-empty list<string>: %+v", typ, pageInputs)
 		}
 		if f := requireField(t, pageWhen.ItemFields, "description"); !f.Required {
 			t.Fatalf("%s when.description must be required", typ)
 		}
+
+		input := requireField(t, schema.Nodes["page_widget"], "kind")
+		if !input.Required || fmt.Sprint(input.Enum) != "[navigation input display action feedback]" {
+			t.Fatalf("%s page_widget.kind must be required enum: %+v", typ, input)
+		}
+		requireOrder(t, schema.Nodes["page_widget"], "id", "summary", "kind", "widget")
+		container := requireField(t, schema.Nodes["page_widget"], "container")
+		layout := requireField(t, container.Fields, "layout")
+		if !layout.Required {
+			t.Fatalf("%s container.layout must be required: %+v", typ, layout)
+		}
+		requireOrder(t, container.Fields, "layout", "scroll")
 	}
+	pages, _, err := contractspec.LoadSchemaByType(root, "feature.pages")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ui := requireField(t, pages.Fields, "ui")
+	pageShell := requireField(t, ui.Fields, "page")
+	if !pageShell.Required {
+		t.Fatalf("feature.pages.ui.page must be required: %+v", pageShell)
+	}
+	requireOrder(t, ui.Fields, "page", "header", "footer", "nav", "aside", "body")
 }
 
 func TestFlowParamValidationMustBeNonPlaceholder(t *testing.T) {

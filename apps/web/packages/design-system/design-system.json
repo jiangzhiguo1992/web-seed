@@ -6788,8 +6788,104 @@
       }
     },
     "page": {
+      "auth": {
+        "$description": "认证页面外壳：认证内容在视口内居中。",
+        "base": {
+          "$description": "auth 配方的基础属性；所有变体共享。",
+          "background": "{semantics.color.surface.canvas}",
+          "display": "grid",
+          "foreground": "{semantics.color.text.default}",
+          "min-height": "{primitives.size.full}",
+          "padding-x": "{primitives.space.4}",
+          "padding-y": "{primitives.space.6}",
+          "place-items": "center"
+        },
+        "interactive": false,
+        "placements": [
+          "page"
+        ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "main"
+        },
+        "variants": {
+          "$description": "auth 配方的布局变体集合。",
+          "card": {
+            "$description": "表单卡片式认证页面。",
+            "properties": {
+              "$description": "card 变体的默认属性。",
+              "max-width": "{primitives.size.container.form}",
+              "padding-x": "{primitives.space.6}",
+              "padding-y": "{primitives.space.6}"
+            }
+          },
+          "default": {
+            "$description": "默认认证页面外壳。",
+            "properties": {}
+          },
+          "split": {
+            "$description": "左右分栏的认证页面。",
+            "properties": {
+              "$description": "split 变体的默认属性。",
+              "max-width": "{primitives.size.container.page}",
+              "padding-x": "{primitives.space.8}"
+            }
+          }
+        }
+      },
+      "dashboard": {
+        "$description": "工作台页面外壳：多区块列表与详情页面。",
+        "base": {
+          "$description": "dashboard 配方的基础属性；所有变体共享。",
+          "background": "{semantics.color.surface.canvas}",
+          "display": "flex",
+          "flex-direction": "column",
+          "foreground": "{semantics.color.text.default}",
+          "gap": "{primitives.space.4}",
+          "min-height": "{primitives.size.full}",
+          "padding-x": "{primitives.space.6}",
+          "padding-y": "{primitives.space.6}"
+        },
+        "interactive": false,
+        "placements": [
+          "page"
+        ],
+        "renders": {
+          "attrs": true,
+          "component": "GenericWidget",
+          "slots": [
+            "default"
+          ],
+          "tag": "main"
+        },
+        "variants": {
+          "$description": "dashboard 配方的布局变体集合。",
+          "compact": {
+            "$description": "紧凑间距的工作台页面。",
+            "properties": {
+              "$description": "compact 变体的默认属性。",
+              "gap": "{primitives.space.2}"
+            }
+          },
+          "default": {
+            "$description": "默认工作台页面外壳。",
+            "properties": {}
+          },
+          "fluid": {
+            "$description": "流式铺开的工作台页面。",
+            "properties": {
+              "$description": "fluid 变体的默认属性。",
+              "max-width": "{primitives.size.full}"
+            }
+          }
+        }
+      },
       "page": {
-        "$description": "页面容器：默认背景、正文颜色与字体。",
+        "$description": "通用页面外壳：标准内容页，可切换居中与宽屏布局。",
         "base": {
           "$description": "page 配方的基础属性；所有变体共享。",
           "background": "{semantics.color.surface.canvas}",
@@ -6811,7 +6907,40 @@
           "slots": [
             "default"
           ],
-          "tag": "div"
+          "tag": "main"
+        },
+        "variants": {
+          "$description": "page 配方的布局变体集合。",
+          "centered": {
+            "$description": "内容居中的页面布局。",
+            "properties": {
+              "$description": "centered 变体的默认属性。",
+              "max-width": "{primitives.size.container.page}",
+              "padding-x": "{primitives.space.6}",
+              "padding-y": "{primitives.space.6}"
+            }
+          },
+          "default": {
+            "$description": "默认页面外壳。",
+            "properties": {}
+          },
+          "full": {
+            "$description": "铺满视口的页面布局。",
+            "properties": {
+              "$description": "full 变体的默认属性。",
+              "min-height": "{primitives.size.full}",
+              "width": "{primitives.size.full}"
+            }
+          },
+          "wide": {
+            "$description": "宽屏列表与详情页面布局。",
+            "properties": {
+              "$description": "wide 变体的默认属性。",
+              "max-width": "{primitives.size.full}",
+              "padding-x": "{primitives.space.6}",
+              "padding-y": "{primitives.space.6}"
+            }
+          }
         }
       }
     }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { defineComponent, h, ref, type PropType } from 'vue'
+import CommonToastHost from '../../shared/CommonToastHost.vue'
 import PageShell from '../../shared/PageShell.vue'
 import type { PageRefresh } from '../../shared/page-route'
 import type { PageMeta } from '../../generated/page-types'
@@ -105,4 +106,5 @@ const api = {
   <PageShell v-if="probe" :page="page" :api="api" :loaders="probeLoaders" />
   <PageShell v-else-if="refreshMode" :page="page" :api="api" :route-params="routeParams" :refresh="onRefresh" />
   <PageShell v-else :page="page" :api="api" :route-params="routeParams" @refresh="onRefresh" />
+  <CommonToastHost />
 </template>

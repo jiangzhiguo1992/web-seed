@@ -18,6 +18,36 @@ const fieldSpecs: Record<string, { label: string; render: string; enum: string; 
   "status": { label: "当前账号生命周期状态", render: "badge", enum: "data.enums.account.enums.AccountStatus", widget: "string", control: "select", required: false, autocomplete: "", edit: false, default: null },
 }
 
+const fieldSourceKeys: Record<string, string> = {
+}
+const rowFieldSourceKeys: Record<string, string> = {
+}
+const readSourcePath = (value: unknown, path: string): unknown => {
+  const segments = path.split('.')
+  const read = (current: unknown, index: number): unknown => {
+    if (index >= segments.length) return current
+    if (current === null || current === undefined || typeof current !== 'object' || Array.isArray(current)) return undefined
+    const match = /^([A-Za-z_][A-Za-z0-9_]*)((?:\[\])*)$/.exec(segments[index]!)
+    if (!match) return undefined
+    const next = (current as Record<string, unknown>)[match[1]!]
+    const step = (item: unknown, depth: number): unknown => {
+      if (depth === 0) return read(item, index + 1)
+      return Array.isArray(item) ? item.map((entry) => step(entry, depth - 1)) : undefined
+    }
+    return step(next, match[2]!.length / 2)
+  }
+  return read(value, 0)
+}
+const normalizeRow = (row: Record<string, unknown>) => {
+  const out: Record<string, unknown> = { ...row }
+  for (const [id, raw] of Object.entries(rowFieldSourceKeys)) {
+    if (id in out) continue
+    const value = readSourcePath(row, raw)
+    if (value !== undefined) out[id] = value
+  }
+  return out as TableRow
+}
+
 const enumLabels: Record<string, Record<string, string>> = {
   "data.enums.account.enums.AccountStatus": { "Pending": "待激活，不能登录", "Active": "正常，可登录", "Suspended": "已封禁，不能登录", "Deleted": "已软删，终态；与 deleted_at 同步", },
 }
@@ -91,25 +121,29 @@ export const pageMeta = {
       "widgets": [
         "ui.body.accountInfo"
       ],
-      "schema": {
-        "type": "data.entities.account",
-        "fields": [
-          {
-            "description": "当前账号的永久编号",
-            "name": "number",
-            "type": "_types.basics.string",
-            "nullable": true,
-            "edit": false
-          },
-          {
-            "description": "当前账号生命周期状态",
-            "name": "status",
-            "type": "data.enums.account.enums.AccountStatus",
-            "nullable": true,
-            "edit": false
-          }
-        ]
-      }
+      "schemas": [
+        {
+          "type": "data.entities.account",
+          "fields": [
+            {
+              "description": "当前账号的永久编号",
+              "id": "number",
+              "value": "data.entities.account.number",
+              "type": "_types.customs.AccountNumber",
+              "nullable": true,
+              "edit": false
+            },
+            {
+              "description": "当前账号生命周期状态",
+              "id": "status",
+              "value": "data.entities.account.status",
+              "type": "data.enums.account.enums.AccountStatus",
+              "nullable": true,
+              "edit": false
+            }
+          ]
+        }
+      ]
     }
   },
   "operations": {
@@ -231,6 +265,7 @@ export const pageMeta = {
               "nullable": false
             }
           ],
+          "provider": "从本地会话存储读取当前用户的刷新令牌，为退出登录清理会话状态。",
           "goto": "call"
         },
         {
@@ -280,6 +315,22 @@ export const pageMeta = {
     {
       "name": "_refresh",
       "summary": "刷新 JWT",
+      "params": [
+        {
+          "id": "toastMessage",
+          "type": "_types.basics.string",
+          "nullable": false,
+          "default": "JWT 已刷新",
+          "required": false
+        },
+        {
+          "id": "toastTone",
+          "type": "_types.basics.string",
+          "nullable": false,
+          "default": "success",
+          "required": false
+        }
+      ],
       "returns": [
         {
           "id": "result",
@@ -300,6 +351,7 @@ export const pageMeta = {
               "nullable": false
             }
           ],
+          "provider": "从本地会话存储读取当前用户的刷新令牌，为刷新 JWT 准备凭据。",
           "goto": "call"
         },
         {
@@ -348,6 +400,30 @@ export const pageMeta = {
             }
           ],
           "operation": "feature.flows.auth.operations.refresh",
+          "goto": "notify"
+        },
+        {
+          "id": "notify",
+          "kind": "views",
+          "summary": "展示刷新成功轻提示",
+          "input": [
+            {
+              "id": "message",
+              "value": "params.toastMessage",
+              "description": "轻提示文案",
+              "default": "JWT 已刷新"
+            },
+            {
+              "id": "tone",
+              "value": "params.toastTone",
+              "description": "轻提示语气",
+              "default": "success"
+            }
+          ],
+          "views": {
+            "kind": "popup_in",
+            "target": "feature.popups.common_toast"
+          },
           "goto": "$end"
         }
       ]
@@ -368,9 +444,10 @@ export default defineComponent({
   setup(props, { emit }) {
     const fieldValue = (name: string, source = '') => {
       const scope = source && props.data[source] && typeof props.data[source] === 'object' ? props.data[source] as Record<string, unknown> : props.data
-      return scope[name] ?? '—'
+      const raw = fieldSourceKeys[name]
+      return scope[name] ?? (raw ? readSourcePath(scope, raw) : undefined) ?? '—'
     }
-    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]) : []
+    const chartRows = (source: string) => Array.isArray(props.data[source]) ? (props.data[source] as Record<string, unknown>[]).map(normalizeRow) : []
     const fieldLabel = (name: string) => fieldSpecs[name]?.label || name
     const copyText = (field: string) => copyTexts[field] ?? ''
     const fieldRender = (name: string) => fieldSpecs[name]?.render || 'text'
@@ -444,7 +521,7 @@ export default defineComponent({
     const render_logoutBtn = () => isVisible("logoutBtn") ? renderWidget('button', { intent: "danger", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions._logout", disabled: !isEnabled("logoutBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions._logout") }, () => "退出登录") : null
     const render_profileProgress = () => isVisible("profileProgress") ? renderWidget('progress', { value: 0, variant: "default" }) : null
     const render_refreshBtn = () => isVisible("refreshBtn") ? renderWidget('button', { intent: "secondary", shape: "default", width: "default", 'data-testid': "page.current_account.action.feature.pages.current_account.actions._refresh", disabled: !isEnabled("refreshBtn", 'click'), onClick: () => emit('action', "feature.pages.current_account.actions._refresh") }, () => "刷新 JWT") : null
-    return () => renderWidget('page', { as: "main", class: "ui-page", 'data-page': "current_account", 'data-presentation': "route", 'data-testid': "page.current_account" }, [
+    return () => renderWidget("page", { class: "ui-page", 'data-page': "current_account", 'data-presentation': "route", 'data-testid': "page.current_account" }, [
       h('section', { 'data-region': "footer" }, [
         h('div', { 'data-testid': "page.current_account.element.refreshBtn" }, [render_refreshBtn()]),
         h('div', { 'data-testid': "page.current_account.element.backBtn" }, [render_backBtn()]),
@@ -456,7 +533,6 @@ export default defineComponent({
         h('div', { 'data-testid': "page.current_account.element.accountSince" }, [render_accountSince()]),
         h('div', { 'data-testid': "page.current_account.element.profileProgress" }, [render_profileProgress()]),
       ]),
-      renderWidget('toast'),
     ])
   },
 })

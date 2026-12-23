@@ -12,27 +12,36 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 )
 
+var pageWidgetKinds = map[string]bool{
+	"navigation": true,
+	"input":      true,
+	"display":    true,
+	"action":     true,
+	"feedback":   true,
+}
+
 type featureWidgetInfo struct {
-	ID             string
-	Path           string
-	Summary        string
-	Ref            string
-	Group          string
-	Widget         string
-	Bind           []string
-	Triggers       []map[string]any
-	Visible        string
-	OnCreated      string
-	OnDestroyed    string
-	OnRefreshed    string
-	HasContainer   bool
-	ContainerItems []string
-	Children       []*featureWidgetInfo
-	ChildIDs       []string
+	ID              string
+	Path            string
+	Summary         string
+	Kind            string
+	Ref             string
+	Group           string
+	Widget          string
+	Bind            []string
+	Triggers        []map[string]any
+	Visible         string
+	OnCreated       string
+	OnDestroyed     string
+	OnRefreshed     string
+	HasContainer    bool
+	ContainerLayout string
+	ContainerItems  []string
+	Children        []*featureWidgetInfo
+	ChildIDs        []string
 }
 
 type featureContainerDoc struct {
@@ -50,6 +59,7 @@ type featureContainerDoc struct {
 	WidgetByPath map[string]*featureWidgetInfo
 	WidgetByID   map[string]*featureWidgetInfo
 	WidgetPaths  []string
+	UIPage       string
 }
 
 func featureTypeOfFamily(family string) string { return "feature." + family }
@@ -108,6 +118,11 @@ func (c *Checker) loadFeatureDocs() map[string]*featureContainerDoc {
 			fd.Info, _ = asMap(doc["info"])
 			fd.Actions, _ = asMap(doc["actions"])
 			fd.Sources, _ = asMap(doc["sources"])
+			if family == "pages" {
+				if ui, _ := asMap(doc["ui"]); ui != nil {
+					fd.UIPage = stringValue(ui["page"])
+				}
+			}
 			parseFeatureWidgets(fd)
 			c.featureDocs[id] = fd
 			c.featureDocOrder = append(c.featureDocOrder, id)
@@ -134,6 +149,7 @@ func parseFeatureWidgets(fd *featureContainerDoc) {
 				ID:          id,
 				Path:        path,
 				Summary:     stringValue(m["summary"]),
+				Kind:        stringValue(m["kind"]),
 				Ref:         stringValue(m["widget"]),
 				Bind:        stringList(m["bind"]),
 				Visible:     stringValue(m["visible"]),
@@ -152,6 +168,7 @@ func parseFeatureWidgets(fd *featureContainerDoc) {
 			container, hasContainer := asMap(m["container"])
 			w.HasContainer = hasContainer
 			if hasContainer {
+				w.ContainerLayout = stringValue(container["layout"])
 				for _, rawItem := range asList(container["items"]) {
 					item, _ := asMap(rawItem)
 					w.ContainerItems = append(w.ContainerItems, stringValue(item["id"]))
@@ -261,6 +278,14 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 		if body := asList(ui["body"]); len(body) == 0 {
 			c.featureStructuref(fd.Family, "%s: ui.body must not be empty", fd.Rel)
 		}
+		pageRef := stringValue(ui["page"])
+		if _, _, _, ok := splitWidgetRef(pageRef); !ok {
+			c.rulef("page-widget-ref", "%s: ui.page must be a full _widgets.page reference, got %q", fd.Rel, pageRef)
+		} else if _, _, _, ok := c.resolveWidgetSelection(pageRef); !ok {
+			c.rulef("page-widget-ref", "%s: ui.page references unknown page widget or variant %s", fd.Rel, pageRef)
+		} else if group, _, _, _ := splitWidgetRef(pageRef); group != "page" {
+			c.rulef("page-widget-ref", "%s: ui.page must reference the page group, got %s", fd.Rel, group)
+		}
 	} else if len(asList(fd.Doc["ui"])) == 0 {
 		c.featureStructuref(fd.Family, "%s: ui must not be empty", fd.Rel)
 	}
@@ -276,16 +301,31 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 		}
 	}
 	for _, w := range fd.Widgets {
+		if !pageWidgetKinds[w.Kind] {
+			c.rulef("page-widget-ref", "%s: widget %s has unsupported kind %q", fd.Rel, w.Path, w.Kind)
+		}
 		if _, _, _, ok := splitWidgetRef(w.Ref); !ok {
 			c.rulef("page-widget-ref", "%s: widget %s has invalid widget reference %q", fd.Rel, w.Path, w.Ref)
 		} else if _, _, _, ok := c.resolveWidgetSelection(w.Ref); !ok {
 			c.rulef("page-widget-ref", "%s: widget %s references unknown widget/variant %s", fd.Rel, w.Path, w.Ref)
+		} else if w.Group != w.Kind {
+			c.rulef("page-widget-ref", "%s: widget %s group %s must equal kind %s", fd.Rel, w.Path, w.Group, w.Kind)
+		}
+		if w.Widget == "toast" {
+			c.rulef("page-widget-ref", "%s: widget %s must not render toast directly; open feature.popups.common_toast instead", fd.Rel, w.Path)
 		}
 		hasChildren := len(w.ChildIDs) > 0
 		if w.HasContainer != hasChildren {
 			c.featureStructuref(fd.Family, "%s: widget %s container and children must be declared together", fd.Rel, w.Path)
 		}
 		if w.HasContainer && hasChildren {
+			if _, _, _, ok := splitWidgetRef(w.ContainerLayout); !ok {
+				c.rulef("page-widget-ref", "%s: widget %s container.layout must be a full layout widget reference, got %q", fd.Rel, w.Path, w.ContainerLayout)
+			} else if _, _, _, ok := c.resolveWidgetSelection(w.ContainerLayout); !ok {
+				c.rulef("page-widget-ref", "%s: widget %s container.layout references unknown layout widget or variant %s", fd.Rel, w.Path, w.ContainerLayout)
+			} else if group, _, _, _ := splitWidgetRef(w.ContainerLayout); group != "layout" {
+				c.rulef("page-widget-ref", "%s: widget %s container.layout must reference the layout group, got %s", fd.Rel, w.Path, group)
+			}
 			if !featureSameSequence(w.ContainerItems, w.ChildIDs) {
 				c.featureStructuref(fd.Family, "%s: widget %s container.items must match children ids in order", fd.Rel, w.Path)
 			}
@@ -389,7 +429,21 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 	c.checkFeatureWidgetShape(fd)
 }
 
-// featureWidgetBoundFields 展开 widget.bind 指向的 sources schema fields 名称。
+// featureSourceSchemaFields 展开 sources.<key>.schemas[].fields。
+func featureSourceSchemaFields(source map[string]any) []map[string]any {
+	var out []map[string]any
+	for _, rawSchema := range asList(source["schemas"]) {
+		schema, _ := asMap(rawSchema)
+		for _, rawField := range asList(schema["fields"]) {
+			if field, _ := asMap(rawField); field != nil {
+				out = append(out, field)
+			}
+		}
+	}
+	return out
+}
+
+// featureWidgetBoundFields 展开 widget.bind 指向的 sources fields 名称。
 func (c *Checker) featureWidgetBoundFields(fd *featureContainerDoc, w *featureWidgetInfo) []string {
 	var out []string
 	for _, bind := range w.Bind {
@@ -397,11 +451,9 @@ func (c *Checker) featureWidgetBoundFields(fd *featureContainerDoc, w *featureWi
 			continue
 		}
 		source, _ := asMap(fd.Sources[bind])
-		schema, _ := asMap(source["schema"])
-		for _, rawField := range asList(schema["fields"]) {
-			field, _ := asMap(rawField)
-			if name := stringValue(field["name"]); name != "" {
-				out = append(out, name)
+		for _, field := range featureSourceSchemaFields(source) {
+			if id := stringValue(field["id"]); id != "" {
+				out = append(out, id)
 			}
 		}
 	}
@@ -475,14 +527,12 @@ func (c *Checker) checkFeatureCopy(fd *featureContainerDoc) {
 	}
 	for key, raw := range fd.Sources {
 		source, _ := asMap(raw)
-		schema, _ := asMap(source["schema"])
-		for _, rawField := range asList(schema["fields"]) {
-			field, _ := asMap(rawField)
-			name := stringValue(field["name"])
+		for _, field := range featureSourceSchemaFields(source) {
+			id := stringValue(field["id"])
 			desc := strings.TrimSpace(stringValue(field["description"]))
 			typ := stringValue(field["type"])
-			if desc == "" || desc == name || desc == typ || pageMechanicalCopy.MatchString(desc) {
-				c.rulef("page-copy", "%s: source %s field %s description must be business copy, got %q", fd.Rel, key, name, stringValue(field["description"]))
+			if desc == "" || desc == id || desc == typ || pageMechanicalCopy.MatchString(desc) {
+				c.rulef("page-copy", "%s: source %s field %s description must be business copy, got %q", fd.Rel, key, id, stringValue(field["description"]))
 			}
 		}
 	}
@@ -492,7 +542,6 @@ func (c *Checker) checkFeatureCopy(fd *featureContainerDoc) {
 func (c *Checker) checkFeatureFieldSensitivity(fd *featureContainerDoc) {
 	for key, raw := range fd.Sources {
 		source, _ := asMap(raw)
-		schema, _ := asMap(source["schema"])
 		allowed := map[string]string{}
 		for _, rawBinding := range asList(source["actions"]) {
 			binding, _ := asMap(rawBinding)
@@ -509,10 +558,14 @@ func (c *Checker) checkFeatureFieldSensitivity(fd *featureContainerDoc) {
 			}
 			c.collectTypeFields(stringValue(ret["type"]), allowed, map[string]bool{})
 		}
-		for _, rawField := range asList(schema["fields"]) {
-			field, _ := asMap(rawField)
-			name := stringValue(field["name"])
-			if name == "" || allowed[name] != sensitivitySecret {
+		for _, field := range featureSourceSchemaFields(source) {
+			name := stringValue(field["id"])
+			value := stringValue(field["value"])
+			sourceName := name
+			if idx := strings.LastIndex(value, "."); idx >= 0 {
+				sourceName = value[idx+1:]
+			}
+			if name == "" || allowed[sourceName] != sensitivitySecret {
 				continue
 			}
 			if !boolValue(field["secret"]) {
@@ -574,14 +627,12 @@ func (c *Checker) checkFeatureFieldBindings(fd *featureContainerDoc) {
 	}
 	for _, rawSource := range fd.Sources {
 		source, _ := asMap(rawSource)
-		schema, _ := asMap(source["schema"])
-		for _, rawField := range asList(schema["fields"]) {
-			field, _ := asMap(rawField)
-			name := stringValue(field["name"])
+		for _, field := range featureSourceSchemaFields(source) {
+			name := stringValue(field["id"])
 			if name == "" || !boolValue(field["edit"]) {
 				continue
 			}
-			if !consumedFields[name] && !consumedFields[contractspec.LowerCamel(name)] {
+			if !consumedFields[name] {
 				c.rulef("page-field-refs", "%s: form field %s is not consumed by any operations step", fd.Rel, name)
 			}
 		}
@@ -729,8 +780,192 @@ func featureFieldTypeMap(kind string, action map[string]any, field string) (map[
 	return nil, nil, stringValue(ret["type"]), true
 }
 
+func featureTypesCompatible(c *Checker, declared, actual string) bool {
+	rawDeclared := strings.TrimPrefix(strings.TrimSpace(declared), "*")
+	rawActual := strings.TrimPrefix(strings.TrimSpace(actual), "*")
+	if rawDeclared == rawActual || c.pageTypeCompatible(rawDeclared, rawActual) || c.pageTypeCompatible(rawActual, rawDeclared) {
+		return true
+	}
+	declared = strings.TrimPrefix(normalizeContractType(declared), "*")
+	actual = strings.TrimPrefix(normalizeContractType(actual), "*")
+	if declared == actual {
+		return true
+	}
+	return c.pageTypeCompatible(declared, actual) || c.pageTypeCompatible(actual, declared)
+}
+
+func featureSourcePathSegment(segment string) (string, int, bool) {
+	arrays := 0
+	for strings.HasSuffix(segment, "[]") {
+		arrays++
+		segment = strings.TrimSuffix(segment, "[]")
+	}
+	if segment == "" {
+		return "", 0, false
+	}
+	for i, r := range segment {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || r == '_' || (i > 0 && r >= '0' && r <= '9') {
+			continue
+		}
+		return "", 0, false
+	}
+	return segment, arrays, true
+}
+
+// featureSourceFieldType 解析 schemas[].type 下的字段或嵌套字段路径，例如 items[].id。
+func featureSourceFieldType(c *Checker, fd *featureContainerDoc, source map[string]any, typ, path string) (string, bool, bool) {
+	if typ == "_types.structures.object" {
+		if strings.ContainsAny(path, ".[]") {
+			return "", false, false
+		}
+		for _, raw := range asList(source["actions"]) {
+			binding, _ := asMap(raw)
+			if stringValue(binding["from"]) != "params" {
+				continue
+			}
+			action := c.featureAction(fd, stringValue(binding["action"]))
+			if action == nil || (stringValue(binding["field"]) != "" && stringValue(binding["field"]) != path) {
+				continue
+			}
+			if param := featureFieldByName(featureParamList(action, "params"), path); param != nil {
+				return stringValue(param["type"]), boolValue(param["nullable"]), true
+			}
+		}
+		return "", false, false
+	}
+	current := stringValue(typ)
+	current = normalizeContractType(current)
+	nullable := false
+	for _, part := range strings.Split(path, ".") {
+		name, arrays, ok := featureSourcePathSegment(part)
+		if !ok {
+			return "", false, false
+		}
+		current = strings.TrimPrefix(current, "*")
+		next, ok := c.resolveTypeField(current, name)
+		if !ok {
+			return "", false, false
+		}
+		if fieldNullable, known := c.resolveTypeFieldNullable(current, name); known && fieldNullable {
+			nullable = true
+		}
+		if strings.HasPrefix(strings.TrimSpace(next), "*") {
+			nullable = true
+		}
+		current = strings.TrimPrefix(normalizeContractType(next), "*")
+		for i := 0; i < arrays; i++ {
+			if !strings.HasPrefix(current, "List<") || !strings.HasSuffix(current, ">") {
+				return "", false, false
+			}
+			inner := strings.TrimSpace(current[len("List<") : len(current)-1])
+			current = strings.TrimPrefix(normalizeContractType(inner), "*")
+		}
+	}
+	return current, nullable, true
+}
+
+func featureTypeReachable(c *Checker, root, target string) bool {
+	root = normalizeContractType(root)
+	target = normalizeContractType(target)
+	if featureTypesCompatible(c, root, target) {
+		return true
+	}
+	types := map[string]string{}
+	c.collectTypeFieldTypes(root, types, map[string]bool{})
+	for _, fieldType := range types {
+		normalized := normalizeContractType(fieldType)
+		for strings.HasPrefix(normalized, "List<") && strings.HasSuffix(normalized, ">") {
+			normalized = normalizeContractType(strings.TrimSuffix(strings.TrimPrefix(normalized, "List<"), ">"))
+		}
+		if featureTypesCompatible(c, normalized, target) {
+			return true
+		}
+	}
+	return false
+}
+
+func invalidNaturalLanguageDescription(v string) bool {
+	t := strings.TrimSpace(v)
+	if t == "" || placeholderParamValidation(t) {
+		return true
+	}
+	if strings.ContainsAny(t, "={};<>") || strings.Contains(t, "&&") || strings.Contains(t, "||") {
+		return true
+	}
+	lower := strings.ToLower(t)
+	for _, prefix := range []string{"if ", "if(", "for ", "for(", "while ", "return ", "const ", "let ", "function "} {
+		if strings.HasPrefix(lower, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source map[string]any) {
-	schema, _ := asMap(source["schema"])
+	schemas := asList(source["schemas"])
+	if len(schemas) == 0 {
+		c.rulef("page-widget-binds", "%s: source %s schemas must not be empty", fd.Rel, key)
+		return
+	}
+	type sourceField struct {
+		typ      string
+		nullable bool
+	}
+	fieldByID := map[string]sourceField{}
+	for _, rawSchema := range schemas {
+		schema, _ := asMap(rawSchema)
+		typ := stringValue(schema["type"])
+		fields := asList(schema["fields"])
+		if typ == "" || len(fields) == 0 {
+			c.rulef("page-widget-binds", "%s: source %s schema requires type and fields", fd.Rel, key)
+			continue
+		}
+		for _, rawField := range fields {
+			item, _ := asMap(rawField)
+			id := stringValue(item["id"])
+			value := stringValue(item["value"])
+			declaredType := stringValue(item["type"])
+			if id == "" || value == "" {
+				c.rulef("page-widget-binds", "%s: source %s schemas.%s fields require id and value", fd.Rel, key, typ)
+				continue
+			}
+			if _, exists := fieldByID[id]; exists {
+				c.rulef("page-widget-binds", "%s: source %s repeats field id %s across schemas", fd.Rel, key, id)
+				continue
+			}
+			prefix := typ + "."
+			if !strings.HasPrefix(value, prefix) {
+				c.rulef("page-widget-binds", "%s: source %s field %s value %s must start with schema type %s plus '.'", fd.Rel, key, id, value, typ)
+				continue
+			}
+			sourceName := strings.TrimPrefix(value, prefix)
+			if sourceName == "" {
+				c.rulef("page-widget-binds", "%s: source %s field %s value %s must be %s followed by a field path", fd.Rel, key, id, value, prefix)
+				continue
+			}
+			actualType, nullable, ok := featureSourceFieldType(c, fd, source, typ, sourceName)
+			if !ok {
+				c.rulef("page-widget-binds", "%s: source %s field %s value %s must reference a field that exists in %s", fd.Rel, key, id, value, typ)
+				continue
+			}
+			if declaredType != "" && !featureTypesCompatible(c, declaredType, actualType) {
+				c.rulef("page-widget-binds", "%s: source %s field %s type %s does not match %s.%s type %s", fd.Rel, key, id, declaredType, typ, sourceName, actualType)
+			}
+			if nullable && !boolValue(item["nullable"]) {
+				c.rulef("page-widget-binds", "%s: source %s field %s is nullable at %s but non-nullable in source", fd.Rel, key, id, value)
+			}
+			if boolValue(item["edit"]) {
+				validation := stringValue(item["validation"])
+				if strings.TrimSpace(validation) == "" {
+					c.rulef("page-widget-binds", "%s: source %s editable field %s requires validation text", fd.Rel, key, id)
+				} else if invalidNaturalLanguageDescription(validation) {
+					c.rulef("page-widget-binds", "%s: source %s field %s validation must be natural-language validation text, not an expression or pseudocode, got %q", fd.Rel, key, id, validation)
+				}
+			}
+			fieldByID[id] = sourceField{typ: declaredType, nullable: boolValue(item["nullable"])}
+		}
+	}
+
 	for _, raw := range asList(source["actions"]) {
 		binding, _ := asMap(raw)
 		if binding == nil {
@@ -757,53 +992,66 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 			c.rulef("page-widget-binds", "%s: source %s references unknown %s field %q", fd.Rel, key, from, field)
 			continue
 		}
-		if schema == nil {
-			continue
-		}
-		actualType := stringValue(schema["type"])
 		expectedType = strings.TrimPrefix(expectedType, "*")
-		if expectedType != "" && actualType != expectedType && !c.pageTypeCompatible(actualType, expectedType) {
-			c.rulef("page-widget-binds", "%s: source %s schema.type %s does not match %s type %s", fd.Rel, key, actualType, from, expectedType)
+		if from == "returns" {
+			for _, rawSchema := range schemas {
+				schema, _ := asMap(rawSchema)
+				actualType := stringValue(schema["type"])
+				if expectedType != "" && !featureTypeReachable(c, expectedType, actualType) {
+					c.rulef("page-widget-binds", "%s: source %s schema.type %s does not belong to %s type %s", fd.Rel, key, actualType, from, expectedType)
+				}
+			}
+			if len(fields) == 0 && expectedType != "" {
+				fields = map[string]string{}
+				c.collectTypeFieldTypes(expectedType, fields, map[string]bool{})
+				nullable = map[string]bool{}
+			}
+			for id, declared := range fieldByID {
+				expectedFieldType, exists := fields[id]
+				if !exists {
+					// source field ids are presentation aliases; value already proves the origin.
+					continue
+				}
+				expectedFieldType = strings.TrimPrefix(expectedFieldType, "*")
+				if expectedFieldType != "" && declared.typ != "" && !featureTypesCompatible(c, declared.typ, expectedFieldType) {
+					c.rulef("page-widget-binds", "%s: source %s field %s type %s does not match %s", fd.Rel, key, id, declared.typ, expectedFieldType)
+				}
+				if nullable[id] && !declared.nullable {
+					c.rulef("page-widget-binds", "%s: source %s field %s is nullable in %s but non-nullable in source", fd.Rel, key, id, actionRef)
+				}
+			}
 		}
-		if len(fields) == 0 && expectedType != "" && from == "returns" {
-			fields = map[string]string{}
-			c.collectTypeFieldTypes(expectedType, fields, map[string]bool{})
-			nullable = map[string]bool{}
-		}
-		seenFields := map[string]bool{}
-		for _, rawField := range asList(schema["fields"]) {
-			item, _ := asMap(rawField)
-			name := stringValue(item["name"])
-			if name == "" {
+		if from == "params" {
+			if field != "" {
+				if _, exists := fieldByID[field]; !exists {
+					c.rulef("page-widget-binds", "%s: source %s has no field %s for action %s", fd.Rel, key, field, actionRef)
+				}
+				for _, rawParam := range asList(action["params"]) {
+					param, _ := asMap(rawParam)
+					if stringValue(param["id"]) != field {
+						continue
+					}
+					if declared, exists := fieldByID[field]; exists && stringValue(param["type"]) != "" && declared.typ != "" && !featureTypesCompatible(c, declared.typ, stringValue(param["type"])) {
+						c.rulef("page-widget-binds", "%s: source %s field %s type %s does not match action param type %s", fd.Rel, key, field, declared.typ, stringValue(param["type"]))
+					}
+				}
 				continue
 			}
-			// schema.fields[].name 的重复由 schema.unique_key 报 schema.unique。
-			seenFields[name] = true
-			expectedFieldType, exists := fields[name]
-			if !exists && len(fields) > 0 {
-				c.rulef("page-widget-binds", "%s: source %s field %s does not exist in %s", fd.Rel, key, name, actionRef)
-				continue
-			}
-			ft := stringValue(item["type"])
-			expectedFieldType = strings.TrimPrefix(expectedFieldType, "*")
-			if exists && expectedFieldType != "" && ft != expectedFieldType && !c.pageTypeCompatible(ft, expectedFieldType) {
-				c.rulef("page-widget-binds", "%s: source %s field %s type %s does not match %s", fd.Rel, key, name, ft, expectedFieldType)
-			}
-			if exists && nullable[name] && !boolValue(item["nullable"]) {
-				c.rulef("page-widget-binds", "%s: source %s field %s is nullable in source but non-nullable in schema", fd.Rel, key, name)
-			}
-		}
-		// params 的整组来源必须在 schema.fields 中覆盖全部必填动作参数；
-		// 只做“字段存在则校验类型”会放过 schema 漏掉必填字段的对接缺口。
-		if from == "params" && field == "" {
 			for _, rawParam := range asList(action["params"]) {
 				param, _ := asMap(rawParam)
 				paramName := stringValue(param["id"])
-				if paramName == "" || seenFields[paramName] {
+				if paramName == "" {
 					continue
 				}
-				if _, optional := param["default"]; !optional {
-					c.rulef("page-widget-binds", "%s: source %s schema is missing required action param %s", fd.Rel, key, paramName)
+				declared, exists := fieldByID[paramName]
+				if !exists {
+					if _, optional := param["default"]; !optional {
+						c.rulef("page-widget-binds", "%s: source %s schemas are missing required action param %s", fd.Rel, key, paramName)
+					}
+					continue
+				}
+				if paramType := stringValue(param["type"]); paramType != "" && declared.typ != "" && !featureTypesCompatible(c, declared.typ, paramType) {
+					c.rulef("page-widget-binds", "%s: source %s field %s type %s does not match action param type %s", fd.Rel, key, paramName, declared.typ, paramType)
 				}
 			}
 		}
@@ -829,6 +1077,7 @@ type featureStepView struct {
 type featureStep struct {
 	ID        string
 	Kind      string
+	Provider  string
 	Action    string
 	Operation string
 	Protocol  string
@@ -852,7 +1101,7 @@ func parseFeatureStep(raw any) *featureStep {
 		return nil
 	}
 	step := &featureStep{
-		ID: stringValue(m["id"]), Kind: stringValue(m["kind"]),
+		ID: stringValue(m["id"]), Kind: stringValue(m["kind"]), Provider: stringValue(m["provider"]),
 		Action: stringValue(m["action"]), Operation: stringValue(m["operation"]), Protocol: stringValue(m["protocol"]),
 		Broadcast: stringValue(m["broadcast"]), Goto: stringValue(m["goto"]), Raw: m,
 	}
@@ -941,8 +1190,44 @@ func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
 			if s.Kind == "views" {
 				c.checkFeatureView(fd, where, s)
 			}
-			if s.Kind == "when" && len(s.When) == 0 {
-				c.rulef("page-action-steps", "%s: when step requires branches", where)
+			if s.Kind == "providers" {
+				if strings.TrimSpace(s.Provider) == "" {
+					c.rulef("page-action-steps", "%s: providers step requires non-empty provider description", where)
+				} else if invalidNaturalLanguageDescription(s.Provider) {
+					c.rulef("page-action-steps", "%s: providers step provider must be a natural-language step description, not an expression or pseudocode, got %q", where, s.Provider)
+				}
+			} else if s.Provider != "" {
+				c.rulef("page-action-steps", "%s: provider is only allowed on kind=providers", where)
+			}
+			if s.Kind != "when" && len(s.When) > 0 {
+				c.rulef("page-action-steps", "%s: when branches are only allowed on kind=when", where)
+			}
+			if s.Kind == "when" {
+				if len(s.When) == 0 {
+					c.rulef("page-action-steps", "%s: when step requires branches", where)
+				}
+				referenced := map[string]bool{}
+				for _, rawWhen := range s.When {
+					branch, _ := asMap(rawWhen)
+					inputs := stringList(branch["inputs"])
+					if len(inputs) == 0 {
+						c.rulef("page-action-steps", "%s: when branch requires non-empty inputs", where)
+					}
+					for _, input := range inputs {
+						referenced[input] = true
+						if !containsString(s.InputIDs, input) {
+							c.rulef("page-action-steps", "%s: when inputs contains %s which is not declared in step.input", where, input)
+						}
+					}
+					if strings.TrimSpace(stringValue(branch["description"])) == "" {
+						c.rulef("page-action-steps", "%s: when branch requires non-empty description", where)
+					}
+				}
+				for _, input := range s.InputIDs {
+					if !referenced[input] {
+						c.rulef("page-action-steps", "%s: when step input %s is not referenced by any branch", where, input)
+					}
+				}
 			}
 			if s.HasAsync {
 				c.checkFeatureAsync(where, s, index)
@@ -1966,6 +2251,12 @@ func (c *Checker) checkFeatureWidgets() {
 			}
 			add(parts[0]+"."+parts[1], parts[3], fd.ID+"."+w.Path)
 		}
+		if fd.UIPage != "" {
+			parts := strings.Split(strings.TrimPrefix(fd.UIPage, "_widgets."), ".")
+			if len(parts) >= 4 && parts[2] == "variants" {
+				add(parts[0]+"."+parts[1], parts[3], fd.ID+".ui.page")
+			}
+		}
 	}
 	docWidgets, _ := asMap(doc["widgets"])
 	// Every group/widget/variant must be present with exact key set.
@@ -2010,7 +2301,18 @@ func (c *Checker) checkFeatureWidgets() {
 					gotSet[p] = true
 					fdID, path := featureSplitWidgetPath(p)
 					fd := c.loadFeatureDocs()[fdID]
-					if fd == nil || fd.WidgetByPath[path] == nil {
+					if fd == nil {
+						c.rulef("widget-usage-coverage", "%s: %s.%s unknown widget path %s", rel, key, v, p)
+						continue
+					}
+					if path == "ui.page" {
+						parts := strings.Split(strings.TrimPrefix(fd.UIPage, "_widgets."), ".")
+						if len(parts) < 4 || parts[0]+"."+parts[1] != key || parts[3] != v {
+							c.rulef("widget-usage-coverage", "%s: %s.%s points to %s", rel, key, v, fd.UIPage)
+						}
+						continue
+					}
+					if fd.WidgetByPath[path] == nil {
 						c.rulef("widget-usage-coverage", "%s: %s.%s unknown widget path %s", rel, key, v, p)
 					}
 				}
