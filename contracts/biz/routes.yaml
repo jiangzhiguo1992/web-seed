@@ -80,3 +80,6 @@ http:
         post: { auth: None }
       auth/verification/verify:
         post: { auth: None }
+
+
+# rpc在这里，相当于是注册中心
