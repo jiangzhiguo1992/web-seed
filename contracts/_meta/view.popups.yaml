@@ -126,9 +126,9 @@ fields:
   - name: ui
     type: _types.structures.list<_types.structures.object>
     required: true
-    description: "页面内容 widget 根列表；容器布局与 children 规则同 page_widget"
     unique_key: id
     min_items: 1
+    description: "页面内容 widget 根列表；容器布局与 children 规则同 page_widget"
     node_ref: page_widget
 
   - name: sources
@@ -171,11 +171,7 @@ fields:
     description: "页面动作映射"
     item_fields:
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
-      - name: export
-        type: _types.basics.boolean
-        required: false
-        default: false
-        description: "是否导出给其他页面或 iframe/popup 调用；省略按 false"
+      - { name: export, type: _types.basics.boolean, required: false, default: false, description: "是否导出给其他页面或 iframe/popup 调用；省略按 false" }
       - name: params
         type: _types.structures.list<_types.structures.object>
         required: true
@@ -235,10 +231,7 @@ fields:
             description: "本步错误码到界面呈现的映射"
             item_fields:
               - { name: error, type: _types.basics.string, required: true, pattern: '^plug\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$', description: "错误码" }
-              - name: code
-                type: _types.basics.integer.32
-                required: false
-                description: "协议业务码；来自 flow 且 flow 错误带 code 时必填且一致"
+              - { name: code, type: _types.basics.integer.32, required: false, description: "协议业务码；来自 flow 且 flow 错误带 code 时必填且一致" }
               - name: show
                 type: _types.structures.object
                 required: true
@@ -274,26 +267,10 @@ fields:
             required: false
             description: "异步执行声明；不写或 open=false 表示同步执行。open=true 时同步侧仍按 goto 继续；异步完成后转到 async.goto（省略或 $end 表示结束）"
             fields:
-              - name: open
-                type: _types.basics.boolean
-                required: true
-                default: false
-                description: "是否开始异步执行；默认 false"
-              - name: goto
-                type: _types.basics.string
-                required: false
-                pattern: ^(\$end|[a-z][a-zA-Z0-9_]*)$
-                description: "异步完成后的跳转目标；可省略；非 $end 时必须指向本动作内更靠后的 step，且只有 open=true 时可写"
+              - { name: open, type: _types.basics.boolean, required: true, default: false, description: "是否开始异步执行；默认 false" }
+              - { name: goto, type: _types.basics.string, required: false, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "异步完成后的跳转目标；可省略；非 $end 时必须指向本动作内更靠后的 step，且只有 open=true 时可写" }
           - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "同步执行后的跳转目标；$end 结束；只能指向本动作更靠后的 step，保证控制流无环" }
-      - name: used_by
-        type: _types.structures.list<_types.basics.string>
-        required: true
-        unique: true
-        generated: true
-        write: forbidden
-        pattern: ^(view\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.info\.inits\.[a-z][a-zA-Z0-9]*|view\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.ui(\.[a-z][a-zA-Z0-9]*)+|view\.topics\.broadcasts\.[a-z][a-zA-Z0-9]*)$
-        description: "引用该动作的来源：widget 完整路径、info.inits.<action> 或订阅 topic 的全限定 ID；由 gen-graph 写回"
-        min_items: 1
+      - { name: used_by, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(view\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.info\.inits\.[a-z][a-zA-Z0-9]*|view\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.ui(\.[a-z][a-zA-Z0-9]*)+|view\.topics\.broadcasts\.[a-z][a-zA-Z0-9]*)$', description: "引用该动作的来源：widget 完整路径、info.inits.<action> 或订阅 topic 的全限定 ID；由 gen-graph 写回" }
 
 nodes:
   page_widget:
