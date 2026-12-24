@@ -50,7 +50,7 @@ fields:
     required: true
     description: "页面身份、入参/出参签名、跨页路由引用、topic 引用与初始化动作"
     fields:
-      - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*Page$', description: "TS 页面组件名（PascalCase 且以 Page 结尾）；gen_pages 直接使用，不再从文件名称派生" }
+      - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*Page$', description: "契约内页面名称（PascalCase 且以 Page 结尾），与文件 stem 解耦" }
       - { name: deprecated, type: _types.basics.boolean, required: false, default: false, description: "是否废弃；省略按 false" }
       - name: params
         type: _types.structures.map<_types.structures.list<_types.structures.object>>
@@ -109,8 +109,8 @@ fields:
             unique_key: action
             description: "本页通过 views.kind=page_in 打开的页面清单；由 gen-graph 写回"
             item_fields:
-              - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=page_in 的 step ID" }
               - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "目标契约 ID" }
+              - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=page_in 的 step ID" }
           - name: iframes
             type: _types.structures.list<_types.structures.object>
             required: true
@@ -119,8 +119,8 @@ fields:
             unique_key: action
             description: "本页通过 views.kind=iframe_in 打开的内联页面清单；由 gen-graph 写回"
             item_fields:
-              - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=iframe_in 的 step ID" }
               - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.iframes\.[a-z][a-z0-9_]*$', description: "目标契约 ID" }
+              - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=iframe_in 的 step ID" }
           - name: popups
             type: _types.structures.list<_types.structures.object>
             required: true
@@ -129,10 +129,17 @@ fields:
             unique_key: action
             description: "本页通过 views.kind=popup_in 打开的弹框清单；由 gen-graph 写回"
             item_fields:
-              - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=popup_in 的 step ID" }
               - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.popups\.[a-z][a-z0-9_]*$', description: "目标契约 ID" }
+              - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=popup_in 的 step ID" }
+      - name: topics
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        unique_key: consumer
+        description: "容器消费的 topic 引用，是订阅事实的第一真相源；每项给出完整 topic ID 与订阅该 topic 的容器 action；订阅事实会写回 feature.topics.broadcasts[].subscribers 与 action.used_by"
+        item_fields:
+          - { name: topic, type: _types.basics.string, required: true, pattern: '^feature\.topics\.broadcasts\.[a-z][a-zA-Z0-9]*$', description: "完整 topic 路径 ID（feature.topics.broadcasts.<id>）" }
+          - { name: consumer, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*$', description: "订阅该 topic 的本容器 action 完整 ID" }
       - { name: flows, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "本页 actions.steps[kind=operations] 引用到的 flow step 完整 ID 集合（feature.flows.<flow>.operations.<operation>.steps.<step>）；必须全部属于对应 flow 的 info.exports；由 gen-graph 写回" }
-      - { name: topics, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.topics\.broadcasts\.[a-z][a-zA-Z0-9]*$', description: "本页订阅的 topic 全限定 ID 列表（feature.topics.broadcasts.<id>）；由 gen-graph 按 feature.topics.broadcasts[].subscribers 写回" }
       - { name: exports, type: _types.structures.list<_types.basics.string>, required: true, unique: true, generated: true, write: forbidden, pattern: '^feature\.pages\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*$', description: "本页全部 export=true 的动作 ID；由 gen-graph 写回，外部调用只能使用这里导出的动作" }
       - { name: inits, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*$', description: "挂载时按顺序执行的本页动作 ID；每个动作只能被一种入口绑定；可为空" }
 
@@ -249,13 +256,13 @@ fields:
                 type: _types.basics.integer.32
                 required: false
                 description: "协议业务码；来自 flow 且 flow 错误带 code 时必填且一致"
-              - { name: description, type: _types.basics.string, required: true, description: "错误的业务说明" }
               - name: show
                 type: _types.structures.object
                 required: true
-                description: "错误呈现方式：kind 定位展示类型，target 指向具体视图/组件路径；kind=page 指向 feature.pages 页面 ID，kind=iframes 指向 feature.iframes 容器 ID，kind=alert 固定指向 feature.popups.common_alert，kind=field 指向出错字段所在 widget 完整路径，kind=toast 固定指向 feature.popups.common_toast"
+                description: "错误呈现方式：kind 定位展示类型，title 是错误标题，target 指向具体视图/组件路径；kind=page 指向 feature.pages 页面 ID，kind=iframes 指向 feature.iframes 容器 ID，kind=alert 固定指向 feature.popups.common_alert，kind=field 指向出错字段所在 widget 完整路径，kind=toast 固定指向 feature.popups.common_toast"
                 fields:
                   - { name: kind, type: _types.basics.string, required: true, enum: [ page, iframes, alert, field, toast ], description: "错误呈现类型" }
+                  - { name: title, type: _types.basics.string, required: true, description: "错误的业务标题" }
                   - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*(\.ui(\.[a-z][a-zA-Z0-9]*)+)?$', description: "展示目标完整路径：page/iframes/alert/toast 指向对应契约 ID，field 指向本容器 widget 全路径" }
               - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "错误来源：flow operation 的具体 step，或被调用页面 action 的具体 step" }
           - { name: action, type: _types.basics.string, required: false, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*$', description: "kind=actions 调用的其他页面 action；必须存在于页面上，并带入其 params/returns/errors" }

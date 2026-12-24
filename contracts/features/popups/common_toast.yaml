@@ -35,8 +35,8 @@ info:
     pages: [ ]
     iframes: [ ]
     popups: [ ]
-  flows: [ ]
   topics: [ ]
+  flows: [ ]
   exports: [ ]
   inits:
     - feature.popups.common_toast.actions.present
@@ -86,7 +86,6 @@ actions:
         goto: $end
     used_by:
       - feature.popups.common_toast.info.inits.present
-      - feature.popups.common_toast.ui.messageCopy
 
   close:
     summary: "关闭通用轻提示"

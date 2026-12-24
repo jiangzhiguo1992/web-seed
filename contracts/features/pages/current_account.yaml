@@ -17,16 +17,16 @@ info:
     exit:
       - { action: feature.pages.current_account.actions.back.steps.close }
     pages:
-      - { action: feature.pages.current_account.actions.backToLogin.steps.navigate, target: feature.pages.login }
-      - { action: feature.pages.current_account.actions.logout.steps.navigate, target: feature.pages.login }
+      - { target: feature.pages.login, action: feature.pages.current_account.actions.backToLogin.steps.navigate }
+      - { target: feature.pages.login, action: feature.pages.current_account.actions.logout.steps.navigate }
     iframes: [ ]
     popups:
-      - { action: feature.pages.current_account.actions.refresh.steps.notify, target: feature.popups.common_toast }
+      - { target: feature.popups.common_toast, action: feature.pages.current_account.actions.refresh.steps.notify }
+  topics: [ ]
   flows:
     - feature.flows.auth.operations.logout.steps.call
     - feature.flows.auth.operations.profile.steps.load
     - feature.flows.auth.operations.refresh.steps.call
-  topics: [ ]
   exports: [ ]
   inits:
     - feature.pages.current_account.actions.loadCurrent
@@ -103,8 +103,6 @@ actions:
         goto: $end
     used_by:
       - feature.pages.current_account.info.inits.loadCurrent
-      - feature.pages.current_account.ui.body.accountInfo
-      - feature.pages.current_account.ui.body.accountSince
 
   refresh:
     summary: "刷新 JWT"

@@ -19,8 +19,8 @@ info:
     pages: [ ]
     iframes: [ ]
     popups: [ ]
-  flows: [ ]
   topics: [ ]
+  flows: [ ]
   exports: [ ]
   inits: [ ]
 
@@ -29,7 +29,6 @@ ui:
     summary: "附件上传规范正文"
     kind: display
     widget: _widgets.display.text.variants.body
-    bind: [ info.params.default ]
   - id: closeBtn
     summary: "关闭上传规范"
     kind: action

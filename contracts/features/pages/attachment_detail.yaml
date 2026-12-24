@@ -18,17 +18,17 @@ info:
     exit:
       - { action: feature.pages.attachment_detail.actions.back.steps.close }
     pages:
-      - { action: feature.pages.attachment_detail.actions.delete.steps.navigate, target: feature.pages.attachment_list }
+      - { target: feature.pages.attachment_list, action: feature.pages.attachment_detail.actions.delete.steps.navigate }
     iframes:
-      - { action: feature.pages.attachment_detail.actions.openGuide.steps.open, target: feature.iframes.attachment_guide }
+      - { target: feature.iframes.attachment_guide, action: feature.pages.attachment_detail.actions.openGuide.steps.open }
     popups: [ ]
+  topics: [ ]
   flows:
     - feature.flows.attachment.operations.complete.steps.call
     - feature.flows.attachment.operations.delete.steps.call
     - feature.flows.attachment.operations.download.steps.load
     - feature.flows.attachment.operations.fail.steps.call
     - feature.flows.attachment.operations.get.steps.load
-  topics: [ ]
   exports: [ ]
   inits:
     - feature.pages.attachment_detail.actions.loadDetail
@@ -131,8 +131,7 @@ actions:
         errors:
           - error: platform.errors.common.errors.AttachmentNotFound
             code: 30007
-            description: "附件不存在"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "附件不存在", target: feature.popups.common_alert }
             sources:
               - feature.flows.attachment.operations.get.steps.get
         operation: feature.flows.attachment.operations.get
@@ -158,14 +157,12 @@ actions:
         errors:
           - error: platform.errors.common.errors.AttachmentIllegalTransition
             code: 30011
-            description: "当前状态不允许该操作"
-            show: { kind: toast, target: feature.popups.common_toast }
+            show: { kind: toast, title: "当前状态不允许该操作", target: feature.popups.common_toast }
             sources:
               - feature.flows.attachment.operations.download.steps.download
           - error: platform.errors.common.errors.AttachmentNotFound
             code: 30007
-            description: "附件不存在"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "附件不存在", target: feature.popups.common_alert }
             sources:
               - feature.flows.attachment.operations.download.steps.download
         operation: feature.flows.attachment.operations.download
@@ -190,20 +187,17 @@ actions:
         errors:
           - error: platform.errors.common.errors.AttachmentIllegalTransition
             code: 30011
-            description: "当前状态不允许该操作"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "当前状态不允许该操作", target: feature.popups.common_alert }
             sources:
               - feature.flows.attachment.operations.complete.steps.complete
           - error: platform.errors.common.errors.AttachmentInvalid
             code: 30010
-            description: "附件字段不合法"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "附件字段不合法", target: feature.popups.common_alert }
             sources:
               - feature.flows.attachment.operations.complete.steps.complete
           - error: platform.errors.common.errors.AttachmentNotFound
             code: 30007
-            description: "附件不存在"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "附件不存在", target: feature.popups.common_alert }
             sources:
               - feature.flows.attachment.operations.complete.steps.load
               - feature.flows.attachment.operations.complete.steps.complete
@@ -244,14 +238,12 @@ actions:
         errors:
           - error: platform.errors.common.errors.AttachmentIllegalTransition
             code: 30011
-            description: "当前状态不允许该操作"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "当前状态不允许该操作", target: feature.popups.common_alert }
             sources:
               - feature.flows.attachment.operations.fail.steps.fail
           - error: platform.errors.common.errors.AttachmentNotFound
             code: 30007
-            description: "附件不存在"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "附件不存在", target: feature.popups.common_alert }
             sources:
               - feature.flows.attachment.operations.fail.steps.fail
         operation: feature.flows.attachment.operations.fail
@@ -289,14 +281,12 @@ actions:
         errors:
           - error: platform.errors.common.errors.AttachmentIllegalTransition
             code: 30011
-            description: "当前状态不允许该操作"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "当前状态不允许该操作", target: feature.popups.common_alert }
             sources:
               - feature.flows.attachment.operations.delete.steps.delete
           - error: platform.errors.common.errors.AttachmentNotFound
             code: 30007
-            description: "附件不存在"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "附件不存在", target: feature.popups.common_alert }
             sources:
               - feature.flows.attachment.operations.delete.steps.delete
         operation: feature.flows.attachment.operations.delete

@@ -17,11 +17,11 @@ info:
     exit:
       - { action: feature.pages.not_found.actions.back.steps.close }
     pages:
-      - { action: feature.pages.not_found.actions.backHome.steps.navigate, target: feature.pages.account_list }
+      - { target: feature.pages.account_list, action: feature.pages.not_found.actions.backHome.steps.navigate }
     iframes: [ ]
     popups: [ ]
-  flows: [ ]
   topics: [ ]
+  flows: [ ]
   exports: [ ]
   inits: [ ]
 
@@ -48,7 +48,6 @@ ui:
       summary: "404 提示标题"
       kind: display
       widget: _widgets.display.text.variants.body
-      bind: [ info.params.default ]
 
 sources: { }
 

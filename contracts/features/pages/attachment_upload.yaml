@@ -20,9 +20,9 @@ info:
     pages: [ ]
     iframes: [ ]
     popups: [ ]
+  topics: [ ]
   flows:
     - feature.flows.attachment.operations.createUpload.steps.call
-  topics: [ ]
   exports: [ ]
   inits: [ ]
 
@@ -96,23 +96,20 @@ actions:
         errors:
           - error: platform.errors.common.errors.AttachmentInvalid
             code: 30010
-            description: "附件字段不合法"
-            show: { kind: field, target: feature.pages.attachment_upload.ui.body.uploadForm }
+            show: { kind: field, title: "附件字段不合法", target: feature.pages.attachment_upload.ui.body.uploadForm }
             sources:
               - feature.flows.attachment.operations.createUpload.steps.validateUploadMetadata
               - feature.flows.attachment.operations.createUpload.steps.validate
               - feature.flows.attachment.operations.createUpload.steps.create
           - error: platform.errors.common.errors.AttachmentObjectKeyTaken
             code: 30008
-            description: "对象 key 已被占用"
-            show: { kind: field, target: feature.pages.attachment_upload.ui.body.uploadForm }
+            show: { kind: field, title: "对象 key 已被占用", target: feature.pages.attachment_upload.ui.body.uploadForm }
             sources:
               - feature.flows.attachment.operations.createUpload.steps.validate
               - feature.flows.attachment.operations.createUpload.steps.create
           - error: platform.errors.common.errors.AttachmentOwnerInvalid
             code: 30009
-            description: "附件所有者不存在或不可用"
-            show: { kind: field, target: feature.pages.attachment_upload.ui.body.uploadForm }
+            show: { kind: field, title: "附件所有者不存在或不可用", target: feature.pages.attachment_upload.ui.body.uploadForm }
             sources:
               - feature.flows.attachment.operations.createUpload.steps.create
         operation: feature.flows.attachment.operations.createUpload

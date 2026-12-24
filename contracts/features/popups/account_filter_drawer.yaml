@@ -21,8 +21,8 @@ info:
     pages: [ ]
     iframes: [ ]
     popups: [ ]
-  flows: [ ]
   topics: [ ]
+  flows: [ ]
   exports: [ ]
   inits: [ ]
 
@@ -47,7 +47,6 @@ ui:
     summary: "筛选抽屉标题"
     kind: display
     widget: _widgets.display.text.variants.body
-    bind: [ info.params.default ]
 
 sources: { }
 

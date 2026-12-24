@@ -18,12 +18,12 @@ info:
     exit:
       - { action: feature.pages.account_create.actions.back.steps.close }
     pages:
-      - { action: feature.pages.account_create.actions.submit.steps.navigate, target: feature.pages.account_detail }
+      - { target: feature.pages.account_detail, action: feature.pages.account_create.actions.submit.steps.navigate }
     iframes: [ ]
     popups: [ ]
+  topics: [ ]
   flows:
     - feature.flows.account.operations.create.steps.call
-  topics: [ ]
   exports: [ ]
   inits: [ ]
 
@@ -82,36 +82,31 @@ actions:
         errors:
           - error: platform.errors.account.errors.AccountNicknameInvalid
             code: 60004
-            description: "昵称长度不合法"
-            show: { kind: field, target: feature.pages.account_create.ui.body.createForm }
+            show: { kind: field, title: "昵称长度不合法", target: feature.pages.account_create.ui.body.createForm }
             sources:
               - feature.flows.account.operations.create.steps.validateForm
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
           - error: platform.errors.account.errors.AccountNumberInvalid
             code: 60003
-            description: "账号编号格式不合法"
-            show: { kind: field, target: feature.pages.account_create.ui.body.createForm }
+            show: { kind: field, title: "账号编号格式不合法", target: feature.pages.account_create.ui.body.createForm }
             sources:
               - feature.flows.account.operations.create.steps.validateForm
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
           - error: platform.errors.account.errors.AccountNumberTaken
             code: 60002
-            description: "账号编号已被使用"
-            show: { kind: field, target: feature.pages.account_create.ui.body.createForm }
+            show: { kind: field, title: "账号编号已被使用", target: feature.pages.account_create.ui.body.createForm }
             sources:
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create
           - error: platform.errors.account.errors.AccountUserIdInvalid
-            description: "关联用户 ID 格式不合法"
-            show: { kind: field, target: feature.pages.account_create.ui.body.createForm }
+            show: { kind: field, title: "关联用户 ID 格式不合法", target: feature.pages.account_create.ui.body.createForm }
             sources:
               - feature.flows.account.operations.create.steps.validateUser
           - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
-            description: "当前状态不允许该操作"
-            show: { kind: toast, target: feature.popups.common_toast }
+            show: { kind: toast, title: "当前状态不允许该操作", target: feature.popups.common_toast }
             sources:
               - feature.flows.account.operations.create.steps.validate
               - feature.flows.account.operations.create.steps.create

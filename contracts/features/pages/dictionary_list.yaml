@@ -18,15 +18,15 @@ info:
     exit:
       - { action: feature.pages.dictionary_list.actions.backHome.steps.close }
     pages:
-      - { action: feature.pages.dictionary_list.actions.openCode.steps.navigate, target: feature.pages.dictionary_code_detail }
-      - { action: feature.pages.dictionary_list.actions.openCreate.steps.open, target: feature.pages.dictionary_create }
-      - { action: feature.pages.dictionary_list.actions.openDetail.steps.navigate, target: feature.pages.dictionary_detail }
-      - { action: feature.pages.dictionary_list.actions.openImport.steps.open, target: feature.pages.dictionary_import }
+      - { target: feature.pages.dictionary_code_detail, action: feature.pages.dictionary_list.actions.openCode.steps.navigate }
+      - { target: feature.pages.dictionary_create, action: feature.pages.dictionary_list.actions.openCreate.steps.open }
+      - { target: feature.pages.dictionary_detail, action: feature.pages.dictionary_list.actions.openDetail.steps.navigate }
+      - { target: feature.pages.dictionary_import, action: feature.pages.dictionary_list.actions.openImport.steps.open }
     iframes: [ ]
     popups: [ ]
+  topics: [ ]
   flows:
     - feature.flows.dictionary.operations.list.steps.load
-  topics: [ ]
   exports: [ ]
   inits:
     - feature.pages.dictionary_list.actions.loadList
@@ -114,7 +114,6 @@ actions:
         goto: $end
     used_by:
       - feature.pages.dictionary_list.info.inits.loadList
-      - feature.pages.dictionary_list.ui.body.dictionaryTable
       - feature.pages.dictionary_list.ui.footer.pager
 
   openCreate:

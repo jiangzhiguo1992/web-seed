@@ -20,9 +20,9 @@ info:
     pages: [ ]
     iframes: [ ]
     popups: [ ]
+  topics: [ ]
   flows:
     - feature.flows.dictionary.operations.getByCode.steps.load
-  topics: [ ]
   exports: [ ]
   inits:
     - feature.pages.dictionary_code_detail.actions.loadDetail
@@ -80,21 +80,18 @@ actions:
         errors:
           - error: platform.errors.common.errors.DictionaryNotFound
             code: 30001
-            description: "字典不存在"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "字典不存在", target: feature.popups.common_alert }
             sources:
               - feature.flows.dictionary.operations.getByCode.steps.get
           - error: platform.errors.common.errors.DictionaryCodeTaken
             code: 30002
-            description: "字典编码已被使用"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "字典编码已被使用", target: feature.popups.common_alert }
             sources:
               - feature.flows.dictionary.operations.getByCode.steps.get
         operation: feature.flows.dictionary.operations.getByCode
         goto: $end
     used_by:
       - feature.pages.dictionary_code_detail.info.inits.loadDetail
-      - feature.pages.dictionary_code_detail.ui.body.detailWidget
 
   back:
     summary: "返回字典列表"

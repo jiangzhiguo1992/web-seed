@@ -21,17 +21,17 @@ info:
     exit:
       - { action: index }
     pages:
-      - { action: feature.pages.account_list.actions.create.steps.navigate, target: feature.pages.account_create }
-      - { action: feature.pages.account_list.actions.openCurrentAccount.steps.navigate, target: feature.pages.current_account }
-      - { action: feature.pages.account_list.actions.openDictionary.steps.navigate, target: feature.pages.dictionary_list }
+      - { target: feature.pages.account_create, action: feature.pages.account_list.actions.create.steps.navigate }
+      - { target: feature.pages.current_account, action: feature.pages.account_list.actions.openCurrentAccount.steps.navigate }
+      - { target: feature.pages.dictionary_list, action: feature.pages.account_list.actions.openDictionary.steps.navigate }
     iframes: [ ]
     popups:
-      - { action: feature.pages.account_list.actions.openFiltersDrawer.steps.open, target: feature.popups.account_filter_drawer }
+      - { target: feature.popups.account_filter_drawer, action: feature.pages.account_list.actions.openFiltersDrawer.steps.open }
+  topics: [ ]
   flows:
     - feature.flows.account.operations.activate.steps.call
     - feature.flows.account.operations.browse.steps.load
     - feature.flows.account.operations.delete.steps.call
-  topics: [ ]
   exports: [ ]
   inits:
     - feature.pages.account_list.actions.loadList
@@ -139,9 +139,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.account_list.info.inits.loadList
-      - feature.pages.account_list.ui.body.accountTable
       - feature.pages.account_list.ui.footer.pager
-      - feature.pages.account_list.ui.header.filters
 
   openFiltersDrawer:
     summary: "打开筛选抽屉"
@@ -199,22 +197,19 @@ actions:
         errors:
           - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
-            description: "账号已删除"
-            show: { kind: toast, target: feature.popups.common_toast }
+            show: { kind: toast, title: "账号已删除", target: feature.popups.common_toast }
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
           - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
-            description: "当前状态不允许该操作"
-            show: { kind: toast, target: feature.popups.common_toast }
+            show: { kind: toast, title: "当前状态不允许该操作", target: feature.popups.common_toast }
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
           - error: platform.errors.account.errors.AccountNotFound
             code: 60001
-            description: "账号不存在"
-            show: { kind: toast, target: feature.popups.common_toast }
+            show: { kind: toast, title: "账号不存在", target: feature.popups.common_toast }
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
@@ -237,32 +232,27 @@ actions:
         errors:
           - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
-            description: "账号已删除"
-            show: { kind: toast, target: feature.popups.common_toast }
+            show: { kind: toast, title: "账号已删除", target: feature.popups.common_toast }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
-            description: "当前状态不允许该操作"
-            show: { kind: toast, target: feature.popups.common_toast }
+            show: { kind: toast, title: "当前状态不允许该操作", target: feature.popups.common_toast }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AccountNotFound
             code: 60001
-            description: "账号不存在"
-            show: { kind: toast, target: feature.popups.common_toast }
+            show: { kind: toast, title: "账号不存在", target: feature.popups.common_toast }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AuthEmailTaken
             code: 60012
-            description: "邮箱已被绑定"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "邮箱已被绑定", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AuthPhoneTaken
             code: 60011
-            description: "手机号已被绑定"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "手机号已被绑定", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
         operation: feature.flows.account.operations.delete

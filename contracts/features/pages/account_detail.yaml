@@ -19,20 +19,20 @@ info:
     exit:
       - { action: feature.pages.account_detail.actions.back.steps.close }
     pages:
-      - { action: feature.pages.account_detail.actions.delete.steps.navigate, target: feature.pages.account_list }
-      - { action: feature.pages.account_detail.actions.openSecurity.steps.navigate, target: feature.pages.account_security }
-      - { action: feature.pages.account_detail.actions.openAttachments.steps.navigate, target: feature.pages.attachment_list }
+      - { target: feature.pages.account_list, action: feature.pages.account_detail.actions.delete.steps.navigate }
+      - { target: feature.pages.account_security, action: feature.pages.account_detail.actions.openSecurity.steps.navigate }
+      - { target: feature.pages.attachment_list, action: feature.pages.account_detail.actions.openAttachments.steps.navigate }
     iframes: [ ]
     popups:
-      - { action: feature.pages.account_detail.actions.openDeleteConfirm.steps.open, target: feature.popups.account_delete_confirm }
+      - { target: feature.popups.account_delete_confirm, action: feature.pages.account_detail.actions.openDeleteConfirm.steps.open }
+  topics:
+    - { topic: feature.topics.broadcasts.accountDeleted, consumer: feature.pages.account_detail.actions.refreshAfterDelete }
   flows:
     - feature.flows.account.operations.activate.steps.call
     - feature.flows.account.operations.delete.steps.call
     - feature.flows.account.operations.suspend.steps.call
     - feature.flows.account.operations.update.steps.call
     - feature.flows.account.operations.view.steps.load
-  topics:
-    - feature.topics.broadcasts.accountDeleted
   exports: [ ]
   inits:
     - feature.pages.account_detail.actions.loadDetail
@@ -154,15 +154,13 @@ actions:
         errors:
           - error: platform.errors.account.errors.AccountNotFound
             code: 60001
-            description: "账号不存在"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "账号不存在", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.view.steps.read
               - feature.flows.account.operations.view.steps.authorize
           - error: platform.errors.base.errors.CommonForbidden
             code: 10003
-            description: "无权限"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "无权限", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.view.steps.read
               - feature.flows.account.operations.view.steps.authorize
@@ -171,9 +169,6 @@ actions:
     used_by:
       - feature.pages.account_detail.info.inits.loadDetail
       - feature.pages.account_detail.ui.body.detailFields
-      - feature.pages.account_detail.ui.body.editForm
-      - feature.pages.account_detail.ui.header.numberTitle
-      - feature.pages.account_detail.ui.header.statusBadge
 
   edit:
     summary: "保存账号资料"
@@ -193,16 +188,14 @@ actions:
         errors:
           - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
-            description: "账号已删除"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "账号已删除", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.update.steps.authorize
               - feature.flows.account.operations.update.steps.validate
               - feature.flows.account.operations.update.steps.update
           - error: platform.errors.account.errors.AccountNicknameInvalid
             code: 60004
-            description: "昵称长度不合法"
-            show: { kind: field, target: feature.pages.account_detail.ui.body.editForm }
+            show: { kind: field, title: "昵称长度不合法", target: feature.pages.account_detail.ui.body.editForm }
             sources:
               - feature.flows.account.operations.update.steps.validateForm
               - feature.flows.account.operations.update.steps.authorize
@@ -210,16 +203,14 @@ actions:
               - feature.flows.account.operations.update.steps.update
           - error: platform.errors.account.errors.AccountNotFound
             code: 60001
-            description: "账号不存在"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "账号不存在", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.update.steps.authorize
               - feature.flows.account.operations.update.steps.validate
               - feature.flows.account.operations.update.steps.update
           - error: platform.errors.base.errors.CommonForbidden
             code: 10003
-            description: "无权限"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "无权限", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.update.steps.authorize
               - feature.flows.account.operations.update.steps.validate
@@ -245,22 +236,19 @@ actions:
         errors:
           - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
-            description: "账号已删除"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "账号已删除", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
           - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
-            description: "当前状态不允许该操作"
-            show: { kind: toast, target: feature.popups.common_toast }
+            show: { kind: toast, title: "当前状态不允许该操作", target: feature.popups.common_toast }
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
           - error: platform.errors.account.errors.AccountNotFound
             code: 60001
-            description: "账号不存在"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "账号不存在", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.activate.steps.guard
               - feature.flows.account.operations.activate.steps.activate
@@ -287,22 +275,19 @@ actions:
         errors:
           - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
-            description: "账号已删除"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "账号已删除", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.suspend.steps.guard
               - feature.flows.account.operations.suspend.steps.suspend
           - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
-            description: "当前状态不允许该操作"
-            show: { kind: toast, target: feature.popups.common_toast }
+            show: { kind: toast, title: "当前状态不允许该操作", target: feature.popups.common_toast }
             sources:
               - feature.flows.account.operations.suspend.steps.guard
               - feature.flows.account.operations.suspend.steps.suspend
           - error: platform.errors.account.errors.AccountNotFound
             code: 60001
-            description: "账号不存在"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "账号不存在", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.suspend.steps.guard
               - feature.flows.account.operations.suspend.steps.suspend
@@ -326,14 +311,12 @@ actions:
         errors:
           - error: platform.errors.account.errors.AccountNotFound
             code: 60001
-            description: "账号不存在"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "账号不存在", target: feature.popups.common_alert }
             sources:
               - feature.pages.account_detail.actions.loadDetail.steps.load
           - error: platform.errors.base.errors.CommonForbidden
             code: 10003
-            description: "无权限查看账号"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "无权限查看账号", target: feature.popups.common_alert }
             sources:
               - feature.pages.account_detail.actions.loadDetail.steps.load
         action: feature.pages.account_detail.actions.loadDetail
@@ -372,32 +355,27 @@ actions:
         errors:
           - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
-            description: "账号已删除"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "账号已删除", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
-            description: "当前状态不允许该操作"
-            show: { kind: toast, target: feature.popups.common_toast }
+            show: { kind: toast, title: "当前状态不允许该操作", target: feature.popups.common_toast }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AccountNotFound
             code: 60001
-            description: "账号不存在"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "账号不存在", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AuthEmailTaken
             code: 60012
-            description: "邮箱已被绑定"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "邮箱已被绑定", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AuthPhoneTaken
             code: 60011
-            description: "手机号已被绑定"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "手机号已被绑定", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
         operation: feature.flows.account.operations.delete

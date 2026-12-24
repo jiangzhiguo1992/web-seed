@@ -23,9 +23,9 @@ info:
     pages: [ ]
     iframes: [ ]
     popups: [ ]
+  topics: [ ]
   flows:
     - feature.flows.account.operations.delete.steps.call
-  topics: [ ]
   exports: [ ]
   inits: [ ]
 
@@ -50,12 +50,10 @@ ui:
     summary: "删除确认标题"
     kind: display
     widget: _widgets.display.text.variants.body
-    bind: [ info.params.default ]
   - id: descriptionCopy
     summary: "删除确认说明"
     kind: display
     widget: _widgets.display.text.variants.body
-    bind: [ info.params.default ]
 
 sources: { }
 
@@ -92,32 +90,27 @@ actions:
         errors:
           - error: platform.errors.account.errors.AccountAlreadyDeleted
             code: 60007
-            description: "账号已删除"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "账号已删除", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AccountIllegalTransition
             code: 60006
-            description: "当前状态不允许该操作"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "当前状态不允许该操作", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AccountNotFound
             code: 60001
-            description: "账号不存在"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "账号不存在", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AuthEmailTaken
             code: 60012
-            description: "邮箱已被绑定"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "邮箱已被绑定", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
           - error: platform.errors.account.errors.AuthPhoneTaken
             code: 60011
-            description: "手机号已被绑定"
-            show: { kind: alert, target: feature.popups.common_alert }
+            show: { kind: alert, title: "手机号已被绑定", target: feature.popups.common_alert }
             sources:
               - feature.flows.account.operations.delete.steps.delete
         operation: feature.flows.account.operations.delete

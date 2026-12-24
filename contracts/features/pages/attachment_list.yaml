@@ -19,14 +19,14 @@ info:
     exit:
       - { action: feature.pages.attachment_list.actions.back.steps.close }
     pages:
-      - { action: feature.pages.attachment_list.actions.openDetail.steps.navigate, target: feature.pages.attachment_detail }
-      - { action: feature.pages.attachment_list.actions.openUpload.steps.open, target: feature.pages.attachment_upload }
+      - { target: feature.pages.attachment_detail, action: feature.pages.attachment_list.actions.openDetail.steps.navigate }
+      - { target: feature.pages.attachment_upload, action: feature.pages.attachment_list.actions.openUpload.steps.open }
     iframes: [ ]
     popups: [ ]
+  topics: [ ]
   flows:
     - feature.flows.attachment.operations.delete.steps.call
     - feature.flows.attachment.operations.list.steps.load
-  topics: [ ]
   exports: [ ]
   inits:
     - feature.pages.attachment_list.actions.loadList
@@ -149,14 +149,12 @@ actions:
         errors:
           - error: platform.errors.common.errors.AttachmentIllegalTransition
             code: 30011
-            description: "当前状态不允许该操作"
-            show: { kind: toast, target: feature.popups.common_toast }
+            show: { kind: toast, title: "当前状态不允许该操作", target: feature.popups.common_toast }
             sources:
               - feature.flows.attachment.operations.delete.steps.delete
           - error: platform.errors.common.errors.AttachmentNotFound
             code: 30007
-            description: "附件不存在"
-            show: { kind: toast, target: feature.popups.common_toast }
+            show: { kind: toast, title: "附件不存在", target: feature.popups.common_toast }
             sources:
               - feature.flows.attachment.operations.delete.steps.delete
         operation: feature.flows.attachment.operations.delete
