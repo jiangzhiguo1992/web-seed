@@ -632,6 +632,10 @@ func (c *Checker) checkFeatureRoutesCross() {
 		}
 	}
 	for client := range ownerClients {
+		if schemaFieldName(schema.Fields, client) {
+			c.rulef("route-structure", "contracts/features/routes.yaml: client %s conflicts with a reserved feature.routes field", client)
+			continue
+		}
 		if !routesClients[client] {
 			c.rulef("route-structure", "contracts/features/routes.yaml: client %s has pages but no routes group", client)
 		}

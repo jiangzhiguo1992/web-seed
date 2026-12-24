@@ -528,10 +528,11 @@ func TestFeatureIframeWidgetEmbeddingRules(t *testing.T) {
 	t.Run("embedded iframe host view is indexed", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
 			{"contracts/features/pages/attachment_detail.yaml", "      widget: feature.iframes.attachment_guide", "      widget: _widgets.feedback.empty_state.variants.default"},
+			{"contracts/features/pages/attachment_detail.yaml", "views: { kind: iframe_in, target: feature.iframes.attachment_guide }", "views: { kind: page_in, target: feature.iframes.attachment_guide }"},
 		})
 		joined := strings.Join(errs, "\n")
 		if !strings.Contains(joined, "contracts/features/iframes/attachment_guide.yaml: info.routes.entry is stale") {
-			t.Fatalf("embedded iframe route inheritance must be reflected in checker, got:\n%s", joined)
+			t.Fatalf("embedded iframe host view must be reflected in checker even without iframe_in, got:\n%s", joined)
 		}
 	})
 }
@@ -635,7 +636,7 @@ func TestFeatureIframeBindErrorsReachChecker(t *testing.T) {
 	})
 	t.Run("host bind rejects iframe without params", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/iframes/attachment_guide.yaml", "  params:\n    attachment:\n      - { id: attachment, type: data.entities.attachment, required: true, description: \"当前附件元数据，用于匹配对应的上传规范内容\" }\n", ""},
+			{"contracts/features/iframes/attachment_guide.yaml", "  params:\n    attachment:\n      - { id: attachment, type: data.entities.attachment, required: true, description: \"当前附件元数据，用于匹配对应的上传规范内容\" }\n      - { id: standalone, type: _types.basics.boolean, required: false, description: \"是否通过 iframe_in 独立打开；嵌入上下文省略，按 false 处理\" }\n", ""},
 		})
 		joined := strings.Join(errs, "\n")
 		if !strings.Contains(joined, "[page-widget-binds]") || !strings.Contains(joined, "embeds feature.iframes.attachment_guide with bind data but the iframe declares no info.params") {
@@ -826,6 +827,81 @@ func TestFeatureIframeOutStaysCurrentContainerAndHasNoOutput(t *testing.T) {
 	}
 }
 
+func TestFeaturePageOutOutputTypeAndRequiredReturns(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name   string
+		output []any
+		want   string
+	}{
+		{
+			name: "matching types and required coverage pass",
+			output: []any{
+				map[string]any{"id": "id", "type": "_types.customs.Id", "nullable": false},
+				map[string]any{"id": "code", "type": "_types.basics.string", "nullable": false},
+			},
+		},
+		{
+			name: "wrong output type is rejected",
+			output: []any{
+				map[string]any{"id": "id", "type": "_types.basics.string", "nullable": false},
+				map[string]any{"id": "code", "type": "_types.basics.string", "nullable": false},
+			},
+			want: "output id type _types.basics.string does not match feature.pages.dictionary_create return type _types.customs.Id",
+		},
+		{
+			name: "missing required return is rejected",
+			output: []any{
+				map[string]any{"id": "id", "type": "_types.customs.Id", "nullable": false},
+			},
+			want: "missing required output code for feature.pages.dictionary_create",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &Checker{root: repoRoot(t)}
+			fd := c.loadFeatureDocs()["feature.pages.dictionary_create"]
+			if fd == nil {
+				t.Fatal("dictionary_create contract missing")
+			}
+			step := parseFeatureStep(map[string]any{
+				"id": "close", "kind": "views", "output": tc.output,
+				"views": map[string]any{"kind": "page_out", "target": "feature.pages.dictionary_create"},
+			})
+			c.checkFeatureView(fd, map[string]any{"params": []any{}}, "submit", "test", step, nil)
+			got := strings.Join(c.errs, "\n")
+			if tc.want == "" {
+				if got != "" {
+					t.Fatalf("page_out output should pass, got:\n%s", got)
+				}
+				return
+			}
+			if !strings.Contains(got, tc.want) {
+				t.Fatalf("page_out output error = %q, want substring %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestFeaturePopupOutRejectsAnyOutput(t *testing.T) {
+	t.Parallel()
+	c := &Checker{root: repoRoot(t)}
+	fd := c.loadFeatureDocs()["feature.popups.common_alert"]
+	if fd == nil {
+		t.Fatal("common_alert contract missing")
+	}
+	step := parseFeatureStep(map[string]any{
+		"id": "close", "kind": "views",
+		"output": []any{map[string]any{"id": "value", "type": "_types.basics.string", "nullable": false}},
+		"views":  map[string]any{"kind": "popup_out", "target": "feature.popups.common_alert"},
+	})
+	c.checkFeatureView(fd, map[string]any{"params": []any{}}, "close", "test", step, nil)
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "target feature.popups.common_alert declares no returns signature") {
+		t.Fatalf("popup_out output must be rejected, got:\n%s", got)
+	}
+}
+
 func TestFeatureIframeRouteCategoryValidated(t *testing.T) {
 	t.Parallel()
 	errs := mutateFeatureRepo(t, []featureMutation{{
@@ -859,5 +935,21 @@ func TestFeatureViewInputSourceSupportsIframeContainerSources(t *testing.T) {
 	typ, nullable, ok = c.featureInputSource(fd, action, "open", nil, "feature.iframes.guide.actions.load.steps.call.output.result")
 	if !ok || typ != "data.entities.attachment" || nullable {
 		t.Fatalf("iframe action output source = (%q, %v, %v)", typ, nullable, ok)
+	}
+}
+
+func TestAttachmentGuideCloseButtonIsStandaloneOnly(t *testing.T) {
+	t.Parallel()
+	c := &Checker{root: repoRoot(t)}
+	guide := c.loadFeatureDocs()["feature.iframes.attachment_guide"]
+	if guide == nil {
+		t.Fatal("attachment_guide contract missing")
+	}
+	closeBtn := guide.WidgetByID["closeBtn"]
+	if closeBtn == nil || closeBtn.Visible != "feature.iframes.attachment_guide.actions.canClose" {
+		t.Fatalf("closeBtn visible guard = %+v", closeBtn)
+	}
+	if !featureActionHasBooleanReturn(c.featureAction(guide, "feature.iframes.attachment_guide.actions.canClose"), "visible") {
+		t.Fatal("canClose must return a boolean visible result")
 	}
 }

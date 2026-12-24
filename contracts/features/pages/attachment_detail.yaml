@@ -18,7 +18,8 @@ info:
       - { action: feature.pages.attachment_detail.actions.back.steps.close }
     pages:
       - { target: feature.pages.attachment_list, action: feature.pages.attachment_detail.actions.delete.steps.navigate }
-    iframes: [ ]
+    iframes:
+      - { target: feature.iframes.attachment_guide, action: feature.pages.attachment_detail.actions.openGuide.steps.open }
     popups: [ ]
   topics: [ ]
   flows:
@@ -48,6 +49,12 @@ ui:
       widget: _widgets.action.button.variants.secondary
       triggers:
         - { event: click, action: feature.pages.attachment_detail.actions.fail, summary: "标记失败" }
+    - id: guideBtn
+      summary: "查看上传规范"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: feature.pages.attachment_detail.actions.openGuide, summary: "查看上传规范" }
     - id: backBtn
       summary: "返回附件列表"
       kind: action
@@ -167,6 +174,25 @@ actions:
     used_by:
       - feature.pages.attachment_detail.info.inits.loadDownload
       - feature.pages.attachment_detail.ui.body.downloadWidget
+
+  openGuide:
+    summary: "查看上传规范"
+    params:
+      - { id: standalone, type: _types.basics.boolean, nullable: false, default: true, description: "通过 iframe_in 独立打开时传入 true" }
+    returns: [ ]
+    steps:
+      - id: open
+        kind: views
+        summary: "打开上传规范内联页面"
+        input:
+          - { id: attachment, value: feature.pages.attachment_detail.actions.loadDetail.steps.load.output.attachment, description: "附件数据" }
+          - { id: standalone, value: params.standalone, description: "独立打开标记" }
+        output: [ ]
+        errors: [ ]
+        views: { kind: iframe_in, target: feature.iframes.attachment_guide }
+        goto: $end
+    used_by:
+      - feature.pages.attachment_detail.ui.footer.guideBtn
 
   complete:
     summary: "完成上传"

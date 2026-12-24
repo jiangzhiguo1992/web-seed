@@ -11,6 +11,7 @@ info:
   params:
     attachment:
       - { id: attachment, type: data.entities.attachment, required: true, description: "当前附件元数据，用于匹配对应的上传规范内容" }
+      - { id: standalone, type: _types.basics.boolean, required: false, description: "是否通过 iframe_in 独立打开；嵌入上下文省略，按 false 处理" }
   routes:
     entry:
       - { view: feature.pages.attachment_detail, value: attachment }
@@ -27,7 +28,48 @@ ui:
     summary: "附件上传规范正文"
     kind: feedback
     widget: _widgets.feedback.empty_state.variants.default
+  - id: closeBtn
+    summary: "关闭上传规范"
+    kind: action
+    widget: _widgets.action.button.variants.secondary
+    visible: feature.iframes.attachment_guide.actions.canClose
+    triggers:
+      - { event: click, action: feature.iframes.attachment_guide.actions.close, summary: "关闭上传规范" }
 
 sources: { }
 
-actions: { }
+actions:
+  close:
+    summary: "关闭上传规范"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "关闭上传规范"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: iframe_out, target: feature.iframes.attachment_guide }
+        goto: $end
+    used_by:
+      - feature.iframes.attachment_guide.ui.closeBtn
+
+  canClose:
+    summary: "仅在 iframe 独立打开时显示关闭按钮"
+    params: [ ]
+    returns:
+      - { id: visible, type: _types.basics.boolean, value: feature.iframes.attachment_guide.actions.canClose.steps.read.output.visible, nullable: false, description: "关闭按钮是否可见" }
+    steps:
+      - id: read
+        kind: providers
+        summary: "读取当前 iframe 的独立打开标记"
+        input:
+          - { id: standalone, value: feature.iframes.attachment_guide.info.params.attachment.standalone, description: "嵌入时省略按 false 处理" }
+        output:
+          - { id: visible, type: _types.basics.boolean, nullable: false, description: "是否显示关闭按钮" }
+        errors: [ ]
+        provider: "读取当前 iframe 的 standalone 参数，参数省略时按 false 处理，得到关闭按钮是否可见。"
+        goto: $end
+    used_by:
+      - feature.iframes.attachment_guide.ui.closeBtn

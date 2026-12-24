@@ -274,6 +274,7 @@ widgets:
         - feature.popups.account_filter_drawer.ui.applyBtn
         - feature.popups.common_alert.ui.closeBtn
       secondary:
+        - feature.iframes.attachment_guide.ui.closeBtn
         - feature.pages.account_create.ui.footer.backBtn
         - feature.pages.account_detail.ui.footer.activateBtn
         - feature.pages.account_detail.ui.header.attachmentsBtn
@@ -285,6 +286,7 @@ widgets:
         - feature.pages.account_security.ui.footer.backBtn
         - feature.pages.attachment_detail.ui.footer.backBtn
         - feature.pages.attachment_detail.ui.footer.failBtn
+        - feature.pages.attachment_detail.ui.footer.guideBtn
         - feature.pages.attachment_list.ui.header.backBtn
         - feature.pages.current_account.ui.footer.backBtn
         - feature.pages.current_account.ui.footer.refreshBtn

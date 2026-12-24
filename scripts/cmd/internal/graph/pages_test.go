@@ -374,6 +374,12 @@ func TestPageRefsUseEmbeddingHostsAndOmitEmptyValues(t *testing.T) {
 	if len(guide.Exit) != 0 {
 		t.Fatalf("iframe routes must not contain exit: %v", formatPageExits(guide.Exit))
 	}
+	if !samePageLinks(host.Iframes, []PageLink{{
+		Target: "feature.iframes.attachment_guide",
+		Action: "feature.pages.attachment_detail.actions.openGuide.steps.open",
+	}}) {
+		t.Fatalf("attachment_detail iframe_in routes = %v", formatPageLinks(host.Iframes))
+	}
 	created := refs["feature.pages.account_create"]
 	if len(created.Entry) == 0 {
 		t.Fatal("account_create entry missing")
@@ -553,6 +559,50 @@ admin:
 	}
 	if id := indexPageID(root, doc); id != "" {
 		t.Fatalf("indexPageID must not treat an iframe route as a page: %q", id)
+	}
+}
+
+func TestTopLevelIframeRouteDoesNotPopulateInfoRoutes(t *testing.T) {
+	root := t.TempDir()
+	writeFixture(t, root, "contracts/_meta/feature.pages.yaml", `id: meta.feature.pages
+targets:
+  dir: contracts/features/pages
+  glob: "*.yaml"
+  id: feature.pages.<file>
+`)
+	writeFixture(t, root, "contracts/_meta/feature.iframes.yaml", `id: meta.feature.iframes
+targets:
+  dir: contracts/features/iframes
+  glob: "*.yaml"
+  id: feature.iframes.<file>
+`)
+	writeFixture(t, root, "contracts/features/iframes/guide.yaml", `id: feature.iframes.guide
+info:
+  name: GuidePage
+  routes: { entry: [], pages: [], popups: [] }
+ui: []
+`)
+	writeFixture(t, root, "contracts/features/routes.yaml", `id: feature.routes
+admin:
+  index: []
+  pages: []
+  iframes:
+    - { title: "规范", id: guide, path: /guide, iframe: feature.iframes.guide }
+  popups: []
+`)
+	refs, _, err := computePageRefs(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(refs) != 1 {
+		t.Fatalf("expected only iframe doc in refs, got %d", len(refs))
+	}
+	var guide PageRefs
+	for _, ref := range refs {
+		guide = ref
+	}
+	if len(guide.Entry) != 0 || len(guide.Exit) != 0 || len(guide.Pages) != 0 || len(guide.Iframes) != 0 || len(guide.Popups) != 0 {
+		t.Fatalf("top-level iframe route leaked into container info.routes: %s", formatPageRefs(guide))
 	}
 }
 

@@ -274,7 +274,7 @@
 | feature.pages | page-field-refs | page-field-refs | 0 | 1 |
 | feature.pages | page-field-sensitivity | page-field-sensitivity | 2 | 0 |
 | feature.popups | popup-structure | popup-structure | 2 | 0 |
-| feature.routes | route-structure | route-structure, schema.range | 4 | 2 |
+| feature.routes | route-structure | route-structure, schema.range | 6 | 2 |
 | feature.routes | route-redirect | route-redirect, route-structure | 1 | 0 |
 | feature.topics | topic-structure | topic-structure, schema.range, schema.pattern | 2 | 2 |
 | feature.widgets | widget-usage-coverage | widget-usage-coverage | 2 | 0 |

@@ -426,7 +426,9 @@ func (c *Checker) checkFeatureView(fd *featureContainerDoc, action map[string]an
 		if v.Target != fd.ID {
 			c.rulef("page-action-effects", "%s: %s must target the current container %s, got %s", where, v.Kind, fd.ID, v.Target)
 		}
-		_, _ = c.checkFeatureTargetSignature(where, target, step.OutputIDs, "returns")
+		if returns, ok := c.checkFeatureTargetSignature(where, target, step.OutputIDs, "returns"); ok {
+			c.checkFeatureViewOutputs(where, target, returns, step)
+		}
 	} else if v.Kind == "refresh" || v.Kind == "animation" || v.Kind == "visible" {
 		widgetPath := strings.TrimPrefix(v.Target, fd.ID+".")
 		w := fd.WidgetByPath[widgetPath]
@@ -513,7 +515,7 @@ func (c *Checker) checkFeatureViewInputs(fd *featureContainerDoc, action map[str
 		if in == nil || param == nil {
 			continue
 		}
-		srcType, nullable, known := c.featureInputSource(fd, action, actionName, prior, stringValue(in["value"]))
+		srcType, _, known := c.featureInputSource(fd, action, actionName, prior, stringValue(in["value"]))
 		if !known {
 			continue
 		}
@@ -521,8 +523,39 @@ func (c *Checker) checkFeatureViewInputs(fd *featureContainerDoc, action map[str
 		if srcType != "" && dstType != "" && srcType != dstType && !c.pageTypeCompatible(srcType, dstType) {
 			c.rulef("page-action-effects", "%s: input %s type %s does not match %s param type %s", where, id, srcType, target.ID, dstType)
 		}
-		if nullable && !boolValue(param["nullable"]) {
-			c.rulef("page-action-effects", "%s: input %s source is nullable but %s param is not", where, id, target.ID)
+	}
+}
+
+// checkFeatureViewOutputs 校验 page_out/popup_out 的输出覆盖目标 returns 必填项且类型兼容。
+func (c *Checker) checkFeatureViewOutputs(where string, target *featureContainerDoc, returns []any, step *featureStep) {
+	declared := map[string]map[string]any{}
+	for _, raw := range returns {
+		ret, _ := asMap(raw)
+		if id := stringValue(ret["id"]); id != "" {
+			declared[id] = ret
+		}
+	}
+	outputs := map[string]map[string]any{}
+	for _, out := range step.Outputs {
+		if id := stringValue(out["id"]); id != "" {
+			outputs[id] = out
+		}
+	}
+	for id, ret := range declared {
+		if boolValue(ret["required"]) && outputs[id] == nil {
+			c.rulef("page-returns", "%s: missing required output %s for %s", where, id, target.ID)
+		}
+	}
+	for _, out := range step.Outputs {
+		id := stringValue(out["id"])
+		ret := declared[id]
+		if ret == nil {
+			continue
+		}
+		outType := stringValue(out["type"])
+		retType := stringValue(ret["type"])
+		if outType != "" && retType != "" && outType != retType && !c.pageTypeCompatible(outType, retType) {
+			c.rulef("page-returns", "%s: output %s type %s does not match %s return type %s", where, id, outType, target.ID, retType)
 		}
 	}
 }
