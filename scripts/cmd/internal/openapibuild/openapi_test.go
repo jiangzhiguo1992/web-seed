@@ -189,7 +189,7 @@ func forbiddenSourceKey(v any) (string, bool) {
 
 func TestBaseCommonErrorsAreLoaded(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, root, "contracts/platform/errors/_base.yaml", `id: platform.errors.base
+	writeFixture(t, root, "contracts/plug/errors/_base.yaml", `id: plug.errors.base
 summary: "x"
 schema_version: 1
 stability: draft
@@ -197,10 +197,10 @@ do_not: []
 errors:
   - id: CommonBadRequest
     kind: wire
-    i18n: platform.i18n.base.strings.BadRequest
+    i18n: plug.i18n.base.strings.BadRequest
     used_by: [ ]
 `)
-	writeFixture(t, root, "contracts/platform/i18n/_base.yaml", `id: platform.i18n.base
+	writeFixture(t, root, "contracts/plug/i18n/_base.yaml", `id: plug.i18n.base
 summary: "x"
 schema_version: 1
 stability: draft
@@ -221,8 +221,8 @@ error_codes:
   code_biz_ranges:
     base: { min: 1000, max: 1999 }
   errors:
-    platform.errors.base.errors.CommonBadRequest: { biz_code: 1001, status: 400 }
-  wire_mapping_fallback: platform.errors.base.errors.CommonInternal
+    plug.errors.base.errors.CommonBadRequest: { biz_code: 1001, status: 400 }
+  wire_mapping_fallback: plug.errors.base.errors.CommonInternal
 `)
 	policy, err := openapispec.LoadHTTPPolicy(root)
 	if err != nil {
@@ -237,27 +237,27 @@ error_codes:
 		t.Fatal(err)
 	}
 	items := common[400]
-	if len(items) != 1 || errorItemID(items[0]) != "platform.errors.base.errors.CommonBadRequest" {
+	if len(items) != 1 || errorItemID(items[0]) != "plug.errors.base.errors.CommonBadRequest" {
 		t.Fatalf("base common errors = %+v", common)
 	}
 	infos, err := loadErrorInfo(root, policy, catalog)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info := infos["platform.errors.base.errors.CommonBadRequest"]; info.BizCode != 1001 || info.Message != "bad" {
+	if info := infos["plug.errors.base.errors.CommonBadRequest"]; info.BizCode != 1001 || info.Message != "bad" {
 		t.Fatalf("base error info = %+v", info)
 	}
 }
 
-// writePlatformVersionsFixture 写入最小 platform.versions 夹具，提供 OpenAPI 版本来源。
-func writePlatformVersionsFixture(t *testing.T, root, version string) {
+// writePlugVersionsFixture 写入最小 plug.versions 夹具，提供 OpenAPI 版本来源。
+func writePlugVersionsFixture(t *testing.T, root, version string) {
 	t.Helper()
-	writeFixture(t, root, "contracts/platform/versions.yaml", "id: platform.versions\nspecs:\n  - { id: openapi, description: \"HTTP 契约输出规范版本\", version: "+version+" }\n")
+	writeFixture(t, root, "contracts/plug/versions.yaml", "id: plug.versions\nspecs:\n  - { id: openapi, description: \"HTTP 契约输出规范版本\", version: "+version+" }\n")
 }
 
 func writeFixture(t *testing.T, root, rel, body string) {
 	t.Helper()
-	if strings.Contains(rel, "contracts/capabilities/protocols/http/") {
+	if strings.Contains(rel, "contracts/biz/protocols/http/") {
 		body = normalizeHTTPFixture(t, root, body)
 	}
 	p := filepath.Join(root, rel)
@@ -277,7 +277,7 @@ func normalizeHTTPFixture(t *testing.T, root, body string) string {
 		t.Fatalf("fixture yaml: %v", err)
 	}
 	paths, _ := doc["paths"].(map[string]any)
-	routePath := filepath.Join(root, "contracts/capabilities/routes.yaml")
+	routePath := filepath.Join(root, "contracts/biz/routes.yaml")
 	routeDoc := map[string]any{}
 	if b, err := os.ReadFile(routePath); err == nil {
 		if err := yaml.Unmarshal(b, &routeDoc); err != nil {
@@ -317,7 +317,7 @@ func normalizeHTTPFixture(t *testing.T, root, body string) string {
 	}
 	if _, ok := routeDoc["id"]; !ok {
 		routeDoc = map[string]any{
-			"id": "cap.routes", "summary": "x", "schema_version": 1,
+			"id": "biz.routes", "summary": "x", "schema_version": 1,
 			"stability": "draft", "do_not": []any{"x"},
 		}
 	}
@@ -362,8 +362,8 @@ func normalizeHTTPFixture(t *testing.T, root, body string) string {
 						} else {
 							resp["code"] = 0
 						}
-						if msg, _ := resp["msg"].(string); !strings.HasPrefix(msg, "platform.i18n.") {
-							resp["msg"] = "platform.i18n.base.strings.Ok"
+						if msg, _ := resp["msg"].(string); !strings.HasPrefix(msg, "plug.i18n.") {
+							resp["msg"] = "plug.i18n.base.strings.Ok"
 						}
 						response[status] = []any{resp}
 					}
@@ -404,7 +404,7 @@ customs: {}
 	}
 	writeFixture(t, root, "contracts/_meta/_types.yaml", string(shared))
 
-	writeFixture(t, root, "contracts/platform/i18n/_base.yaml", `id: platform.i18n.base
+	writeFixture(t, root, "contracts/plug/i18n/_base.yaml", `id: plug.i18n.base
 summary: "test"
 schema_version: 1
 stability: draft
@@ -414,7 +414,7 @@ locales: [ zh-CN ]
 fallback: zh-CN
 formats: []
 `)
-	writeFixture(t, root, "contracts/platform/i18n/x.yaml", `id: platform.i18n.x
+	writeFixture(t, root, "contracts/plug/i18n/x.yaml", `id: plug.i18n.x
 summary: "test"
 schema_version: 1
 stability: draft
@@ -424,9 +424,9 @@ strings:
     texts:
       - { locale: zh-CN, text: "conflict" }
     used_by:
-      - { id: platform.errors.x, count: 1 }
+      - { id: plug.errors.x, count: 1 }
 `)
-	writeFixture(t, root, "contracts/platform/i18n/account.yaml", `id: platform.i18n.account
+	writeFixture(t, root, "contracts/plug/i18n/account.yaml", `id: plug.i18n.account
 summary: "test"
 schema_version: 1
 stability: draft
@@ -436,9 +436,9 @@ strings:
     texts:
       - { locale: zh-CN, text: "taken" }
     used_by:
-      - { id: platform.errors.account, count: 1 }
+      - { id: plug.errors.account, count: 1 }
 `)
-	writeFixture(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
+	writeFixture(t, root, "contracts/plug/i18n/common.yaml", `id: plug.i18n.common
 summary: "test"
 schema_version: 1
 stability: draft
@@ -448,7 +448,7 @@ strings:
     texts:
       - { locale: zh-CN, text: "internal" }
     used_by:
-      - { id: platform.errors.common, count: 1 }
+      - { id: plug.errors.common, count: 1 }
 `)
 }
 
@@ -467,9 +467,9 @@ error_codes:
     account: { min: 2000, max: 2999 }
     x: { min: 9000, max: 9999 }
   errors:
-    platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
-    platform.errors.account.errors.AccountNumberTaken: { biz_code: 2002, status: 409 }
-  wire_mapping_fallback: platform.errors.base.errors.CommonInternal
+    plug.errors.x.errors.X: { biz_code: 9001, status: 409 }
+    plug.errors.account.errors.AccountNumberTaken: { biz_code: 2002, status: 409 }
+  wire_mapping_fallback: plug.errors.base.errors.CommonInternal
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -517,14 +517,14 @@ func TestBuildExpandsServiceTypes(t *testing.T) {
 apps:
   api:
     kind: api
-    client: platform.registry.clients.admin
+    client: plug.registry.clients.admin
     timeout_ms: 5000
-    includes: [cap.protocols.http.x]
+    includes: [biz.protocols.http.x]
     generated:
       spec: openapi/x.yaml
 `)
-	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
-owner_client: platform.registry.clients.admin
+	writeFixture(t, root, "contracts/biz/protocols/http/x.yaml", `id: "biz.protocols.http.x"
+owner_client: plug.registry.clients.admin
 mount: {}
 paths:
   admin:
@@ -532,7 +532,7 @@ paths:
       x:
         get:
           id: "get"
-          service: "cap.services.x.services.get"
+          service: "biz.services.x.services.get"
           request: {}
           response:
             "200":
@@ -541,8 +541,8 @@ paths:
                 - { name: Content-Type, required: true, value: application/json, description: "响应体媒体类型" }
               data:
                 kind: json
-                type: cap.services.x.schemas.X`)
-	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+                type: biz.services.x.schemas.X`)
+	writeFixture(t, root, "contracts/biz/services/x.yaml", `id: biz.services.x
 schemas:
   X:
     kind: _types.schemas.object
@@ -553,20 +553,20 @@ services: []
 	writeFixture(t, root, "contracts/data/enums/account.yaml", `id: data.enums
 enums: []
 `)
-	if err := os.MkdirAll(filepath.Join(root, "contracts/capabilities/services"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "contracts/biz/services"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
-	writePlatformVersionsFixture(t, root, "3.1.0")
+	writePlugVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
 	}
 	out := string(files["openapi/x.yaml"])
-	for _, want := range []string{"openapi: 3.1.0", "cap.protocols.http.x.paths.admin.v1.x.get", "properties", "id:"} {
+	for _, want := range []string{"openapi: 3.1.0", "biz.protocols.http.x.paths.admin.v1.x.get", "properties", "id:"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("generated spec missing %q:\n%s", want, out)
 		}
@@ -586,9 +586,9 @@ error_codes:
     account: { min: 2000, max: 2999 }
     x: { min: 9000, max: 9999 }
   errors:
-    platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
-    platform.errors.account.errors.AccountNumberTaken: { biz_code: 2002, status: 409 }
-  wire_mapping_fallback: platform.errors.base.errors.CommonInternal
+    plug.errors.x.errors.X: { biz_code: 9001, status: 409 }
+    plug.errors.account.errors.AccountNumberTaken: { biz_code: 2002, status: 409 }
+  wire_mapping_fallback: plug.errors.base.errors.CommonInternal
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -606,21 +606,21 @@ components:
 apps:
   v1:
     kind: api
-    client: platform.registry.clients.admin
+    client: plug.registry.clients.admin
     timeout_ms: 5000
-    includes: [cap.protocols.http.x]
+    includes: [biz.protocols.http.x]
     generated:
       spec: openapi/v1.yaml
   v2:
     kind: api
-    client: platform.registry.clients.admin
+    client: plug.registry.clients.admin
     timeout_ms: 5000
-    includes: [cap.protocols.http.x]
+    includes: [biz.protocols.http.x]
     generated:
       spec: openapi/v2.yaml
 `)
-	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
-owner_client: platform.registry.clients.admin
+	writeFixture(t, root, "contracts/biz/protocols/http/x.yaml", `id: "biz.protocols.http.x"
+owner_client: plug.registry.clients.admin
 mount: {}
 paths:
   admin:
@@ -628,7 +628,7 @@ paths:
       x:
         get:
           id: "get"
-          service: "cap.services.x.services.get"
+          service: "biz.services.x.services.get"
           request: {}
           response:
             "200":
@@ -637,16 +637,16 @@ paths:
               code: 9001
               msg: "conflict"
 `)
-	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
+	writeFixture(t, root, "contracts/plug/errors/x.yaml", `id: plug.errors.x
 errors:
-  - { id: X, kind: wire, i18n: platform.i18n.x.strings.X, used_by: [] }
+  - { id: X, kind: wire, i18n: plug.i18n.x.strings.X, used_by: [] }
 `)
-	for _, dir := range []string{"contracts/capabilities/services", "contracts/data/entities"} {
+	for _, dir := range []string{"contracts/biz/services", "contracts/data/entities"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
-	writePlatformVersionsFixture(t, root, "3.1.0")
+	writePlugVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -659,7 +659,7 @@ errors:
 		if !strings.Contains(out, "url: /v1") {
 			t.Fatalf("%s missing mount-derived server /v1:\n%s", key, out)
 		}
-		if !strings.Contains(out, "cap.protocols.http.x.paths.admin.v1.x.get") {
+		if !strings.Contains(out, "biz.protocols.http.x.paths.admin.v1.x.get") {
 			t.Fatalf("%s missing shared operation:\n%s", key, out)
 		}
 		if !strings.Contains(out, "biz_code: 9001") {
@@ -678,15 +678,15 @@ func TestBuildEventPayloads(t *testing.T) {
 apps:
   api:
     kind: api
-    client: platform.registry.clients.admin
+    client: plug.registry.clients.admin
     timeout_ms: 5000
     includes: []
     generated:
       spec: openapi/x.yaml
 `)
 	for _, dir := range []string{
-		"contracts/capabilities/protocols/http",
-		"contracts/capabilities/services",
+		"contracts/biz/protocols/http",
+		"contracts/biz/services",
 		"contracts/data/enums",
 		"contracts/data/entities",
 	} {
@@ -694,12 +694,12 @@ apps:
 			t.Fatal(err)
 		}
 	}
-	meta, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "cap.queues.yaml"))
+	meta, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "biz.queues.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeFixture(t, root, "contracts/_meta/cap.queues.yaml", string(meta))
-	writeFixture(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
+	writeFixture(t, root, "contracts/_meta/biz.queues.yaml", string(meta))
+	writeFixture(t, root, "contracts/biz/queues.yaml", `id: biz.queues
 summary: "x"
 schema_version: 1
 stability: draft
@@ -711,18 +711,18 @@ queues:
     payload:
       - { id: id, type: _types.basics.integer, required: true, description: "id" }
       - { id: account, type: data.entities.account, required: true, description: "account" }
-    emitted_by: [ cap.services.x.services.get.steps.emit ]
+    emitted_by: [ biz.services.x.services.get.steps.emit ]
     consumers:
-      - { id: consume, summary: "x", service: cap.services.x.services.get }
+      - { id: consume, summary: "x", service: biz.services.x.services.get }
   - id: send
     summary: "send"
     kind: command
     payload:
       - { id: id, type: _types.customs.Id, required: true, description: "message id" }
       - { id: order_id, type: _types.basics.integer, required: true, description: "id" }
-    emitted_by: [ cap.services.x.services.get.steps.emit ]
+    emitted_by: [ biz.services.x.services.get.steps.emit ]
     consumers:
-      - { id: send, summary: "x", service: cap.services.x.services.get }
+      - { id: send, summary: "x", service: biz.services.x.services.get }
 `)
 	writeFixture(t, root, "contracts/data/entities/account.yaml", `id: data.entities.account
 model:
@@ -730,7 +730,7 @@ model:
 fields:
   - { id: id, json_name: id, type: _types.basics.integer, description: "id" }
 `)
-	writePlatformVersionsFixture(t, root, "3.1.0")
+	writePlugVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -753,7 +753,7 @@ fields:
 
 func TestLoadHTTPRouteIndex(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, root, "contracts/capabilities/routes.yaml", `id: cap.routes
+	writeFixture(t, root, "contracts/biz/routes.yaml", `id: biz.routes
 summary: x
 schema_version: 1
 stability: draft
@@ -805,14 +805,14 @@ func TestBuildTextResponse(t *testing.T) {
 apps:
   api:
     kind: api
-    client: platform.registry.clients.admin
+    client: plug.registry.clients.admin
     timeout_ms: 5000
-    includes: [cap.protocols.http.x]
+    includes: [biz.protocols.http.x]
     generated:
       spec: openapi/x.yaml
 `)
-	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
-owner_client: platform.registry.clients.admin
+	writeFixture(t, root, "contracts/biz/protocols/http/x.yaml", `id: "biz.protocols.http.x"
+owner_client: plug.registry.clients.admin
 mount: {}
 paths:
   admin:
@@ -820,7 +820,7 @@ paths:
       x:
         get:
           id: get
-          service: cap.services.x.services.get
+          service: biz.services.x.services.get
           request: {}
           response:
             "200":
@@ -831,7 +831,7 @@ paths:
                 kind: text
                 type: _types.basics.string
 `)
-	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+	writeFixture(t, root, "contracts/biz/services/x.yaml", `id: biz.services.x
 schemas: {}
 services: []
 `)
@@ -841,7 +841,7 @@ enums: []
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writePlatformVersionsFixture(t, root, "3.1.0")
+	writePlugVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -865,34 +865,34 @@ func TestBuildFormBody(t *testing.T) {
 apps:
   api:
     kind: api
-    client: platform.registry.clients.admin
+    client: plug.registry.clients.admin
     timeout_ms: 5000
-    includes: [cap.protocols.http.x]
+    includes: [biz.protocols.http.x]
     generated:
       spec: openapi/x.yaml
 `)
-	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
-owner_client: platform.registry.clients.admin
+	writeFixture(t, root, "contracts/biz/protocols/http/x.yaml", `id: "biz.protocols.http.x"
+owner_client: plug.registry.clients.admin
 mount: {}
 paths:
   admin:
     v1:
       x:
         post:
-          id: cap.protocols.http.x.create
-          service: cap.services.x.services.create
+          id: biz.protocols.http.x.create
+          service: biz.services.x.services.create
           request:
             headers:
               - { name: Content-Type, required: true, value: application/x-www-form-urlencoded, description: "body" }
             body:
               kind: form
-              type: cap.services.x.schemas.Input
-              to: cap.services.x.services.create.params.input
+              type: biz.services.x.schemas.Input
+              to: biz.services.x.services.create.params.input
           response:
             "204":
               msg: "OK"
 `)
-	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+	writeFixture(t, root, "contracts/biz/services/x.yaml", `id: biz.services.x
 schemas:
   Input:
     kind: _types.schemas.object
@@ -906,7 +906,7 @@ enums: []
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writePlatformVersionsFixture(t, root, "3.1.0")
+	writePlugVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -929,34 +929,34 @@ func TestBuildMultipartBody(t *testing.T) {
 apps:
   api:
     kind: api
-    client: platform.registry.clients.admin
+    client: plug.registry.clients.admin
     timeout_ms: 5000
-    includes: [cap.protocols.http.x]
+    includes: [biz.protocols.http.x]
     generated:
       spec: openapi/x.yaml
 `)
-	writeFixture(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: "cap.protocols.http.x"
-owner_client: platform.registry.clients.admin
+	writeFixture(t, root, "contracts/biz/protocols/http/x.yaml", `id: "biz.protocols.http.x"
+owner_client: plug.registry.clients.admin
 mount: {}
 paths:
   admin:
     v1:
       x:
         post:
-          id: cap.protocols.http.x.create
-          service: cap.services.x.services.create
+          id: biz.protocols.http.x.create
+          service: biz.services.x.services.create
           request:
             headers:
               - { name: Content-Type, required: true, value: multipart/form-data, description: "body" }
             body:
               kind: multipart
-              type: cap.services.x.schemas.UploadInput
-              to: cap.services.x.services.create.params.input
+              type: biz.services.x.schemas.UploadInput
+              to: biz.services.x.services.create.params.input
           response:
             "204":
               msg: "OK"
 `)
-	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+	writeFixture(t, root, "contracts/biz/services/x.yaml", `id: biz.services.x
 schemas:
   UploadInput:
     kind: _types.schemas.object
@@ -970,7 +970,7 @@ enums: []
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writePlatformVersionsFixture(t, root, "3.1.0")
+	writePlugVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -983,7 +983,7 @@ enums: []
 	}
 }
 
-func TestBuildInjectsPlatformComponents(t *testing.T) {
+func TestBuildInjectsPlugComponents(t *testing.T) {
 	root := t.TempDir()
 	writeTypes(t, root)
 	writeHTTPPolicyFixture(t, root, `clients: [admin]
@@ -997,9 +997,9 @@ error_codes:
     account: { min: 2000, max: 2999 }
     x: { min: 9000, max: 9999 }
   errors:
-    platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
-    platform.errors.account.errors.AccountNumberTaken: { biz_code: 2002, status: 409 }
-  wire_mapping_fallback: platform.errors.base.errors.CommonInternal
+    plug.errors.x.errors.X: { biz_code: 9001, status: 409 }
+    plug.errors.account.errors.AccountNumberTaken: { biz_code: 2002, status: 409 }
+  wire_mapping_fallback: plug.errors.base.errors.CommonInternal
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -1030,13 +1030,13 @@ components:
 apps:
   api:
     kind: api
-    client: platform.registry.clients.admin
+    client: plug.registry.clients.admin
     timeout_ms: 5000
-    includes: [cap.protocols.http.a]
+    includes: [biz.protocols.http.a]
     generated:
       spec: openapi/x.yaml
 `)
-	writeFixture(t, root, "contracts/capabilities/routes.yaml", `id: cap.routes
+	writeFixture(t, root, "contracts/biz/routes.yaml", `id: biz.routes
 summary: "x"
 schema_version: 1
 stability: draft
@@ -1046,18 +1046,18 @@ http:
     v1:
       a: { get: { auth: Bearer, permissions: [ ] } }
 `)
-	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
-owner_client: platform.registry.clients.admin
+	writeFixture(t, root, "contracts/biz/protocols/http/a.yaml", `id: "biz.protocols.http.a"
+owner_client: plug.registry.clients.admin
 mount: {}
 paths:
   admin:
     v1:
       a:
         get:
-          id: cap.protocols.http.a.paths.admin.v1.a.get
-          service: cap.services.x.services.get
+          id: biz.protocols.http.a.paths.admin.v1.a.get
+          service: biz.services.x.services.get
           summary: "a"
-          used_by: [feature.pages.x]
+          used_by: [view.pages.x]
           request: {}
           response:
             "200":
@@ -1066,12 +1066,12 @@ paths:
                 - { name: Content-Type, required: true, value: application/json, description: "响应体媒体类型" }
               data:
                 kind: json
-                type: cap.services.x.schemas.X
+                type: biz.services.x.schemas.X
             "409":
               code: 9001
               msg: "conflict"
 `)
-	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+	writeFixture(t, root, "contracts/biz/services/x.yaml", `id: biz.services.x
 schemas:
   X:
     kind: _types.schemas.object
@@ -1079,16 +1079,16 @@ schemas:
       - { id: id, schema: { type: _types.basics.integer }, required: true, description: "id" }
 services: []
 `)
-	writeFixture(t, root, "contracts/platform/errors/x.yaml", `id: platform.errors.x
+	writeFixture(t, root, "contracts/plug/errors/x.yaml", `id: plug.errors.x
 errors:
-  - { id: X, kind: wire, i18n: platform.i18n.x.strings.X, used_by: [] }
+  - { id: X, kind: wire, i18n: plug.i18n.x.strings.X, used_by: [] }
 `)
 	for _, dir := range []string{"contracts/data/enums", "contracts/data/entities"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
-	writePlatformVersionsFixture(t, root, "3.1.0")
+	writePlugVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
@@ -1129,9 +1129,9 @@ error_codes:
     account: { min: 2000, max: 2999 }
     x: { min: 9000, max: 9999 }
   errors:
-    platform.errors.x.errors.X: { biz_code: 9001, status: 409 }
-    platform.errors.account.errors.AccountNumberTaken: { biz_code: 2002, status: 409 }
-  wire_mapping_fallback: platform.errors.base.errors.CommonInternal
+    plug.errors.x.errors.X: { biz_code: 9001, status: 409 }
+    plug.errors.account.errors.AccountNumberTaken: { biz_code: 2002, status: 409 }
+  wire_mapping_fallback: plug.errors.base.errors.CommonInternal
 body_types:
   json: application/json
   form: application/x-www-form-urlencoded
@@ -1149,22 +1149,22 @@ components:
 apps:
   api:
     kind: api
-    client: platform.registry.clients.admin
+    client: plug.registry.clients.admin
     timeout_ms: 5000
-    includes: [cap.protocols.http.a]
+    includes: [biz.protocols.http.a]
     generated:
       spec: openapi/x.yaml
 `)
-	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
-owner_client: platform.registry.clients.admin
+	writeFixture(t, root, "contracts/biz/protocols/http/a.yaml", `id: "biz.protocols.http.a"
+owner_client: plug.registry.clients.admin
 mount: {}
 paths:
   admin:
     v1:
       a:
         post:
-          id: "cap.protocols.http.a.create"
-          service: "cap.services.x.services.create"
+          id: "biz.protocols.http.a.create"
+          service: "biz.services.x.services.create"
           request: {}
           response:
             "204":
@@ -1173,27 +1173,27 @@ paths:
               code: 2002
               msg: "conflict"
 `)
-	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+	writeFixture(t, root, "contracts/biz/services/x.yaml", `id: biz.services.x
 schemas: {}
 services: []
 `)
 	writeFixture(t, root, "contracts/data/enums/account.yaml", `id: data.enums
 enums: []
 `)
-	writeFixture(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
+	writeFixture(t, root, "contracts/plug/errors/account.yaml", `id: plug.errors.account
 errors:
-  - { id: AccountNumberTaken, kind: wire, i18n: platform.i18n.account.strings.NumberTaken, used_by: [] }
+  - { id: AccountNumberTaken, kind: wire, i18n: plug.i18n.account.strings.NumberTaken, used_by: [] }
 `)
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writePlatformVersionsFixture(t, root, "3.1.0")
+	writePlugVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
 	}
 	out := string(files["openapi/x.yaml"])
-	for _, want := range []string{"x-error-codes:", "code: platform.errors.account.errors.AccountNumberTaken", "biz_code: 2002", "msg: taken"} {
+	for _, want := range []string{"x-error-codes:", "code: plug.errors.account.errors.AccountNumberTaken", "biz_code: 2002", "msg: taken"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("generated spec missing %q:\n%s", want, out)
 		}
@@ -1210,14 +1210,14 @@ func TestBuildFiltersByClient(t *testing.T) {
 apps:
   admin:
     kind: api
-    client: platform.registry.clients.admin
+    client: plug.registry.clients.admin
     timeout_ms: 5000
-    includes: [cap.protocols.http.a, cap.protocols.http.b]
+    includes: [biz.protocols.http.a, biz.protocols.http.b]
     generated:
       spec: openapi/admin.yaml
 `)
-	writeFixture(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: "cap.protocols.http.a"
-owner_client: platform.registry.clients.admin
+	writeFixture(t, root, "contracts/biz/protocols/http/a.yaml", `id: "biz.protocols.http.a"
+owner_client: plug.registry.clients.admin
 mount: {}
 paths:
   admin:
@@ -1225,14 +1225,14 @@ paths:
       admin:
         get:
           id: "admin"
-          service: "cap.services.x.services.get"
+          service: "biz.services.x.services.get"
           request: {}
           response:
             "204":
               msg: "OK"
 `)
-	writeFixture(t, root, "contracts/capabilities/protocols/http/b.yaml", `id: "cap.protocols.http.b"
-owner_client: platform.registry.clients.user
+	writeFixture(t, root, "contracts/biz/protocols/http/b.yaml", `id: "biz.protocols.http.b"
+owner_client: plug.registry.clients.user
 mount: {}
 paths:
   user:
@@ -1240,13 +1240,13 @@ paths:
       user:
         get:
           id: "user"
-          service: "cap.services.x.services.get"
+          service: "biz.services.x.services.get"
           request: {}
           response:
             "204":
               msg: "OK"
 `)
-	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+	writeFixture(t, root, "contracts/biz/services/x.yaml", `id: biz.services.x
 schemas: {}
 services: []
 `)
@@ -1256,16 +1256,16 @@ enums: []
 	if err := os.MkdirAll(filepath.Join(root, "contracts/data/entities"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writePlatformVersionsFixture(t, root, "3.1.0")
+	writePlugVersionsFixture(t, root, "3.1.0")
 	files, err := Build(root)
 	if err != nil {
 		t.Fatal(err)
 	}
 	out := string(files["openapi/admin.yaml"])
-	if !strings.Contains(out, "cap.protocols.http.a.paths.admin.v1.admin.get") {
+	if !strings.Contains(out, "biz.protocols.http.a.paths.admin.v1.admin.get") {
 		t.Fatalf("admin operation filtered out:\n%s", out)
 	}
-	if strings.Contains(out, "cap.protocols.http.b.paths.user.v1.user.get") || strings.Contains(out, "/user:") {
+	if strings.Contains(out, "biz.protocols.http.b.paths.user.v1.user.get") || strings.Contains(out, "/user:") {
 		t.Fatalf("user operation leaked into admin spec:\n%s", out)
 	}
 }

@@ -5,12 +5,12 @@ import (
 	"testing"
 )
 
-func TestFeatureWidgetsContract(t *testing.T) {
+func TestViewWidgetsContract(t *testing.T) {
 	root := repoRoot(t)
 	c := &Checker{root: root}
-	c.checkFeatureWidgets()
+	c.checkViewWidgets()
 	if errs := strings.Join(c.errs, "\n"); errs != "" {
-		t.Fatalf("feature.widgets contract reported errors:\n%s", errs)
+		t.Fatalf("view.widgets contract reported errors:\n%s", errs)
 	}
 }
 

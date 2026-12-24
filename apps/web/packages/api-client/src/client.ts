@@ -31,7 +31,7 @@ export function createApiClient(options: ApiOptions = {}): ApiClient {
   async function call(operation: string, params: Record<string, unknown> = {}): Promise<unknown> {
     const spec = operations[operation]
     if (!spec) {
-      throw new ApiError('platform.errors.base.errors.CommonNotFound', 404, `unknown operation ${operation}`)
+      throw new ApiError('plug.errors.base.errors.CommonNotFound', 404, `unknown operation ${operation}`)
     }
 
     const rest: Record<string, unknown> = { ...params }
@@ -39,7 +39,7 @@ export function createApiClient(options: ApiOptions = {}): ApiClient {
     for (const name of spec.pathParams) {
       const value = rest[name]
       if (value === undefined || value === null || value === '') {
-        throw new ApiError('platform.errors.base.errors.CommonBadRequest', 400, `missing path parameter ${name}`)
+        throw new ApiError('plug.errors.base.errors.CommonBadRequest', 400, `missing path parameter ${name}`)
       }
       path = path.replace(`{${name}}`, encodeURIComponent(String(value)))
       delete rest[name]
@@ -85,7 +85,7 @@ export function createApiClient(options: ApiOptions = {}): ApiClient {
         typeof raw === 'number'
           ? (errorCodes[raw] ?? `HTTP_${response.status}`)
           : typeof raw === 'string'
-            ? raw.startsWith('platform.') ? raw : `platform.errors.${raw}`
+            ? raw.startsWith('plug.') ? raw : `plug.errors.${raw}`
             : `HTTP_${response.status}`
       const message = typeof payload?.msg === 'string' ? payload.msg : undefined
       throw new ApiError(code, response.status, message)

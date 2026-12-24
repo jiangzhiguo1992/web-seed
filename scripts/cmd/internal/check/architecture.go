@@ -1,4 +1,4 @@
-// architecture.go 校验 platform.architecture：
+// architecture.go 校验 plug.architecture：
 // apps 源码文件/目录树（id/props/children，规则隐式文件 + 显式特殊文件）、忽略模式、
 // 目录增长规则、public 访问与 apps 内模式化级联映射。
 package check
@@ -17,13 +17,13 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-const archContractRel = "contracts/platform/architecture.yaml"
+const archContractRel = "contracts/plug/architecture.yaml"
 
 var archEntryIDRe = regexp.MustCompile(`^[^/\\\s]+$`)
 var archKebabRe = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 var archFormatRe = regexp.MustCompile(`^(\.[A-Za-z0-9][A-Za-z0-9_.-]*|[A-Za-z][A-Za-z0-9_.-]*)$`)
 
-// archNode 是 platform.architecture.tree 的一个节点；Path 为从根拼接的 path ID。
+// archNode 是 plug.architecture.tree 的一个节点；Path 为从根拼接的 path ID。
 type archNode struct {
 	ID          string
 	Path        string
@@ -266,7 +266,7 @@ func (c *Checker) loadArchTreeFromDoc(doc map[string]any) *archTree {
 	return t
 }
 
-// loadArchitectureDoc 读取 platform.architecture 实例；不存在时返回 nil。
+// loadArchitectureDoc 读取 plug.architecture 实例；不存在时返回 nil。
 func (c *Checker) loadArchitectureDoc() map[string]any {
 	doc, err := c.loadYAML(filepath.Join(c.root, archContractRel))
 	if err != nil {
@@ -399,7 +399,7 @@ func (c *Checker) expandArchImplicitFiles(t *archTree) {
 	}
 }
 
-// checkArchitecture 是 platform.architecture 的统一入口。
+// checkArchitecture 是 plug.architecture 的统一入口。
 func (c *Checker) checkArchitecture() {
 	if c.skipCodeLayout {
 		return
@@ -1132,7 +1132,7 @@ func archAnalyzeRelations(root string, doc map[string]any) ([]string, []ArchRela
 			continue
 		}
 		if !archTemplateInApps(r.Primary) {
-			addProblem("primary %q must stay within apps/; platform.architecture only governs apps/", r.Primary)
+			addProblem("primary %q must stay within apps/; plug.architecture only governs apps/", r.Primary)
 			continue
 		}
 		mappedPatterns := make([]*archPattern, 0, len(r.Mapped))
@@ -1150,7 +1150,7 @@ func archAnalyzeRelations(root string, doc map[string]any) ([]string, []ArchRela
 				continue
 			}
 			if !archTemplateInApps(rawMapped) {
-				addProblem("mapped %q must stay within apps/; platform.architecture only governs apps/", rawMapped)
+				addProblem("mapped %q must stay within apps/; plug.architecture only governs apps/", rawMapped)
 				badPattern = true
 				continue
 			}
@@ -1330,12 +1330,12 @@ func archAnalyzeTemplateRelation(root string, r archRelation, primary *archPatte
 // archAnalyzePathRelation 处理无占位符的字面文件关系；目录不是合法的关系端点。
 func archAnalyzePathRelation(root string, r archRelation, addProblem func(string, ...any), addFinding func(ArchRelationFinding)) {
 	if !strings.HasPrefix(r.Primary, "apps/") {
-		addProblem("primary %q must stay within apps/; platform.architecture only governs apps/", r.Primary)
+		addProblem("primary %q must stay within apps/; plug.architecture only governs apps/", r.Primary)
 		return
 	}
 	for _, mappedRaw := range r.Mapped {
 		if !strings.HasPrefix(mappedRaw, "apps/") {
-			addProblem("mapped %q must stay within apps/; platform.architecture only governs apps/", mappedRaw)
+			addProblem("mapped %q must stay within apps/; plug.architecture only governs apps/", mappedRaw)
 			return
 		}
 	}
@@ -1394,7 +1394,7 @@ type ArchRelationFinding struct {
 	Detail   string
 }
 
-// ArchitectureRelationFindings 只读巡检 platform.architecture.relations：
+// ArchitectureRelationFindings 只读巡检 plug.architecture.relations：
 // primary 存在而 mapped 缺失时给出“按 primary 重建”的提示；
 // primary 缺失而 mapped 仍存在时给出“跟随 primary 删除”的提示。
 func ArchitectureRelationFindings(root string) []ArchRelationFinding {

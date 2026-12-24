@@ -394,7 +394,7 @@ func (c *Checker) collectTypeFields(typ string, out map[string]string, seen map[
 		}
 		return
 	}
-	if strings.HasPrefix(typ, "cap.services.") && strings.Contains(typ, ".schemas.") {
+	if strings.HasPrefix(typ, "biz.services.") && strings.Contains(typ, ".schemas.") {
 		def := c.methodTypeDefs[typ]
 		if def == nil {
 			return
@@ -500,7 +500,7 @@ func (c *Checker) collectTypeFieldTypes(typ string, out map[string]string, seen 
 		}
 		return
 	}
-	if strings.HasPrefix(typ, "cap.services.") && strings.Contains(typ, ".schemas.") {
+	if strings.HasPrefix(typ, "biz.services.") && strings.Contains(typ, ".schemas.") {
 		def := c.methodTypeDefs[typ]
 		if def == nil {
 			return
@@ -542,7 +542,7 @@ func (c *Checker) collectTypeFieldTypes(typ string, out map[string]string, seen 
 	}
 }
 
-// errorCodeName 取错误码短名；错误码必须是全限定 platform.errors.<module>.errors.<CODE>。
+// errorCodeName 取错误码短名；错误码必须是全限定 plug.errors.<module>.errors.<CODE>。
 func errorCodeName(ref string) string {
 	if _, code, ok := contractid.SplitError(ref); ok {
 		return code

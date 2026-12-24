@@ -52,10 +52,10 @@ web-seed/
 │   ├── _meta/                   #   契约字段规范 + 类型默认值（data.tables / data.enums / _types / _widgets / _styles）
 │   ├── project.yaml             #   项目元信息（derive 唯一输入）
 │   ├── data/                    #   ① 数据：tables（真相源）/ entities / queries
-│   ├── capabilities/            #   ② 能力层：methods / flows + protocols/http
-│   ├── capabilities/               #   ③ 服务 / 规则 / 状态机 / 事件 / 协议
-│   ├── features/                #   ④ 功能：routes / pages / flows
-│   └── platform/                #   ⑤ 横切：环境/版本矩阵/错误/HTTP/质量/配置/架构
+│   ├── biz/            #   ② 能力层：methods / flows + protocols/http
+│   ├── biz/               #   ③ 服务 / 规则 / 状态机 / 事件 / 协议
+│   ├── view/                #   ④ 功能：routes / pages / flows
+│   └── plug/                #   ⑤ 横切：环境/版本矩阵/错误/HTTP/质量/配置/架构
 │
 ├── docs/                        [C] 文档层（面向 AI + 人）
 │   ├── index.md                 #   唯一地图，AI 先读
@@ -68,10 +68,10 @@ web-seed/
 │   ├── api/                     [C] Go 后端（单 module，多 cmd，多应用装配）
 │   │   ├── cmd/adminapi/         #   管理端 API 入口
 │   │   ├── internal/
-│   │   │   ├── platform/        #   基础设施：config、httpserver（P3 扩 database/observability/security）
+│   │   │   ├── plug/        #   基础设施：config、httpserver（P3 扩 database/observability/security）
 │   │   │   ├── modules/         [P] 业务模块：service + repo，不依赖 HTTP
 │   │   │   ├── composition/adminapi/ #   应用装配 + handlers/[P] 契约适配器
-│   │   │   └── generated/       [P] 生成物（openapi / db / capabilities / features / 常量）
+│   │   │   └── generated/       [P] 生成物（openapi / db / biz / view / 常量）
 │   │   ├── migrations/          [P]
 │   │   ├── queries/             [P]
 │   │   └── go.mod  .dockerignore
@@ -80,7 +80,7 @@ web-seed/
 │       ├── admin/               [C] 管理端前端（模板默认端）
 │       │   ├── src/app/         [P] router / providers / layouts
 │       │   ├── src/pages/       [P] 路由级视图
-│       │   ├── src/features/    [P] 用户动作
+│       │   ├── src/view/    [P] 用户动作
 │       │   ├── src/shared/      [P] ui / api / lib
 │       │   └── vite.config.ts  tsconfig.json
 │       └── packages/            [C] 前端共享包
@@ -104,7 +104,7 @@ web-seed/
 | `apps/api/cmd` | 启动与关闭 | 业务逻辑 |
 | `apps/api/internal/composition` | 选模块、挂路由、聚合 handler | 业务分支、直接访问 DB |
 | `apps/api/internal/modules` | 业务能力 | 依赖 HTTP 契约、跨模块横向 import |
-| `apps/api/internal/platform` | 基础设施 | 依赖业务 |
+| `apps/api/internal/plug` | 基础设施 | 依赖业务 |
 | `apps/web/*/src/app` | 应用装配 | 业务规则 |
 | `apps/web/packages/ui-kit` | 无业务的基础组件 | 业务组件、请求 |
 
@@ -133,7 +133,7 @@ web-seed/
 ## 4. 快速开始
 
 前置：Go 1.27+、Node 26+、pnpm 12+、Docker 24.0+ 与 Docker Compose 2.20+（仅本地依赖需要）；
-完整版本基线以 `contracts/platform/versions.yaml`（`platform.versions`）为准。
+完整版本基线以 `contracts/plug/versions.yaml`（`plug.versions`）为准。
 
 ```bash
 pnpm -C apps/web install   # 只在前端 workspace 安装依赖；Node 版本见 apps/web/.nvmrc；根目录不得出现 node_modules
@@ -186,7 +186,7 @@ make build-web        # apps/web/admin/dist
 | `make doctor` | 编译、格式、文档、生成物健康检查 |
 | `make check-docs` | 校验文档关键路径与相对链接 |
 | `make compose-up` / `down` | 本地 PostgreSQL + Redis（`deploys/compose.yaml`） |
-| `make versions-report` | 打印全仓外部版本矩阵摘要；发现漂移时提示需同步的 `platform.versions` 条目 |
+| `make versions-report` | 打印全仓外部版本矩阵摘要；发现漂移时提示需同步的 `plug.versions` 条目 |
 | `make deploy-check` | 校验 Dockerfile 构建上下文与 `deploys/compose.yaml` 配置 |
 | `make deploy-build` | 实际构建 API / Web 镜像（需要 Docker daemon 与镜像仓库网络） |
 | `make derive` | 派生新项目（读取 `contracts/project.yaml` 的 `derive` 区块） |
@@ -216,7 +216,7 @@ make build-web        # apps/web/admin/dist
 - 禁止先写实现后补契约
 - 禁止手改 `generated/`
 - 禁止绕过 `apps/web/packages/api-client` 直连 `fetch`
-- 禁止在 `features` 契约里直接引用 `data.*`（页面必须走 capability）
+- 禁止在 `view` 契约里直接引用 `data.*`（页面必须走 biz）
 - CI 必须 `make gen && git diff --exit-code` + `make gen-check` + 全量工具测试
 
 当前已可用的闸门见 `docs/guides/architecture.md` 附录 A。
@@ -240,7 +240,7 @@ make derive project=<name> module=<go module> scope=<npm scope> [display=<展示
    - 删除 `derive.delete_after_derive` 列出的模板文件
    - 写 `docs/DERIVED.md`，记录来源模板版本与派生参数
    - 安全边界：跳过 `.env` / `.env.local` / `.env.*.local`、符号链接、硬链接及超过 16 MiB 的文件，避免改写仓库外文件或无界占用内存
-5. 删除示例契约与实现（未列入 `delete_after_derive`，按需手工清理）：`data/tables/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/entities/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/queries/{account,auth,token,verification}.yaml`、`capabilities/protocols/http/{account,auth}.yaml`、`capabilities/services/{account,auth,token,verification}.yaml`、`capabilities/lifecycles/{account,auth_contact,auth_pwd,token,verification}.yaml`、`capabilities/{topics,crons,dispatches}.yaml` 中的示例项、`features/{pages,flows}/account_*.yaml` 及对应代码
+5. 删除示例契约与实现（未列入 `delete_after_derive`，按需手工清理）：`data/tables/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/entities/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/queries/{account,auth,token,verification}.yaml`、`biz/protocols/http/{account,auth}.yaml`、`biz/services/{account,auth,token,verification}.yaml`、`biz/lifecycles/{account,auth_contact,auth_pwd,token,verification}.yaml`、`biz/{topics,crons,dispatches}.yaml` 中的示例项、`view/{pages,flows}/account_*.yaml` 及对应代码
 6. 执行 `make gen-env` 生成 `apps/build/contracts/env.example`（gitignored 参考模板），按需配置环境变量（`.env.local` 不会被自动加载，需显式注入）
 
 ---

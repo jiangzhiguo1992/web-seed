@@ -9,7 +9,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
-const validAccessDoc = `id: platform.access
+const validAccessDoc = `id: plug.access
 summary: "x"
 schema_version: 1
 stability: draft
@@ -19,20 +19,20 @@ audits:
     - id: xPost
       table: data.storage.tables.postgres.webseed.audit_backend_log
       record: backend
-      event: cap.queues.queues.AuditEvent
-      protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'
+      event: biz.queues.queues.AuditEvent
+      protocol: 'biz.protocols.http.x.paths.admin.v1.x/{id}.post'
   frontend:
     - id: xFrontend
       table: data.storage.tables.postgres.webseed.audit_frontend_log
       record: frontend
-      event: feature.topics.broadcasts.eventT
-      action: feature.pages.p.actions.notify.steps.notifying
+      event: view.topics.broadcasts.eventT
+      action: view.pages.p.actions.notify.steps.notifying
 limits:
-  - { id: xGlobal, kind: global, count: 100, window_seconds: 60, protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post', cap.protocols.http.x.paths.admin.v1.x.get, cap.protocols.http.x.paths.admin.v1.audit/report.post ] }
-  - { id: xAccount, kind: account, count: 10, window_seconds: 60, protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post' ] }
+  - { id: xGlobal, kind: global, count: 100, window_seconds: 60, protocols: [ 'biz.protocols.http.x.paths.admin.v1.x/{id}.post', biz.protocols.http.x.paths.admin.v1.x.get, biz.protocols.http.x.paths.admin.v1.audit/report.post ] }
+  - { id: xAccount, kind: account, count: 10, window_seconds: 60, protocols: [ 'biz.protocols.http.x.paths.admin.v1.x/{id}.post' ] }
 auths:
   http:
-    - 'cap.protocols.http.x.paths.admin.v1.x/{id}.post'
+    - 'biz.protocols.http.x.paths.admin.v1.x/{id}.post'
 records:
   fields:
     backend:
@@ -118,7 +118,7 @@ records:
         - trigger
         - page_route
         - app_version
-        - platform
+        - plug
         - locale
         - timezone
         - role
@@ -154,7 +154,7 @@ records:
       used_by: [ xFrontend ]
 `
 
-const accessAuditSchema = `id: cap.services.audit
+const accessAuditSchema = `id: biz.services.audit
 schemas:
   AuditEvent:
     kind: _types.schemas.object
@@ -193,7 +193,7 @@ schemas:
       - { id: count, schema: { type: _types.basics.integer.32 }, nullable: true }
 `
 
-const accessXSchema = `id: cap.services.x
+const accessXSchema = `id: biz.services.x
 schemas:
   CreateXInput:
     kind: _types.schemas.object
@@ -202,11 +202,11 @@ schemas:
       - { id: note, schema: { type: _types.basics.string }, required: false, nullable: true }
 `
 
-const accessPageDoc = `id: feature.pages.p
+const accessPageDoc = `id: view.pages.p
 actions:
   notify:
     steps:
-      - { id: notifying, kind: broadcasts, broadcast: feature.topics.broadcasts.eventT }
+      - { id: notifying, kind: broadcasts, broadcast: view.topics.broadcasts.eventT }
 `
 
 const accessAuditBackendColumns = `columns:
@@ -269,7 +269,7 @@ const accessAuditFrontendColumns = `columns:
   - { id: client, type: _types.basics.string, nullable: false }
   - { id: page_route, type: _types.basics.string, nullable: true }
   - { id: app_version, type: _types.basics.string, nullable: true }
-  - { id: platform, type: _types.basics.string, nullable: true }
+  - { id: plug, type: _types.basics.string, nullable: true }
   - { id: locale, type: _types.basics.string, nullable: true }
   - { id: timezone, type: _types.basics.string, nullable: true }
   - { id: role, type: _types.basics.string, nullable: true }
@@ -282,56 +282,56 @@ const accessAuditFrontendColumns = `columns:
 func writeAccessSupport(t *testing.T, root string) {
 	t.Helper()
 	actualRoot := repoRoot(t)
-	for _, name := range []string{"feature.pages.yaml", "feature.iframes.yaml", "feature.popups.yaml"} {
+	for _, name := range []string{"view.pages.yaml", "view.iframes.yaml", "view.popups.yaml"} {
 		b, err := os.ReadFile(filepath.Join(actualRoot, "contracts/_meta", name))
 		if err != nil {
 			t.Fatal(err)
 		}
-		writeCapFile(t, root, "contracts/_meta/"+name, string(b))
+		writeFixtureFile(t, root, "contracts/_meta/"+name, string(b))
 	}
-	writeCapFile(t, root, "contracts/data/tables/audit_backend_log.yaml", "id: data.tables.audit_backend_log\ntable:\n  name: audit_backend_log\n"+accessAuditBackendColumns)
-	writeCapFile(t, root, "contracts/data/tables/audit_frontend_log.yaml", "id: data.tables.audit_frontend_log\ntable:\n  name: audit_frontend_log\n"+accessAuditFrontendColumns)
-	writeCapFile(t, root, "contracts/data/storage.yaml", "id: data.storage\ntables:\n  postgres:\n    webseed:\n      audit_backend_log: { table: data.tables.audit_backend_log }\n      audit_frontend_log: { table: data.tables.audit_frontend_log }\n")
-	writeCapFile(t, root, "contracts/capabilities/services/audit.yaml", accessAuditSchema)
-	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", accessXSchema)
-	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `queues:
+	writeFixtureFile(t, root, "contracts/data/tables/audit_backend_log.yaml", "id: data.tables.audit_backend_log\ntable:\n  name: audit_backend_log\n"+accessAuditBackendColumns)
+	writeFixtureFile(t, root, "contracts/data/tables/audit_frontend_log.yaml", "id: data.tables.audit_frontend_log\ntable:\n  name: audit_frontend_log\n"+accessAuditFrontendColumns)
+	writeFixtureFile(t, root, "contracts/data/storage.yaml", "id: data.storage\ntables:\n  postgres:\n    webseed:\n      audit_backend_log: { table: data.tables.audit_backend_log }\n      audit_frontend_log: { table: data.tables.audit_frontend_log }\n")
+	writeFixtureFile(t, root, "contracts/biz/services/audit.yaml", accessAuditSchema)
+	writeFixtureFile(t, root, "contracts/biz/services/x.yaml", accessXSchema)
+	writeFixtureFile(t, root, "contracts/biz/queues.yaml", `queues:
   - id: AuditEvent
     payload:
-      - { id: record, type: cap.services.audit.schemas.AuditEvent, required: true }
+      - { id: record, type: biz.services.audit.schemas.AuditEvent, required: true }
   - id: Other
     payload:
       - { id: account_id, type: _types.customs.Id, required: true }
 `)
-	writeCapFile(t, root, "contracts/features/topics.yaml", `broadcasts:
+	writeFixtureFile(t, root, "contracts/view/topics.yaml", `broadcasts:
   - id: eventT
     payload:
       - { id: id, type: _types.customs.Id, required: true }
     publishers:
-      - feature.pages.p.actions.notify.steps.notifying
+      - view.pages.p.actions.notify.steps.notifying
 `)
-	writeCapFile(t, root, "contracts/features/pages/p.yaml", accessPageDoc)
-	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
-owner_module: platform.registry.modules.account
+	writeFixtureFile(t, root, "contracts/view/pages/p.yaml", accessPageDoc)
+	writeFixtureFile(t, root, "contracts/biz/protocols/http/x.yaml", `id: biz.protocols.http.x
+owner_module: plug.registry.modules.account
 paths:
   admin:
     v1:
       x/{id}:
         post:
-          service: cap.services.x.services.post
+          service: biz.services.x.services.post
           request:
             path:
-              - { name: id, type: _types.customs.Id, description: "x", to: cap.services.x.services.post.params.id }
-            body: { kind: json, type: cap.services.x.schemas.CreateXInput }
+              - { name: id, type: _types.customs.Id, description: "x", to: biz.services.x.services.post.params.id }
+            body: { kind: json, type: biz.services.x.schemas.CreateXInput }
       x:
         get:
-          service: cap.services.x.services.get
+          service: biz.services.x.services.get
       audit/report:
         post:
-          service: cap.services.audit.services.Report
+          service: biz.services.audit.services.Report
           request:
-            body: { kind: json, type: cap.services.audit.schemas.AuditReportInput }
+            body: { kind: json, type: biz.services.audit.schemas.AuditReportInput }
 `)
-	writeCapFile(t, root, "contracts/capabilities/routes.yaml", `id: cap.routes
+	writeFixtureFile(t, root, "contracts/biz/routes.yaml", `id: biz.routes
 http:
   admin:
     v1:
@@ -342,7 +342,7 @@ http:
       audit/report:
         post: { auth: None }
 `)
-	writeCapFile(t, root, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
+	writeFixtureFile(t, root, "contracts/plug/protocol/http/middleware.yaml", `id: plug.protocol.http.middleware
 chain:
   - id: request_id
     description: "x"
@@ -355,7 +355,7 @@ chain:
   - id: audits
     description: "x"
     rules:
-      - "platform.access.audits cap.queues.queues.AuditEvent 成功 失败 anonymous accessLog 不影响"
+      - "plug.access.audits biz.queues.queues.AuditEvent 成功 失败 anonymous accessLog 不影响"
   - id: permission
     description: "x"
     rules:
@@ -363,9 +363,9 @@ chain:
   - id: rateLimit
     description: "x"
     rules:
-      - "限流取 platform.access.limits"
+      - "限流取 plug.access.limits"
 `)
-	writeCapFile(t, root, "contracts/platform/quality.yaml", `id: platform.quality
+	writeFixtureFile(t, root, "contracts/plug/quality.yaml", `id: plug.quality
 must_test:
   - { id: audit_failure_isolated, why: "审计失败不影响业务", where: apps/api/internal/modules/audit/*_test.go, status: planned }
 `)
@@ -381,19 +381,19 @@ func accessErrorsWithSupport(t *testing.T, doc, rel, body string) []string {
 	root := t.TempDir()
 	writeAccessSupport(t, root)
 	if rel != "" {
-		writeCapFile(t, root, rel, body)
+		writeFixtureFile(t, root, rel, body)
 	}
-	writeCapFile(t, root, "contracts/platform/access.yaml", doc)
-	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.access")
+	writeFixtureFile(t, root, "contracts/plug/access.yaml", doc)
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "plug.access")
 	if err != nil {
 		t.Fatal(err)
 	}
 	c := &Checker{root: root, valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
-	loaded, err := loadYAML(filepath.Join(root, "contracts/platform/access.yaml"))
+	loaded, err := loadYAML(filepath.Join(root, "contracts/plug/access.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	c.validateDoc(loaded, schema.Fields, "contracts/platform/access.yaml")
+	c.validateDoc(loaded, schema.Fields, "contracts/plug/access.yaml")
 	c.loadStorageTableIndex()
 	c.tableDocs = map[string]map[string]any{}
 	for id, rel := range map[string]string{
@@ -413,7 +413,7 @@ func accessErrorsWithSupport(t *testing.T, doc, rel, body string) []string {
 
 func loadAccessHTTPRoutesForTest(t *testing.T, root string) map[string]httpRoutePolicy {
 	t.Helper()
-	doc, err := loadYAML(filepath.Join(root, "contracts/capabilities/routes.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/biz/routes.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -443,7 +443,7 @@ func TestAccessValid(t *testing.T) {
 }
 
 func TestAccessAuditReferences(t *testing.T) {
-	postProto := "'cap.protocols.http.x.paths.admin.v1.x/{id}.post'"
+	postProto := "'biz.protocols.http.x.paths.admin.v1.x/{id}.post'"
 	cases := []struct {
 		name string
 		old  string
@@ -454,38 +454,38 @@ func TestAccessAuditReferences(t *testing.T) {
 		{
 			name: "unknown backend protocol",
 			old:  "protocol: " + postProto,
-			new:  "protocol: 'cap.protocols.http.x.paths.admin.v1.x.ghost'",
+			new:  "protocol: 'biz.protocols.http.x.paths.admin.v1.x.ghost'",
 			want: "is not a declared HTTP operation",
 		},
 		{
 			name: "backend protocol must be non-GET",
 			old:  "protocol: " + postProto,
-			new:  "protocol: cap.protocols.http.x.paths.admin.v1.x.get",
+			new:  "protocol: biz.protocols.http.x.paths.admin.v1.x.get",
 			want: "must be a non-GET HTTP operation",
 		},
 		{
 			name: "backend event must be audit queue",
-			old:  "event: cap.queues.queues.AuditEvent",
-			new:  "event: feature.topics.broadcasts.eventT",
-			want: "must reference a cap.queues.* audit sink queue",
+			old:  "event: biz.queues.queues.AuditEvent",
+			new:  "event: view.topics.broadcasts.eventT",
+			want: "must reference a biz.queues.* audit sink queue",
 		},
 		{
 			name: "unknown backend queue",
-			old:  "event: cap.queues.queues.AuditEvent",
-			new:  "event: cap.queues.queues.Ghost",
-			want: "is not a declared cap.queues queue",
+			old:  "event: biz.queues.queues.AuditEvent",
+			new:  "event: biz.queues.queues.Ghost",
+			want: "is not a declared biz.queues queue",
 		},
 		{
 			name: "frontend queue event rejected",
-			old:  "event: feature.topics.broadcasts.eventT",
-			new:  "event: cap.queues.queues.AuditEvent",
-			want: "frontend event \"cap.queues.queues.AuditEvent\" must reference a feature.topics.broadcasts.* topic",
+			old:  "event: view.topics.broadcasts.eventT",
+			new:  "event: biz.queues.queues.AuditEvent",
+			want: "frontend event \"biz.queues.queues.AuditEvent\" must reference a view.topics.broadcasts.* topic",
 		},
 		{
 			name: "unknown topic",
-			old:  "event: feature.topics.broadcasts.eventT",
-			new:  "event: feature.topics.broadcasts.ghost",
-			want: "is not a declared feature.topics.broadcasts topic",
+			old:  "event: view.topics.broadcasts.eventT",
+			new:  "event: view.topics.broadcasts.ghost",
+			want: "is not a declared view.topics.broadcasts topic",
 		},
 		{
 			name: "duplicate audit id",
@@ -495,8 +495,8 @@ func TestAccessAuditReferences(t *testing.T) {
 		},
 		{
 			name: "service field is gone",
-			old:  "      record: backend\n      event: cap.queues.queues.AuditEvent",
-			new:  "      record: backend\n      service: cap.services.x.services.post\n      event: cap.queues.queues.AuditEvent",
+			old:  "      record: backend\n      event: biz.queues.queues.AuditEvent",
+			new:  "      record: backend\n      service: biz.services.x.services.post\n      event: biz.queues.queues.AuditEvent",
 			want: "unknown field \"service\"",
 			rule: "schema.unknown-field",
 		},
@@ -515,7 +515,7 @@ func TestAccessAuditReferences(t *testing.T) {
 		{
 			name: "backend protocol must be unique",
 			old:  "  backend:\n    - id: xPost",
-			new:  "  backend:\n    - id: xPostDup\n      table: data.storage.tables.postgres.webseed.audit_backend_log\n      record: backend\n      event: cap.queues.queues.AuditEvent\n      protocol: " + postProto + "\n    - id: xPost",
+			new:  "  backend:\n    - id: xPostDup\n      table: data.storage.tables.postgres.webseed.audit_backend_log\n      record: backend\n      event: biz.queues.queues.AuditEvent\n      protocol: " + postProto + "\n    - id: xPost",
 			want: "is already used by audits.backend[0]",
 		},
 	}
@@ -558,26 +558,26 @@ func TestAccessRemovedAuditFields(t *testing.T) {
 		},
 		{
 			name: "frontend protocol is gone",
-			old:  "      action: feature.pages.p.actions.notify.steps.notifying",
-			new:  "      protocol: cap.protocols.http.audit.paths.admin.v1.audit/report.post\n      action: feature.pages.p.actions.notify.steps.notifying",
+			old:  "      action: view.pages.p.actions.notify.steps.notifying",
+			new:  "      protocol: biz.protocols.http.audit.paths.admin.v1.audit/report.post\n      action: view.pages.p.actions.notify.steps.notifying",
 			want: "unknown field \"protocol\"",
 		},
 		{
 			name: "frontend interval_seconds is gone",
-			old:  "      action: feature.pages.p.actions.notify.steps.notifying",
-			new:  "      interval_seconds: 60\n      action: feature.pages.p.actions.notify.steps.notifying",
+			old:  "      action: view.pages.p.actions.notify.steps.notifying",
+			new:  "      interval_seconds: 60\n      action: view.pages.p.actions.notify.steps.notifying",
 			want: "unknown field \"interval_seconds\"",
 		},
 		{
 			name: "frontend batch_size is gone",
-			old:  "      action: feature.pages.p.actions.notify.steps.notifying",
-			new:  "      batch_size: 100\n      action: feature.pages.p.actions.notify.steps.notifying",
+			old:  "      action: view.pages.p.actions.notify.steps.notifying",
+			new:  "      batch_size: 100\n      action: view.pages.p.actions.notify.steps.notifying",
 			want: "unknown field \"batch_size\"",
 		},
 		{
 			name: "frontend actions list field is gone",
-			old:  "      action: feature.pages.p.actions.notify.steps.notifying\nlimits:",
-			new:  "      actions: [ feature.pages.p.actions.notify.steps.notifying ]\n      action: feature.pages.p.actions.notify.steps.notifying\nlimits:",
+			old:  "      action: view.pages.p.actions.notify.steps.notifying\nlimits:",
+			new:  "      actions: [ view.pages.p.actions.notify.steps.notifying ]\n      action: view.pages.p.actions.notify.steps.notifying\nlimits:",
 			want: "unknown field \"actions\"",
 		},
 	}
@@ -604,38 +604,38 @@ func TestAccessFrontendActions(t *testing.T) {
 	}{
 		{
 			name: "action step must be specific to step",
-			old:  "action: feature.pages.p.actions.notify.steps.notifying",
-			new:  "action: feature.pages.p.actions.notify",
-			want: "must reference a declared feature action step",
+			old:  "action: view.pages.p.actions.notify.steps.notifying",
+			new:  "action: view.pages.p.actions.notify",
+			want: "must reference a declared view action step",
 		},
 		{
 			name: "unknown page",
-			old:  "action: feature.pages.p.actions.notify.steps.notifying",
-			new:  "action: feature.pages.ghost.actions.notify.steps.notifying",
-			want: "must reference a declared feature action step",
+			old:  "action: view.pages.p.actions.notify.steps.notifying",
+			new:  "action: view.pages.ghost.actions.notify.steps.notifying",
+			want: "must reference a declared view action step",
 		},
 		{
 			name: "unknown action",
-			old:  "action: feature.pages.p.actions.notify.steps.notifying",
-			new:  "action: feature.pages.p.actions.ghost.steps.notifying",
-			want: "must reference a declared feature action step",
+			old:  "action: view.pages.p.actions.notify.steps.notifying",
+			new:  "action: view.pages.p.actions.ghost.steps.notifying",
+			want: "must reference a declared view action step",
 		},
 		{
 			name: "unknown step",
-			old:  "action: feature.pages.p.actions.notify.steps.notifying",
-			new:  "action: feature.pages.p.actions.notify.steps.ghost",
-			want: "must reference a declared feature action step",
+			old:  "action: view.pages.p.actions.notify.steps.notifying",
+			new:  "action: view.pages.p.actions.notify.steps.ghost",
+			want: "must reference a declared view action step",
 		},
 		{
 			name: "action must not be empty",
-			old:  "action: feature.pages.p.actions.notify.steps.notifying",
+			old:  "action: view.pages.p.actions.notify.steps.notifying",
 			new:  `action: ""`,
 			want: "frontend action must be a page action step ID",
 		},
 		{
 			name: "action must be a string, not a list",
-			old:  "action: feature.pages.p.actions.notify.steps.notifying",
-			new:  "action: [ feature.pages.p.actions.notify.steps.notifying ]",
+			old:  "action: view.pages.p.actions.notify.steps.notifying",
+			new:  "action: [ view.pages.p.actions.notify.steps.notifying ]",
 			want: "audits.frontend[0].action must be a string",
 		},
 	}
@@ -652,26 +652,26 @@ func TestAccessFrontendActions(t *testing.T) {
 		})
 	}
 
-	notBroadcast := `id: feature.pages.p
+	notBroadcast := `id: view.pages.p
 actions:
   notify:
     steps:
       - { id: notifying, kind: views, views: { kind: close_self } }
 `
-	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/features/pages/p.yaml", notBroadcast)
-	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for feature.topics.broadcasts.eventT") {
+	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/view/pages/p.yaml", notBroadcast)
+	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for view.topics.broadcasts.eventT") {
 		t.Fatalf("non-broadcast action not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "access-audit")
 
-	wrongTopic := `id: feature.pages.p
+	wrongTopic := `id: view.pages.p
 actions:
   notify:
     steps:
-      - { id: notifying, kind: broadcasts, broadcast: feature.topics.broadcasts.other_t }
+      - { id: notifying, kind: broadcasts, broadcast: view.topics.broadcasts.other_t }
 `
-	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/features/pages/p.yaml", wrongTopic)
-	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for feature.topics.broadcasts.eventT") {
+	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/view/pages/p.yaml", wrongTopic)
+	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for view.topics.broadcasts.eventT") {
 		t.Fatalf("wrong-topic action not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "access-audit")
@@ -682,14 +682,14 @@ func TestAccessFrontendActionUnique(t *testing.T) {
     - id: xFrontend
       table: data.storage.tables.postgres.webseed.audit_frontend_log
       record: frontend
-      event: feature.topics.broadcasts.eventT
-      action: feature.pages.p.actions.notify.steps.notifying
+      event: view.topics.broadcasts.eventT
+      action: view.pages.p.actions.notify.steps.notifying
 `
 	doc := strings.Replace(validAccessDoc, frontendBlock, frontendBlock+`    - id: xFrontendDup
       table: data.storage.tables.postgres.webseed.audit_frontend_log
       record: frontend
-      event: feature.topics.broadcasts.eventT
-      action: feature.pages.p.actions.notify.steps.notifying
+      event: view.topics.broadcasts.eventT
+      action: view.pages.p.actions.notify.steps.notifying
 `, 1)
 	doc = strings.Replace(doc, "      used_by: [ xFrontend ]", "      used_by: [ xFrontend, xFrontendDup ]", 1)
 	errs := accessErrors(t, doc)
@@ -703,55 +703,55 @@ func TestAccessAuditSinkQueue(t *testing.T) {
 	queues := `queues:
   - id: AuditEvent
     payload:
-      - { id: record, type: cap.services.x.schemas.CreateXInput, required: true }
+      - { id: record, type: biz.services.x.schemas.CreateXInput, required: true }
 `
-	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/queues.yaml", queues)
-	if !strings.Contains(strings.Join(errs, "\n"), "is not an audit sink: payload must carry record: cap.services.audit.schemas.AuditEvent") {
+	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/biz/queues.yaml", queues)
+	if !strings.Contains(strings.Join(errs, "\n"), "is not an audit sink: payload must carry record: biz.services.audit.schemas.AuditEvent") {
 		t.Fatalf("non-sink queue not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "access-audit")
 }
 
 func TestAccessCoverage(t *testing.T) {
-	protocol := `id: cap.protocols.http.x
-owner_module: platform.registry.modules.account
+	protocol := `id: biz.protocols.http.x
+owner_module: plug.registry.modules.account
 paths:
   admin:
     v1:
       x/{id}:
         post:
-          service: cap.services.x.services.post
+          service: biz.services.x.services.post
           request:
             path:
-              - { name: id, type: _types.customs.Id, description: "x", to: cap.services.x.services.post.params.id }
-            body: { kind: json, type: cap.services.x.schemas.CreateXInput }
+              - { name: id, type: _types.customs.Id, description: "x", to: biz.services.x.services.post.params.id }
+            body: { kind: json, type: biz.services.x.schemas.CreateXInput }
         put:
-          service: cap.services.x.services.put
+          service: biz.services.x.services.put
       x:
         get:
-          service: cap.services.x.services.get
+          service: biz.services.x.services.get
       audit/report:
         post:
-          service: cap.services.audit.services.Report
+          service: biz.services.audit.services.Report
           request:
-            body: { kind: json, type: cap.services.audit.schemas.AuditReportInput }
+            body: { kind: json, type: biz.services.audit.schemas.AuditReportInput }
 `
-	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/protocols/http/x.yaml", protocol)
-	if !strings.Contains(strings.Join(errs, "\n"), "PUT HTTP operation cap.protocols.http.x.paths.admin.v1.x/{id}.put service cap.services.x.services.put has no audits.backend coverage") {
+	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/biz/protocols/http/x.yaml", protocol)
+	if !strings.Contains(strings.Join(errs, "\n"), "PUT HTTP operation biz.protocols.http.x.paths.admin.v1.x/{id}.put service biz.services.x.services.put has no audits.backend coverage") {
 		t.Fatalf("uncovered write operation not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "access-coverage")
 
-	notReport := strings.Replace(protocol, "service: cap.services.audit.services.Report", "service: cap.services.x.services.get", 1)
-	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/protocols/http/x.yaml", notReport)
-	if !strings.Contains(strings.Join(errs, "\n"), "HTTP operation cap.protocols.http.x.paths.admin.v1.audit/report.post service cap.services.x.services.get has no audits.backend coverage") {
+	notReport := strings.Replace(protocol, "service: biz.services.audit.services.Report", "service: biz.services.x.services.get", 1)
+	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/biz/protocols/http/x.yaml", notReport)
+	if !strings.Contains(strings.Join(errs, "\n"), "HTTP operation biz.protocols.http.x.paths.admin.v1.audit/report.post service biz.services.x.services.get has no audits.backend coverage") {
 		t.Fatalf("audit report service exemption must be service-bound: %v", errs)
 	}
 	mustContainRule(t, errs, "access-coverage")
 
 	reportPut := strings.Replace(protocol, "      audit/report:\n        post:\n", "      audit/report:\n        put:\n", 1)
-	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/protocols/http/x.yaml", reportPut)
-	if !strings.Contains(strings.Join(errs, "\n"), "HTTP operation cap.protocols.http.x.paths.admin.v1.audit/report.put service cap.services.audit.services.Report has no audits.backend coverage") {
+	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/biz/protocols/http/x.yaml", reportPut)
+	if !strings.Contains(strings.Join(errs, "\n"), "HTTP operation biz.protocols.http.x.paths.admin.v1.audit/report.put service biz.services.audit.services.Report has no audits.backend coverage") {
 		t.Fatalf("audit report service exemption must be POST-only: %v", errs)
 	}
 	mustContainRule(t, errs, "access-coverage")
@@ -888,7 +888,7 @@ func TestAccessRecordsPolicy(t *testing.T) {
 }
 
 func TestAccessLimits(t *testing.T) {
-	const allOps = "protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post', cap.protocols.http.x.paths.admin.v1.x.get, cap.protocols.http.x.paths.admin.v1.audit/report.post ]"
+	const allOps = "protocols: [ 'biz.protocols.http.x.paths.admin.v1.x/{id}.post', biz.protocols.http.x.paths.admin.v1.x.get, biz.protocols.http.x.paths.admin.v1.audit/report.post ]"
 	cases := []struct {
 		name string
 		old  string
@@ -906,14 +906,14 @@ func TestAccessLimits(t *testing.T) {
 		{
 			name: "protocol file contract instead of operation id",
 			old:  allOps,
-			new:  "protocols: [ cap.protocols.http.x ]",
+			new:  "protocols: [ biz.protocols.http.x ]",
 			want: "does not match",
 			rule: "schema.pattern",
 		},
 		{
 			name: "unknown operation",
 			old:  allOps,
-			new:  "protocols: [ cap.protocols.http.x.paths.admin.v1.x.ghost ]",
+			new:  "protocols: [ biz.protocols.http.x.paths.admin.v1.x.ghost ]",
 			want: "is not a declared HTTP operation",
 		},
 		{
@@ -926,8 +926,8 @@ func TestAccessLimits(t *testing.T) {
 		{
 			name: "duplicate operation inside one limits item",
 			old:  allOps,
-			new:  "protocols: [ 'cap.protocols.http.x.paths.admin.v1.x/{id}.post', 'cap.protocols.http.x.paths.admin.v1.x/{id}.post' ]",
-			want: `duplicate "cap.protocols.http.x.paths.admin.v1.x/{id}.post"`,
+			new:  "protocols: [ 'biz.protocols.http.x.paths.admin.v1.x/{id}.post', 'biz.protocols.http.x.paths.admin.v1.x/{id}.post' ]",
+			want: `duplicate "biz.protocols.http.x.paths.admin.v1.x/{id}.post"`,
 			rule: "schema.unique",
 		},
 		{
@@ -941,13 +941,13 @@ func TestAccessLimits(t *testing.T) {
 			name: "duplicate operation and kind across items",
 			old:  "id: xAccount, kind: account",
 			new:  "id: xAccount, kind: global",
-			want: "duplicate limit for operation cap.protocols.http.x.paths.admin.v1.x/{id}.post kind global",
+			want: "duplicate limit for operation biz.protocols.http.x.paths.admin.v1.x/{id}.post kind global",
 		},
 		{
 			name: "operation without any limit",
-			old:  ", cap.protocols.http.x.paths.admin.v1.x.get",
+			old:  ", biz.protocols.http.x.paths.admin.v1.x.get",
 			new:  "",
-			want: "HTTP operation cap.protocols.http.x.paths.admin.v1.x.get has no limits entry",
+			want: "HTTP operation biz.protocols.http.x.paths.admin.v1.x.get has no limits entry",
 		},
 		{
 			name: "unknown limit kind",
@@ -996,7 +996,7 @@ func TestAccessLimitsAllowUnboundedCountAndWindow(t *testing.T) {
 }
 
 func TestAccessRateLimitPolicy(t *testing.T) {
-	noMiddleware := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
+	noMiddleware := accessErrorsWithSupport(t, validAccessDoc, "contracts/plug/protocol/http/middleware.yaml", `id: plug.protocol.http.middleware
 chain:
   - id: request_id
     description: "x"
@@ -1008,21 +1008,21 @@ chain:
 	}
 	mustContainRule(t, noMiddleware, "access-rate-limit-policy")
 
-	noReference := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
+	noReference := accessErrorsWithSupport(t, validAccessDoc, "contracts/plug/protocol/http/middleware.yaml", `id: plug.protocol.http.middleware
 chain:
   - id: rateLimit
     description: "x"
     rules:
       - "滑动窗口限流"
 `)
-	if !strings.Contains(strings.Join(noReference, "\n"), "rateLimit.rules must reference platform.access.limits") {
+	if !strings.Contains(strings.Join(noReference, "\n"), "rateLimit.rules must reference plug.access.limits") {
 		t.Fatalf("missing limits reference not reported: %v", noReference)
 	}
 	mustContainRule(t, noReference, "access-rate-limit-policy")
 }
 
 func TestAccessAuditPolicy(t *testing.T) {
-	noAudits := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
+	noAudits := accessErrorsWithSupport(t, validAccessDoc, "contracts/plug/protocol/http/middleware.yaml", `id: plug.protocol.http.middleware
 chain:
   - id: authentication
     description: "x"
@@ -1035,19 +1035,19 @@ chain:
   - id: rateLimit
     description: "x"
     rules:
-      - "platform.access.limits"
+      - "plug.access.limits"
 `)
 	if !strings.Contains(strings.Join(noAudits, "\n"), "audits middleware is missing") {
 		t.Fatalf("missing audits middleware not reported: %v", noAudits)
 	}
 	mustContainRule(t, noAudits, "access-audit-policy")
 
-	wrongOrder := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
+	wrongOrder := accessErrorsWithSupport(t, validAccessDoc, "contracts/plug/protocol/http/middleware.yaml", `id: plug.protocol.http.middleware
 chain:
   - id: audits
     description: "x"
     rules:
-      - "platform.access.audits cap.queues.queues.AuditEvent 成功 失败 anonymous accessLog 不影响"
+      - "plug.access.audits biz.queues.queues.AuditEvent 成功 失败 anonymous accessLog 不影响"
   - id: authentication
     description: "x"
     rules:
@@ -1059,14 +1059,14 @@ chain:
   - id: rateLimit
     description: "x"
     rules:
-      - "platform.access.limits"
+      - "plug.access.limits"
 `)
 	if !strings.Contains(strings.Join(wrongOrder, "\n"), "audits middleware must run after authentication") {
 		t.Fatalf("audits order not enforced: %v", wrongOrder)
 	}
 	mustContainRule(t, wrongOrder, "access-audit-policy")
 
-	missingToken := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/protocol/http/middleware.yaml", `id: platform.protocol.http.middleware
+	missingToken := accessErrorsWithSupport(t, validAccessDoc, "contracts/plug/protocol/http/middleware.yaml", `id: plug.protocol.http.middleware
 chain:
   - id: authentication
     description: "x"
@@ -1083,14 +1083,14 @@ chain:
   - id: rateLimit
     description: "x"
     rules:
-      - "platform.access.limits"
+      - "plug.access.limits"
 `)
-	if !strings.Contains(strings.Join(missingToken, "\n"), `audits middleware rules must contain "platform.access.audits"`) {
+	if !strings.Contains(strings.Join(missingToken, "\n"), `audits middleware rules must contain "plug.access.audits"`) {
 		t.Fatalf("audits description tokens not enforced: %v", missingToken)
 	}
 	mustContainRule(t, missingToken, "access-audit-policy")
 
-	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/platform/quality.yaml", `id: platform.quality
+	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/plug/quality.yaml", `id: plug.quality
 must_test:
   - { id: other_test, why: "x", where: x, status: planned }
 `)
@@ -1123,14 +1123,14 @@ func TestAccessAuditRecordReference(t *testing.T) {
 	}{
 		{
 			name: "backend record must be backend",
-			old:  "      record: backend\n      event: cap.queues.queues.AuditEvent",
-			new:  "      record: frontend\n      event: cap.queues.queues.AuditEvent",
+			old:  "      record: backend\n      event: biz.queues.queues.AuditEvent",
+			new:  "      record: frontend\n      event: biz.queues.queues.AuditEvent",
 			want: `audits.backend[0].record "frontend" must reference records.fields.backend`,
 		},
 		{
 			name: "frontend record must be frontend",
-			old:  "      record: frontend\n      event: feature.topics.broadcasts.eventT",
-			new:  "      record: backend\n      event: feature.topics.broadcasts.eventT",
+			old:  "      record: frontend\n      event: view.topics.broadcasts.eventT",
+			new:  "      record: backend\n      event: view.topics.broadcasts.eventT",
 			want: `audits.frontend[0].record "backend" must reference records.fields.frontend`,
 		},
 		{
@@ -1161,7 +1161,7 @@ func TestAccessAuditRecordReference(t *testing.T) {
 }
 
 func TestAccessAuths(t *testing.T) {
-	const bearer = "'cap.protocols.http.x.paths.admin.v1.x/{id}.post'"
+	const bearer = "'biz.protocols.http.x.paths.admin.v1.x/{id}.post'"
 	cases := []struct {
 		name string
 		old  string
@@ -1172,25 +1172,25 @@ func TestAccessAuths(t *testing.T) {
 			name: "missing bearer operation",
 			old:  "  http:\n    - " + bearer,
 			new:  "  http: [ ]",
-			want: "cap.routes.http auth=Bearer operation cap.protocols.http.x.paths.admin.v1.x/{id}.post is missing from auths.http",
+			want: "biz.routes.http auth=Bearer operation biz.protocols.http.x.paths.admin.v1.x/{id}.post is missing from auths.http",
 		},
 		{
 			name: "auth None operation must not be listed",
 			old:  "  http:\n    - " + bearer,
-			new:  "  http:\n    - " + bearer + "\n    - cap.protocols.http.x.paths.admin.v1.x.get",
-			want: `is listed in auths.http but cap.routes.http auth="None"`,
+			new:  "  http:\n    - " + bearer + "\n    - biz.protocols.http.x.paths.admin.v1.x.get",
+			want: `is listed in auths.http but biz.routes.http auth="None"`,
 		},
 		{
 			name: "unknown operation cannot be listed",
 			old:  "  http:\n    - " + bearer,
-			new:  "  http:\n    - " + bearer + "\n    - cap.protocols.http.x.paths.admin.v1.ghost.get",
+			new:  "  http:\n    - " + bearer + "\n    - biz.protocols.http.x.paths.admin.v1.ghost.get",
 			want: "is not a declared HTTP operation",
 		},
 		{
 			name: "duplicate operation",
 			old:  "  http:\n    - " + bearer,
 			new:  "  http:\n    - " + bearer + "\n    - " + bearer,
-			want: "duplicate auths.http operation cap.protocols.http.x.paths.admin.v1.x/{id}.post",
+			want: "duplicate auths.http operation biz.protocols.http.x.paths.admin.v1.x/{id}.post",
 		},
 		{
 			name: "invalid protocol prefix",
@@ -1201,7 +1201,7 @@ func TestAccessAuths(t *testing.T) {
 		{
 			name: "unsupported protocol key",
 			old:  "auths:\n  http:",
-			new:  "auths:\n  rpc:\n    - cap.protocols.http.x.paths.admin.v1.x.get\n  http:",
+			new:  "auths:\n  rpc:\n    - biz.protocols.http.x.paths.admin.v1.x.get\n  http:",
 			want: "auths.rpc has no implemented route auth source",
 		},
 	}
@@ -1219,7 +1219,7 @@ func TestAccessAuths(t *testing.T) {
 	}
 
 	t.Run("route Bearer drift must report missing", func(t *testing.T) {
-		route := `id: cap.routes
+		route := `id: biz.routes
 http:
   admin:
     v1:
@@ -1230,15 +1230,15 @@ http:
       audit/report:
         post: { auth: None }
 `
-		errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/routes.yaml", route)
-		if !strings.Contains(strings.Join(errs, "\n"), "cap.routes.http auth=Bearer operation cap.protocols.http.x.paths.admin.v1.x.get is missing from auths.http") {
+		errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/biz/routes.yaml", route)
+		if !strings.Contains(strings.Join(errs, "\n"), "biz.routes.http auth=Bearer operation biz.protocols.http.x.paths.admin.v1.x.get is missing from auths.http") {
 			t.Fatalf("route Bearer drift not reported: %v", errs)
 		}
 		mustContainRule(t, errs, "access-auth")
 	})
 
 	t.Run("route None drift must report listed operation", func(t *testing.T) {
-		route := `id: cap.routes
+		route := `id: biz.routes
 http:
   admin:
     v1:
@@ -1249,8 +1249,8 @@ http:
       audit/report:
         post: { auth: None }
 `
-		errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/capabilities/routes.yaml", route)
-		if !strings.Contains(strings.Join(errs, "\n"), `is listed in auths.http but cap.routes.http auth="None"`) {
+		errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/biz/routes.yaml", route)
+		if !strings.Contains(strings.Join(errs, "\n"), `is listed in auths.http but biz.routes.http auth="None"`) {
 			t.Fatalf("route None drift not reported: %v", errs)
 		}
 		mustContainRule(t, errs, "access-auth")
@@ -1258,13 +1258,13 @@ http:
 }
 
 func TestAccessAuthsMetaDeclaresExplicitHTTP(t *testing.T) {
-	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.access")
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "plug.access")
 	if err != nil {
 		t.Fatal(err)
 	}
 	auths, ok := contractspec.FindField(schema.Fields, "auths")
 	if !ok {
-		t.Fatal("platform.access auths missing")
+		t.Fatal("plug.access auths missing")
 	}
 	if normalizeTypeExpr(auths.Type) != "object" {
 		t.Fatalf("auths type = %q, want object with explicit fields", auths.Type)
@@ -1276,8 +1276,8 @@ func TestAccessAuthsMetaDeclaresExplicitHTTP(t *testing.T) {
 	if !ok || !http.Required {
 		t.Fatalf("auths.http must be an explicit required field: %+v", http)
 	}
-	if !strings.HasPrefix(http.Pattern, "^cap\\.protocols\\.http\\.") {
-		t.Fatalf("auths.http item pattern = %q, want cap.protocols.http prefix", http.Pattern)
+	if !strings.HasPrefix(http.Pattern, "^biz\\.protocols\\.http\\.") {
+		t.Fatalf("auths.http item pattern = %q, want biz.protocols.http prefix", http.Pattern)
 	}
 }
 

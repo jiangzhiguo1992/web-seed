@@ -7,34 +7,34 @@ import (
 	"testing"
 )
 
-func TestPlatformOpenAPIVersionReadsContract(t *testing.T) {
+func TestPlugOpenAPIVersionReadsContract(t *testing.T) {
 	root := t.TempDir()
-	path := filepath.Join(root, "contracts/platform/versions.yaml")
+	path := filepath.Join(root, "contracts/plug/versions.yaml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte("id: platform.versions\nspecs:\n  - { id: openapi, description: \"x\", version: 3.1.7 }\n"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte("id: plug.versions\nspecs:\n  - { id: openapi, description: \"x\", version: 3.1.7 }\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got, err := PlatformOpenAPIVersion(root)
+	got, err := PlugOpenAPIVersion(root)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got != "3.1.7" {
-		t.Fatalf("PlatformOpenAPIVersion = %q, want 3.1.7", got)
+		t.Fatalf("PlugOpenAPIVersion = %q, want 3.1.7", got)
 	}
 }
 
-func TestPlatformOpenAPIVersionMissingSpecFails(t *testing.T) {
+func TestPlugOpenAPIVersionMissingSpecFails(t *testing.T) {
 	root := t.TempDir()
-	path := filepath.Join(root, "contracts/platform/versions.yaml")
+	path := filepath.Join(root, "contracts/plug/versions.yaml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte("id: platform.versions\nspecs: [ ]\n"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte("id: plug.versions\nspecs: [ ]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err := PlatformOpenAPIVersion(root)
+	_, err := PlugOpenAPIVersion(root)
 	if err == nil || !strings.Contains(err.Error(), "specs missing openapi version") {
 		t.Fatalf("missing openapi spec error = %v", err)
 	}

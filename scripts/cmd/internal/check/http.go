@@ -1,4 +1,4 @@
-// http.go 校验 cap.protocols.http 的 OpenAPI 绑定。
+// http.go 校验 biz.protocols.http 的 OpenAPI 绑定。
 package check
 
 import (
@@ -36,7 +36,7 @@ type httpOpInfo struct {
 	StatusErrors  map[int]map[string]bool
 }
 
-// httpPolicy 是 platform/protocol/http/*.yaml 中与 HTTP 绑定相关的硬约束。
+// httpPolicy 是 plug/protocol/http/*.yaml 中与 HTTP 绑定相关的硬约束。
 type httpPolicy = openapispec.HTTPPolicy
 
 // loadHTTPPolicy 读取平台基线错误状态与调用端；解析只在 internal/spec 一处。
@@ -79,7 +79,7 @@ func (c *Checker) loadAPIApps() map[string]apiApp {
 	return out
 }
 
-// validClients 返回 platform.registry.clients 中全部已登记 client 集合。
+// validClients 返回 plug.registry.clients 中全部已登记 client 集合。
 func (c *Checker) validClients() map[string]bool {
 	return c.clientSet()
 }
@@ -95,7 +95,7 @@ func containsInt(list []int, value int) bool {
 }
 
 // checkProjectApps 校验 project.yaml 的 api app 声明了合法的 client 与 timeout_ms。
-// API 版本由 cap.routes.http 全部 client 共享的最高 vN 统一派生。
+// API 版本由 biz.routes.http 全部 client 共享的最高 vN 统一派生。
 func (c *Checker) checkProjectApps() {
 	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
 	if err != nil {
@@ -133,7 +133,7 @@ func (c *Checker) checkProjectApps() {
 		}
 		clientShort, ok := clientName(client)
 		if !ok || !c.validClients()[clientShort] {
-			c.rulef("http-client", "contracts/project.yaml: app %s client %q is not declared in platform.registry.clients", name, client)
+			c.rulef("http-client", "contracts/project.yaml: app %s client %q is not declared in plug.registry.clients", name, client)
 		}
 	}
 }
@@ -157,28 +157,28 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 	}
 	policy, policyErr := c.loadHTTPPolicy()
 	if policyErr != nil && c.strictHTTP {
-		c.rulef("schema.load", "contracts/platform/protocol/http/*.yaml: %v", policyErr)
+		c.rulef("schema.load", "contracts/plug/protocol/http/*.yaml: %v", policyErr)
 	}
 	if policyErr == nil {
 		c.checkHTTPBodyTypes(schema, policy.BodyTypes)
 		c.checkHTTPHeaderValueKinds(schema, policy)
 	}
 	c.authInjectedParams = map[string]bool{}
-	for _, name := range platformAuthInjectedParams {
+	for _, name := range plugAuthInjectedParams {
 		c.authInjectedParams[name] = true
 	}
 	if policyErr == nil {
-		platformComponents := openapispec.PlatformHTTPComponents(policy)
-		for name := range asMapValue(platformComponents["schemas"]) {
+		plugComponents := openapispec.PlugHTTPComponents(policy)
+		for name := range asMapValue(plugComponents["schemas"]) {
 			httpSchemas[name] = true
 		}
-		for name := range asMapValue(platformComponents["headers"]) {
+		for name := range asMapValue(plugComponents["headers"]) {
 			httpHeaders[name] = true
 		}
-		for name := range asMapValue(platformComponents["securitySchemes"]) {
+		for name := range asMapValue(plugComponents["securitySchemes"]) {
 			httpSecuritySchemes[name] = true
 		}
-		for name := range asMapValue(platformComponents["responses"]) {
+		for name := range asMapValue(plugComponents["responses"]) {
 			httpResponses[name] = true
 		}
 	}
@@ -279,12 +279,12 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		for name, raw := range schemas {
 			httpSchemas[name] = true
 			s, _ := asMap(raw)
-			platform, _ := s["x-platform"].(bool)
+			plug, _ := s["x-plug"].(bool)
 			sources := 0
 			if ref, _ := s["x-service-type"].(string); ref != "" {
 				sources++
-				if !match(`^cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Z][A-Za-z0-9]*$`, ref) {
-					c.rulef("http-components", "%s: components.schemas.%s.source.service_type must match cap.services.<file>.schemas.<Type>", rel, name)
+				if !match(`^biz\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Z][A-Za-z0-9]*$`, ref) {
+					c.rulef("http-components", "%s: components.schemas.%s.source.service_type must match biz.services.<file>.schemas.<Type>", rel, name)
 				} else if typ, ok := contractid.ServiceSchemaID(ref); !ok || !typeNames[typ] {
 					c.rulef("http-components", "%s: components.schemas.%s.source.service_type references unknown %s", rel, name, ref)
 				}
@@ -306,19 +306,19 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				}
 			}
 			switch {
-			case platform && sources > 0:
-				c.rulef("http-components", "%s: components.schemas.%s cannot combine source.platform with a type source", rel, name)
-			case !platform && sources == 0:
-				c.rulef("http-components", "%s: components.schemas.%s must declare exactly one of source.service_type/source.enum/source.entity/source.platform", rel, name)
-			case !platform && sources > 1:
+			case plug && sources > 0:
+				c.rulef("http-components", "%s: components.schemas.%s cannot combine source.plug with a type source", rel, name)
+			case !plug && sources == 0:
+				c.rulef("http-components", "%s: components.schemas.%s must declare exactly one of source.service_type/source.enum/source.entity/source.plug", rel, name)
+			case !plug && sources > 1:
 				c.rulef("http-components", "%s: components.schemas.%s declares more than one type source", rel, name)
 			}
-			if !platform {
+			if !plug {
 				if _, ok := s["properties"]; ok {
 					c.rulef("http-components", "%s: components.schemas.%s must not define properties; the type source is the single truth", rel, name)
 				}
 			} else if ap, ok := s["additionalProperties"].(bool); !ok || ap {
-				c.rulef("http-components", "%s: components.schemas.%s platform schema must set additionalProperties:false", rel, name)
+				c.rulef("http-components", "%s: components.schemas.%s plug schema must set additionalProperties:false", rel, name)
 			}
 			c.checkClosedObjects(s, rel, "components.schemas."+name)
 		}
@@ -653,7 +653,7 @@ func (c *Checker) checkHTTPCodeUsage(policy httpPolicy) {
 			continue
 		}
 		if !c.httpUsedCodes[full] {
-			c.rulef("http-error-codes", "contracts/platform/protocol/http/response.yaml: code %d of %s is not used by any operation", mapping.Code, full)
+			c.rulef("http-error-codes", "contracts/plug/protocol/http/response.yaml: code %d of %s is not used by any operation", mapping.Code, full)
 		}
 	}
 }
@@ -675,7 +675,7 @@ func (c *Checker) checkHTTPStatusCoverage(policy httpPolicy) {
 	}
 	for status := range policy.ErrorCodes.Status {
 		if !used[status] {
-			c.rulef("http-response-statuses", "contracts/platform/protocol/http/response.yaml: status %d is not used by any operation or errors entry", status)
+			c.rulef("http-response-statuses", "contracts/plug/protocol/http/response.yaml: status %d is not used by any operation or errors entry", status)
 		}
 	}
 }
@@ -827,14 +827,14 @@ func setRequiredDefault(value map[string]any) {
 // checkHTTPBodyTypes 校验模板里的 body.kind 枚举与 header_values.content-types 的 kind 集合不漂移。
 func (c *Checker) checkHTTPBodyTypes(schema *Schema, bodyTypes map[string]string) {
 	request, response := httpBodyKindEnums(schema)
-	platform := make([]string, 0, len(bodyTypes))
+	plug := make([]string, 0, len(bodyTypes))
 	for kind := range bodyTypes {
-		platform = append(platform, kind)
+		plug = append(plug, kind)
 	}
-	sort.Strings(platform)
-	if !sameStringSet(request, platform) {
+	sort.Strings(plug)
+	if !sameStringSet(request, plug) {
 		sort.Strings(request)
-		c.rulef("http-body-types", "request.body.kind enum %v must equal header_values.content-types kinds %v", request, platform)
+		c.rulef("http-body-types", "request.body.kind enum %v must equal header_values.content-types kinds %v", request, plug)
 	}
 	for _, kind := range response {
 		if _, ok := bodyTypes[kind]; !ok {
@@ -857,12 +857,12 @@ func (c *Checker) checkHTTPHeaderValueKinds(schema *Schema, policy httpPolicy) {
 	for _, accept := range policy.HeaderValues.Accepts {
 		key := strings.ToLower(strings.TrimSpace(accept))
 		if kind := policy.HeaderValues.ContentTypeKinds[key]; kind != "" && !allowed[kind] {
-			c.rulef("http-headers", "platform.protocol.http.request.header_values.accepts %s maps to kind %s which is not in response.data.kind", accept, kind)
+			c.rulef("http-headers", "plug.protocol.http.request.header_values.accepts %s maps to kind %s which is not in response.data.kind", accept, kind)
 		}
 		for _, responseType := range policy.HeaderValues.AcceptResponseContentTypes[key] {
 			kind := policy.HeaderValues.ContentTypeKinds[strings.ToLower(strings.TrimSpace(responseType))]
 			if kind != "" && !allowed[kind] {
-				c.rulef("http-headers", "platform.protocol.http.request.header_values.accepts %s response_content_types %s maps to kind %s which is not in response.data.kind", accept, responseType, kind)
+				c.rulef("http-headers", "plug.protocol.http.request.header_values.accepts %s response_content_types %s maps to kind %s which is not in response.data.kind", accept, responseType, kind)
 			}
 		}
 	}
@@ -911,7 +911,7 @@ func (c *Checker) checkHTTPStatusCodes(rel, method, path string, responses map[s
 			continue
 		}
 		if _, ok := policy.ErrorCodes.Status[code]; !ok {
-			c.rulef("http-status", "%s %s %s: status %d is not declared in platform.protocol.http.response.status", rel, method, path, code)
+			c.rulef("http-status", "%s %s %s: status %d is not declared in plug.protocol.http.response.status", rel, method, path, code)
 		}
 	}
 }
@@ -1000,13 +1000,13 @@ func httpComponentSource(comp map[string]any) (string, string) {
 	if v, _ := comp["x-entity"].(string); v != "" {
 		return "entity", v
 	}
-	if v, _ := comp["x-platform"].(bool); v {
-		return "platform", ""
+	if v, _ := comp["x-plug"].(bool); v {
+		return "plug", ""
 	}
 	return "", ""
 }
 
-// checkHTTPOperationSecurity 校验 operation 的 security 与 cap.routes.http 策略一致。
+// checkHTTPOperationSecurity 校验 operation 的 security 与 biz.routes.http 策略一致。
 func (c *Checker) checkHTTPOperationSecurity(rel, method, path string, op map[string]any, schemes map[string]bool, route httpRoutePolicy) {
 	securityDeclared := false
 	if raw, ok := op["security"]; ok {
@@ -1086,7 +1086,7 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 			return
 		}
 		sourceKind, typeID := httpComponentSource(comp)
-		if sourceKind == "" || sourceKind == "platform" {
+		if sourceKind == "" || sourceKind == "plug" {
 			c.rulef("http-service-return", "%s %s %s: %s response component %s must be source.service_type/source.enum/source.entity", rel, method, path, status, name)
 			return
 		}
@@ -1114,7 +1114,7 @@ func (c *Checker) checkHTTPResponse(rel, method, path, status string, resp map[s
 		if mediaType == "" {
 			c.rulef("http-service-return", "%s %s %s: %s response content type is missing", rel, method, path, status)
 		} else {
-			c.rulef("http-service-return", "%s %s %s: %s response media type %s is not declared in platform media types", rel, method, path, status, mediaType)
+			c.rulef("http-service-return", "%s %s %s: %s response media type %s is not declared in plug media types", rel, method, path, status, mediaType)
 		}
 	}
 }
@@ -1253,7 +1253,7 @@ func splitServiceReturnRef(ref, serviceRef string) (string, bool) {
 	return id, true
 }
 
-// errorCodeName 取错误码短名；错误码必须是全限定 platform.errors.<module>.errors.<CODE>。
+// errorCodeName 取错误码短名；错误码必须是全限定 plug.errors.<module>.errors.<CODE>。
 // checkHTTPResponseCodes 校验 response.<status>.code 与平台码表一致。
 // 成功响应 code 必须为 0；非 2xx 的 code 必须来自 owner_module 的码表，
 // 且 status+code 必须能唯一定位一个 wire 错误。
@@ -1285,7 +1285,7 @@ func (c *Checker) checkHTTPResponseCodes(rel, method, path, ownerModule string, 
 			}
 			if len(c.i18nTexts) > 0 {
 				if msg, _ := resp["description"].(string); msg == "" || !c.i18nTexts[msg] {
-					c.rulef("http-errors", "%s %s %s: 2xx response %s msg %q must be an existing platform.i18n reference", rel, method, path, status, msg)
+					c.rulef("http-errors", "%s %s %s: 2xx response %s msg %q must be an existing plug.i18n reference", rel, method, path, status, msg)
 				}
 			}
 			continue
@@ -1304,7 +1304,7 @@ func (c *Checker) checkHTTPResponseCodes(rel, method, path, ownerModule string, 
 			}
 			full, ok := pairs[fmt.Sprintf("%d/%d", statusCode, biz)]
 			if !ok {
-				c.rulef("http-errors", "%s %s %s: status %d + code %d is not a platform.protocol.http.response.errors entry", rel, method, path, statusCode, biz)
+				c.rulef("http-errors", "%s %s %s: status %d + code %d is not a plug.protocol.http.response.errors entry", rel, method, path, statusCode, biz)
 				continue
 			}
 			c.httpUsedCodes[full] = true
@@ -1312,8 +1312,8 @@ func (c *Checker) checkHTTPResponseCodes(rel, method, path, ownerModule string, 
 				c.rulef("http-errors", "%s %s %s: code %d belongs to module %s, not %s", rel, method, path, biz, got, ownerModule)
 			}
 			msg, _ := variant["msg"].(string)
-			if !strings.HasPrefix(msg, "platform.i18n.") || (c.i18nTexts != nil && !c.i18nTexts[msg]) {
-				c.rulef("http-errors", "%s %s %s: response %s code %d msg %q must be an existing platform.i18n reference", rel, method, path, status, biz, msg)
+			if !strings.HasPrefix(msg, "plug.i18n.") || (c.i18nTexts != nil && !c.i18nTexts[msg]) {
+				c.rulef("http-errors", "%s %s %s: response %s code %d msg %q must be an existing plug.i18n reference", rel, method, path, status, biz, msg)
 			}
 			if c.errorI18n != nil {
 				want, ok := c.errorI18n[full]
@@ -1350,7 +1350,7 @@ func (c *Checker) checkHTTPConsumer(rel, method, path, contractID string, usedBy
 // flowStepConsumers 返回 operation ID → 声明 step.protocol 的 flow step 集合。
 func (c *Checker) flowStepConsumers() map[string]map[string]bool {
 	out := map[string]map[string]bool{}
-	schema, err := c.loadSchemaByType("feature.flows")
+	schema, err := c.loadSchemaByType("view.flows")
 	if err != nil {
 		return out
 	}
@@ -1420,7 +1420,7 @@ func (c *Checker) checkHTTPPaths(rel string, doc map[string]any, clients map[str
 				continue
 			}
 			if c.httpRouteVersions != nil && !c.httpRouteVersions[client][version] {
-				c.rulef("http-version", "%s: version %s is not declared in cap.routes.http for client %s", rel, version, client)
+				c.rulef("http-version", "%s: version %s is not declared in biz.routes.http for client %s", rel, version, client)
 			}
 			businesses, _ := asMap(rawBusinesses)
 			if len(businesses) == 0 {
@@ -1596,7 +1596,7 @@ func (c *Checker) checkHTTPHeaderKind(where string, index int, raw any, request 
 				c.rulef("http-source-headers", "%s[%d] (%s): header to requires type", where, index, name)
 			}
 			if strings.EqualFold(name, "Authorization") || strings.EqualFold(name, "Content-Type") {
-				c.rulef("http-source-headers", "%s[%d] (%s): platform/auth header must not declare to", where, index, name)
+				c.rulef("http-source-headers", "%s[%d] (%s): plug/auth header must not declare to", where, index, name)
 			}
 		}
 		return
@@ -1761,7 +1761,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 		switch bodyKind {
 		case "json", "form", "multipart":
 			if !strings.HasPrefix(family, "schema:") {
-				c.rulef("http-service-type", "%s %s %s: %s requestBody must reference a cap.services.*.schemas.* named service schema, got %s", rel, method, path, bodyKind, family)
+				c.rulef("http-service-type", "%s %s %s: %s requestBody must reference a biz.services.*.schemas.* named service schema, got %s", rel, method, path, bodyKind, family)
 			}
 		case "text", "binary":
 			if family != "string" {
@@ -1771,7 +1771,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 			if mediaType == "" {
 				c.rulef("http-service-type", "%s %s %s: requestBody content type is missing", rel, method, path)
 			} else {
-				c.rulef("http-service-type", "%s %s %s: requestBody media type %s is not declared in platform media types", rel, method, path, mediaType)
+				c.rulef("http-service-type", "%s %s %s: requestBody media type %s is not declared in plug media types", rel, method, path, mediaType)
 			}
 		}
 	}
@@ -1814,7 +1814,7 @@ func (c *Checker) checkHTTPRequest(rel, method, path string, op map[string]any, 
 						comp, ok := asMap(schemas[name])
 						if !ok {
 							c.rulef("http-components", "%s %s %s: requestBody $ref %s points to a missing component", rel, method, path, name)
-						} else if kind, typeID := httpComponentSource(comp); kind == "" || kind == "platform" {
+						} else if kind, typeID := httpComponentSource(comp); kind == "" || kind == "plug" {
 							c.rulef("http-service-type", "%s %s %s: requestBody component %s must be source.service_type/source.enum/source.entity", rel, method, path, name)
 						} else if typeID != decl {
 							c.rulef("http-service-type", "%s %s %s: requestBody type %s is not the type of %s (%s)", rel, method, path, typeID, paramPath, decl)
@@ -2007,7 +2007,7 @@ func securityDeclares(op map[string]any, scheme string) bool {
 }
 
 // serviceParamPath 解析 request 参数 to 的完整 service 参数 ID：
-// cap.services.<file>.services.<service>.params.<name>[.<field>]。
+// biz.services.<file>.services.<service>.params.<name>[.<field>]。
 func serviceParamPath(raw any, serviceID string) (string, bool) {
 	value, _ := raw.(string)
 	if serviceID == "" {
@@ -2120,7 +2120,7 @@ func (c *Checker) httpServiceFamily(t string) string {
 		return "entity:" + t
 	case strings.HasPrefix(t, "data.enums."):
 		return "enum:" + t
-	case strings.HasPrefix(t, "cap.services.") && strings.Contains(t, ".schemas."):
+	case strings.HasPrefix(t, "biz.services.") && strings.Contains(t, ".schemas."):
 		return "schema:" + t
 	}
 	return "object"
@@ -2141,7 +2141,7 @@ func (c *Checker) httpSchemaFamily(schema map[string]any, schemas map[string]any
 			return "enum:" + typeID
 		case "entity":
 			return "entity:" + typeID
-		case "platform":
+		case "plug":
 			return "object"
 		}
 		return "unknown"

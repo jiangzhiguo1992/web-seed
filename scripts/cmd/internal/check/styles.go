@@ -1290,7 +1290,7 @@ func widgetVariantBehavior(variants []widgetVariantSpec, name string) bool {
 	return false
 }
 
-// checkStyleControlCoverage 校验 _widgets.input 字段控件与 feature.pages ui.fields[].widget 的映射。
+// checkStyleControlCoverage 校验 _widgets.input 字段控件与 view.pages ui.fields[].widget 的映射。
 // checkStyleVariantEffects 校验变体的样式承载：properties 必须存在；非 default 的
 // style 变体必须至少声明一个属性或状态；behavior 变体由组件行为承载，不要求样式。
 func (c *Checker) checkStyleVariantEffects(where string, variants []widgetVariantSpec, recipes map[string]any) {

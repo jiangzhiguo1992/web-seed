@@ -1,4 +1,4 @@
-// clients.go 校验 platform.registry.clients 注册表及其与 routes/pages 的绑定。
+// clients.go 校验 plug.registry.clients 注册表及其与 routes/pages 的绑定。
 package check
 
 import (
@@ -6,9 +6,9 @@ import (
 	"strings"
 )
 
-const clientRefPrefix = "platform.registry.clients."
+const clientRefPrefix = "plug.registry.clients."
 
-// clientName 拆 platform.registry.clients.<name>；只接受全路径 ID。
+// clientName 拆 plug.registry.clients.<name>；只接受全路径 ID。
 func clientName(ref string) (string, bool) {
 	name, ok := strings.CutPrefix(ref, clientRefPrefix)
 	if !ok || name == "" || strings.Contains(name, ".") {
@@ -28,19 +28,19 @@ func registryName(ref string) (string, bool) {
 	return ref, true
 }
 
-// clientInfo 是 platform.registry.clients 中的一个终端。
+// clientInfo 是 plug.registry.clients 中的一个终端。
 type clientInfo struct {
 	Name    string
 	Modules []string
 }
 
-// loadClients 读取 platform.registry.clients 的 clients；缺失时返回空表，由 schema.load 报错。
+// loadClients 读取 plug.registry.clients 的 clients；缺失时返回空表，由 schema.load 报错。
 func (c *Checker) loadClients() map[string]clientInfo {
 	if c.clients != nil {
 		return c.clients
 	}
 	c.clients = map[string]clientInfo{}
-	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/platform/registry.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/plug/registry.yaml"))
 	if err != nil {
 		return c.clients
 	}
@@ -68,8 +68,8 @@ func (c *Checker) clientSet() map[string]bool {
 
 // checkClientModules 校验 client ↔ module 双向引用一致。
 func (c *Checker) checkClientModules() {
-	clientsRel := "contracts/platform/registry.yaml"
-	modulesRel := "contracts/platform/registry.yaml"
+	clientsRel := "contracts/plug/registry.yaml"
+	modulesRel := "contracts/plug/registry.yaml"
 	doc, err := c.loadYAML(filepath.Join(c.root, modulesRel))
 	if err != nil {
 		return
@@ -124,11 +124,11 @@ func (c *Checker) checkClientModules() {
 // checkClientBindings 校验 routes / 三类功能容器的 client 双向绑定。
 func (c *Checker) checkClientBindings() {
 	registered := c.clientSet()
-	routes, _, err := c.featureRoutesDoc()
+	routes, _, err := c.viewRoutesDoc()
 	if err != nil {
 		return
 	}
-	routesRel := "contracts/features/routes.yaml"
+	routesRel := "contracts/view/routes.yaml"
 	routesClients := map[string]bool{}
 	for key := range routes {
 		if key == "id" || key == "summary" || key == "schema_version" || key == "stability" || key == "do_not" || key == "not_found" || key == "redirects" || key == "codes" {
@@ -138,32 +138,32 @@ func (c *Checker) checkClientBindings() {
 			routesClients[key] = true
 		}
 		if !registered[key] {
-			c.rulef("client-binding", "%s: routes client %s must be a registered platform client", routesRel, key)
+			c.rulef("client-binding", "%s: routes client %s must be a registered plug client", routesRel, key)
 		}
 	}
 	ownerClients := map[string]bool{}
-	for id, fd := range c.loadFeatureDocs() {
+	for id, fd := range c.loadViewDocs() {
 		if fd.OwnerClient == "" {
 			continue
 		}
 		client, ok := clientName(fd.OwnerClient)
 		if !ok {
-			c.rulef("client-binding", "%s: owner_client %s must be a full platform.registry.clients.<name> ID", id, fd.OwnerClient)
+			c.rulef("client-binding", "%s: owner_client %s must be a full plug.registry.clients.<name> ID", id, fd.OwnerClient)
 			continue
 		}
 		ownerClients[client] = true
 		if !registered[client] {
-			c.rulef("client-binding", "%s: owner_client %s is not a registered platform client", id, fd.OwnerClient)
+			c.rulef("client-binding", "%s: owner_client %s is not a registered plug client", id, fd.OwnerClient)
 		}
 	}
 	for _, client := range sortedKeys(routesClients) {
 		if !ownerClients[client] {
-			c.rulef("client-binding", "%s: routes client %s is not used by any feature contract owner_client", routesRel, client)
+			c.rulef("client-binding", "%s: routes client %s is not used by any view contract owner_client", routesRel, client)
 		}
 	}
 	for _, client := range sortedKeys(ownerClients) {
 		if !routesClients[client] {
-			c.rulef("client-binding", "contracts/features/routes.yaml: client %s has feature contracts but no routes group", client)
+			c.rulef("client-binding", "contracts/view/routes.yaml: client %s has view contracts but no routes group", client)
 		}
 	}
 }

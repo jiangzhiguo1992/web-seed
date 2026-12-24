@@ -27,18 +27,18 @@ fields:
 func checkLogFieldGroups(t *testing.T, doc string) []string {
 	t.Helper()
 	root := t.TempDir()
-	full := "id: platform.logs\nsummary: \"x\"\nschema_version: 1\nstability: draft\ndo_not: []\n" + doc
-	writeCapFile(t, root, "contracts/platform/logs.yaml", full)
-	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.logs")
+	full := "id: plug.logs\nsummary: \"x\"\nschema_version: 1\nstability: draft\ndo_not: []\n" + doc
+	writeFixtureFile(t, root, "contracts/plug/logs.yaml", full)
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "plug.logs")
 	if err != nil {
 		t.Fatal(err)
 	}
 	c := &Checker{root: root, valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
-	loaded, err := loadYAML(filepath.Join(root, "contracts/platform/logs.yaml"))
+	loaded, err := loadYAML(filepath.Join(root, "contracts/plug/logs.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	c.validateDoc(loaded, schema.Fields, "contracts/platform/logs.yaml")
+	c.validateDoc(loaded, schema.Fields, "contracts/plug/logs.yaml")
 	c.checkLogFields()
 	return c.errs
 }
@@ -124,37 +124,37 @@ func TestLogFieldGroupsRejectConflictingSharedFields(t *testing.T) {
 
 func TestLogContractIsGroupedAspectOnly(t *testing.T) {
 	root := repoRoot(t)
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/logs.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/plug/logs.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, removed := range []string{"format", "timestamp", "level_field", "pii_source", "rules", "never_log"} {
 		if _, ok := doc[removed]; ok {
-			t.Fatalf("platform.logs still declares removed field %q", removed)
+			t.Fatalf("plug.logs still declares removed field %q", removed)
 		}
 	}
 	fields, ok := asMap(doc["fields"])
 	if !ok {
-		t.Fatal("platform.logs.fields must be an object")
+		t.Fatal("plug.logs.fields must be an object")
 	}
 	if len(fields) != len(logFieldAspectGroups) {
-		t.Fatalf("platform.logs.fields must have exactly %d aspect groups, got %v", len(logFieldAspectGroups), sortedKeysOf(fields))
+		t.Fatalf("plug.logs.fields must have exactly %d aspect groups, got %v", len(logFieldAspectGroups), sortedKeysOf(fields))
 	}
 	for _, group := range logFieldAspectGroups {
 		if len(asList(fields[group])) == 0 {
-			t.Fatalf("platform.logs.fields.%s must not be empty", group)
+			t.Fatalf("plug.logs.fields.%s must not be empty", group)
 		}
 		for _, raw := range asList(fields[group]) {
 			item, _ := asMap(raw)
 			if _, ok := item["required_for"]; ok {
-				t.Fatalf("platform.logs.fields.%s still declares removed field required_for", group)
+				t.Fatalf("plug.logs.fields.%s still declares removed field required_for", group)
 			}
 			if _, ok := item["ref"]; ok {
-				t.Fatalf("platform.logs.fields.%s still declares removed field ref", group)
+				t.Fatalf("plug.logs.fields.%s still declares removed field ref", group)
 			}
 		}
 	}
-	meta, err := loadYAML(filepath.Join(root, "contracts/_meta/platform.logs.yaml"))
+	meta, err := loadYAML(filepath.Join(root, "contracts/_meta/plug.logs.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,32 +162,32 @@ func TestLogContractIsGroupedAspectOnly(t *testing.T) {
 	for _, raw := range asList(nodes["log_field"]) {
 		item, _ := asMap(raw)
 		if stringValue(item["name"]) == "ref" {
-			t.Fatal("platform.logs nodes.log_field still declares removed field ref")
+			t.Fatal("plug.logs nodes.log_field still declares removed field ref")
 		}
 	}
 	c := &Checker{root: root}
 	c.checkLogFields()
 	if len(c.errs) != 0 {
-		t.Fatalf("repository platform.logs rejected: %v", c.errs)
+		t.Fatalf("repository plug.logs rejected: %v", c.errs)
 	}
 }
 
 func TestContractIDsIncludeFieldPath(t *testing.T) {
 	root := repoRoot(t)
 	valid := []*regexp.Regexp{
-		regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*`),
-		regexp.MustCompile(`platform\.i18n\.[a-z][a-z0-9_]*\.strings\.[A-Z][A-Za-z0-9_.]*`),
-		regexp.MustCompile(`cap\.queues\.queues\.[A-Z][A-Za-z0-9]*`),
-		regexp.MustCompile(`cap\.crons\.crons\.[A-Z][A-Za-z0-9]*`),
+		regexp.MustCompile(`plug\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*`),
+		regexp.MustCompile(`plug\.i18n\.[a-z][a-z0-9_]*\.strings\.[A-Z][A-Za-z0-9_.]*`),
+		regexp.MustCompile(`biz\.queues\.queues\.[A-Z][A-Za-z0-9]*`),
+		regexp.MustCompile(`biz\.crons\.crons\.[A-Z][A-Za-z0-9]*`),
 	}
 	banned := []*regexp.Regexp{
-		regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Za-z0-9]*`),
-		regexp.MustCompile(`platform\.i18n\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*`),
-		regexp.MustCompile(`cap\.queues\.[a-z][a-z0-9_]*`),
-		regexp.MustCompile(`cap\.crons\.[a-z][a-z0-9_]*`),
+		regexp.MustCompile(`plug\.errors\.[a-z][a-z0-9_]*\.[A-Z][A-Za-z0-9]*`),
+		regexp.MustCompile(`plug\.i18n\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*`),
+		regexp.MustCompile(`biz\.queues\.[a-z][a-z0-9_]*`),
+		regexp.MustCompile(`biz\.crons\.[a-z][a-z0-9_]*`),
 	}
 	for _, file := range walkYAML(root, "contracts") {
-		// platform.architecture 的 tree 必须逐字列出真实文件 basename（如 cap.queues.yaml），
+		// plug.architecture 的 tree 必须逐字列出真实文件 basename（如 biz.queues.yaml），
 		// 它表达的是文件系统路径而不是契约 ID 引用；其余契约仍执行 ID 字段路径检查。
 		if relPath(root, file) == archContractRel {
 			continue
@@ -208,7 +208,7 @@ func TestMiddlewareAndLogIDsAreLowerCamel(t *testing.T) {
 	root := repoRoot(t)
 	lowerCamel := regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
 
-	mwSchema, _, err := contractspec.LoadSchemaByType(root, "platform.protocol.http.middleware")
+	mwSchema, _, err := contractspec.LoadSchemaByType(root, "plug.protocol.http.middleware")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +220,7 @@ func TestMiddlewareAndLogIDsAreLowerCamel(t *testing.T) {
 	if !ok || !match(mwID.Pattern, "requestId") || match(mwID.Pattern, "request_id") {
 		t.Fatalf("middleware id pattern = %q, want lowerCamelCase", mwID.Pattern)
 	}
-	mwDoc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/middleware.yaml"))
+	mwDoc, err := loadYAML(filepath.Join(root, "contracts/plug/protocol/http/middleware.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,26 +232,26 @@ func TestMiddlewareAndLogIDsAreLowerCamel(t *testing.T) {
 		}
 	}
 
-	logSchema, _, err := contractspec.LoadSchemaByType(root, "platform.logs")
+	logSchema, _, err := contractspec.LoadSchemaByType(root, "plug.logs")
 	if err != nil {
 		t.Fatal(err)
 	}
 	required, ok := contractspec.FindField(logSchema.Fields, "required")
 	if !ok {
-		t.Fatal("platform.logs required field missing")
+		t.Fatal("plug.logs required field missing")
 	}
 	logID, ok := contractspec.FindField(required.ItemFields, "id")
 	if !ok || !match(logID.Pattern, "requestId") || match(logID.Pattern, "request_id") {
-		t.Fatalf("platform.logs id pattern = %q, want lowerCamelCase", logID.Pattern)
+		t.Fatalf("plug.logs id pattern = %q, want lowerCamelCase", logID.Pattern)
 	}
-	logDoc, err := loadYAML(filepath.Join(root, "contracts/platform/logs.yaml"))
+	logDoc, err := loadYAML(filepath.Join(root, "contracts/plug/logs.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, raw := range asList(logDoc["required"]) {
 		item, _ := asMap(raw)
 		if id := stringValue(item["id"]); id == "" || !lowerCamel.MatchString(id) {
-			t.Fatalf("platform.logs required id %q is not lowerCamelCase", id)
+			t.Fatalf("plug.logs required id %q is not lowerCamelCase", id)
 		}
 	}
 	fields, _ := asMap(logDoc["fields"])
@@ -259,7 +259,7 @@ func TestMiddlewareAndLogIDsAreLowerCamel(t *testing.T) {
 		for _, raw := range asList(fields[group]) {
 			item, _ := asMap(raw)
 			if id := stringValue(item["id"]); id == "" || !lowerCamel.MatchString(id) {
-				t.Fatalf("platform.logs.fields.%s id %q is not lowerCamelCase", group, id)
+				t.Fatalf("plug.logs.fields.%s id %q is not lowerCamelCase", group, id)
 			}
 		}
 	}

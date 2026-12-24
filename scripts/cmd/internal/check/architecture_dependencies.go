@@ -1,4 +1,4 @@
-// architecture_dependencies.go 校验 platform.architecture 的 dependencies：
+// architecture_dependencies.go 校验 plug.architecture 的 dependencies：
 // apps 源码目录级单向依赖树、源码覆盖、祖先链依赖边界与 public 访问。
 package check
 

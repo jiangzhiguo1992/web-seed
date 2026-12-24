@@ -25,7 +25,7 @@ func ValidateScaffold(root, typ string, doc []byte, fileName string) []string {
 	}
 	relaxed := *schema
 	relaxed.Fields = relaxGeneratedFields(schema.Fields)
-	if typ == "cap.protocols.http" {
+	if typ == "biz.protocols.http" {
 		applyHTTPRequiredDefaults(m)
 	}
 	c.nodeKinds = schema.NodeKinds

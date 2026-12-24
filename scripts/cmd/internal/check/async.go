@@ -60,7 +60,7 @@ func (c *Checker) emitAsyncRule(rule, format string, args ...any) {
 }
 
 // messagePayloadFields 把 queues/crons 的 payload 字段列表解析为字段表。
-// payload 与 feature.topics.payload 同形，没有 nullable；required 必须显式声明。
+// payload 与 view.topics.payload 同形，没有 nullable；required 必须显式声明。
 func messagePayloadFields(raw any) map[string]payloadField {
 	out := map[string]payloadField{}
 	for _, rawField := range asList(raw) {
@@ -94,7 +94,7 @@ func (c *Checker) checkPayloadTypes(rel, item string, raw any) {
 			if c.entities[typ] == nil {
 				c.rulef("service-ref", "%s: unknown entity %s", where, typ)
 			}
-		case strings.HasPrefix(typ, "cap.services.") && strings.Contains(typ, ".schemas."):
+		case strings.HasPrefix(typ, "biz.services.") && strings.Contains(typ, ".schemas."):
 			if c.methodTypeDefs[typ] == nil {
 				c.rulef("service-ref", "%s: unknown schema %s", where, typ)
 			}

@@ -426,7 +426,7 @@ export interface OpenApiVerifyCodeInput {
 }
 
 export type OperationTypes = {
-  "cap.protocols.http.account.paths.admin.v1.account.get": {
+  "biz.protocols.http.account.paths.admin.v1.account.get": {
     request: {
       Accept?: "application/json"
       limit?: number
@@ -435,7 +435,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiAccountPageResponse
   }
-  "cap.protocols.http.account.paths.admin.v1.account.post": {
+  "biz.protocols.http.account.paths.admin.v1.account.post": {
     request: {
       Accept?: "application/json"
       nickname: string
@@ -444,21 +444,21 @@ export type OperationTypes = {
     }
     response: OpenApiApiAccountResponse
   }
-  "cap.protocols.http.account.paths.admin.v1.account/{id}.delete": {
+  "biz.protocols.http.account.paths.admin.v1.account/{id}.delete": {
     request: {
       Accept?: "application/json"
       id: number
     }
     response: void
   }
-  "cap.protocols.http.account.paths.admin.v1.account/{id}.get": {
+  "biz.protocols.http.account.paths.admin.v1.account/{id}.get": {
     request: {
       Accept?: "application/json"
       id: number
     }
     response: OpenApiApiAccountResponse
   }
-  "cap.protocols.http.account.paths.admin.v1.account/{id}.put": {
+  "biz.protocols.http.account.paths.admin.v1.account/{id}.put": {
     request: {
       Accept?: "application/json"
       id: number
@@ -466,14 +466,14 @@ export type OperationTypes = {
     }
     response: OpenApiApiAccountResponse
   }
-  "cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post": {
+  "biz.protocols.http.account.paths.admin.v1.account/{id}/activate.post": {
     request: {
       Accept?: "application/json"
       id: number
     }
     response: OpenApiApiAccountResponse
   }
-  "cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post": {
+  "biz.protocols.http.account.paths.admin.v1.account/{id}/suspend.post": {
     request: {
       Accept?: "application/json"
       id: number
@@ -481,7 +481,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiAccountResponse
   }
-  "cap.protocols.http.attachment.paths.admin.v1.attachment.get": {
+  "biz.protocols.http.attachment.paths.admin.v1.attachment.get": {
     request: {
       Accept?: "application/json"
       limit?: number
@@ -492,7 +492,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiAttachmentPageResponse
   }
-  "cap.protocols.http.attachment.paths.admin.v1.attachment.post": {
+  "biz.protocols.http.attachment.paths.admin.v1.attachment.post": {
     request: {
       Accept?: "application/json"
       content_type: string
@@ -508,42 +508,42 @@ export type OperationTypes = {
     }
     response: OpenApiApiUploadTicketResponse
   }
-  "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete": {
+  "biz.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete": {
     request: {
       Accept?: "application/json"
       id: number
     }
     response: void
   }
-  "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get": {
+  "biz.protocols.http.attachment.paths.admin.v1.attachment/{id}.get": {
     request: {
       Accept?: "application/json"
       id: number
     }
     response: OpenApiApiAttachmentResponse
   }
-  "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post": {
+  "biz.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post": {
     request: {
       Accept?: "application/json"
       id: number
     }
     response: OpenApiApiAttachmentResponse
   }
-  "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get": {
+  "biz.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get": {
     request: {
       Accept?: "application/json"
       id: number
     }
     response: OpenApiApiSignedURLResponse
   }
-  "cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post": {
+  "biz.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post": {
     request: {
       Accept?: "application/json"
       id: number
     }
     response: OpenApiApiAttachmentResponse
   }
-  "cap.protocols.http.audit.paths.admin.v1.audit/report.post": {
+  "biz.protocols.http.audit.paths.admin.v1.audit/report.post": {
     request: {
       Accept?: "application/json"
       action: string
@@ -579,7 +579,7 @@ export type OperationTypes = {
     }
     response: void
   }
-  "cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post": {
+  "biz.protocols.http.auth.paths.admin.v1.auth/bind/email.post": {
     request: {
       Accept?: "application/json"
       action: "Create" | "Enable" | "Disable" | "Replace"
@@ -588,7 +588,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiAuthContactBindingResponse
   }
-  "cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post": {
+  "biz.protocols.http.auth.paths.admin.v1.auth/bind/password.post": {
     request: {
       Accept?: "application/json"
       action: "Create" | "Update" | "Enable" | "Disable"
@@ -597,7 +597,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiAuthPwdBindingResponse
   }
-  "cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post": {
+  "biz.protocols.http.auth.paths.admin.v1.auth/bind/phone.post": {
     request: {
       Accept?: "application/json"
       action: "Create" | "Enable" | "Disable" | "Replace"
@@ -606,7 +606,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiAuthContactBindingResponse
   }
-  "cap.protocols.http.auth.paths.admin.v1.auth/login.post": {
+  "biz.protocols.http.auth.paths.admin.v1.auth/login.post": {
     request: {
       Accept?: "application/json"
       auth_type: "Pwd" | "Phone" | "Email"
@@ -617,27 +617,27 @@ export type OperationTypes = {
     }
     response: OpenApiApiAuthResultResponse
   }
-  "cap.protocols.http.auth.paths.admin.v1.auth/logout.post": {
+  "biz.protocols.http.auth.paths.admin.v1.auth/logout.post": {
     request: {
       Accept?: "application/json"
       refresh_token: string
     }
     response: void
   }
-  "cap.protocols.http.auth.paths.admin.v1.auth/me.get": {
+  "biz.protocols.http.auth.paths.admin.v1.auth/me.get": {
     request: {
       Accept?: "application/json"
     }
     response: OpenApiApiAccountResponse
   }
-  "cap.protocols.http.auth.paths.admin.v1.auth/refresh.post": {
+  "biz.protocols.http.auth.paths.admin.v1.auth/refresh.post": {
     request: {
       Accept?: "application/json"
       refresh_token: string
     }
     response: OpenApiApiRefreshResultResponse
   }
-  "cap.protocols.http.auth.paths.admin.v1.auth/verification/send.post": {
+  "biz.protocols.http.auth.paths.admin.v1.auth/verification/send.post": {
     request: {
       Accept?: "application/json"
       account_id?: number | null
@@ -647,7 +647,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiVerificationSentResponse
   }
-  "cap.protocols.http.auth.paths.admin.v1.auth/verification/verify.post": {
+  "biz.protocols.http.auth.paths.admin.v1.auth/verification/verify.post": {
     request: {
       Accept?: "application/json"
       account_id?: number | null
@@ -658,7 +658,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiVerificationResultResponse
   }
-  "cap.protocols.http.dictionary.paths.admin.v1.dictionary.get": {
+  "biz.protocols.http.dictionary.paths.admin.v1.dictionary.get": {
     request: {
       Accept?: "application/json"
       limit?: number
@@ -666,7 +666,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiDictionaryPageResponse
   }
-  "cap.protocols.http.dictionary.paths.admin.v1.dictionary.post": {
+  "biz.protocols.http.dictionary.paths.admin.v1.dictionary.post": {
     request: {
       Accept?: "application/json"
       code: string
@@ -679,35 +679,35 @@ export type OperationTypes = {
     }
     response: OpenApiApiDictionaryResponse
   }
-  "cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get": {
+  "biz.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get": {
     request: {
       Accept?: "application/json"
       code: string
     }
     response: OpenApiApiDictionaryResponse
   }
-  "cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post": {
+  "biz.protocols.http.dictionary.paths.admin.v1.dictionary/import.post": {
     request: {
       Accept?: "application/json"
       items: OpenApiDictionaryImportItem[]
     }
     response: OpenApiApiImportResultResponse
   }
-  "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete": {
+  "biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete": {
     request: {
       Accept?: "application/json"
       id: number
     }
     response: void
   }
-  "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get": {
+  "biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get": {
     request: {
       Accept?: "application/json"
       id: number
     }
     response: OpenApiApiDictionaryResponse
   }
-  "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put": {
+  "biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put": {
     request: {
       Accept?: "application/json"
       color?: string | null
@@ -719,7 +719,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiDictionaryResponse
   }
-  "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get": {
+  "biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get": {
     request: {
       Accept?: "application/json"
       id: number
@@ -728,7 +728,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiDictionaryPageResponse
   }
-  "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post": {
+  "biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post": {
     request: {
       Accept?: "application/json"
       id: number
@@ -736,7 +736,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiDictionaryResponse
   }
-  "cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post": {
+  "biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post": {
     request: {
       Accept?: "application/json"
       id: number
@@ -744,7 +744,7 @@ export type OperationTypes = {
     }
     response: OpenApiApiDictionaryResponse
   }
-  "cap.protocols.http.unit.paths.admin.v1.unit.get": {
+  "biz.protocols.http.unit.paths.admin.v1.unit.get": {
     request: {
       Accept?: "application/json"
       dimension?: string
@@ -753,14 +753,14 @@ export type OperationTypes = {
     }
     response: OpenApiApiUnitPageResponse
   }
-  "cap.protocols.http.unit.paths.admin.v1.unit/{code}.get": {
+  "biz.protocols.http.unit.paths.admin.v1.unit/{code}.get": {
     request: {
       Accept?: "application/json"
       code: string
     }
     response: OpenApiApiUnitResponse
   }
-  "cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get": {
+  "biz.protocols.http.unit.paths.admin.v1.unit/{id}/children.get": {
     request: {
       Accept?: "application/json"
       id: number

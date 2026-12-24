@@ -1,4 +1,4 @@
-// rbac.go 校验 platform.rbac：权限点目录与 requirements 三组索引，并与三类权限载体双向精确对账。
+// rbac.go 校验 plug.rbac：权限点目录与 requirements 三组索引，并与三类权限载体双向精确对账。
 package check
 
 import (
@@ -15,7 +15,7 @@ var rbacPermissionActions = map[string]bool{
 }
 
 func (c *Checker) loadRbacDoc() (map[string]any, string, bool) {
-	path := filepath.Join(c.root, "contracts/platform/rbac.yaml")
+	path := filepath.Join(c.root, "contracts/plug/rbac.yaml")
 	doc, err := c.loadYAML(path)
 	if err != nil {
 		return nil, "", false
@@ -170,8 +170,8 @@ func (c *Checker) checkRbacRequirements() {
 
 	flowCarriers := c.rbacFlowCarriers()
 	serviceCarriers := c.rbacServiceCarriers()
-	c.syncRbacRequirements(rel, "requirements.flows", "feature.flows permission step", flowRequirements, flowCarriers)
-	c.syncRbacRequirements(rel, "requirements.services", "cap.services permission step", serviceRequirements, serviceCarriers)
+	c.syncRbacRequirements(rel, "requirements.flows", "view.flows permission step", flowRequirements, flowCarriers)
+	c.syncRbacRequirements(rel, "requirements.services", "biz.services permission step", serviceRequirements, serviceCarriers)
 	c.checkRbacProtocolRequirements(rel, protocolRequirements)
 	c.checkRbacCarrierPermissions(rel, flowCarriers)
 	c.checkRbacCarrierPermissions(rel, serviceCarriers)
@@ -181,7 +181,7 @@ func (c *Checker) checkRbacRequirements() {
 // checkRbacMiddleware 校验 middleware 链同时包含 authentication、authorization、permission，
 // 且 authorization 负责用户认证、permission 负责权限验证，顺序为 authentication → authorization → permission。
 func (c *Checker) checkRbacMiddleware() {
-	path := filepath.Join(c.root, "contracts/platform/protocol/http/middleware.yaml")
+	path := filepath.Join(c.root, "contracts/plug/protocol/http/middleware.yaml")
 	doc, err := c.loadYAML(path)
 	if err != nil {
 		return
@@ -254,7 +254,7 @@ func (c *Checker) syncRbacRequirements(rel, requirementPath, carrierLabel string
 	}
 }
 
-// checkRbacProtocolRequirements 校验 requirements.protocols ↔ cap.routes.http 的 permissions。
+// checkRbacProtocolRequirements 校验 requirements.protocols ↔ biz.routes.http 的 permissions。
 func (c *Checker) checkRbacProtocolRequirements(rel string, requirements map[string]map[string]bool) {
 	carriers := map[string]map[string]bool{}
 	for opID := range c.httpOps {
@@ -272,7 +272,7 @@ func (c *Checker) checkRbacProtocolRequirements(rel string, requirements map[str
 		}
 		policy, hasRoute := c.httpRoutePolicyForOperationID(opID)
 		if !hasRoute {
-			c.rulef("permission-requirement-sync", "%s: requirements.protocols %s has no cap.routes.http policy", rel, opID)
+			c.rulef("permission-requirement-sync", "%s: requirements.protocols %s has no biz.routes.http policy", rel, opID)
 			continue
 		}
 		if policy.Auth != "Bearer" {
@@ -304,10 +304,10 @@ func (c *Checker) checkRbacCarrierPermissions(rel string, carriers map[string]ma
 	}
 }
 
-// rbacFlowCarriers 读取 feature.flows 中声明 permissions 的任意 kind step。
+// rbacFlowCarriers 读取 view.flows 中声明 permissions 的任意 kind step。
 func (c *Checker) rbacFlowCarriers() map[string]map[string]bool {
 	out := map[string]map[string]bool{}
-	for _, file := range glob(c.root, "contracts/features/flows/*.yaml") {
+	for _, file := range glob(c.root, "contracts/view/flows/*.yaml") {
 		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
@@ -330,10 +330,10 @@ func (c *Checker) rbacFlowCarriers() map[string]map[string]bool {
 	return out
 }
 
-// rbacServiceCarriers 读取 cap.services 中声明 permissions 的任意 kind step：全限定 step ID → permissions。
+// rbacServiceCarriers 读取 biz.services 中声明 permissions 的任意 kind step：全限定 step ID → permissions。
 func (c *Checker) rbacServiceCarriers() map[string]map[string]bool {
 	out := map[string]map[string]bool{}
-	for _, file := range glob(c.root, "contracts/capabilities/services/*.yaml") {
+	for _, file := range glob(c.root, "contracts/biz/services/*.yaml") {
 		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
@@ -356,7 +356,7 @@ func (c *Checker) rbacServiceCarriers() map[string]map[string]bool {
 	return out
 }
 
-// httpRoutePolicyForOperationID 从 HTTP operation ID 拆出 client/version/business/method 并读取 cap.routes.http 策略。
+// httpRoutePolicyForOperationID 从 HTTP operation ID 拆出 client/version/business/method 并读取 biz.routes.http 策略。
 func (c *Checker) httpRoutePolicyForOperationID(operation string) (httpRoutePolicy, bool) {
 	const marker = ".paths."
 	i := strings.Index(operation, marker)

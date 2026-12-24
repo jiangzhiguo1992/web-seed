@@ -1,4 +1,4 @@
-// flows.go 校验 feature.flows：operation 的 params/returns 与规则组装、
+// flows.go 校验 view.flows：operation 的 params/returns 与规则组装、
 // 分层步骤的数据流、页面动作反向认领、规则/错误/页面反向索引。
 package check
 
@@ -48,7 +48,7 @@ type flowStepOutput struct {
 	Nullable bool
 }
 
-// checkFeatureFlows 校验流程结构并建立 flow 索引。
+// checkViewFlows 校验流程结构并建立 flow 索引。
 // serviceInputFieldNullable 返回 service 入参字段的 nullable；字段不在该 service 时 known=false。
 func (c *Checker) serviceInputFieldNullable(serviceID, field string) (bool, bool) {
 	if nullable, ok := c.serviceParamNullable[serviceID][field]; ok {
@@ -180,7 +180,7 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 			}
 			continue
 		}
-		if strings.HasPrefix(value, "feature.flows.") {
+		if strings.HasPrefix(value, "view.flows.") {
 			ref, ok := parseFlowStepValue(value)
 			if !ok || ref.flow != whereFlowID(where) {
 				c.rulef("flow-step-io", "%s: return %s value %s must reference this operation's step output", where, name, value)
@@ -267,7 +267,7 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 					}
 					sourceType = resolved
 				}
-			case strings.HasPrefix(in.Value, "feature.flows."):
+			case strings.HasPrefix(in.Value, "view.flows."):
 				ref, ok := parseFlowStepValue(in.Value)
 				if !ok || ref.flow != whereFlowID(where) {
 					c.rulef("flow-step-io", "%s.steps.%s: input %s value %s must reference this operation's earlier step output", where, step.ID, in.ID, in.Value)
@@ -292,7 +292,7 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 					}
 					sourceType = resolved
 				}
-			case strings.HasPrefix(in.Value, "cap.services."):
+			case strings.HasPrefix(in.Value, "biz.services."):
 				ref, ok := parseFlowStepValue(in.Value)
 				if !ok {
 					c.rulef("flow-step-io", "%s.steps.%s: input %s value %s is not a service step reference", where, step.ID, in.ID, in.Value)
@@ -317,7 +317,7 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 					sourceType = resolved
 				}
 			default:
-				c.rulef("flow-step-io", "%s.steps.%s: input %s value must start with params., feature.flows. or cap.services.", where, step.ID, in.ID)
+				c.rulef("flow-step-io", "%s.steps.%s: input %s value must start with params., view.flows. or biz.services.", where, step.ID, in.ID)
 				continue
 			}
 
@@ -397,7 +397,7 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 }
 
 // checkFlowRuleAnchors 校验流程规则声明、step 引用与 used_by 的全局双向对账。
-func (c *Checker) checkFlowRuleAnchors(flows []*featureFlowDoc) {
+func (c *Checker) checkFlowRuleAnchors(flows []*viewFlowDoc) {
 	type ruleInfo struct {
 		flowID string
 		rel    string
@@ -563,7 +563,7 @@ type flowStepRef struct {
 
 // parseFlowStepValue 拆本流程 step 或完全限定 step 引用。
 func parseFlowStepValue(value string) (flowStepRef, bool) {
-	if rest, ok := strings.CutPrefix(value, "feature.flows."); ok {
+	if rest, ok := strings.CutPrefix(value, "view.flows."); ok {
 		idx := strings.Index(rest, ".steps.")
 		if idx < 0 {
 			return flowStepRef{}, false
@@ -585,9 +585,9 @@ func parseFlowStepValue(value string) (flowStepRef, bool) {
 				path = path[1:]
 			}
 		}
-		return flowStepRef{flow: "feature.flows." + strings.SplitN(prefix, ".operations.", 2)[0], step: parts[0], out: out, path: path}, true
+		return flowStepRef{flow: "view.flows." + strings.SplitN(prefix, ".operations.", 2)[0], step: parts[0], out: out, path: path}, true
 	}
-	if rest, ok := strings.CutPrefix(value, "cap.services."); ok {
+	if rest, ok := strings.CutPrefix(value, "biz.services."); ok {
 		service, tail, ok := strings.Cut(rest, ".steps.")
 		if !ok {
 			return flowStepRef{}, false
@@ -600,7 +600,7 @@ func parseFlowStepValue(value string) (flowStepRef, bool) {
 		if idx := strings.IndexByte(out, '.'); idx >= 0 {
 			out, path = out[:idx], out[idx+1:]
 		}
-		return flowStepRef{service: "cap.services." + service, step: parts[0], out: out, path: path}, true
+		return flowStepRef{service: "biz.services." + service, step: parts[0], out: out, path: path}, true
 	}
 	rest, ok := strings.CutPrefix(value, "step.")
 	if !ok {
@@ -669,7 +669,7 @@ func whereFlowID(where string) string {
 	if end < 0 {
 		return ""
 	}
-	return "feature.flows." + rest[:end]
+	return "view.flows." + rest[:end]
 }
 
 func splitFlowRoot(path string) (string, string) {
@@ -785,9 +785,9 @@ func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, c
 	}
 }
 
-// checkFeatureDataBoundary 强制 features 契约不得引用 data 持久化对象。
-func (c *Checker) checkFeatureDataBoundary() {
-	for _, file := range walkYAML(c.root, "contracts/features") {
+// checkViewDataBoundary 强制 view 契约不得引用 data 持久化对象。
+func (c *Checker) checkViewDataBoundary() {
+	for _, file := range walkYAML(c.root, "contracts/view") {
 		rel := relPath(c.root, file)
 		doc, err := c.loadYAML(file)
 		if err != nil {
@@ -812,7 +812,7 @@ func (c *Checker) scanDataRefs(rel, path string, value any) {
 		}
 	case string:
 		if strings.HasPrefix(node, "data.tables.") || strings.HasPrefix(node, "data.queries.") || node == "data.storage" {
-			c.rulef("flow-data-boundary", "%s: %s references %s; features contracts must not reference data.*", rel, path, node)
+			c.rulef("flow-data-boundary", "%s: %s references %s; view contracts must not reference data.*", rel, path, node)
 		}
 	}
 }
@@ -864,7 +864,7 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 					if step.Kind != "frontend" {
 						c.rulef("flow-step-errors", "%s.steps.%s: backend error %s must use a protocol response source", where, step.ID, err.Code)
 					}
-				case strings.HasPrefix(source, "cap.protocols."):
+				case strings.HasPrefix(source, "biz.protocols."):
 					opID, status, ok := contractid.SplitProtocolResponseID(source)
 					if !ok {
 						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s must end with .response.<status>", where, step.ID, err.Code, source)
@@ -884,7 +884,7 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s has invalid response status", where, step.ID, err.Code, source)
 						continue
 					}
-					baseline := strings.HasPrefix(err.Code, "platform.errors.base.errors.Common")
+					baseline := strings.HasPrefix(err.Code, "plug.errors.base.errors.Common")
 					if !info.Statuses[n] && (!baseline || c.errorStatus[errorCodeName(err.Code)] != n) {
 						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s has unknown response status", where, step.ID, err.Code, source)
 						continue
@@ -895,7 +895,7 @@ func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, st
 					if step.Kind == "frontend" {
 						c.rulef("flow-step-errors", "%s.steps.%s: frontend error %s must not use protocol response source", where, step.ID, err.Code)
 					}
-				case strings.HasPrefix(source, "feature.flows."):
+				case strings.HasPrefix(source, "view.flows."):
 					if _, _, _, ok := contractid.SplitFlowStepID(source); !ok {
 						found := false
 						for _, rule := range step.Rules {

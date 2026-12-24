@@ -111,7 +111,7 @@ enums:
   - id: x
     values:
       - { code: 0, value: x }
-    used_by: { entities: [], capabilities: [] }
+    used_by: { entities: [], biz: [] }
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -124,7 +124,7 @@ enums:
 		{Name: "enums", ItemFields: []Field{
 			{Name: "id"}, {Name: "description"}, {Name: "lifecycles"},
 			{Name: "values", ItemFields: []Field{{Name: "value"}, {Name: "code"}}},
-			{Name: "used_by", Fields: []Field{{Name: "entities"}, {Name: "capabilities"}}},
+			{Name: "used_by", Fields: []Field{{Name: "entities"}, {Name: "biz"}}},
 		}},
 	}
 	c := &Checker{root: root}
@@ -482,7 +482,7 @@ func TestConstraintShapeFromMeta(t *testing.T) {
 	c.errs = nil
 	c.validateValue([]any{map[string]any{
 		"id": "ck_x_code", "description": "code 非空", "columns": []any{"code"},
-		"on_violation": "platform.errors.base.errors.CommonInternal",
+		"on_violation": "plug.errors.base.errors.CommonInternal",
 		"used_by":      []any{"data.queries.x.queries.Q"},
 	}}, constraints, "constraints")
 	if len(c.errs) != 0 {
@@ -552,7 +552,7 @@ func TestConstraintOnViolationMustExist(t *testing.T) {
 	doc := minimalTableDoc()
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "description": "code 非空",
-		"on_violation": "platform.errors.x.errors.NotARealError",
+		"on_violation": "plug.errors.x.errors.NotARealError",
 	}}
 	c.checkTableRules(doc, "contracts/data/tables/x.yaml", minimalTableSchema())
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown error code") {
@@ -1112,37 +1112,37 @@ func TestBasePrimaryKeyNullable(t *testing.T) {
 	mustContainRule(t, c.errs, "base-columns")
 }
 
-func TestHTTPCapabilityWriteLayerRejected(t *testing.T) {
+func TestHTTPBizWriteLayerRejected(t *testing.T) {
 	root := t.TempDir()
-	path := filepath.Join(root, "contracts/capabilities/http/x.yaml")
+	path := filepath.Join(root, "contracts/biz/http/x.yaml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := `id: cap.protocols.http.x
-owner_module: platform.registry.modules.x
+	body := `id: biz.protocols.http.x
+owner_module: plug.registry.modules.x
 persistence:
   tables: [ data.tables.x ]
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	c := &Checker{root: root, tableOwners: map[string]string{"data.tables.x": "platform.registry.modules.x"}}
-	c.checkCapabilityWrites(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "only cap.services may declare persistence/writes") {
+	c := &Checker{root: root, tableOwners: map[string]string{"data.tables.x": "plug.registry.modules.x"}}
+	c.checkBizWrites(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "only biz.services may declare persistence/writes") {
 		t.Fatalf("http write layer not rejected: %v", c.errs)
 	}
 
-	body = `id: cap.protocols.http.x
-owner_module: platform.registry.modules.x
+	body = `id: biz.protocols.http.x
+owner_module: plug.registry.modules.x
 writes:
   - data.queries.x.queries.Q
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	c = &Checker{root: root, tableOwners: map[string]string{"data.tables.x": "platform.registry.modules.x"}}
-	c.checkCapabilityWrites(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "only cap.services may declare persistence/writes") {
+	c = &Checker{root: root, tableOwners: map[string]string{"data.tables.x": "plug.registry.modules.x"}}
+	c.checkBizWrites(map[string]string{"data.tables.x": "contracts/data/tables/x.yaml"})
+	if !strings.Contains(strings.Join(c.errs, "\n"), "only biz.services may declare persistence/writes") {
 		t.Fatalf("http top-level writes not rejected: %v", c.errs)
 	}
 }
@@ -1157,7 +1157,7 @@ func TestPersistenceReadOnlyRejected(t *testing.T) {
 		"tables":           []any{"data.tables.auth_pwd"},
 		"read_only_tables": []any{"data.tables.account"},
 	}}
-	c.validateDoc(doc, fields, "cap.yaml")
+	c.validateDoc(doc, fields, "biz.yaml")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unknown-field]") {
 		t.Fatalf("read_only_tables not rejected: %v", c.errs)
 	}
@@ -1289,20 +1289,20 @@ func scaffoldRenderCases() []scaffoldRenderCase {
 		{"data.queries", true, func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderQuery(s, "smoke", "smoke", "data.tables.account", "x", []string{"id", "status", "created_at", "updated_at", "deleted_at", "number", "nickname", "user_id"})
 		}},
-		{"cap.services", true, func(s *contractspec.Schema) ([]byte, error) {
+		{"biz.services", true, func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderService(s, "smoke", "smoke", "x")
 		}},
-		{"cap.lifecycles", true, func(s *contractspec.Schema) ([]byte, error) {
+		{"biz.lifecycles", true, func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderLifecycle(s, "smoke", "smoke", "x")
 		}},
-		{"feature.flows", true, func(s *contractspec.Schema) ([]byte, error) {
+		{"view.flows", true, func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderFlow(s, "smoke", "smoke", "x")
 		}},
-		{"feature.pages", true, func(s *contractspec.Schema) ([]byte, error) {
+		{"view.pages", true, func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderPage(s, "smoke", "x", "admin")
 		}},
-		{"cap.protocols.http", true, func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderHTTP(s, "smoke", "smoke", "x", "cap.services.smoke.services.get", "smoke", "get")
+		{"biz.protocols.http", true, func(s *contractspec.Schema) ([]byte, error) {
+			return contractspec.RenderHTTP(s, "smoke", "smoke", "x", "biz.services.smoke.services.get", "smoke", "get")
 		}},
 	}
 }
@@ -1512,7 +1512,7 @@ entries:
 	good := check(`
 schema_version: 1
 entries:
-  - { id: data.tables.verification_body, path: data/tables/verification_body.yaml, summary: "x", consumers: [web/user, api, worker, data-platform, web_admin, web.admin, Web/Admin, API], enforcement: review-only, stability: draft }
+  - { id: data.tables.verification_body, path: data/tables/verification_body.yaml, summary: "x", consumers: [web/user, api, worker, data-plug, web_admin, web.admin, Web/Admin, API], enforcement: review-only, stability: draft }
 `)
 	if strings.TrimSpace(good) != "" {
 		t.Fatalf("valid path/consumer reported: %s", good)
@@ -1690,14 +1690,14 @@ func TestEnumItemIDRejected(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
   - name: xStatus
     values:
       - { value: active, code: 0 }
-    used_by: { entities: [], capabilities: [] }
+    used_by: { entities: [], biz: [] }
 `
 	c := writeEnumContract(t, body)
 	c.checkEnums(loadEnumSchemaForTest(t))
@@ -1710,7 +1710,7 @@ func TestEnumTypeFieldsRejected(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
@@ -1720,7 +1720,7 @@ enums:
     ts_type: XStatus
     values:
       - { value: active, code: 0 }
-    used_by: { entities: [], capabilities: [] }
+    used_by: { entities: [], biz: [] }
 `
 	c := writeEnumContract(t, body)
 	c.checkEnums(loadEnumSchemaForTest(t))
@@ -1755,7 +1755,7 @@ func TestEnumCodeUnique(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
@@ -1763,7 +1763,7 @@ enums:
     values:
       - { value: active, code: 0 }
       - { value: disabled, code: 0 }
-    used_by: { entities: [], capabilities: [] }
+    used_by: { entities: [], biz: [] }
 `
 	if err := os.WriteFile(filepath.Join(dir, "account.yaml"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -1786,9 +1786,9 @@ enums:
 func TestEnumNewModuleFlow(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "data.enums")
-	writeCapFile(t, root, "contracts/data/enums/notes.yaml", `id: data.enums.notes
+	writeFixtureFile(t, root, "contracts/data/enums/notes.yaml", `id: data.enums.notes
 summary: "备注域枚举"
-owner_module: platform.registry.modules.notes
+owner_module: plug.registry.modules.notes
 schema_version: 1
 stability: draft
 do_not:
@@ -1803,7 +1803,7 @@ enums:
     used_by:
       - data.entities.note
 `)
-	writeCapFile(t, root, "contracts/index.yaml", `schema_version: 1
+	writeFixtureFile(t, root, "contracts/index.yaml", `schema_version: 1
 entries:
   - { id: data.enums.notes, path: data/enums/notes.yaml, summary: "备注域枚举", consumers: [api], enforcement: tested, stability: draft }
 `)
@@ -1833,7 +1833,7 @@ func TestEnumCodeInt32Range(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
@@ -1842,7 +1842,7 @@ enums:
       - { value: active, code: 0 }
       - { value: overflow, code: 2147483648 }
       - { value: negative, code: -1 }
-    used_by: { entities: [], capabilities: [] }
+    used_by: { entities: [], biz: [] }
 `
 	c := writeEnumContract(t, body)
 	c.checkEnums(loadEnumSchemaForTest(t))
@@ -1884,7 +1884,7 @@ func TestEnumDoNotSpecific(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: stable
 do_not:
@@ -1893,7 +1893,7 @@ enums:
   - id: account_status
     values:
       - { value: active, code: 0 }
-    used_by: { entities: [], capabilities: [] }
+    used_by: { entities: [], biz: [] }
 `
 	c := writeEnumContract(t, body)
 	c.checkEnums(loadEnumSchemaForTest(t))
@@ -1950,18 +1950,18 @@ func TestEnumDuplicateName(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
   - id: xStatus
     values:
       - { value: active, code: 0 }
-    used_by: { entities: [], capabilities: [] }
+    used_by: { entities: [], biz: [] }
   - id: xStatus
     values:
       - { value: active, code: 0 }
-    used_by: { entities: [], capabilities: [] }
+    used_by: { entities: [], biz: [] }
 `
 	c := writeEnumContract(t, body)
 	c.checkEnums(loadEnumSchemaForTest(t))
@@ -1990,7 +1990,7 @@ func TestEnumUsedByMismatch(t *testing.T) {
 	body := `
 id: data.enums.account
 summary: "x"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
@@ -1998,7 +1998,7 @@ enums:
     values:
       - { value: active, code: 0 }
     used_by:
-      - cap.methods.x
+      - biz.methods.x
 `
 	c := writeEnumContract(t, body)
 	entityPath := filepath.Join(c.root, "contracts/data/entities/account.yaml")
@@ -2053,42 +2053,42 @@ func TestEnumUsedByShape(t *testing.T) {
 		t.Fatalf("enum ID must not be accepted as used_by: %v", c.errs)
 	}
 	c.errs = nil
-	c.validateValue([]any{"cap.services.verification"}, usedBy, "enums[].used_by")
+	c.validateValue([]any{"biz.services.verification"}, usedBy, "enums[].used_by")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.pattern]") {
 		t.Fatalf("file-level service ID must not be accepted as used_by: %v", c.errs)
 	}
 	c.errs = nil
-	c.validateValue([]any{"cap.services.verification.services.Verify.steps.check"}, usedBy, "enums[].used_by")
+	c.validateValue([]any{"biz.services.verification.services.Verify.steps.check"}, usedBy, "enums[].used_by")
 	if len(c.errs) != 0 {
 		t.Fatalf("specific service step rejected as used_by: %v", c.errs)
 	}
 	c.errs = nil
-	c.validateValue([]any{"cap.services.verification.services.Verify"}, usedBy, "enums[].used_by")
+	c.validateValue([]any{"biz.services.verification.services.Verify"}, usedBy, "enums[].used_by")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.pattern]") {
 		t.Fatalf("service item without step must not be accepted as used_by: %v", c.errs)
 	}
 }
 
-func TestEnumCapabilityUsage(t *testing.T) {
+func TestEnumBizUsage(t *testing.T) {
 	root := t.TempDir()
-	capPath := filepath.Join(root, "contracts/capabilities/services/x.yaml")
-	if err := os.MkdirAll(filepath.Dir(capPath), 0o755); err != nil {
+	bizPath := filepath.Join(root, "contracts/biz/services/x.yaml")
+	if err := os.MkdirAll(filepath.Dir(bizPath), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	capability := `id: cap.methods.x
+	biz := `id: biz.methods.x
 types:
   Filter:
     type: _types.structures.object
     properties:
       status: { type: data.enums.x.enums.XStatus }
 `
-	if err := os.WriteFile(capPath, []byte(capability), 0o644); err != nil {
+	if err := os.WriteFile(bizPath, []byte(biz), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	c := &Checker{root: root}
 	u := c.enumUsages()["data.enums.x.enums.XStatus"]
-	if u == nil || !u.capabilities["cap.methods.x"] {
-		t.Fatalf("capability enum usage not recorded: %#v", u)
+	if u == nil || !u.biz["biz.methods.x"] {
+		t.Fatalf("biz enum usage not recorded: %#v", u)
 	}
 }
 
@@ -2133,7 +2133,7 @@ func TestEnumSummaryAndStability(t *testing.T) {
 	body := `# TODO
 id: data.enums.account
 summary: ""
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: stable
 enums:
@@ -2141,7 +2141,7 @@ enums:
     values:
       - { value: active, code: 0 }
     used_by:
-      - cap.methods.x
+      - biz.methods.x
 `
 	c := writeEnumContract(t, body)
 	c.checkEnums(loadEnumSchemaForTest(t))
@@ -2153,12 +2153,12 @@ enums:
 
 func TestEnumRefsScanAllContracts(t *testing.T) {
 	root := t.TempDir()
-	path := filepath.Join(root, "contracts/capabilities/services/x.yaml")
+	path := filepath.Join(root, "contracts/biz/services/x.yaml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	body := `
-id: cap.methods.x
+id: biz.methods.x
 types:
   Input:
     type: _types.structures.object
@@ -2620,7 +2620,7 @@ func TestPersistenceQueriesExist(t *testing.T) {
 		"table":   "data.tables.x",
 		"queries": map[string]any{"get": "data.queries.q.queries.Missing"},
 	}}
-	c.validateDoc(doc, fields, "cap.yaml")
+	c.validateDoc(doc, fields, "biz.yaml")
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unknown-field]") {
 		t.Fatalf("legacy persistence.queries not rejected: %v", c.errs)
 	}
@@ -2913,7 +2913,7 @@ func TestOrderingFieldIsNotForcedQuoted(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := &Checker{}
-	c.checkProseQuotes(&doc, "contracts/capabilities/queues.yaml")
+	c.checkProseQuotes(&doc, "contracts/biz/queues.yaml")
 	if len(c.errs) != 0 {
 		t.Fatalf("ordering was treated as prose: %v", c.errs)
 	}
@@ -3865,7 +3865,7 @@ func TestQueryErrors(t *testing.T) {
 		ID:     "data.queries.x.queries.Q",
 		File:   "contracts/data/queries/x.yaml",
 		Writes: []string{"data.tables.x"},
-		Errors: []string{"platform.errors.x.errors.X"},
+		Errors: []string{"plug.errors.x.errors.X"},
 	}
 	c.checkQueryErrors(q)
 	if len(c.errs) != 0 {
@@ -3873,16 +3873,16 @@ func TestQueryErrors(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.Errors = []string{"platform.errors.x.errors.Missing"}
+	q.Errors = []string{"plug.errors.x.errors.Missing"}
 	c.checkQueryErrors(q)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "references unknown error platform.errors.x.errors.Missing") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "references unknown error plug.errors.x.errors.Missing") {
 		t.Fatalf("unknown query error not reported: %v", c.errs)
 	}
 
 	c.errs = nil
 	c.backendErrSet = map[string]bool{"InfraX": true}
-	c.backendErrFull = map[string]bool{"platform.errors.x.errors.InfraX": true}
-	q.Errors = []string{"platform.errors.x.errors.InfraX"}
+	c.backendErrFull = map[string]bool{"plug.errors.x.errors.InfraX": true}
+	q.Errors = []string{"plug.errors.x.errors.InfraX"}
 	c.checkQueryErrors(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("internal query error must be allowed: %v", c.errs)
@@ -3891,14 +3891,14 @@ func TestQueryErrors(t *testing.T) {
 
 func TestQueryErrorSetIncludesConstraintViolations(t *testing.T) {
 	c := &Checker{constraintViolationErrors: map[string]string{
-		"data.tables.x.constraints.ck_x": "platform.errors.x.errors.Constraint",
+		"data.tables.x.constraints.ck_x": "plug.errors.x.errors.Constraint",
 	}}
 	q := &queryInfo{
-		Errors:      []string{"platform.errors.x.errors.Query"},
+		Errors:      []string{"plug.errors.x.errors.Query"},
 		Constraints: []string{"data.tables.x.constraints.ck_x"},
 	}
 	errs := c.queryErrorSet(q)
-	if !errs["platform.errors.x.errors.Query"] || !errs["platform.errors.x.errors.Constraint"] {
+	if !errs["plug.errors.x.errors.Query"] || !errs["plug.errors.x.errors.Constraint"] {
 		t.Fatalf("query error set = %v", errs)
 	}
 }
@@ -4114,9 +4114,9 @@ func TestValidateBooleanUniqueKey(t *testing.T) {
 func TestEnumOwnerModuleMatchesFile(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "data.enums")
-	writeCapFile(t, root, "contracts/data/enums/notes.yaml", `id: data.enums.notes
+	writeFixtureFile(t, root, "contracts/data/enums/notes.yaml", `id: data.enums.notes
 summary: "备注域枚举"
-owner_module: platform.registry.modules.other
+owner_module: plug.registry.modules.other
 schema_version: 1
 stability: draft
 do_not:
@@ -4147,7 +4147,7 @@ func TestHTTPNormalizeFailureDoesNotCascade(t *testing.T) {
 	}
 	tmp := t.TempDir()
 	copyTree(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
-	httpFile := filepath.Join(tmp, "contracts/capabilities/protocols/http/account.yaml")
+	httpFile := filepath.Join(tmp, "contracts/biz/protocols/http/account.yaml")
 	b, err := os.ReadFile(httpFile)
 	if err != nil {
 		t.Fatal(err)
@@ -4167,9 +4167,9 @@ func TestHTTPNormalizeFailureDoesNotCascade(t *testing.T) {
 	}
 	for _, forbidden := range []string{
 		"has no http operation",
-		"missing from cap.routes.http",
+		"missing from biz.routes.http",
 		"[enum-used-by]",
-		"is not an effective response of cap.protocols.http.account",
+		"is not an effective response of biz.protocols.http.account",
 	} {
 		if strings.Contains(joined, forbidden) {
 			t.Fatalf("normalize failure cascaded into %q:\n%s", forbidden, joined)
@@ -4182,7 +4182,7 @@ func TestServiceParamDescriptionInMeta(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.services")
+	schema, _, err := contractspec.LoadSchemaByType(root, "biz.services")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -4213,7 +4213,7 @@ func TestHTTPNormalizeFailureKeepsServiceSchemaEnums(t *testing.T) {
 	}
 	tmp := t.TempDir()
 	copyTree(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
-	httpFile := filepath.Join(tmp, "contracts/capabilities/protocols/http/attachment.yaml")
+	httpFile := filepath.Join(tmp, "contracts/biz/protocols/http/attachment.yaml")
 	b, err := os.ReadFile(httpFile)
 	if err != nil {
 		t.Fatal(err)
@@ -4239,7 +4239,7 @@ func TestHTTPNormalizeFailureKeepsServiceSchemaEnums(t *testing.T) {
 func TestRawHTTPOpsSecuredStatuses(t *testing.T) {
 	doc := map[string]any{
 		"paths": map[string]any{"admin": map[string]any{"v1": map[string]any{"x": map[string]any{"post": map[string]any{
-			"id": "cap.protocols.http.x.create",
+			"id": "biz.protocols.http.x.create",
 			"request": map[string]any{
 				"body": map[string]any{"kind": "json"},
 			},
@@ -4287,7 +4287,7 @@ func TestOptionalBooleanMustDeclareDefault(t *testing.T) {
 	}
 }
 
-func TestPlatformClientsRegistry(t *testing.T) {
+func TestPlugClientsRegistry(t *testing.T) {
 	t.Parallel()
 	root, err := filepath.Abs("../../../..")
 	if err != nil {
@@ -4296,44 +4296,44 @@ func TestPlatformClientsRegistry(t *testing.T) {
 	errs := Run(root)
 	for _, e := range errs {
 		if strings.Contains(e, "[client-module-binding]") || strings.Contains(e, "[client-binding]") {
-			t.Errorf("platform.registry.clients rule failed: %s", e)
+			t.Errorf("plug.registry.clients rule failed: %s", e)
 		}
 	}
 }
 
 func TestEnumLifecycleBidirectionalMismatch(t *testing.T) {
 	c := &Checker{}
-	usage := &enumUsage{lifecycles: map[string]bool{"cap.lifecycles.a": true}}
+	usage := &enumUsage{lifecycles: map[string]bool{"biz.lifecycles.a": true}}
 	doc := map[string]any{"lifecycles": []any{}}
 	checkEnumLifecycles(c, "x.yaml", 0, "data.enums.x.enums.E", doc, usage)
 	mustContainRule(t, c.errs, "lifecycle-enum-ref")
 
 	c.errs = nil
-	doc["lifecycles"] = []any{"cap.lifecycles.a", "cap.lifecycles.b"}
+	doc["lifecycles"] = []any{"biz.lifecycles.a", "biz.lifecycles.b"}
 	checkEnumLifecycles(c, "x.yaml", 0, "data.enums.x.enums.E", doc, usage)
 	mustContainRule(t, c.errs, "lifecycle-enum-ref")
 }
 
 func TestEnumUsagesRecordsLifecycleRef(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
+	writeFixtureFile(t, root, "contracts/biz/lifecycles/x.yaml", `id: biz.lifecycles.x
 enum: data.enums.x.enums.Status
 `)
 	usages := (&Checker{root: root}).enumUsages()
-	if !usages["data.enums.x.enums.Status"].lifecycles["cap.lifecycles.x"] {
+	if !usages["data.enums.x.enums.Status"].lifecycles["biz.lifecycles.x"] {
 		t.Fatalf("lifecycle enum ref not recorded: %#v", usages)
 	}
 }
 
 func TestEnumLifecycleEmptyFileReported(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
+	writeFixtureFile(t, root, "contracts/biz/lifecycles/x.yaml", `id: biz.lifecycles.x
 enum: data.enums.x.enums.Status
 `)
 	usage := (&Checker{root: root}).enumUsages()["data.enums.x.enums.Status"]
 	c := &Checker{}
 	checkEnumLifecycles(c, "data/enums/x.yaml", 0, "data.enums.x.enums.Status", map[string]any{"lifecycles": []any{}}, usage)
-	if !strings.Contains(strings.Join(c.errs, "\n"), "lifecycles must be [cap.lifecycles.x]") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "lifecycles must be [biz.lifecycles.x]") {
 		t.Fatalf("empty lifecycles not reported: %v", c.errs)
 	}
 }

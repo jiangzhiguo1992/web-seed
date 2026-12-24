@@ -3,7 +3,7 @@
 - 状态：已采纳；组件配方的归属由 ADR 0011 修订（widget recipes 移入 `_widgets.yaml`）
 > 状态说明：本 ADR 的 `commons` 分区已由 ADR 0012 移除；字段控件/展示现在位于 `_widgets.yaml` 的 `input`/`display` 分组。
 - 日期：2026-11-27（2026-11-30 修订）
-- 关联：`contracts/_meta/_styles.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/_meta/feature.pages.yaml`、`apps/web/packages/design-system`、`docs/playbooks/design-styles.md`
+- 关联：`contracts/_meta/_styles.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/_meta/view.pages.yaml`、`apps/web/packages/design-system`、`docs/playbooks/design-styles.md`
 
 ## 背景
 
@@ -23,7 +23,7 @@
 
 - 页面契约引用 widget，而不是复制 widget 定义；同理，页面引用 variant，而不是复制样式。
 - 样式是跨页面的全局词汇，按页面拆文件会产生大量重复和漂移。
-- `_meta` 已经承载“所有页面共享的词汇”，不需要再引入一层 `platform.design.styles` 实例。
+- `_meta` 已经承载“所有页面共享的词汇”，不需要再引入一层 `plug.design.styles` 实例。
 
 ## 决策 2：primitives 内部、semantics 唯一公共值层、配方只消费 semantics
 
@@ -162,7 +162,7 @@
 ## 复核记录
 
 - `parts` 保留：Table 的表头/单元格/行、Pagination 的页码项、Dialog 的头尾都在真实组件中消费；删掉会把状态样式重新散落到组件 CSS。
-- `commons.renders.*` 保留：9 个键与 `feature.pages.ui.fields[].render` 枚举一一对应，删除会破坏覆盖率对账。
+- `commons.renders.*` 保留：9 个键与 `view.pages.ui.fields[].render` 枚举一一对应，删除会破坏覆盖率对账。
 - 对比度按主题 × 品牌全量计算；文档展示每个主题的最低值，checker 不允许用平均值掩盖单点失败。
 - `chart.1-3` 跟随品牌，`chart.4-8` 使用固定 `primitives.color.chart.*`；状态色不再兼任图表系列色。
 - 精简掉的是**无引用的重复层**：`semantics` 内的数值尺度别名、独立的 public `scales` 层；保留完整色板、字号、间距、圆角、阴影、断点与 z-index 等原始值。

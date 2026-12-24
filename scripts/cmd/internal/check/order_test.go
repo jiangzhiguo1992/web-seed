@@ -68,7 +68,7 @@ func TestSchemaNodeOrderUsesKind(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.services")
+	schema, _, err := contractspec.LoadSchemaByType(root, "biz.services")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestSchemaNodeOrderUsesKind(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			rel := "contracts/capabilities/services/x.yaml"
+			rel := "contracts/biz/services/x.yaml"
 			path := filepath.Join(dir, rel)
 			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 				t.Fatal(err)

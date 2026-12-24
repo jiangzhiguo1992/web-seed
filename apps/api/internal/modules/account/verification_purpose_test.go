@@ -54,6 +54,6 @@ func TestCheckBindingStatusMapsTargetInvalid(t *testing.T) {
 	}
 	var domainErr *Error
 	if !errors.As(err, &domainErr) || domainErr.Code != ErrVerificationTargetInvalid.Code {
-		t.Fatalf("err = %v, want platform error code %s", err, ErrVerificationTargetInvalid.Code)
+		t.Fatalf("err = %v, want plug error code %s", err, ErrVerificationTargetInvalid.Code)
 	}
 }

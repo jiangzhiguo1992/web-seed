@@ -12,18 +12,18 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-// styleTestRoot 复制真实 _widgets.yaml / _styles.yaml / feature.pages meta 到临时根。
+// styleTestRoot 复制真实 _widgets.yaml / _styles.yaml / view.pages meta 到临时根。
 // 真实契约保证测试夹具与线上契约同步；变异由每个用例自己改一行。
 func styleTestRoot(t *testing.T) (string, string) {
 	t.Helper()
 	root := t.TempDir()
-	copyMeta(t, root, "feature.pages")
+	copyMeta(t, root, "view.pages")
 	for _, name := range []string{"_widgets.yaml", "_styles.yaml"} {
 		b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", name))
 		if err != nil {
 			t.Fatal(err)
 		}
-		writeCapFile(t, root, "contracts/_meta/"+name, string(b))
+		writeFixtureFile(t, root, "contracts/_meta/"+name, string(b))
 	}
 	b, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_styles.yaml"))
 	if err != nil {
@@ -64,7 +64,7 @@ func mutateStyles(t *testing.T, root, body, old, new string) {
 	if count := strings.Count(body, old); count != 1 {
 		t.Fatalf("fixture fragment appears %d times, want 1: %q", count, old)
 	}
-	writeCapFile(t, root, "contracts/_meta/_styles.yaml", strings.Replace(body, old, new, 1))
+	writeFixtureFile(t, root, "contracts/_meta/_styles.yaml", strings.Replace(body, old, new, 1))
 }
 
 // mutateWidgets 修改夹具中的 _widgets.yaml；用于验证 effect 与样式承载的联动。
@@ -78,7 +78,7 @@ func mutateWidgets(t *testing.T, root, old, new string) {
 	if count := strings.Count(string(b), old); count != 1 {
 		t.Fatalf("fixture fragment appears %d times, want 1: %q", count, old)
 	}
-	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", strings.Replace(string(b), old, new, 1))
+	writeFixtureFile(t, root, "contracts/_meta/_widgets.yaml", strings.Replace(string(b), old, new, 1))
 }
 
 func TestStyleRegistryCoversCommonControls(t *testing.T) {
@@ -439,7 +439,7 @@ func TestStyleRoleUsageReportsUnusedValue(t *testing.T) {
 		t.Fatalf("role fixture appears %d times, want 1", strings.Count(body, old))
 	}
 	replacement := old + "    unused: { $value: \"{primitives.color.neutral.0}\" }\n"
-	writeCapFile(t, root, "contracts/_meta/_styles.yaml", strings.Replace(body, old, replacement, 1))
+	writeFixtureFile(t, root, "contracts/_meta/_styles.yaml", strings.Replace(body, old, replacement, 1))
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-role-usage]") || !strings.Contains(errs, "semantics.color.unused") {
 		t.Fatalf("unused role not reported:\n%s", errs)
@@ -457,7 +457,7 @@ func TestControlRequiresAppliesTo(t *testing.T) {
 	if strings.Count(string(b), old) != 1 {
 		t.Fatalf("control applies_to fixture appears %d times, want 1", strings.Count(string(b), old))
 	}
-	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", strings.Replace(string(b), old, "", 1))
+	writeFixtureFile(t, root, "contracts/_meta/_widgets.yaml", strings.Replace(string(b), old, "", 1))
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "missing applies_to") {
 		t.Fatalf("missing applies_to not reported:\n%s", errs)

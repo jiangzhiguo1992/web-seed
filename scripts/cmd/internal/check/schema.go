@@ -330,7 +330,7 @@ func schemaLocalRefs(v any) []string {
 	var out []string
 	switch x := v.(type) {
 	case map[string]any:
-		if ref, _ := x["type"].(string); strings.HasPrefix(ref, "cap.services.") {
+		if ref, _ := x["type"].(string); strings.HasPrefix(ref, "biz.services.") {
 			out = append(out, ref)
 		}
 		for k, child := range x {

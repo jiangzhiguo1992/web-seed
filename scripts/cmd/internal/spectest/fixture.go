@@ -38,7 +38,7 @@ func defaultResponseHeaders() []any {
 
 // loadMiddlewareChain 从实际契约读取默认 chain，避免测试夹具维护第二份中间件词表。
 func loadMiddlewareChain(sourceRoot string) []any {
-	path := filepath.Join(sourceRoot, "contracts/platform/protocol/http/middleware.yaml")
+	path := filepath.Join(sourceRoot, "contracts/plug/protocol/http/middleware.yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		panic(fmt.Sprintf("spectest: read middleware contract: %v", err))
@@ -69,9 +69,9 @@ func defaultStatus() map[string]any {
 	return out
 }
 
-// WriteHTTPPolicy 把合并式 fixture 拆分写入新的 platform HTTP 契约文件。
+// WriteHTTPPolicy 把合并式 fixture 拆分写入新的 plug HTTP 契约文件。
 // sourceRoot 是仓库根：fixture 未显式声明 chain 时读取实际的 middleware.yaml 契约。
-// write 收到相对仓库根的路径与文件内容；测试用 writeCapFile/writeFixture 落盘。
+// write 收到相对仓库根的路径与文件内容；测试用 writeFixtureFile/writeFixture 落盘。
 func WriteHTTPPolicy(sourceRoot, legacy string, write func(rel, body string)) {
 	var doc map[string]any
 	if err := yaml.Unmarshal([]byte(legacy), &doc); err != nil {
@@ -133,7 +133,7 @@ func WriteHTTPPolicy(sourceRoot, legacy string, write func(rel, body string)) {
 	codeMapping := map[string]any{}
 	ranges := map[string]any{}
 	codes := map[string]any{}
-	fallback := "platform.errors.base.errors.CommonInternal"
+	fallback := "plug.errors.base.errors.CommonInternal"
 	wireMappings := map[string]any{}
 	if raw, ok := asMap(doc["error_codes"]); ok {
 		if status, ok := asMap(raw["status"]); ok {
@@ -211,7 +211,7 @@ func WriteHTTPPolicy(sourceRoot, legacy string, write func(rel, body string)) {
 		if err != nil {
 			panic(fmt.Sprintf("spectest: marshal %s: %v", name, err))
 		}
-		write("contracts/platform/protocol/http/"+name+".yaml", string(b))
+		write("contracts/plug/protocol/http/"+name+".yaml", string(b))
 	}
 	if clients, ok := doc["clients"]; ok {
 		registry := map[string]any{}
@@ -221,7 +221,7 @@ func WriteHTTPPolicy(sourceRoot, legacy string, write func(rel, body string)) {
 			}
 		}
 		b, _ := yaml.Marshal(map[string]any{"clients": registry})
-		write("contracts/platform/registry.yaml", string(b))
+		write("contracts/plug/registry.yaml", string(b))
 	}
 }
 
@@ -261,7 +261,7 @@ func intValue(v any) (int, bool) {
 
 func errorModule(id string) string {
 	parts := strings.Split(id, ".")
-	if len(parts) != 5 || parts[0] != "platform" || parts[1] != "errors" || parts[3] != "errors" {
+	if len(parts) != 5 || parts[0] != "plug" || parts[1] != "errors" || parts[3] != "errors" {
 		return ""
 	}
 	return parts[2]

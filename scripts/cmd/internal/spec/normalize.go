@@ -114,7 +114,7 @@ type HTTPNormalizeOptions struct {
 	ResponseNames    map[int]string
 	// Version 非空时只展开该版本的 paths；OpenAPI 的版本由 servers 承载。
 	Version string
-	// AuthRequired 按「完整 path + \x00 + method」给出 cap.routes.http 的认证策略；
+	// AuthRequired 按「完整 path + \x00 + method」给出 biz.routes.http 的认证策略；
 	// 非 nil 时 security 只由该映射派生，不再读取源契约 header。
 	AuthRequired map[string]bool
 	// EntityNames 是 data.entities.<file> -> OpenAPI component 名（取 entity model.name）。
@@ -138,14 +138,14 @@ func NormalizeHTTPDocument(doc map[string]any, resolve TypeResolver, strict bool
 		authRequired = options[0].AuthRequired
 	}
 	if len(bodyTypes) == 0 {
-		return fmt.Errorf("platform body media types are required to normalize http bodies")
+		return fmt.Errorf("plug body media types are required to normalize http bodies")
 	}
 	blocked := headerSet(transport)
 	if err := applyHTTPPaths(doc, version); err != nil {
 		return err
 	}
 	if doc["components"] != nil {
-		return fmt.Errorf("components is not a source field; platform components are generated from platform.protocol.http.response")
+		return fmt.Errorf("components is not a source field; plug components are generated from plug.protocol.http.response")
 	}
 	if shared := asMap(doc["shared"]); shared != nil {
 		// 兼容旧夹具；_meta 已移除 shared，真实契约会在 schema 校验阶段拒绝。
@@ -256,7 +256,7 @@ func ensureDirectComponents(doc map[string]any, entityNames map[string]string) e
 			}
 		case strings.HasPrefix(id, "data.enums."):
 			name, kind = lastSegment(id), "enum"
-		case strings.HasPrefix(id, "cap.services.") && strings.Contains(id, ".schemas."):
+		case strings.HasPrefix(id, "biz.services.") && strings.Contains(id, ".schemas."):
 			name, kind = lastSegment(id), "service_type"
 		default:
 			return nil
@@ -319,7 +319,7 @@ func normalizeOperationMetadata(op map[string]any, where string, strict bool) er
 		}
 	}
 	if op["errors"] != nil {
-		return fmt.Errorf("%s: errors removed; group platform.errors.* under response.<status>.errors", where)
+		return fmt.Errorf("%s: errors removed; group plug.errors.* under response.<status>.errors", where)
 	}
 	contractID, _ := op["id"].(string)
 	if contract := asMap(op["contract"]); contract != nil && contractID == "" {
@@ -403,12 +403,12 @@ func normalizeHTTPComponents(doc map[string]any, strict bool) (map[string]string
 		}
 		source := asMap(component["source"])
 		if source == nil {
-			if strict && (component["x-service-type"] != nil || component["x-enum"] != nil || component["x-entity"] != nil || component["x-platform"] != nil) {
+			if strict && (component["x-service-type"] != nil || component["x-enum"] != nil || component["x-entity"] != nil || component["x-plug"] != nil) {
 				return nil, fmt.Errorf("components.schemas.%s: x-* markers removed; use source block", name)
 			}
 			continue
 		}
-		if component["x-service-type"] != nil || component["x-enum"] != nil || component["x-entity"] != nil || component["x-platform"] != nil {
+		if component["x-service-type"] != nil || component["x-enum"] != nil || component["x-entity"] != nil || component["x-plug"] != nil {
 			return nil, fmt.Errorf("components.schemas.%s: source block cannot be combined with x-* markers", name)
 		}
 		count := 0
@@ -427,16 +427,16 @@ func normalizeHTTPComponents(doc map[string]any, strict bool) (map[string]string
 			component["x-entity"] = value
 			byID[value] = name
 		}
-		if value, _ := source["platform"].(bool); value {
+		if value, _ := source["plug"].(bool); value {
 			count++
-			component["x-platform"] = true
+			component["x-plug"] = true
 		}
 		if count != 1 {
-			return nil, fmt.Errorf("components.schemas.%s: source must declare exactly one of service_type/enum/entity/platform:true", name)
+			return nil, fmt.Errorf("components.schemas.%s: source must declare exactly one of service_type/enum/entity/plug:true", name)
 		}
 		for key := range source {
 			switch key {
-			case "service_type", "enum", "entity", "platform":
+			case "service_type", "enum", "entity", "plug":
 			default:
 				return nil, fmt.Errorf("components.schemas.%s: unknown source key %s", name, key)
 			}
@@ -555,7 +555,7 @@ func normalizeRequestHeaders(raw []any, where string, resolve TypeResolver, comp
 		}
 		if to, _ := header["to"].(string); to != "" {
 			if strings.EqualFold(name, "Content-Type") || strings.EqualFold(name, "Authorization") {
-				return nil, "", false, fmt.Errorf("%s: header %s must not declare to (platform/auth header)", where, name)
+				return nil, "", false, fmt.Errorf("%s: header %s must not declare to (plug/auth header)", where, name)
 			}
 			if header["type"] == nil {
 				return nil, "", false, fmt.Errorf("%s: header %s declares to without type", where, name)
@@ -764,8 +764,8 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 				return nil, fmt.Errorf("%s: response %s variant must be an object", where, status)
 			}
 			msg, _ := resp["msg"].(string)
-			if !strings.HasPrefix(msg, "platform.i18n.") {
-				return nil, fmt.Errorf("%s: response %s msg must be a platform.i18n reference", where, status)
+			if !strings.HasPrefix(msg, "plug.i18n.") {
+				return nil, fmt.Errorf("%s: response %s msg must be a plug.i18n reference", where, status)
 			}
 			bizCode, ok := toInt(resp["code"])
 			if !ok || bizCode != 0 {
@@ -833,8 +833,8 @@ func normalizeResponse(response map[string]any, where string, resolve TypeResolv
 				return nil, fmt.Errorf("%s: non-2xx response %s variants[%d] code must be greater than 0", where, status, i)
 			}
 			msg, _ := resp["msg"].(string)
-			if !strings.HasPrefix(msg, "platform.i18n.") {
-				return nil, fmt.Errorf("%s: response %s variants[%d] msg must be a platform.i18n reference", where, status, i)
+			if !strings.HasPrefix(msg, "plug.i18n.") {
+				return nil, fmt.Errorf("%s: response %s variants[%d] msg must be a plug.i18n reference", where, status, i)
 			}
 			variants = append(variants, map[string]any{"code": bizCode, "msg": msg})
 		}

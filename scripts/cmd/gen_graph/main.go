@@ -1,5 +1,5 @@
 // gengraph 计算并写回 table/entity 的 used_by，以及 HTTP 码表的模块键与区间，
-// 并生成 platform.configs 参数消费血缘 docs/contracts/generated/lineage.md。
+// 并生成 plug.configs 参数消费血缘 docs/contracts/generated/lineage.md。
 //
 // 用法（在 scripts/cmd 下）：
 //
@@ -74,7 +74,7 @@ func main() {
 	}
 	var changed []string
 	if httpChanged {
-		changed = append(changed, "contracts/platform/protocol/http/response.yaml")
+		changed = append(changed, "contracts/plug/protocol/http/response.yaml")
 	}
 	changed = append(changed, written...)
 	lineageChanged, err := snap.WriteConfigLineage(abs)

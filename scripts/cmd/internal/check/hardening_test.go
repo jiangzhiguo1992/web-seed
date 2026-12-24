@@ -28,7 +28,7 @@ func TestTypesFieldRejectsIgnoredAttributes(t *testing.T) {
 func TestRootMapHonorsItemBounds(t *testing.T) {
 	c := &Checker{valueTypes: testValueTypes()}
 	field := Field{Name: "clients", Type: "_types.basics.string", RootMap: true, Required: true, MinItems: 2}
-	c.validateDoc(map[string]any{"a": "x"}, []Field{field}, "contracts/features/routes.yaml")
+	c.validateDoc(map[string]any{"a": "x"}, []Field{field}, "contracts/view/routes.yaml")
 	mustContainRule(t, c.errs, "schema.range")
 }
 
@@ -62,8 +62,8 @@ func TestBatchParamSourceFromStepOutput(t *testing.T) {
 	c := &Checker{
 		valueTypes: testValueTypes(),
 		methodTypeDefs: map[string]map[string]any{
-			"cap.services.x.schemas.Items": {"kind": "array", "items": map[string]any{"type": "cap.services.x.schemas.Item"}},
-			"cap.services.x.schemas.Item": {"kind": "_types.schemas.object", "properties": []any{
+			"biz.services.x.schemas.Items": {"kind": "array", "items": map[string]any{"type": "biz.services.x.schemas.Item"}},
+			"biz.services.x.schemas.Item": {"kind": "_types.schemas.object", "properties": []any{
 				map[string]any{"id": "code", "schema": map[string]any{"type": "_types.basics.string"}, "required": true},
 			}},
 		},
@@ -80,9 +80,9 @@ func TestBatchParamSourceFromStepOutput(t *testing.T) {
 		stepIndex: map[string]int{"load": 0},
 		steps: []any{map[string]any{
 			"id": "load", "kind": "logic",
-			"output": []any{map[string]any{"id": "items", "type": "cap.services.x.schemas.Items"}},
+			"output": []any{map[string]any{"id": "items", "type": "biz.services.x.schemas.Items"}},
 		}},
-		stepOutputs: []map[string]returnType{{"items": {typ: "cap.services.x.schemas.Items"}}},
+		stepOutputs: []map[string]returnType{{"items": {typ: "biz.services.x.schemas.Items"}}},
 	}
 	c.checkQueryInput(map[string]any{"items": "step.load.output.items"}, q, q.ID, "f", "s", tc)
 	if len(c.errs) != 0 {
@@ -98,7 +98,7 @@ func TestEventPayloadListTypeMatchesConsumer(t *testing.T) {
 		requiredParams: map[string]bool{"items": true},
 		paramDecls:     map[string]string{"items": "_types.structures.list<data.entities.x>"},
 	}
-	c.checkPayloadConsumer("f", "d", fields, "cap.services.x.services.s", map[string]serviceMeta{"cap.services.x.services.s": meta}, true)
+	c.checkPayloadConsumer("f", "d", fields, "biz.services.x.services.s", map[string]serviceMeta{"biz.services.x.services.s": meta}, true)
 	if len(c.errs) != 0 {
 		t.Fatalf("equivalent list types reported: %v", c.errs)
 	}
@@ -109,13 +109,13 @@ func TestServiceSelfSourceCannotReplaceDerivedSource(t *testing.T) {
 	c := &Checker{
 		errCodeSet: map[string]bool{"E": true},
 		queries: map[string]*queryInfo{
-			queryID: {ID: queryID, File: "x", Errors: []string{"platform.errors.x.errors.E"}},
+			queryID: {ID: queryID, File: "x", Errors: []string{"plug.errors.x.errors.E"}},
 		},
 	}
 	step := map[string]any{
 		"id": "s", "kind": "query", "summary": "x", "query": map[string]any{"ref": queryID, "tx": "none"},
 		"input": []any{}, "output": []any{}, "rules": []any{}, "goto": "$end",
-		"errors": []any{map[string]any{"error": "platform.errors.x.errors.E", "sources": []any{"self"}}},
+		"errors": []any{map[string]any{"error": "plug.errors.x.errors.E", "sources": []any{"self"}}},
 	}
 	doc := map[string]any{
 		"id": "get", "summary": "x", "kind": "public",
@@ -123,7 +123,7 @@ func TestServiceSelfSourceCannotReplaceDerivedSource(t *testing.T) {
 		"returns": []any{map[string]any{"id": "err", "type": "error", "value": "*"}},
 		"steps":   []any{step},
 	}
-	c.checkServiceItem(doc, "contracts/capabilities/services/x.yaml", "cap.services.x.services.get", "x",
+	c.checkServiceItem(doc, "contracts/biz/services/x.yaml", "biz.services.x.services.get", "x",
 		map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "[service-errors]") || !strings.Contains(got, "missing source "+queryID) {

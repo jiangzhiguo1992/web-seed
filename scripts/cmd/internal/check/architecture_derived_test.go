@@ -29,7 +29,7 @@ func archDerivedWriteModules(t *testing.T, root string, names ...string) {
 	for _, name := range names {
 		body += "  " + name + ": {}\n"
 	}
-	writeCapFile(t, root, "contracts/platform/registry.yaml", body)
+	writeFixtureFile(t, root, "contracts/plug/registry.yaml", body)
 	for _, name := range names {
 		if err := os.MkdirAll(filepath.Join(root, "apps/src", name), 0o755); err != nil {
 			t.Fatal(err)

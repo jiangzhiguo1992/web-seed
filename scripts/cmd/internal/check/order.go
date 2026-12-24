@@ -278,7 +278,7 @@ func schemaNodeKindFromYAML(n *yaml.Node, kinds map[string]SchemaKind) string {
 		}
 		if class, _, ok := contractspec.SplitTypeRef(typ); ok && (class == contractspec.TypeClassBasics || class == contractspec.TypeClassCustom) {
 			kindName = "scalar"
-		} else if strings.HasPrefix(typ, "data.") || (strings.HasPrefix(typ, "cap.services.") && strings.Contains(typ, ".schemas.")) {
+		} else if strings.HasPrefix(typ, "data.") || (strings.HasPrefix(typ, "biz.services.") && strings.Contains(typ, ".schemas.")) {
 			kindName = "ref"
 		}
 	default:

@@ -19,7 +19,7 @@ targets: [opencode, claude, cursor]
 2. **一个 PR 内闭环**：契约 + 生成物 + 实现 + 测试。禁止"先合契约、实现下个 PR 补"。
 3. **单次最多改 5 个契约文件**。超过说明任务粒度太大，先拆任务。
 4. **写/改前读 `contracts/_meta/README.md` + `_meta/<type>.yaml`**，不要凭字段名猜语义。
-5. **派生项目升级生成字段**：`platform.errors.<module>.errors.<CODE>.used_by` 等 `generated: true` 字段（`{ id, count }` 列表）是 `required`；旧派生项目若缺少，先运行 `make migrate-generated` 补齐空值字段（同时把旧的 `queries[].crud.tables` 字符串列表迁移为对象列表），再运行 `make gen-graph`。不要先跑 `make gen`，它的 `contract-check` 前置会直接失败。
+5. **派生项目升级生成字段**：`plug.errors.<module>.errors.<CODE>.used_by` 等 `generated: true` 字段（`{ id, count }` 列表）是 `required`；旧派生项目若缺少，先运行 `make migrate-generated` 补齐空值字段（同时把旧的 `queries[].crud.tables` 字符串列表迁移为对象列表），再运行 `make gen-graph`。不要先跑 `make gen`，它的 `contract-check` 前置会直接失败。
 
 ---
 
@@ -65,25 +65,25 @@ grep -n "<关键词>" contracts/index.yaml
 
 | 要改什么 | 改哪里 |
 |---|---|
-| 接口形状 | `contracts/capabilities/protocols/http/<module>.yaml` |
-| 路径版本 / 认证 / 鉴权 | `contracts/capabilities/routes.yaml`：client → version → 业务路径 → method；业务路径去掉 client 段且不带前导 /；auth=Bearer 时 protocol 的 request.headers 必须声明 Authorization，auth=None 不得声明 |
+| 接口形状 | `contracts/biz/protocols/http/<module>.yaml` |
+| 路径版本 / 认证 / 鉴权 | `contracts/biz/routes.yaml`：client → version → 业务路径 → method；业务路径去掉 client 段且不带前导 /；auth=Bearer 时 protocol 的 request.headers 必须声明 Authorization，auth=None 不得声明 |
 | 应用包含哪些接口 | `contracts/project.yaml` 的 `apps` 段 |
-| 消息队列 | `contracts/capabilities/queues.yaml` 的 `queues[].consumers`；retry/max_concurrency/execution_timeout/lease_ttl 是消费者属性，队列级 `timeout` 是消息存活时长；capacity 可选且满时策略为 wait/drop |
-| 定时任务 | `contracts/capabilities/crons.yaml`；系统自启动写在 `contracts/platform/inits.yaml` 的 backend 方法 |
-| 启动编排 | `contracts/platform/inits.yaml`：backend 直接列 service/cron/rule 方法；frontend 是 client 名 → flow operation/rule 方法列表的 map；rule 为自由文本 |
-| 跨模块调用 | `contracts/capabilities/services/<module>.yaml` |
+| 消息队列 | `contracts/biz/queues.yaml` 的 `queues[].consumers`；retry/max_concurrency/execution_timeout/lease_ttl 是消费者属性，队列级 `timeout` 是消息存活时长；capacity 可选且满时策略为 wait/drop |
+| 定时任务 | `contracts/biz/crons.yaml`；系统自启动写在 `contracts/plug/inits.yaml` 的 backend 方法 |
+| 启动编排 | `contracts/plug/inits.yaml`：backend 直接列 service/cron/rule 方法；frontend 是 client 名 → flow operation/rule 方法列表的 map；rule 为自由文本 |
+| 跨模块调用 | `contracts/biz/services/<module>.yaml` |
 | 表结构 / 表级物理事实 | `contracts/data/tables/<file>.yaml` + `contracts/data/storage.yaml` 的 `tables.<engine>.<database>.<id>` 普通条目（`table` / `id_generation` / `description` / `retention`，`id_generation` 必填、默认 `auto_increment`，取值来自 `id_generations`）；归档用 `archive_of` 条目（key 是归档表名，`archive_of` 后写 `description` + `promotable` 标明能否回迁，能回迁时必须写 `on_conflict`；不写 `table` 与 `id_generation`） |
 | 查询 | `contracts/data/queries/<scope>.yaml` |
 | 枚举 | `contracts/data/enums/<module>.yaml` |
-| 实体 / 生命周期 / 消息队列 | `contracts/capabilities/{services,lifecycles}/**` + `contracts/capabilities/{queues,crons}.yaml` |
-| 路由 / 页面 / 跨页流程 / 启动流程 / 规则 | `contracts/features/**` |
-| 错误码 / 权限 / 配置 / 环境 | `contracts/platform/**` |
+| 实体 / 生命周期 / 消息队列 | `contracts/biz/{services,lifecycles}/**` + `contracts/biz/{queues,crons}.yaml` |
+| 路由 / 页面 / 跨页流程 / 启动流程 / 规则 | `contracts/view/**` |
+| 错误码 / 权限 / 配置 / 环境 | `contracts/plug/**` |
 
 改的时候：
 
 - 引用写 **ID**，不写文件路径
 - 引用只写在结构化字段（如 `service` / `operation` / `protocol` / `query` / `tables` / `columns` / `source` / `target` / `lifecycles` / `queue`）
-- `features/pages/**` 与 `features/flows/**` **禁止**引用 `data.tables` / `data.queries` / `data.storage`
+- `view/pages/**` 与 `view/flows/**` **禁止**引用 `data.tables` / `data.queries` / `data.storage`
 - 新契约文件必须同步 `contracts/index.yaml`
 
 ### 3.1 新建骨架
@@ -94,10 +94,10 @@ grep -n "<关键词>" contracts/index.yaml
 make contract-new type=data.tables name=note module=notes summary="备注表"
 make contract-new type=data.tables name=account_balance module=account summary="账户余额" column_type=decimal
 make contract-new type=data.enums name=note_status module=notes
-make contract-new type=feature.pages name=note_list summary="备注列表页" preset=list
-make contract-new type=cap.queues name=token_issued module=token summary="令牌签发"
-make contract-new type=cap.routes name=routes summary="协议路由注册表"
-make contract-new type=platform.inits name=inits summary="系统启动编排"
+make contract-new type=view.pages name=note_list summary="备注列表页" preset=list
+make contract-new type=biz.queues name=token_issued module=token summary="令牌签发"
+make contract-new type=biz.routes name=routes summary="协议路由注册表"
+make contract-new type=plug.inits name=inits summary="系统启动编排"
 ```
 
 `column_type` 可选；指定后第一列使用该类型族（生成 `_types.basics.<name>`），并自动带出该族的 required/default 扩展字段（例如 `decimal` 带 `precision` / `scale`）。
@@ -112,11 +112,11 @@ make contract-new type=platform.inits name=inits summary="系统启动编排"
 make contract-check
 ```
 
-校验结构、ID、字段顺序（以 `_meta/<type>.yaml` 的 `fields` / `item_fields` 为准）、`table.extends`、基类列、约束/索引命名与字段、`do_not` 具体性、`owner_module` / `owner_client` 写归属与 registry 索引双向校验、`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / 生命周期动作、`gates[].implemented_by` 对账（以上为生成物）；`gates[].values` 声明独立前置检查允许的条件值，不与动作源状态绑定，以及手写的 query `constraints` / service step `validations` 前向引用；`queries[].errors` 必须覆盖约束 `on_violation` 与 `index_ref` 所引用索引的 `on_violation`，数据层错误引用必须属于自身 `owner_module` 或 `platform.errors.base` / `platform.errors.system`；`columns[].references` / `columns[].redundancy` 按 `group` 分组并校验组内 `on_delete` / `source` 一致；关系字段 `source.join.from/to` 为等长列列表并覆盖同一 reference group，多对多 `through.from/to` 等长并按位置引用 join 列。不通过不要进入生成。
+校验结构、ID、字段顺序（以 `_meta/<type>.yaml` 的 `fields` / `item_fields` 为准）、`table.extends`、基类列、约束/索引命名与字段、`do_not` 具体性、`owner_module` / `owner_client` 写归属与 registry 索引双向校验、`table.entities` / `table.references` / `table.referenced_by` / `table.queries` / `model.includes` / `model.included_by` / `model.queries` / `query.used_by` / `service.used_by` / `constraints[].used_by` / `validation[].used_by` / `enums[].used_by` / 生命周期动作、`gates[].implemented_by` 对账（以上为生成物）；`gates[].values` 声明独立前置检查允许的条件值，不与动作源状态绑定，以及手写的 query `constraints` / service step `validations` 前向引用；`queries[].errors` 必须覆盖约束 `on_violation` 与 `index_ref` 所引用索引的 `on_violation`，数据层错误引用必须属于自身 `owner_module` 或 `plug.errors.base` / `plug.errors.system`；`columns[].references` / `columns[].redundancy` 按 `group` 分组并校验组内 `on_delete` / `source` 一致；关系字段 `source.join.from/to` 为等长列列表并覆盖同一 reference group，多对多 `through.from/to` 等长并按位置引用 join 列。不通过不要进入生成。
 
 修改 `rules` 的 `implemented_by` 后，运行 `make gen-rule-ids` 更新 `rule_ids_gen.go`；`make contract-check` 会拒绝过期的生成文件。
 
-service step 的 `lifecycles` 使用 lifecycle ID 字符串列表；非 read query 写入生命周期字段时，调用步骤必须声明所属生命周期的正确动作或门禁。`errors` 必须覆盖 query、子 service、lifecycle requires、validation `on_violation`、queue 全部消费者错误闭包、cron handler 错误闭包与 external protocol 的 `platform_error` 闭包，本步自身产生时写 `sources: [self]`，派生项写精确 `sources` 并由 `gen-graph` 自动补齐；`rules` 是 `list<string>`，只引用本文件顶层 `rules` 中当前 step 自身规则，不继承生命周期/子服务规则。lifecycle 只声明被 step 引用的 `gates`，`gates[].implemented_by` 由 `make gen-graph` 写回；gate 保留 `id`、`values` 与 `implemented_by`，是独立前置检查，可单独引用或与任意动作并存，`values` 不从动作推导；`states.values` 与 `subjects` 由 gen-graph 从枚举/实体字段生成并双向对账；`requires[].description` 为软约束描述，`requires[].subject` 是 `subjects[].id` 的引用列表。每个队列至少一个消费者；cron 的 `start_by` / `stop_by` 由 `make gen-graph` 从 platform.inits backend 方法与外部 kind=cron_start / kind=cron_stop step 的 `cron` 引用反推；`start_by` 至少一项；`stop_by` 可为空；启停步骤不得位于 handler service。
+service step 的 `lifecycles` 使用 lifecycle ID 字符串列表；非 read query 写入生命周期字段时，调用步骤必须声明所属生命周期的正确动作或门禁。`errors` 必须覆盖 query、子 service、lifecycle requires、validation `on_violation`、queue 全部消费者错误闭包、cron handler 错误闭包与 external protocol 的 `plug_error` 闭包，本步自身产生时写 `sources: [self]`，派生项写精确 `sources` 并由 `gen-graph` 自动补齐；`rules` 是 `list<string>`，只引用本文件顶层 `rules` 中当前 step 自身规则，不继承生命周期/子服务规则。lifecycle 只声明被 step 引用的 `gates`，`gates[].implemented_by` 由 `make gen-graph` 写回；gate 保留 `id`、`values` 与 `implemented_by`，是独立前置检查，可单独引用或与任意动作并存，`values` 不从动作推导；`states.values` 与 `subjects` 由 gen-graph 从枚举/实体字段生成并双向对账；`requires[].description` 为软约束描述，`requires[].subject` 是 `subjects[].id` 的引用列表。每个队列至少一个消费者；cron 的 `start_by` / `stop_by` 由 `make gen-graph` 从 plug.inits backend 方法与外部 kind=cron_start / kind=cron_stop step 的 `cron` 引用反推；`start_by` 至少一项；`stop_by` 可为空；启停步骤不得位于 handler service。
 
 ---
 
@@ -129,7 +129,7 @@ make gen
 按需单独执行：
 
 ```bash
-make gen-openapi   # capabilities/protocols/http/* + apps/* → apps/build/contracts/openapi/<app>.yaml
+make gen-openapi   # biz/protocols/http/* + apps/* → apps/build/contracts/openapi/<app>.yaml
 make gen-db        # data/tables/* → PostgreSQL schema.sql + migrations
 make gen-graph     # 结构化依赖 → used_by；graph/lineage 按需生成
 make gen-model     # data/entities + data/enums → Go/TS 模型

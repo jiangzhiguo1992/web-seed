@@ -66,7 +66,7 @@ func isDataTypeRef(s string) bool {
 	if strings.HasPrefix(s, "_types.schemas.") {
 		return false
 	}
-	for _, prefix := range []string{"_types.", "data.", "cap.services.", "context.Context", "error", "time."} {
+	for _, prefix := range []string{"_types.", "data.", "biz.services.", "context.Context", "error", "time."} {
 		if strings.HasPrefix(s, prefix) {
 			return true
 		}

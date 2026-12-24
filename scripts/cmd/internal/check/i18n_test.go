@@ -20,21 +20,21 @@ formats:
       zh-CN: { pattern: "YYYY-MM-DD HH:mm:ss" }
       en: { pattern: "MM/DD/YYYY h:mm A" }
     used_by:
-      - platform.i18n.common.strings.CreatedAt
+      - plug.i18n.common.strings.CreatedAt
   - id: Integer
     kind: integer
     locales:
       zh-CN: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: trunc, use_grouping: true, sign: auto }
       en: { style: decimal, min_fraction_digits: 0, max_fraction_digits: 0, rounding: trunc, use_grouping: true, sign: auto }
     used_by:
-      - platform.i18n.common.strings.SelectedCount
+      - plug.i18n.common.strings.SelectedCount
   - id: Decimal2
     kind: decimal
     locales:
       zh-CN: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
       en: { style: decimal, min_fraction_digits: 2, max_fraction_digits: 2, rounding: half_up, use_grouping: true, sign: auto }
     used_by:
-      - platform.i18n.common.strings.Amount
+      - plug.i18n.common.strings.Amount
 
 strings:
   - id: Yes
@@ -42,7 +42,7 @@ strings:
       - { locale: zh-CN, text: "是" }
       - { locale: en, text: "Yes" }
     used_by:
-      - { id: platform.errors.common, count: 1 }
+      - { id: plug.errors.common, count: 1 }
   - id: SelectedCount
     texts:
       - { locale: zh-CN, text: "已选择 {count} 项" }
@@ -50,7 +50,7 @@ strings:
     params:
       - { name: count, kind: integer, format: formats.Integer }
     used_by:
-      - { id: platform.errors.common, count: 1 }
+      - { id: plug.errors.common, count: 1 }
   - id: Amount
     texts:
       - { locale: zh-CN, text: "金额：{amount}" }
@@ -58,7 +58,7 @@ strings:
     params:
       - { name: amount, kind: decimal, format: formats.Decimal2 }
     used_by:
-      - { id: platform.errors.common, count: 1 }
+      - { id: plug.errors.common, count: 1 }
   - id: CreatedAt
     texts:
       - { locale: zh-CN, text: "创建时间：{created_at}" }
@@ -66,7 +66,7 @@ strings:
     params:
       - { name: created_at, kind: datetime, format: formats.Datetime }
     used_by:
-      - { id: platform.errors.common, count: 1 }
+      - { id: plug.errors.common, count: 1 }
 `
 
 func splitI18n(doc string) (string, string) {
@@ -85,34 +85,34 @@ func runI18n(t *testing.T, doc, project string) []string {
 func runI18nWithOwner(t *testing.T, doc, project, owner string) []string {
 	t.Helper()
 	root := t.TempDir()
-	copyMeta(t, root, "platform.i18n")
-	writeCapFile(t, root, "contracts/project.yaml", project)
+	copyMeta(t, root, "plug.i18n")
+	writeFixtureFile(t, root, "contracts/project.yaml", project)
 	base, stringsPart := splitI18n(doc)
-	writeCapFile(t, root, "contracts/platform/i18n/_base.yaml", `id: platform.i18n.base
+	writeFixtureFile(t, root, "contracts/plug/i18n/_base.yaml", `id: plug.i18n.base
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
 `+base+"\nstrings: []\n")
-	writeCapFile(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
+	writeFixtureFile(t, root, "contracts/plug/i18n/common.yaml", `id: plug.i18n.common
 summary: "x"
-owner_module: platform.registry.modules.`+owner+`
+owner_module: plug.registry.modules.`+owner+`
 schema_version: 1
 stability: draft
 do_not: []
 strings:
 `+stringsPart)
-	writeCapFile(t, root, "contracts/platform/registry.yaml", `id: platform.registry
+	writeFixtureFile(t, root, "contracts/plug/registry.yaml", `id: plug.registry
 modules:
   common:
     summary: "common"`)
-	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
+	writeFixtureFile(t, root, "contracts/plug/errors/common.yaml", `id: plug.errors.common
 module: common
 refs:
-  - platform.i18n.common.strings.Yes
-  - platform.i18n.common.strings.SelectedCount
-  - platform.i18n.common.strings.Amount
-  - platform.i18n.common.strings.CreatedAt
+  - plug.i18n.common.strings.Yes
+  - plug.i18n.common.strings.SelectedCount
+  - plug.i18n.common.strings.Amount
+  - plug.i18n.common.strings.CreatedAt
 `)
 	c := &Checker{root: root}
 	c.checkI18n()
@@ -209,14 +209,14 @@ func TestI18nCatalog(t *testing.T) {
 		},
 		{
 			name: "format used_by missing string",
-			doc:  strings.Replace(i18nBase, "    used_by:\n      - platform.i18n.common.strings.SelectedCount\n", "    used_by:\n      - platform.i18n.common.strings.Amount\n", 1),
-			want: "used_by string platform.i18n.common.strings.Amount does not reference formats.Integer",
+			doc:  strings.Replace(i18nBase, "    used_by:\n      - plug.i18n.common.strings.SelectedCount\n", "    used_by:\n      - plug.i18n.common.strings.Amount\n", 1),
+			want: "used_by string plug.i18n.common.strings.Amount does not reference formats.Integer",
 			rule: "i18n-formats",
 		},
 		{
 			name: "format used_by dangling string",
-			doc:  strings.Replace(i18nBase, "      - platform.i18n.common.strings.SelectedCount\n", "      - platform.i18n.common.strings.SelectedCount\n      - platform.i18n.common.strings.Ghost\n", 1),
-			want: "used_by references unknown string platform.i18n.common.strings.Ghost",
+			doc:  strings.Replace(i18nBase, "      - plug.i18n.common.strings.SelectedCount\n", "      - plug.i18n.common.strings.SelectedCount\n      - plug.i18n.common.strings.Ghost\n", 1),
+			want: "used_by references unknown string plug.i18n.common.strings.Ghost",
 			rule: "i18n-formats",
 		},
 	}
@@ -240,7 +240,7 @@ func TestI18nKindEnumsMatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	doc, err := loadYAML(filepath.Join(repoRoot, "contracts/_meta/platform.i18n.yaml"))
+	doc, err := loadYAML(filepath.Join(repoRoot, "contracts/_meta/plug.i18n.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -286,16 +286,16 @@ func TestI18nOwnerModule(t *testing.T) {
 	errs := runI18nWithOwner(t, i18nBase, i18nProject, "ghost")
 	mustContainRule(t, errs, "i18n-owner-module")
 	c := &Checker{}
-	c.checkI18nOwnerModule("account.yaml", "account", "platform.registry.modules.common", moduleSet{"account": true, "common": true})
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must equal platform.registry.modules.account") {
+	c.checkI18nOwnerModule("account.yaml", "account", "plug.registry.modules.common", moduleSet{"account": true, "common": true})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must equal plug.registry.modules.account") {
 		t.Fatalf("i18n owner stem mismatch not reported: %v", c.errs)
 	}
 }
 
 func TestI18nOwner(t *testing.T) {
 	root := t.TempDir()
-	copyMeta(t, root, "platform.i18n")
-	writeCapFile(t, root, "contracts/platform/i18n/_base.yaml", `id: platform.i18n.base
+	copyMeta(t, root, "plug.i18n")
+	writeFixtureFile(t, root, "contracts/plug/i18n/_base.yaml", `id: plug.i18n.base
 summary: "x"
 schema_version: 1
 stability: draft
@@ -305,25 +305,25 @@ locales: [ zh-CN ]
 fallback: zh-CN
 formats: []
 `)
-	writeCapFile(t, root, "contracts/platform/i18n/common.yaml", `id: platform.i18n.common
+	writeFixtureFile(t, root, "contracts/plug/i18n/common.yaml", `id: plug.i18n.common
 summary: "x"
-owner_module: platform.registry.modules.common
+owner_module: plug.registry.modules.common
 schema_version: 1
 stability: draft
 do_not: []
 strings:
-  - { id: Yes, texts: [ { locale: zh-CN, text: "是" } ], used_by: [ { id: platform.errors.common, count: 1 }, { id: feature.pages.x, count: 1 } ] }
+  - { id: Yes, texts: [ { locale: zh-CN, text: "是" } ], used_by: [ { id: plug.errors.common, count: 1 }, { id: view.pages.x, count: 1 } ] }
 `)
-	writeCapFile(t, root, "contracts/platform/errors/common.yaml", `id: platform.errors.common
+	writeFixtureFile(t, root, "contracts/plug/errors/common.yaml", `id: plug.errors.common
 refs:
-  - platform.i18n.common.strings.Yes
+  - plug.i18n.common.strings.Yes
 `)
-	writeCapFile(t, root, "contracts/features/pages/x.yaml", `id: feature.pages.x
+	writeFixtureFile(t, root, "contracts/view/pages/x.yaml", `id: view.pages.x
 refs:
-  - platform.i18n.common.strings.Yes
+  - plug.i18n.common.strings.Yes
 `)
 	c := &Checker{root: root}
-	c.checkI18nUsedBy("contracts/platform/i18n")
+	c.checkI18nUsedBy("contracts/plug/i18n")
 	if len(c.errs) != 0 {
 		t.Fatalf("broad i18n reference reported: %v", c.errs)
 	}
@@ -340,7 +340,7 @@ func TestI18nUsedBy(t *testing.T) {
 func TestI18nFilePlacement(t *testing.T) {
 	c := &Checker{}
 	c.checkI18nFilePlacement("x.yaml", "common", map[string]any{
-		"owner_module": "platform.registry.modules.common",
+		"owner_module": "plug.registry.modules.common",
 		"strings":      []any{},
 		"formats":      []any{},
 	})
@@ -357,7 +357,7 @@ func TestI18nBaseStrings(t *testing.T) {
 	if got := c.checkI18nStrings("_base.yaml", "_base", doc, map[string]bool{"zh-CN": true}, map[string]string{}, map[string]map[string]bool{}, seen); got != 1 {
 		t.Fatalf("base string count = %d", got)
 	}
-	if !seen["platform.i18n.base.strings.Yes"] {
+	if !seen["plug.i18n.base.strings.Yes"] {
 		t.Fatalf("base string id not resolved: %v", seen)
 	}
 	if len(c.errs) != 0 {
@@ -371,13 +371,13 @@ func TestI18nFormats(t *testing.T) {
 }
 
 func TestI18nFormatMetaRequiresUsedBy(t *testing.T) {
-	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.i18n")
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "plug.i18n")
 	if err != nil {
 		t.Fatal(err)
 	}
 	formats, ok := contractspec.FindField(schema.Fields, "formats")
 	if !ok {
-		t.Fatal("platform.i18n formats missing")
+		t.Fatal("plug.i18n formats missing")
 	}
 	if _, ok := contractspec.FindField(formats.ItemFields, "name"); ok {
 		t.Fatal("formats item still declares name")
@@ -393,7 +393,7 @@ func TestI18nFormatMetaRequiresUsedBy(t *testing.T) {
 	if n, ok := toInt(usedBy.MinItems); !ok || n != 1 {
 		t.Fatalf("formats.UsedBy min_items = %v, want 1", usedBy.MinItems)
 	}
-	if !strings.HasPrefix(usedBy.Pattern, "^platform\\.i18n\\.") {
+	if !strings.HasPrefix(usedBy.Pattern, "^plug\\.i18n\\.") {
 		t.Fatalf("formats.UsedBy pattern = %q, want strings full id path", usedBy.Pattern)
 	}
 }
@@ -405,7 +405,7 @@ func TestI18nUnusedFormatRejected(t *testing.T) {
       zh-CN: { pattern: "YYYY" }
       en: { pattern: "YYYY" }
     used_by:
-      - platform.i18n.common.strings.Yes
+      - plug.i18n.common.strings.Yes
 strings:
 `, 1)
 	errs := runI18n(t, doc, i18nProject)
@@ -418,11 +418,11 @@ strings:
 
 func TestI18nFormatUsedByDuplicateOwnedBySchema(t *testing.T) {
 	doc := strings.Replace(i18nBase,
-		"    used_by:\n      - platform.i18n.common.strings.CreatedAt\n",
-		"    used_by:\n      - platform.i18n.common.strings.CreatedAt\n      - platform.i18n.common.strings.CreatedAt\n", 1)
+		"    used_by:\n      - plug.i18n.common.strings.CreatedAt\n",
+		"    used_by:\n      - plug.i18n.common.strings.CreatedAt\n      - plug.i18n.common.strings.CreatedAt\n", 1)
 	errs := runI18n(t, doc, i18nProject)
 	got := strings.Join(errs, "\n")
-	if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "platform.i18n.common.strings.CreatedAt"`) {
+	if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "plug.i18n.common.strings.CreatedAt"`) {
 		t.Fatalf("duplicate format used_by must be owned by schema.unique: %v", errs)
 	}
 	if strings.Contains(got, "[i18n-formats]") {
@@ -432,11 +432,11 @@ func TestI18nFormatUsedByDuplicateOwnedBySchema(t *testing.T) {
 
 func TestI18nStringUsedByDuplicateOwnedBySchema(t *testing.T) {
 	doc := strings.Replace(i18nBase,
-		"    used_by:\n      - { id: platform.errors.common, count: 1 }\n  - id: SelectedCount",
-		"    used_by:\n      - { id: platform.errors.common, count: 1 }\n      - { id: platform.errors.common, count: 1 }\n  - id: SelectedCount", 1)
+		"    used_by:\n      - { id: plug.errors.common, count: 1 }\n  - id: SelectedCount",
+		"    used_by:\n      - { id: plug.errors.common, count: 1 }\n      - { id: plug.errors.common, count: 1 }\n  - id: SelectedCount", 1)
 	errs := runI18n(t, doc, i18nProject)
 	got := strings.Join(errs, "\n")
-	if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "platform.errors.common"`) {
+	if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "plug.errors.common"`) {
 		t.Fatalf("duplicate string used_by must be owned by schema.unique: %v", errs)
 	}
 	if strings.Contains(got, "[i18n-used-by]") {

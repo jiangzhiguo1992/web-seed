@@ -25,8 +25,8 @@ import (
 
 	"github.com/yourorg/web-seed/apps/api/internal/generated"
 	"github.com/yourorg/web-seed/apps/api/internal/modules/account"
-	"github.com/yourorg/web-seed/apps/api/internal/platform/config"
-	"github.com/yourorg/web-seed/apps/api/internal/platform/httpserver"
+	"github.com/yourorg/web-seed/apps/api/internal/plug/config"
+	"github.com/yourorg/web-seed/apps/api/internal/plug/httpserver"
 )
 
 // App 持有本应用的依赖，生命周期与进程一致。

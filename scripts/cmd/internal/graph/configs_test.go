@@ -9,12 +9,12 @@ import (
 
 func TestConfigLineage(t *testing.T) {
 	root := fixtureRoot(t)
-	writeFixture(t, root, "contracts/platform/configs.yaml", `backend:
+	writeFixture(t, root, "contracts/plug/configs.yaml", `backend:
   runtime:
-    - { id: app_env, description: "x", kind: string, default: dev, persist: public, applies_to: [ platform.env, platform.protocol.http.middleware ] }
+    - { id: app_env, description: "x", kind: string, default: dev, persist: public, applies_to: [ plug.env, plug.protocol.http.middleware ] }
 frontend:
   security.token:
-    - { id: access_storage, description: "x", kind: string, default: memory, persist: public, applies_to: [ platform.protocol.http.middleware ] }
+    - { id: access_storage, description: "x", kind: string, default: memory, persist: public, applies_to: [ plug.protocol.http.middleware ] }
 `)
 	snap, err := Compute(root)
 	if err != nil {
@@ -25,10 +25,10 @@ frontend:
 	}
 	md := string(snap.configLineageMarkdown())
 	for _, want := range []string{
-		"| `platform.configs.backend.runtime.app_env` | string | public | `platform.env`, `platform.protocol.http.middleware` |",
-		"| `platform.configs.frontend.security.token.access_storage` | string | public | `platform.protocol.http.middleware` |",
-		"| `platform.env` | `platform.configs.backend.runtime.app_env` |",
-		"| `platform.protocol.http.middleware` | `platform.configs.backend.runtime.app_env`, `platform.configs.frontend.security.token.access_storage` |",
+		"| `plug.configs.backend.runtime.app_env` | string | public | `plug.env`, `plug.protocol.http.middleware` |",
+		"| `plug.configs.frontend.security.token.access_storage` | string | public | `plug.protocol.http.middleware` |",
+		"| `plug.env` | `plug.configs.backend.runtime.app_env` |",
+		"| `plug.protocol.http.middleware` | `plug.configs.backend.runtime.app_env`, `plug.configs.frontend.security.token.access_storage` |",
 	} {
 		if !strings.Contains(md, want) {
 			t.Fatalf("lineage missing %q:\n%s", want, md)

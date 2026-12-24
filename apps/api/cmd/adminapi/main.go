@@ -12,7 +12,7 @@ import (
 	"syscall"
 
 	"github.com/yourorg/web-seed/apps/api/internal/composition/adminapi"
-	"github.com/yourorg/web-seed/apps/api/internal/platform/config"
+	"github.com/yourorg/web-seed/apps/api/internal/plug/config"
 )
 
 func main() {

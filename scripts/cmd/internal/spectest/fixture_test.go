@@ -10,11 +10,11 @@ import (
 
 func TestWriteHTTPPolicyDefaultsChainFromContract(t *testing.T) {
 	root := t.TempDir()
-	dir := filepath.Join(root, "contracts/platform/protocol/http")
+	dir := filepath.Join(root, "contracts/plug/protocol/http")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	contract := `id: platform.protocol.http.middleware
+	contract := `id: plug.protocol.http.middleware
 chain:
   - id: custom_middleware
     description: "来自契约"
@@ -26,7 +26,7 @@ chain:
 	}
 	var got string
 	WriteHTTPPolicy(root, "clients: [admin]\n", func(rel, body string) {
-		if rel == "contracts/platform/protocol/http/middleware.yaml" {
+		if rel == "contracts/plug/protocol/http/middleware.yaml" {
 			got = body
 		}
 	})

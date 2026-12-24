@@ -1,4 +1,4 @@
-// architecture_derived.go 校验 platform.architecture.tree 中目录节点的 derived 绑定：
+// architecture_derived.go 校验 plug.architecture.tree 中目录节点的 derived 绑定：
 // 声明 derived 的目录，其直属真实条目（显式 children 例外）必须与对应契约集合一一对应。
 package check
 
@@ -157,11 +157,11 @@ func (c *Checker) archDerivedExpected(kind string) (map[string]bool, error) {
 	case "query":
 		return archDerivedFileStems(c.root, "contracts/data/queries/*.yaml")
 	case "lifecycle":
-		return archDerivedFileStems(c.root, "contracts/capabilities/lifecycles/*.yaml")
+		return archDerivedFileStems(c.root, "contracts/biz/lifecycles/*.yaml")
 	case "http", "grpc", "graphql", "websocket", "socket", "external":
-		return archDerivedFileStems(c.root, "contracts/capabilities/protocols/"+kind+"/*.yaml")
+		return archDerivedFileStems(c.root, "contracts/biz/protocols/"+kind+"/*.yaml")
 	case "flow":
-		return archDerivedFileStems(c.root, "contracts/features/flows/*.yaml")
+		return archDerivedFileStems(c.root, "contracts/view/flows/*.yaml")
 	case "widget":
 		return c.archDerivedWidgets()
 	case "module", "client":
@@ -190,7 +190,7 @@ func archDerivedFileStems(root, pattern string) (map[string]bool, error) {
 }
 
 func (c *Checker) archDerivedRegistryKeys(kind string) (map[string]bool, error) {
-	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/platform/registry.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/plug/registry.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -200,7 +200,7 @@ func (c *Checker) archDerivedRegistryKeys(kind string) (map[string]bool, error) 
 	}
 	items, ok := asMap(doc[field])
 	if !ok {
-		return nil, fmt.Errorf("platform.registry.%s must be a map", field)
+		return nil, fmt.Errorf("plug.registry.%s must be a map", field)
 	}
 	out := map[string]bool{}
 	for id := range items {

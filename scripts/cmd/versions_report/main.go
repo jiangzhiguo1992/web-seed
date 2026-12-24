@@ -1,4 +1,4 @@
-// versions_report 打印 platform.versions 摘要，给出 versions-* 漂移提示，
+// versions_report 打印 plug.versions 摘要，给出 versions-* 漂移提示，
 // 并可校验本机 Docker / Docker Compose 版本不低于契约 tools[].version 声明的最低版本。
 //
 // 用法：
@@ -26,7 +26,7 @@ var numericVersionRe = regexp.MustCompile(`v?([0-9]+(?:\.[0-9]+)+)`)
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	checkTools := flag.Bool("check-tools", false, "校验本机工具版本满足 platform.versions.tools[].version")
+	checkTools := flag.Bool("check-tools", false, "校验本机工具版本满足 plug.versions.tools[].version")
 	flag.Parse()
 	abs, err := filepath.Abs(*root)
 	if err != nil {
@@ -53,7 +53,7 @@ func main() {
 		fmt.Println("versions-report: OK")
 		return
 	}
-	fmt.Fprintf(os.Stderr, "versions-report: FAILED (%d drift(s); 同步 contracts/platform/versions.yaml 后重跑)\n", len(hints))
+	fmt.Fprintf(os.Stderr, "versions-report: FAILED (%d drift(s); 同步 contracts/plug/versions.yaml 后重跑)\n", len(hints))
 	for _, hint := range hints {
 		fmt.Fprintln(os.Stderr, "  -", hint)
 	}

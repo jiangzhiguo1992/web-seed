@@ -37,8 +37,8 @@ test-tools: ## 契约工具测试
 test-race: ## Go 竞态测试
 	cd $(APP_API) && go test -race ./...
 
-coverage-api: ## API 覆盖率门槛（读取 platform.quality）
-	cd $(APP_API) && go test -coverprofile=coverage.out ./internal/modules/... ./internal/platform/...
+coverage-api: ## API 覆盖率门槛（读取 plug.quality）
+	cd $(APP_API) && go test -coverprofile=coverage.out ./internal/modules/... ./internal/plug/...
 	cd scripts/cmd && go run ./coverage_check -root ../.. -profile ../../$(APP_API)/coverage.out -kind api
 
 test-web: ## 前端单元测试与组件验收（Playwright，无 DB）
@@ -91,7 +91,7 @@ gen-http-routes: contract-check ## HTTP 契约 + access → docs/contracts/gener
 gen-http-routes-check: ## 校验路由总览是否最新
 	cd scripts/cmd && go run ./gen_http_routes -root "$(CURDIR)" -check
 
-gen-rbac: ## platform.rbac → docs/contracts/generated/rbac.md（权限类型/入口点统计与角色模型约束）
+gen-rbac: ## plug.rbac → docs/contracts/generated/rbac.md（权限类型/入口点统计与角色模型约束）
 	cd scripts/cmd && go run ./gen_rbac -root "$(CURDIR)"
 
 gen-rbac-check: ## 校验 RBAC 总览是否最新
@@ -113,13 +113,13 @@ gen-check: ## 校验全部生成物最新
 	$(MAKE) gen-check-core
 	$(MAKE) gen-rule-tests-check
 
-gen-widget-usage: ## 页面 ui → contracts/features/widgets.yaml 页面使用索引
+gen-widget-usage: ## 页面 ui → contracts/view/widgets.yaml 页面使用索引
 	cd scripts/cmd && go run ./gen_widget_usage -root "$(CURDIR)"
 
 gen-widget-usage-check: ## 校验页面 widget 使用索引是否最新
 	cd scripts/cmd && go run ./gen_widget_usage -root "$(CURDIR)" -check
 
-gen-i18n-usage: ## 扫描 platform.i18n.strings 引用 → strings[].used_by
+gen-i18n-usage: ## 扫描 plug.i18n.strings 引用 → strings[].used_by
 	cd scripts/cmd && go run ./gen_i18n_usage -root "$(CURDIR)"
 
 gen-i18n-usage-check: ## 校验 strings[].used_by 是否最新
@@ -162,19 +162,19 @@ gen-graph-check: ## 校验 used_by 与 HTTP 码表模块键/区间是否最新�
 migrate-generated: ## 旧派生项目补齐缺失的空值生成字段（需再跑 make gen-graph）
 	cd scripts/cmd && go run ./migrate_generated -root "$(CURDIR)"
 
-gen-errors: ## platform/errors/*.yaml → Go catalog / Web map / docs/contracts/generated/errors.md
+gen-errors: ## plug/errors/*.yaml → Go catalog / Web map / docs/contracts/generated/errors.md
 	cd scripts/cmd && go run ./gen_errors -root "$(CURDIR)"
 
 gen-errors-check: ## 校验 errors 三端生成物是否最新（CI）
 	cd scripts/cmd && go run ./gen_errors -root "$(CURDIR)" -check
 
-gen-config: ## platform/configs.yaml → Go 配置默认值投影（apps/api/internal/generated/config_gen.go）
+gen-config: ## plug/configs.yaml → Go 配置默认值投影（apps/api/internal/generated/config_gen.go）
 	cd scripts/cmd && go run ./gen_config -root "$(CURDIR)"
 
 gen-config-check: ## 校验 config_gen.go 是否最新
 	cd scripts/cmd && go run ./gen_config -root "$(CURDIR)" -check
 
-gen-env: ## platform/configs.yaml → apps/build/contracts/env.example
+gen-env: ## plug/configs.yaml → apps/build/contracts/env.example
 	./scripts/gen-env.sh
 
 gen-env-check: ## 校验 apps/build/contracts/env.example 是否最新
@@ -198,7 +198,7 @@ gen-widgets: contract-check ## 结构性轴 → 固定 ui-kit 组件
 gen-widgets-check: ## 校验结构性组件生成物是否最新
 	cd scripts/cmd && go run ./gen_widgets -root "$(CURDIR)" -check
 
-contract-new: ## 生成契约骨架（data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|cap.queues|cap.routes|platform.inits|feature.flows|feature.pages|cap.protocols.http）
+contract-new: ## 生成契约骨架（data.tables|data.enums|data.entities|data.queries|biz.services|biz.lifecycles|biz.queues|biz.routes|plug.inits|view.flows|view.pages|biz.protocols.http）
 	@type="$(type)" name="$(name)" module="$(module)" summary="$(summary)" column_type="$(column_type)" table="$(table)" service="$(service)" path="$(path)" http_method="$(http_method)" preset="$(preset)" ./scripts/contract/scaffold.sh
 
 # gen / gen-check-core 先跑一次 contract-check；子目标带 SKIP_CONTRACT_CHECK=1，避免重复校验。
@@ -263,7 +263,7 @@ derive-smoke: ## 派生烟雾测试：临时目录 derive + contract-check + gen
 check-docs: ## 检查文档关键路径
 	./scripts/check-docs.sh
 
-versions-report: ## 打印全仓外部版本矩阵摘要；发现漂移时提示需同步的 platform.versions 条目
+versions-report: ## 打印全仓外部版本矩阵摘要；发现漂移时提示需同步的 plug.versions 条目
 	cd scripts/cmd && go run ./versions_report -root "$(CURDIR)"
 
 deploy-check: ## 校验部署资产：Dockerfile 构建上下文与 compose 配置

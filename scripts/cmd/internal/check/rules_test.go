@@ -49,21 +49,21 @@ func TestTypeExpressionPatterns(t *testing.T) {
 	}{
 		{
 			name: "service param type",
-			typ:  "cap.services",
+			typ:  "biz.services",
 			path: []string{"services", "params", "type"},
 			accept: []string{
 				"_types.basics.string", "*_types.basics.string", "_types.structures.list<_types.basics.string>",
 				"data.enums.account.enums.AccountStatus", "_types.structures.list<data.enums.account.enums.AccountStatus>",
 				"data.entities.account", "*data.entities.account",
-				"cap.services.account.schemas.AccountPage",
-				"*cap.services.account.schemas.AccountPage",
-				"_types.structures.list<cap.services.account.schemas.AccountPage>",
+				"biz.services.account.schemas.AccountPage",
+				"*biz.services.account.schemas.AccountPage",
+				"_types.structures.list<biz.services.account.schemas.AccountPage>",
 				"context.Context", "time.Duration", "_types.structures.list<time.Duration>",
 			},
 			reject: []string{
 				"string", "List<string>", "data.tables.account", "@inline/1",
 				"*List<string>", "List<*string>", "List<List<string>>", "**string",
-				"List<string", "cap.services.account.schemas.steps.bad-name",
+				"List<string", "biz.services.account.schemas.steps.bad-name",
 				"data.enums.AccountStatus",
 			},
 		},
@@ -117,24 +117,24 @@ func TestTypeExpressionPatterns(t *testing.T) {
 
 func TestSoftZonesMarked(t *testing.T) {
 	root := repoRoot(t)
-	httpSchema, _, err := contractspec.LoadSchemaByType(root, "cap.protocols.http")
+	httpSchema, _, err := contractspec.LoadSchemaByType(root, "biz.protocols.http")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := contractspec.FindField(httpSchema.Fields, "components"); ok {
-		t.Fatalf("cap.protocols.http.components must be removed; use shared")
+		t.Fatalf("biz.protocols.http.components must be removed; use shared")
 	}
-	lifecycleSchema, _, err := contractspec.LoadSchemaByType(root, "cap.lifecycles")
+	lifecycleSchema, _, err := contractspec.LoadSchemaByType(root, "biz.lifecycles")
 	if err != nil {
 		t.Fatal(err)
 	}
 	transitions, ok := contractspec.FindField(lifecycleSchema.Fields, "transitions")
 	if !ok {
-		t.Fatal("cap.lifecycles.transitions missing")
+		t.Fatal("biz.lifecycles.transitions missing")
 	}
 	for _, soft := range []string{"guard", "on_violation"} {
 		if _, ok := contractspec.FindField(transitions.ItemFields, soft); ok {
-			t.Fatalf("cap.lifecycles.transitions.%s must not exist", soft)
+			t.Fatalf("biz.lifecycles.transitions.%s must not exist", soft)
 		}
 	}
 	entitySchema, _, err := contractspec.LoadSchemaByType(root, "data.entities")
@@ -179,7 +179,7 @@ func TestEnumUsageUsesConcreteOwner(t *testing.T) {
 	writeHTTPPolicyLegacy(t, root, `clients: [admin]
 body_types: { json: application/json, form: application/x-www-form-urlencoded, multipart: multipart/form-data, text: text/plain, binary: application/octet-stream }
 `)
-	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+	writeFixtureFile(t, root, "contracts/biz/services/x.yaml", `id: biz.services.x
 summary: "x"
 schema_version: 1
 stability: draft
@@ -195,7 +195,7 @@ services:
     kind: public
     params:
       - { id: ctx, type: context.Context }
-      - { id: filter, type: cap.services.x.schemas.Filter }
+      - { id: filter, type: biz.services.x.schemas.Filter }
     returns:
       - { id: err, type: error }
     steps:
@@ -206,36 +206,36 @@ services:
           - { id: filter, value: params.filter, description: "x" }
         output: []
 `)
-	writeCapFile(t, root, "contracts/capabilities/protocols/http/x.yaml", `id: cap.protocols.http.x
+	writeFixtureFile(t, root, "contracts/biz/protocols/http/x.yaml", `id: biz.protocols.http.x
 summary: "x"
-owner_client: platform.registry.clients.admin
-owner_module: platform.registry.modules.x
+owner_client: plug.registry.clients.admin
+owner_module: plug.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
 mount:
   resources: [ x ]
-  services: [ cap.services.x.services.get ]
+  services: [ biz.services.x.services.get ]
 paths:
   admin:
     v1:
       x:
         get:
           summary: "x"
-          service: cap.services.x.services.get
+          service: biz.services.x.services.get
           request:
             query:
               - name: status
                 type: data.enums.x.enums.XStatus
                 required: false
                 description: "status"
-                to: cap.services.x.services.get.params.filter.status
+                to: biz.services.x.services.get.params.filter.status
           response:
             204:
-              - { code: 0, msg: platform.i18n.base.strings.NoContent }
+              - { code: 0, msg: plug.i18n.base.strings.NoContent }
           used_by: []
 `)
-	writeCapFile(t, root, "contracts/capabilities/queues.yaml", `id: cap.queues
+	writeFixtureFile(t, root, "contracts/biz/queues.yaml", `id: biz.queues
 summary: "x"
 schema_version: 1
 stability: draft
@@ -249,29 +249,29 @@ queues:
       - { id: status, type: data.enums.x.enums.XStatus, required: true, description: "status" }
     emitted_by: []
     consumers:
-      - { id: consume, summary: "x", service: cap.services.x.services.get }
+      - { id: consume, summary: "x", service: biz.services.x.services.get }
 `)
 	c := &Checker{root: root}
 	u := c.enumUsages()["data.enums.x.enums.XStatus"]
 	if u == nil {
 		t.Fatal("enum usage not recorded")
 	}
-	if !u.capabilities["cap.services.x.services.get.steps.load"] {
-		t.Fatalf("service step usage missing: %v", u.capabilities)
+	if !u.biz["biz.services.x.services.get.steps.load"] {
+		t.Fatalf("service step usage missing: %v", u.biz)
 	}
-	if u.capabilities["cap.services.x"] {
-		t.Fatalf("file-level service usage must not be recorded: %v", u.capabilities)
+	if u.biz["biz.services.x"] {
+		t.Fatalf("file-level service usage must not be recorded: %v", u.biz)
 	}
-	if !u.capabilities["cap.queues.queues.Created"] {
-		t.Fatalf("queue usage missing: %v", u.capabilities)
+	if !u.biz["biz.queues.queues.Created"] {
+		t.Fatalf("queue usage missing: %v", u.biz)
 	}
-	if u.capabilities["cap.queues"] {
-		t.Fatalf("file-level queue usage must not be recorded: %v", u.capabilities)
+	if u.biz["biz.queues"] {
+		t.Fatalf("file-level queue usage must not be recorded: %v", u.biz)
 	}
-	if !u.capabilities["cap.protocols.http.x.paths.admin.v1.x.get"] {
-		t.Fatalf("http operation usage missing: %v", u.capabilities)
+	if !u.biz["biz.protocols.http.x.paths.admin.v1.x.get"] {
+		t.Fatalf("http operation usage missing: %v", u.biz)
 	}
-	if u.capabilities["cap.protocols.http.x"] {
-		t.Fatalf("file-level http usage must not be recorded: %v", u.capabilities)
+	if u.biz["biz.protocols.http.x"] {
+		t.Fatalf("file-level http usage must not be recorded: %v", u.biz)
 	}
 }

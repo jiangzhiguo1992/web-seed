@@ -43,7 +43,7 @@ func Build(root string) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	httpFiles, err := globYAML(filepath.Join(root, "contracts/capabilities/protocols/http"))
+	httpFiles, err := globYAML(filepath.Join(root, "contracts/biz/protocols/http"))
 	if err != nil {
 		return nil, err
 	}
@@ -71,7 +71,7 @@ func Build(root string) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	openAPIVersion, err := openapispec.PlatformOpenAPIVersion(root)
+	openAPIVersion, err := openapispec.PlugOpenAPIVersion(root)
 	if err != nil {
 		return nil, err
 	}
@@ -137,21 +137,21 @@ func Build(root string) (map[string][]byte, error) {
 		if app.Client == "" {
 			return nil, fmt.Errorf("app %s: client required for api apps", appName)
 		}
-		client := strings.TrimPrefix(app.Client, "platform.registry.clients.")
+		client := strings.TrimPrefix(app.Client, "plug.registry.clients.")
 		if !containsString(policy.Clients, client) {
-			return nil, fmt.Errorf("app %s: client %q is not declared in platform.registry.clients", appName, app.Client)
+			return nil, fmt.Errorf("app %s: client %q is not declared in plug.registry.clients", appName, app.Client)
 		}
 		if app.TimeoutMS <= 0 {
 			return nil, fmt.Errorf("app %s: timeout_ms must be a positive integer", appName)
 		}
 		if routeVersion == "" {
 			if len(app.Includes) > 0 {
-				return nil, fmt.Errorf("app %s: cap.routes.http version is required", appName)
+				return nil, fmt.Errorf("app %s: biz.routes.http version is required", appName)
 			}
 		} else {
 			spec["servers"] = []any{map[string]any{"url": "/" + routeVersion}}
 		}
-		policyComponents := openapispec.PlatformHTTPComponents(policy)
+		policyComponents := openapispec.PlugHTTPComponents(policy)
 		mergeMap(components, policyComponents)
 		deprecatedOps := map[string]bool{}
 		for _, include := range app.Includes {
@@ -169,7 +169,7 @@ func Build(root string) (map[string][]byte, error) {
 						outItem[method] = rawOp
 						continue
 					}
-					if strings.TrimPrefix(fileOwnerByID[include], "platform.registry.clients.") != client {
+					if strings.TrimPrefix(fileOwnerByID[include], "plug.registry.clients.") != client {
 						continue
 					}
 					op["x-timeout-ms"] = app.TimeoutMS
@@ -384,7 +384,7 @@ func loadHTTPPolicy(root string) (httpPolicy, error) {
 // 只输出错误 ID；maps_from 是源契约内部信息，不进入 OpenAPI 投影。
 func loadCommonErrors(root string, policy openapispec.HTTPPolicy, catalog i18nusage.Catalog) (map[int][]any, error) {
 	out := map[int][]any{}
-	files, err := globYAML(filepath.Join(root, "contracts/platform/errors"))
+	files, err := globYAML(filepath.Join(root, "contracts/plug/errors"))
 	if os.IsNotExist(err) {
 		return out, nil
 	}
@@ -495,10 +495,10 @@ type errorInfo struct {
 	Message string
 }
 
-// loadErrorInfo 建立 platform.errors.* → biz_code/message 索引。
+// loadErrorInfo 建立 plug.errors.* → biz_code/message 索引。
 func loadErrorInfo(root string, policy openapispec.HTTPPolicy, catalog i18nusage.Catalog) (map[string]errorInfo, error) {
 	out := map[string]errorInfo{}
-	files, err := globYAML(filepath.Join(root, "contracts/platform/errors"))
+	files, err := globYAML(filepath.Join(root, "contracts/plug/errors"))
 	if os.IsNotExist(err) {
 		return out, nil
 	}
@@ -761,7 +761,7 @@ func loadServiceTypes(root string, customTypes map[string]contractspec.CustomVal
 	}
 	kinds := shared.Schemas
 	raw := map[string]map[string]any{}
-	files, err := globYAML(filepath.Join(root, "contracts/capabilities/services"))
+	files, err := globYAML(filepath.Join(root, "contracts/biz/services"))
 	if err != nil {
 		return nil, err
 	}
@@ -794,7 +794,7 @@ func loadServiceTypes(root string, customTypes map[string]contractspec.CustomVal
 	return out, nil
 }
 
-// loadQueueEventPayloads 把 cap.queues 中 kind=event 队列的 payload 投影成 OpenAPI components。
+// loadQueueEventPayloads 把 biz.queues 中 kind=event 队列的 payload 投影成 OpenAPI components。
 // 组件名：Event<QueueName>；command 队列不属于 HTTP 接口面，不投影。
 func loadQueueEventPayloads(root string, customTypes map[string]contractspec.CustomValueType, enums map[string][]any, known map[string]bool, entities *entityIndex) (map[string]map[string]any, error) {
 	shared, err := contractspec.LoadSharedTypes(filepath.Join(root, "contracts/_meta"))
@@ -803,10 +803,10 @@ func loadQueueEventPayloads(root string, customTypes map[string]contractspec.Cus
 	}
 	kinds := shared.Schemas
 	// 只含部分契约的夹具/派生项目可能没有 queues 类型；没有模板就没有事件组件。
-	if _, err := os.Stat(filepath.Join(root, "contracts/_meta/cap.queues.yaml")); os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(root, "contracts/_meta/biz.queues.yaml")); os.IsNotExist(err) {
 		return map[string]map[string]any{}, nil
 	}
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.queues")
+	schema, _, err := contractspec.LoadSchemaByType(root, "biz.queues")
 	if err != nil {
 		return nil, err
 	}
@@ -956,7 +956,7 @@ func renderSchemaNode(node map[string]any, customTypes map[string]contractspec.C
 			return map[string]any{"$ref": "#/components/schemas/" + entities.nameFor(ref)}, nil
 		default:
 			name := ref
-			if strings.HasPrefix(ref, "cap.services.") && strings.Contains(ref, ".schemas.") {
+			if strings.HasPrefix(ref, "biz.services.") && strings.Contains(ref, ".schemas.") {
 				name = lastSegment(ref)
 			}
 			if !known[name] {

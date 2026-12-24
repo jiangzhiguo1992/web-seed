@@ -163,7 +163,7 @@ func SchemaNodeKind(node map[string]any, kinds map[string]SchemaKind) (string, b
 	if class, _, ok := SplitTypeRef(typ); ok && (class == TypeClassBasics || class == TypeClassCustom) {
 		return "scalar", kinds["scalar"].Keys != nil
 	}
-	if strings.HasPrefix(typ, "data.") || (strings.HasPrefix(typ, "cap.services.") && strings.Contains(typ, ".schemas.")) {
+	if strings.HasPrefix(typ, "data.") || (strings.HasPrefix(typ, "biz.services.") && strings.Contains(typ, ".schemas.")) {
 		return "ref", kinds["ref"].Keys != nil
 	}
 	return "", false
@@ -358,7 +358,7 @@ func LoadSchemaByType(root, typ string) (*Schema, string, error) {
 // needsSharedTypes 标记依赖 `_meta/_types.yaml` 类型族的契约类型。
 func needsSharedTypes(typ string) bool {
 	switch typ {
-	case "data.tables", "data.entities", "data.queries", "cap.services", "cap.queues", "cap.crons":
+	case "data.tables", "data.entities", "data.queries", "biz.services", "biz.queues", "biz.crons":
 		return true
 	}
 	return false
@@ -366,7 +366,7 @@ func needsSharedTypes(typ string) bool {
 
 func needsSharedSchemas(typ string) bool {
 	switch typ {
-	case "cap.services":
+	case "biz.services":
 		return true
 	}
 	return false

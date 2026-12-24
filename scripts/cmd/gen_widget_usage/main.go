@@ -1,6 +1,6 @@
-// gen_widget_usage 把页面 ui 的 widget 引用投影为 contracts/features/widgets.yaml。
+// gen_widget_usage 把页面 ui 的 widget 引用投影为 contracts/view/widgets.yaml。
 //
-// feature.widgets 只记录“哪个页面使用了哪个 widget”；widget 定义、renders、
+// view.widgets 只记录“哪个页面使用了哪个 widget”；widget 定义、renders、
 // placements 与 variants 都留在 contracts/_meta/_widgets.yaml。
 package main
 
@@ -48,11 +48,11 @@ func main() {
 		fail(err)
 	}
 	body := render(groups, used)
-	path := filepath.Join(abs, "contracts/features/widgets.yaml")
+	path := filepath.Join(abs, "contracts/view/widgets.yaml")
 	if *check {
 		current, err := os.ReadFile(path)
 		if err != nil || !bytes.Equal(current, body) {
-			fmt.Fprintln(os.Stderr, "gen_widget_usage: contracts/features/widgets.yaml is stale; run make gen-widget-usage")
+			fmt.Fprintln(os.Stderr, "gen_widget_usage: contracts/view/widgets.yaml is stale; run make gen-widget-usage")
 			os.Exit(1)
 		}
 		fmt.Println("widget-usage: OK")
@@ -128,8 +128,8 @@ func loadWidgets(path string) ([]groupDef, error) {
 
 func loadUsage(root string) (map[string]*usage, error) {
 	out := map[string]*usage{}
-	for _, typ := range []string{"feature.pages", "feature.iframes", "feature.popups"} {
-		dir := "contracts/features/" + strings.TrimPrefix(typ, "feature.")
+	for _, typ := range []string{"view.pages", "view.iframes", "view.popups"} {
+		dir := "contracts/view/" + strings.TrimPrefix(typ, "view.")
 		files, _ := filepath.Glob(filepath.Join(root, dir, "*.yaml"))
 		for _, file := range files {
 			raw, err := os.ReadFile(file)
@@ -142,7 +142,7 @@ func loadUsage(root string) (map[string]*usage, error) {
 			}
 			id, _ := doc["id"].(string)
 			ui, _ := doc["ui"].(map[string]any)
-			if typ == "feature.pages" {
+			if typ == "view.pages" {
 				recordUsage(stringValue(ui["page"]), id, "ui.page", out)
 				for _, slot := range []string{"header", "footer", "nav", "aside", "body"} {
 					walkUsage(ui[slot], id, "ui."+slot, out)
@@ -192,7 +192,7 @@ func stringValue(v any) string {
 func render(groups []groupDef, used map[string]*usage) []byte {
 	var b strings.Builder
 	b.WriteString("# 页面 widget 使用注册；由 make gen-widget-usage 从页面 ui 生成。\n\n")
-	b.WriteString("id: feature.widgets\nsummary: \"页面 widget 使用注册\"\nschema_version: 1\nstability: draft\n")
+	b.WriteString("id: view.widgets\nsummary: \"页面 widget 使用注册\"\nschema_version: 1\nstability: draft\n")
 	b.WriteString("do_not:\n")
 	b.WriteString("  - \"widget 定义、renders、placements 与 variants 只在 _meta/_widgets.yaml；本文件只记录页面使用实例\"\n")
 	b.WriteString("  - \"本文件由 make gen-widget-usage 生成；不要手改路径，改页面后重新生成\"\n\n")

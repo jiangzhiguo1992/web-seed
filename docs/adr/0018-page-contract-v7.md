@@ -5,9 +5,9 @@
 - 替代：0017 中 `page` 身份块、`datas`、`actions.<name>.operation` 与 `subscribe` 的旧位置
 
 
-> 2026-12-10 修订：`gen_pages` 的 permissions 来源已改为 `cap.http_route`；`platform.access` 只保留审计与限流。
+> 2026-12-10 修订：`gen_pages` 的 permissions 来源已改为 `biz.http_route`；`plug.access` 只保留审计与限流。
 
-> 2026-12-16 后续变更：[ADR 0044](0044-rbac-dynamic-roles-permission-entry-points.md) 把页面权限来源改为 `platform.rbac.entry_points`；本文关于 `gen_pages` 从 `cap.http_route` 读 permissions 的表述仅作历史记录。
+> 2026-12-16 后续变更：[ADR 0044](0044-rbac-dynamic-roles-permission-entry-points.md) 把页面权限来源改为 `plug.rbac.entry_points`；本文关于 `gen_pages` 从 `biz.http_route` 读 permissions 的表述仅作历史记录。
 
 ## 背景
 
@@ -27,7 +27,7 @@ info:
   topics: [account_deleted]
 receivers:
   account_deleted:
-    emitted_by: [feature.pages.account_delete_confirm.actions.confirm]
+    emitted_by: [view.pages.account_delete_confirm.actions.confirm]
     actions: [refresh_after_delete]
 ```
 
@@ -77,13 +77,13 @@ actions:
       - id: call
         kind: operations
         summary: "调用删除接口"
-        operation: feature.flows.account.operations.delete
+        operation: view.flows.account.operations.delete
         input:
           - { id: id, value: route.params.id, type: _types.customs.Id, required: true }
         output:
           - { id: account, type: data.entities.account, description: "删除后的账号" }
         errors:
-          - { error: platform.errors.ACCOUNT_NOT_FOUND, show: toast }
+          - { error: plug.errors.ACCOUNT_NOT_FOUND, show: toast }
         goto: notify
       - id: notify
         kind: broadcasts
@@ -108,7 +108,7 @@ actions:
 
 ### 7. flow 步骤增加 `when/goto`
 
-`feature.flows.operations.steps` 与 `cap.services` 对齐：`kind` 增加 `when`，每步必须有 `goto`，分支 `when` 按顺序匹配；真实分支与失败路径不再藏进服务实现。
+`view.flows.operations.steps` 与 `biz.services` 对齐：`kind` 增加 `when`，每步必须有 `goto`，分支 `when` 按顺序匹配；真实分支与失败路径不再藏进服务实现。
 
 ### 8. 只写硬约束
 
@@ -118,11 +118,11 @@ actions:
 
 - 动作级 `kind: broadcast`：一个动作可以同时调用 operation、广播、跳转，动作级 kind 会迫使三者互斥。
 - `subscribe` 与 `receivers` 并存：会产生两套接收关系。
-- 步骤级 `capability/protocols`：页面只引用 flow operation，HTTP 映射由 flow 闭包唯一决定。
+- 步骤级 `biz/protocols`：页面只引用 flow operation，HTTP 映射由 flow 闭包唯一决定。
 - `datas.role`：读写方向由 widget 类型与 `binds` 来源决定，`role` 无法校验。
 
 ## 影响
 
-- 页面 YAML、`feature.flows` meta、`gen_pages`、`gen_scenarios`、`gen_graph`、`PageShell`、contract checker 与 contract-new 脚手架同步升级。
+- 页面 YAML、`view.flows` meta、`gen_pages`、`gen_test`、`gen_graph`、`PageShell`、contract checker 与 contract-new 脚手架同步升级。
 - `actions.steps` 的 `goto` 由 checker 保证只向前跳转；`when` 表达式只允许 `input.<name>`、字面量与比较/布尔运算符。
-- `gen_pages` 从 `platform.access` 把 operation 的 permissions 写进页面 meta；`PageShell` 在执行动作前调用 `api.can`，失败时只把当前页面置为 `forbidden`，读侧 source 不触发权限拦截。
+- `gen_pages` 从 `plug.access` 把 operation 的 permissions 写进页面 meta；`PageShell` 在执行动作前调用 `api.can`，失败时只把当前页面置为 `forbidden`，读侧 source 不触发权限拦截。

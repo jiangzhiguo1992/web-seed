@@ -1,4 +1,4 @@
-// services.go 校验 cap.services 的文档、服务项与步骤。
+// services.go 校验 biz.services 的文档、服务项与步骤。
 package check
 
 import (
@@ -11,7 +11,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
-// serviceIDFromStepID 从 cap.services.<file>.services.<id>.steps.<step> 取回 service ID。
+// serviceIDFromStepID 从 biz.services.<file>.services.<id>.steps.<step> 取回 service ID。
 func serviceIDFromStepID(stepID string) string {
 	if idx := strings.Index(stepID, ".steps."); idx >= 0 {
 		return stepID[:idx]
@@ -19,7 +19,7 @@ func serviceIDFromStepID(stepID string) string {
 	return ""
 }
 
-// serviceContractID 从 service / service step ID 取回所在 cap.services.<file>。
+// serviceContractID 从 service / service step ID 取回所在 biz.services.<file>。
 func serviceContractID(id string) string {
 	if idx := strings.LastIndex(id, ".services."); idx >= 0 {
 		return id[:idx]
@@ -98,12 +98,12 @@ func (c *Checker) checkServiceUsedBy() {
 func (c *Checker) checkServiceStepFields(schema *Schema) {
 	services, ok := contractspec.FindField(schema.Fields, "services")
 	if !ok {
-		c.rulef("schema.types", "cap.services: fields.services is missing")
+		c.rulef("schema.types", "biz.services: fields.services is missing")
 		return
 	}
 	steps, ok := contractspec.FindField(services.ItemFields, "steps")
 	if !ok {
-		c.rulef("schema.types", "cap.services: services.item_fields.steps is missing")
+		c.rulef("schema.types", "biz.services: services.item_fields.steps is missing")
 		return
 	}
 	want := map[string]bool{
@@ -124,18 +124,18 @@ func (c *Checker) checkServiceStepFields(schema *Schema) {
 	got := fieldNameSet(steps.ItemFields)
 	for name := range want {
 		if !got[name] {
-			c.rulef("schema.types", "cap.services: _meta steps.item_fields is missing %q required by checker", name)
+			c.rulef("schema.types", "biz.services: _meta steps.item_fields is missing %q required by checker", name)
 		}
 	}
 	for name := range got {
 		if !want[name] {
-			c.rulef("schema.types", "cap.services: _meta steps.item_fields declares unknown field %q", name)
+			c.rulef("schema.types", "biz.services: _meta steps.item_fields declares unknown field %q", name)
 		}
 	}
 	if kind, ok := contractspec.FindField(steps.ItemFields, "kind"); ok {
 		for _, raw := range kind.Enum {
 			if _, ok := stepKindFields[fmt.Sprint(raw)]; !ok {
-				c.rulef("schema.types", "cap.services: kind enum %v has no stepKindFields entry", raw)
+				c.rulef("schema.types", "biz.services: kind enum %v has no stepKindFields entry", raw)
 			}
 		}
 	}
@@ -407,7 +407,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			if ref == "" {
 				c.rulef("service-step-target", "%s: step %s kind=service requires service ref", rel, stepID)
 			} else if c.stepServicePattern != "" && !match(c.stepServicePattern, ref) {
-				c.rulef("service-ref", "%s: step %s service ref %s does not match cap.services.<file>.services.<id>", rel, stepID, ref)
+				c.rulef("service-ref", "%s: step %s service ref %s does not match biz.services.<file>.services.<id>", rel, stepID, ref)
 			} else if target, ok := serviceMeta[ref]; !ok {
 				c.rulef("service-ref", "%s: step %s unknown service %s", rel, stepID, ref)
 			} else {
@@ -426,15 +426,15 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 				ref := stringValue(step["protocol"])
 				if ref == "" {
 					c.rulef("service-step-target", "%s: step %s kind=protocol requires protocol ref", rel, stepID)
-				} else if !strings.HasPrefix(ref, "cap.protocols.external.") {
-					c.rulef("service-ref", "%s: step %s protocol ref %s must start with cap.protocols.external.", rel, stepID, ref)
+				} else if !strings.HasPrefix(ref, "biz.protocols.external.") {
+					c.rulef("service-ref", "%s: step %s protocol ref %s must start with biz.protocols.external.", rel, stepID, ref)
 				} else if op, ok := c.externalProtocolOps[ref]; !ok {
 					if c.externalProtocolOps != nil {
 						c.rulef("service-ref", "%s: step %s unknown external protocol operation %s", rel, stepID, ref)
 					}
 				} else {
 					c.checkExternalProtocolStep(op, input, step, rel, stepID)
-					for code := range op.PlatformErrors {
+					for code := range op.PlugErrors {
 						addExpected(code, ref)
 					}
 				}
@@ -582,7 +582,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		}
 
 		for _, ruleID := range stepRuleIDs(step["rules"]) {
-			if !strings.HasPrefix(ruleID, "cap.services.") || !ruleIDs[ruleID] {
+			if !strings.HasPrefix(ruleID, "biz.services.") || !ruleIDs[ruleID] {
 				c.rulef("service-rule-ref", "%s: step %s unknown service rule %s", rel, stepID, ruleID)
 				continue
 			}
@@ -705,7 +705,7 @@ func (c *Checker) checkStepQueueTarget(step map[string]any, input map[string]any
 		c.rulef("service-step-target", "%s: step %s kind=queue requires queue ref", rel, stepID)
 		return
 	}
-	if !strings.HasPrefix(ref, "cap.queues.") || !queueIDs[ref] {
+	if !strings.HasPrefix(ref, "biz.queues.") || !queueIDs[ref] {
 		c.rulef("service-ref", "%s: step %s unknown queue %s", rel, stepID, ref)
 		return
 	}
@@ -894,7 +894,7 @@ func (c *Checker) checkStepQueryLifecycleBindings(rel, stepID string, q *queryIn
 	}
 }
 
-// checkServiceRuleAnchors 校验 cap.services 顶层规则与 service step 引用的双向使用关系。
+// checkServiceRuleAnchors 校验 biz.services 顶层规则与 service step 引用的双向使用关系。
 func (c *Checker) checkServiceRuleAnchors(schema *Schema) {
 	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
 		doc, err := c.loadYAML(file)

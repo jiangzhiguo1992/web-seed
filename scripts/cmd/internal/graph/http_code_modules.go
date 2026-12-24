@@ -1,4 +1,4 @@
-// http_code_modules.go 只维护 platform.protocol.http.response 的 codes 模块键与区间。
+// http_code_modules.go 只维护 plug.protocol.http.response 的 codes 模块键与区间。
 // codes 是手工维护的第一真相源，生成器不得改写。
 package graph
 
@@ -11,10 +11,10 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-const httpResponseContract = "contracts/platform/protocol/http/response.yaml"
+const httpResponseContract = "contracts/plug/protocol/http/response.yaml"
 
 // SyncHTTPResponseModules 补齐 codes 的模块键：key 集合等于 base 加
-// platform.registry.modules，缺失模块按 10000 宽分配空闲区间；已有模块 codes 原样保留。
+// plug.registry.modules，缺失模块按 10000 宽分配空闲区间；已有模块 codes 原样保留。
 func SyncHTTPResponseModules(root string) (bool, error) {
 	want, err := renderCodes(root)
 	if err != nil {
@@ -37,7 +37,7 @@ func CheckHTTPResponseModules(root string) ([]string, error) {
 	}
 	current, ok := topLevelBlock(string(b), "codes")
 	if !ok || current != want {
-		return []string{httpResponseContract + ": codes module keys/ranges must be generated from platform.registry"}, nil
+		return []string{httpResponseContract + ": codes module keys/ranges must be generated from plug.registry"}, nil
 	}
 	return nil, nil
 }
@@ -199,7 +199,7 @@ func containsModule(order []string, want string) bool {
 
 // registryModuleOrder 按 registry.yaml 的声明顺序返回 modules 键。
 func registryModuleOrder(root string) ([]string, error) {
-	path := filepath.Join(root, "contracts/platform/registry.yaml")
+	path := filepath.Join(root, "contracts/plug/registry.yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err

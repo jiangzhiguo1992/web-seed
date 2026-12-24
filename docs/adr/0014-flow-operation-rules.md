@@ -1,10 +1,10 @@
 # ADR 0014：flow 的 operation 命名、step 规则组装与 step 数据流
 
-> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `apps/build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `apps/build/contracts/`，`async/manifest.yaml` 与 `view/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
 >
 - 状态：已采纳；规则结构、step 字段与错误归属由 ADR 0015 修订
 - 日期：2026-12-02
-- 关联：`contracts/_meta/feature.flows.yaml`、`contracts/_meta/feature.pages.yaml`、`contracts/_meta/scenario.pages.yaml`、`contracts/features/**`、`docs/adr/0005-feature-contract-layers.md`
+- 关联：`contracts/_meta/view.flows.yaml`、`contracts/_meta/view.pages.yaml`、`contracts/_meta/test.pages.yaml`、`contracts/view/**`、`docs/adr/0005-view-contract-layers.md`
 
 ## 背景
 
@@ -19,8 +19,8 @@ ADR 0005 决策 2 删除了 `kinds[].rules`，改为从 steps 并集派生。实
 
 ### 1. 命名
 
-- `kinds` → `operations`；全限定 ID 为 `feature.flows.<flow>.operations.<operation>`。
-- `pages.actions[].kind` 与 `scenario.pages.steps[].kind` → `operation`。
+- `kinds` → `operations`；全限定 ID 为 `view.flows.<flow>.operations.<operation>`。
+- `pages.actions[].kind` 与 `test.pages.steps[].kind` → `operation`。
 - `contractid.FlowKindID` / `SplitFlowKind` → `FlowOperationID` / `SplitFlowOperation`。
 
 ### 2. step 显式组装规则

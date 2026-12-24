@@ -22,7 +22,7 @@ func (c *Checker) checkServiceParamExpr(v any, doc map[string]any, stepIndex, al
 		if err := c.checkInputPath(doc, expr); err != nil {
 			c.rulef("service-input-ref", "%s: step %s input references %s: %v", rel, stepID, expr, err)
 		}
-	case strings.HasPrefix(expr, "step.") || strings.HasPrefix(expr, "cap.services."):
+	case strings.HasPrefix(expr, "step.") || strings.HasPrefix(expr, "biz.services."):
 		service, ref, path, ok := contractid.SplitServiceStepValue(expr)
 		if !ok {
 			c.rulef("service-input-format", "%s: step %s input %q is not a valid step reference", rel, stepID, expr)
@@ -324,7 +324,7 @@ func (c *Checker) inputValueType(value string, tc stepTypeContext) (string, erro
 	switch {
 	case strings.HasPrefix(value, "params."):
 		return c.inputPathType(tc.doc, value)
-	case strings.HasPrefix(value, "step.") || strings.HasPrefix(value, "cap.services."):
+	case strings.HasPrefix(value, "step.") || strings.HasPrefix(value, "biz.services."):
 		service, ref, path, ok := contractid.SplitServiceStepValue(value)
 		if !ok {
 			return "", fmt.Errorf("invalid step reference")
@@ -364,7 +364,7 @@ func (c *Checker) inputValueNullable(value string, tc stepTypeContext) (nullable
 			return c.walkNullableType(typ, n || strings.HasPrefix(strings.TrimSpace(typ), "*"), segs[1:])
 		}
 		return false, false
-	case strings.HasPrefix(value, "step.") || strings.HasPrefix(value, "cap.services."):
+	case strings.HasPrefix(value, "step.") || strings.HasPrefix(value, "biz.services."):
 		_, ref, path, ok := contractid.SplitServiceStepValue(value)
 		if !ok {
 			return false, false
@@ -494,7 +494,7 @@ func (c *Checker) serviceTypesCompatible(src, dst string) bool {
 	if s.base == d.base && s.array == d.array {
 		return true
 	}
-	if d.base == "object" && d.array && (s.base == "array" || (s.array && strings.HasPrefix(s.base, "cap.services."))) {
+	if d.base == "object" && d.array && (s.base == "array" || (s.array && strings.HasPrefix(s.base, "biz.services."))) {
 		return true // 强类型数组/对象列表可赋给批量 object 参数
 	}
 	if s.array != d.array {

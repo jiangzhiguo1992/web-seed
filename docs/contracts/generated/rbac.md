@@ -1,6 +1,6 @@
 # RBAC 总览
 
-> 本文件由 `make gen-rbac` 生成，禁止手改。来源：`contracts/platform/rbac.yaml`。
+> 本文件由 `make gen-rbac` 生成，禁止手改。来源：`contracts/plug/rbac.yaml`。
 > 权限点目录是唯一授权词表；权限由三类载体声明，并以 `requirements.actions` / `requirements.protocols` / `requirements.services` 三组做双向索引。
 > `permissions[].used_count` 是引用该权限的 requirements 条目引用次数，由 `gen-graph` 统计写回，禁止手改。
 
@@ -48,40 +48,40 @@
 
 | protocol | permissions |
 |---|---|
-| `cap.protocols.http.dictionary.paths.admin.v1.dictionary.get` | platform.rbac.permissions.dictionaryRead |
-| `cap.protocols.http.dictionary.paths.admin.v1.dictionary.post` | platform.rbac.permissions.dictionaryCreate |
-| `cap.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get` | platform.rbac.permissions.dictionaryRead |
-| `cap.protocols.http.dictionary.paths.admin.v1.dictionary/import.post` | platform.rbac.permissions.dictionaryUpdate |
-| `cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get` | platform.rbac.permissions.dictionaryRead |
-| `cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put` | platform.rbac.permissions.dictionaryUpdate |
-| `cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete` | platform.rbac.permissions.dictionaryDelete |
-| `cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get` | platform.rbac.permissions.dictionaryRead |
-| `cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post` | platform.rbac.permissions.dictionaryUpdate |
-| `cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post` | platform.rbac.permissions.dictionaryUpdate |
-| `cap.protocols.http.attachment.paths.admin.v1.attachment.get` | platform.rbac.permissions.attachmentRead |
-| `cap.protocols.http.attachment.paths.admin.v1.attachment.post` | platform.rbac.permissions.attachmentCreate |
-| `cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.get` | platform.rbac.permissions.attachmentRead |
-| `cap.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete` | platform.rbac.permissions.attachmentDelete |
-| `cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post` | platform.rbac.permissions.attachmentUpdate |
-| `cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get` | platform.rbac.permissions.attachmentRead |
-| `cap.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post` | platform.rbac.permissions.attachmentUpdate |
-| `cap.protocols.http.unit.paths.admin.v1.unit.get` | platform.rbac.permissions.unitRead |
-| `cap.protocols.http.unit.paths.admin.v1.unit/{code}.get` | platform.rbac.permissions.unitRead |
-| `cap.protocols.http.unit.paths.admin.v1.unit/{id}/children.get` | platform.rbac.permissions.unitRead |
-| `cap.protocols.http.audit.paths.admin.v1.audit/report.post` | platform.rbac.permissions.auditCreate |
-| `cap.protocols.http.account.paths.admin.v1.account.get` | platform.rbac.permissions.accountRead |
-| `cap.protocols.http.account.paths.admin.v1.account.post` | platform.rbac.permissions.accountCreate |
-| `cap.protocols.http.account.paths.admin.v1.account/{id}.get` | platform.rbac.permissions.accountRead |
-| `cap.protocols.http.account.paths.admin.v1.account/{id}.put` | platform.rbac.permissions.accountUpdate |
-| `cap.protocols.http.account.paths.admin.v1.account/{id}.delete` | platform.rbac.permissions.accountDelete |
-| `cap.protocols.http.account.paths.admin.v1.account/{id}/activate.post` | platform.rbac.permissions.accountUpdate |
-| `cap.protocols.http.account.paths.admin.v1.account/{id}/suspend.post` | platform.rbac.permissions.accountUpdate |
-| `cap.protocols.http.auth.paths.admin.v1.auth/bind/email.post` | platform.rbac.permissions.accountUpdate |
-| `cap.protocols.http.auth.paths.admin.v1.auth/bind/password.post` | platform.rbac.permissions.accountUpdate |
-| `cap.protocols.http.auth.paths.admin.v1.auth/bind/phone.post` | platform.rbac.permissions.accountUpdate |
+| `biz.protocols.http.dictionary.paths.admin.v1.dictionary.get` | plug.rbac.permissions.dictionaryRead |
+| `biz.protocols.http.dictionary.paths.admin.v1.dictionary.post` | plug.rbac.permissions.dictionaryCreate |
+| `biz.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get` | plug.rbac.permissions.dictionaryRead |
+| `biz.protocols.http.dictionary.paths.admin.v1.dictionary/import.post` | plug.rbac.permissions.dictionaryUpdate |
+| `biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get` | plug.rbac.permissions.dictionaryRead |
+| `biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put` | plug.rbac.permissions.dictionaryUpdate |
+| `biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete` | plug.rbac.permissions.dictionaryDelete |
+| `biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get` | plug.rbac.permissions.dictionaryRead |
+| `biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post` | plug.rbac.permissions.dictionaryUpdate |
+| `biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post` | plug.rbac.permissions.dictionaryUpdate |
+| `biz.protocols.http.attachment.paths.admin.v1.attachment.get` | plug.rbac.permissions.attachmentRead |
+| `biz.protocols.http.attachment.paths.admin.v1.attachment.post` | plug.rbac.permissions.attachmentCreate |
+| `biz.protocols.http.attachment.paths.admin.v1.attachment/{id}.get` | plug.rbac.permissions.attachmentRead |
+| `biz.protocols.http.attachment.paths.admin.v1.attachment/{id}.delete` | plug.rbac.permissions.attachmentDelete |
+| `biz.protocols.http.attachment.paths.admin.v1.attachment/{id}/complete.post` | plug.rbac.permissions.attachmentUpdate |
+| `biz.protocols.http.attachment.paths.admin.v1.attachment/{id}/download.get` | plug.rbac.permissions.attachmentRead |
+| `biz.protocols.http.attachment.paths.admin.v1.attachment/{id}/fail.post` | plug.rbac.permissions.attachmentUpdate |
+| `biz.protocols.http.unit.paths.admin.v1.unit.get` | plug.rbac.permissions.unitRead |
+| `biz.protocols.http.unit.paths.admin.v1.unit/{code}.get` | plug.rbac.permissions.unitRead |
+| `biz.protocols.http.unit.paths.admin.v1.unit/{id}/children.get` | plug.rbac.permissions.unitRead |
+| `biz.protocols.http.audit.paths.admin.v1.audit/report.post` | plug.rbac.permissions.auditCreate |
+| `biz.protocols.http.account.paths.admin.v1.account.get` | plug.rbac.permissions.accountRead |
+| `biz.protocols.http.account.paths.admin.v1.account.post` | plug.rbac.permissions.accountCreate |
+| `biz.protocols.http.account.paths.admin.v1.account/{id}.get` | plug.rbac.permissions.accountRead |
+| `biz.protocols.http.account.paths.admin.v1.account/{id}.put` | plug.rbac.permissions.accountUpdate |
+| `biz.protocols.http.account.paths.admin.v1.account/{id}.delete` | plug.rbac.permissions.accountDelete |
+| `biz.protocols.http.account.paths.admin.v1.account/{id}/activate.post` | plug.rbac.permissions.accountUpdate |
+| `biz.protocols.http.account.paths.admin.v1.account/{id}/suspend.post` | plug.rbac.permissions.accountUpdate |
+| `biz.protocols.http.auth.paths.admin.v1.auth/bind/email.post` | plug.rbac.permissions.accountUpdate |
+| `biz.protocols.http.auth.paths.admin.v1.auth/bind/password.post` | plug.rbac.permissions.accountUpdate |
+| `biz.protocols.http.auth.paths.admin.v1.auth/bind/phone.post` | plug.rbac.permissions.accountUpdate |
 
 ## requirements.services
 
 | service | permissions |
 |---|---|
-| `cap.services.account.services.Update.steps.getAccount` | platform.rbac.permissions.accountUpdate |
+| `biz.services.account.services.Update.steps.getAccount` | plug.rbac.permissions.accountUpdate |

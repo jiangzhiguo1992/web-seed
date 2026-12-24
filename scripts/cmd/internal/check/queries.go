@@ -316,7 +316,7 @@ func (c *Checker) checkQueryErrors(q *queryInfo) {
 		} else if !c.errorDeclaredAny(code) {
 			c.rulef("query-errors", "%s: references unknown error %s", where, code)
 		} else if c.errorOwnerMismatch(code, q.OwnerModule) {
-			c.rulef("query-error-owner", "%s: error %s must belong to %s or platform.errors.base/system", where, code, q.OwnerModule)
+			c.rulef("query-error-owner", "%s: error %s must belong to %s or plug.errors.base/system", where, code, q.OwnerModule)
 		}
 	}
 	required := map[string]string{}
@@ -780,11 +780,11 @@ func (c *Checker) checkQueryUsedBy() {
 	}
 }
 
-// queryServiceStepUsage 从 cap.services 的 kind=query step 聚合 query → service step 集合。
+// queryServiceStepUsage 从 biz.services 的 kind=query step 聚合 query → service step 集合。
 // 同时用于 query.used_by 与 crud.services 的双向对账。
 func (c *Checker) queryServiceStepUsage() map[string]map[string]bool {
 	expected := map[string]map[string]bool{}
-	for _, f := range glob(c.root, "contracts/capabilities/services/*.yaml") {
+	for _, f := range glob(c.root, "contracts/biz/services/*.yaml") {
 		doc, err := c.loadYAML(f)
 		if err != nil {
 			continue

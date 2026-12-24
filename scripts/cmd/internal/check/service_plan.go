@@ -123,10 +123,10 @@ func renderTransactions(chains [][]string) string {
 	return "[" + strings.Join(parts, ", ") + "]"
 }
 
-// httpProtocolsByService 读取 cap.protocols.http 源契约，返回 service → HTTP operation ID 的绑定。
+// httpProtocolsByService 读取 biz.protocols.http 源契约，返回 service → HTTP operation ID 的绑定。
 func (c *Checker) httpProtocolsByService() map[string]string {
 	out := map[string]string{}
-	for _, file := range glob(c.root, filepath.Join("contracts/capabilities/protocols/http", "*.yaml")) {
+	for _, file := range glob(c.root, filepath.Join("contracts/biz/protocols/http", "*.yaml")) {
 		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue

@@ -49,9 +49,9 @@ func TestLegacyADRStorageMigrationNotes(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range []string{
-		"0059-platform-versions-external-runtime-matrix.md",
-		"0060-platform-validate-third-parties-object-storage.md",
-		"0061-platform-storage-levels-third-parties-external-protocol.md",
+		"0059-plug-versions-external-runtime-matrix.md",
+		"0060-plug-validate-third-parties-object-storage.md",
+		"0061-plug-storage-levels-third-parties-external-protocol.md",
 	} {
 		b, err := os.ReadFile(filepath.Join(root, "docs/adr", name))
 		if err != nil {

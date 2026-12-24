@@ -7,7 +7,7 @@
 //	go run ./contract_new -root ../.. -type data.enums  -name note_status -module notes
 //	go run ./contract_new -root ../.. -type data.entities -name note -table note -summary "备注实体"
 //	go run ./contract_new -root ../.. -type data.queries -name note -module notes -table note -summary "备注查询"
-//	go run ./contract_new -root ../.. -type feature.pages -name note_list -preset empty -summary "备注列表页"
+//	go run ./contract_new -root ../.. -type view.pages -name note_list -preset empty -summary "备注列表页"
 package main
 
 import (
@@ -25,21 +25,21 @@ import (
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	typ := flag.String("type", "", "contract type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | cap.queues | cap.routes | platform.inits | feature.flows | feature.pages | cap.protocols.http")
+	typ := flag.String("type", "", "contract type: data.tables | data.enums | data.entities | data.queries | biz.services | biz.lifecycles | biz.queues | biz.routes | plug.inits | view.flows | view.pages | biz.protocols.http")
 	name := flag.String("name", "", "snake_case name")
 	module := flag.String("module", "", "owner_module / query module (default: name)")
 	table := flag.String("table", "", "table stem (default: name)")
 	summary := flag.String("summary", "", "summary (default: name)")
 	out := flag.String("out", "", "output file (data.tables/entities/queries); empty prints to stdout; auto uses targets.dir")
 	columnType := flag.String("column-type", "", "first column type family (default: schema default)")
-	service := flag.String("service", "", "cap.protocols.http: service item ID (cap.services.*.*)")
-	path := flag.String("path", "", "cap.protocols.http: business path without leading / (default: <name>)")
-	httpMethod := flag.String("http-method", "get", "cap.protocols.http: HTTP method")
-	preset := flag.String("preset", "empty", "feature.pages: scaffold preset (list/detail/form/dashboard/activity/auth/dialog/empty); non-empty scaffolds contain TODO capability/field placeholders")
+	service := flag.String("service", "", "biz.protocols.http: service item ID (biz.services.*.*)")
+	path := flag.String("path", "", "biz.protocols.http: business path without leading / (default: <name>)")
+	httpMethod := flag.String("http-method", "get", "biz.protocols.http: HTTP method")
+	preset := flag.String("preset", "empty", "view.pages: scaffold preset (list/detail/form/dashboard/activity/auth/dialog/empty); non-empty scaffolds contain TODO biz/field placeholders")
 	flag.Parse()
 
 	if *typ == "" || *name == "" {
-		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|cap.services|cap.lifecycles|cap.queues|cap.routes|platform.inits|feature.flows|feature.pages|cap.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <cap.services.*.*>] [-path <business>] [-http-method get] [-preset empty]")
+		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|biz.services|biz.lifecycles|biz.queues|biz.routes|plug.inits|view.flows|view.pages|biz.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <biz.services.*.*>] [-path <business>] [-http-method get] [-preset empty]")
 		os.Exit(2)
 	}
 	if *module == "" {
@@ -61,7 +61,7 @@ func main() {
 		fail(err)
 	}
 	switch *typ {
-	case "data.tables", "data.entities", "data.queries", "cap.services", "cap.lifecycles", "feature.flows", "feature.pages", "cap.protocols.http":
+	case "data.tables", "data.entities", "data.queries", "biz.services", "biz.lifecycles", "view.flows", "view.pages", "biz.protocols.http":
 		if *out == "auto" {
 			if schema.Targets.Dir == "" {
 				fail(fmt.Errorf("targets.dir is empty"))
@@ -122,21 +122,21 @@ func main() {
 		}
 		os.Stdout.Write(b)
 
-	case "cap.services":
+	case "biz.services":
 		b, err := contractspec.RenderService(schema, *name, *module, *summary)
 		if err != nil {
 			fail(err)
 		}
-		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; add services/steps/queries/rules; add auth to contracts/capabilities/routes.yaml, a permission entry_point to contracts/platform/rbac.yaml, and audits/limits to platform/access.yaml if needed; register in contracts/index.yaml; make gen-graph; make contract-check")
+		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; add services/steps/queries/rules; add auth to contracts/biz/routes.yaml, a permission entry_point to contracts/plug/rbac.yaml, and audits/limits to plug/access.yaml if needed; register in contracts/index.yaml; make gen-graph; make contract-check")
 
-	case "feature.flows":
+	case "view.flows":
 		b, err := contractspec.RenderFlow(schema, *name, *module, *summary)
 		if err != nil {
 			fail(err)
 		}
 		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; fill operations/steps; reference rules from service steps then run make gen-graph; implemented_by/used_by are generated; register in contracts/index.yaml; make contract-check")
 
-	case "feature.pages":
+	case "view.pages":
 		clients, err := registryClients(abs)
 		if err != nil {
 			fail(err)
@@ -145,46 +145,46 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
-		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; mount via feature.routes four categories; use bind + sources.actions[].schema and typed page/iframe/popup views; run make gen-widget-usage; register in contracts/index.yaml; make contract-check")
+		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; mount via view.routes four categories; use bind + sources.actions[].schema and typed page/iframe/popup views; run make gen-widget-usage; register in contracts/index.yaml; make contract-check")
 
-	case "cap.lifecycles":
+	case "biz.lifecycles":
 		b, err := contractspec.RenderLifecycle(schema, *name, *module, *summary)
 		if err != nil {
 			fail(err)
 		}
 		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; fill subjects/states/create/destroy/transitions; step refs are maintained by make gen-graph; register in contracts/index.yaml; make contract-check")
 
-	case "cap.queues":
+	case "biz.queues":
 		b, err := contractspec.RenderQueueItem(schema, *name, *module, *summary)
 		if err != nil {
 			fail(err)
 		}
 		os.Stdout.Write(b)
 
-	case "cap.routes":
+	case "biz.routes":
 		b, err := contractspec.RenderRoutes(schema, *summary)
 		if err != nil {
 			fail(err)
 		}
-		writeScaffold(abs, *typ, *name, filepath.Join(abs, schema.Targets.Dir, schema.Targets.Glob), b, "next: replace TODO; keep http in sync with cap.protocols.http; run make contract-check")
+		writeScaffold(abs, *typ, *name, filepath.Join(abs, schema.Targets.Dir, schema.Targets.Glob), b, "next: replace TODO; keep http in sync with biz.protocols.http; run make contract-check")
 
-	case "platform.inits":
+	case "plug.inits":
 		b, err := contractspec.RenderInits(schema, *summary)
 		if err != nil {
 			fail(err)
 		}
-		writeScaffold(abs, *typ, *name, filepath.Join(abs, schema.Targets.Dir, schema.Targets.Glob), b, "next: replace TODO; reference cap.crons and feature.flows operations; run make gen-graph and make contract-check")
+		writeScaffold(abs, *typ, *name, filepath.Join(abs, schema.Targets.Dir, schema.Targets.Glob), b, "next: replace TODO; reference biz.crons and view.flows operations; run make gen-graph and make contract-check")
 
-	case "platform.configs":
+	case "plug.configs":
 		b, err := contractspec.RenderConfigs(schema, *summary)
 		if err != nil {
 			fail(err)
 		}
 		writeScaffold(abs, *typ, *name, filepath.Join(abs, schema.Targets.Dir, schema.Targets.Glob), b, "next: replace TODO; add params under backend/frontend groups; run make contract-check")
 
-	case "cap.protocols.http":
+	case "biz.protocols.http":
 		if *service == "" {
-			fail(fmt.Errorf("-service is required for cap.protocols.http"))
+			fail(fmt.Errorf("-service is required for biz.protocols.http"))
 		}
 		if *path == "" {
 			*path = *name
@@ -338,9 +338,9 @@ func loadTableContract(root string, schema *contractspec.Schema, table string) (
 	return doc.OwnerModule, doc.ID, columns, nil
 }
 
-// registryClients 返回 platform.registry.clients 中全部 client 名。
+// registryClients 返回 plug.registry.clients 中全部 client 名。
 func registryClients(root string) ([]string, error) {
-	registry, err := os.ReadFile(filepath.Join(root, "contracts/platform/registry.yaml"))
+	registry, err := os.ReadFile(filepath.Join(root, "contracts/plug/registry.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -352,11 +352,11 @@ func registryClients(root string) ([]string, error) {
 	}
 	var clients []string
 	for name := range doc.Clients {
-		clients = append(clients, "platform.registry.clients."+name)
+		clients = append(clients, "plug.registry.clients."+name)
 	}
 	sort.Strings(clients)
 	if len(clients) == 0 {
-		return nil, fmt.Errorf("platform.registry.clients has no client")
+		return nil, fmt.Errorf("plug.registry.clients has no client")
 	}
 	return clients, nil
 }

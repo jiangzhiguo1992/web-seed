@@ -399,14 +399,14 @@ func TestQueryCRUDReservedTable(t *testing.T) {
 
 func TestQueryCRUDServicesReconcile(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+	writeFixtureFile(t, root, "contracts/biz/services/x.yaml", `id: biz.services.x
 services:
   - id: get
     steps:
       - { id: load, kind: query, query: { ref: data.queries.x.queries.Q1, tx: none } }
 `)
 	qid := "data.queries.x.queries.Q1"
-	stepID := "cap.services.x.services.get.steps.load"
+	stepID := "biz.services.x.services.get.steps.load"
 	c := &Checker{
 		root:       root,
 		queryOrder: []string{qid},
@@ -422,7 +422,7 @@ services:
 	}
 
 	c.errs = nil
-	qd.crud.Services = []string{"cap.services.x.services.get.steps.missing"}
+	qd.crud.Services = []string{"biz.services.x.services.get.steps.missing"}
 	c.checkCRUDServices(qd.rel, qd, local)
 	if got := entityErrs(c); !strings.Contains(got, "[query-crud-services]") || !strings.Contains(got, "not a kind=query service step") {
 		t.Fatalf("dangling crud.services not reported: %v", c.errs)

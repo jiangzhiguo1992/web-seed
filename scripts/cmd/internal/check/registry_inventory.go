@@ -1,4 +1,4 @@
-// registry_inventory.go 校验 platform.registry.modules 与各契约文件的双向归属。
+// registry_inventory.go 校验 plug.registry.modules 与各契约文件的双向归属。
 package check
 
 import (
@@ -16,7 +16,7 @@ type registryItem struct {
 
 // checkModuleInventory 校验 registry 索引不悬空、不遗漏，且 owner 与列表一致。
 func (c *Checker) checkModuleInventory() {
-	rel := "contracts/platform/registry.yaml"
+	rel := "contracts/plug/registry.yaml"
 	doc, err := c.loadYAML(filepath.Join(c.root, rel))
 	if err != nil {
 		return
@@ -94,7 +94,7 @@ func (c *Checker) checkModuleInventory() {
 
 // checkClientInventory 校验 clients.pages/flows/protocols 与 owner_client 的双向归属。
 func (c *Checker) checkClientInventory() {
-	rel := "contracts/platform/registry.yaml"
+	rel := "contracts/plug/registry.yaml"
 	doc, err := c.loadYAML(filepath.Join(c.root, rel))
 	if err != nil {
 		return
@@ -184,11 +184,11 @@ func (c *Checker) loadRegistryItems() map[string]map[string]registryItem {
 			add(kind, registryItem{ID: id, Module: module, Client: client})
 		}
 	}
-	scan("pages", "contracts/features/pages")
-	scan("iframes", "contracts/features/iframes")
-	scan("popups", "contracts/features/popups")
-	scan("flows", "contracts/features/flows")
-	for _, file := range walkYAML(c.root, "contracts/capabilities/protocols") {
+	scan("pages", "contracts/view/pages")
+	scan("iframes", "contracts/view/iframes")
+	scan("popups", "contracts/view/popups")
+	scan("flows", "contracts/view/flows")
+	for _, file := range walkYAML(c.root, "contracts/biz/protocols") {
 		if strings.Contains(filepath.ToSlash(file), "/protocols/external/") {
 			continue
 		}
@@ -209,8 +209,8 @@ func (c *Checker) loadRegistryItems() map[string]map[string]registryItem {
 		client, _ := doc["owner_client"].(string)
 		add("protocols", registryItem{ID: id, Module: module, Client: client, Proto: proto})
 	}
-	scan("services", "contracts/capabilities/services")
-	scan("lifecycles", "contracts/capabilities/lifecycles")
+	scan("services", "contracts/biz/services")
+	scan("lifecycles", "contracts/biz/lifecycles")
 	scan("queries", "contracts/data/queries")
 	scan("entities", "contracts/data/entities")
 	scan("tables", "contracts/data/tables")

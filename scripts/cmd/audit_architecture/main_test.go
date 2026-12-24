@@ -18,7 +18,7 @@ func writeFixture(t *testing.T, root, rel, body string) {
 	}
 }
 
-const auditContract = `id: platform.architecture
+const auditContract = `id: plug.architecture
 summary: "audit fixture"
 schema_version: 1
 stability: draft
@@ -41,13 +41,13 @@ tree:
 func fixtureRoot(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	writeFixture(t, root, "contracts/platform/architecture.yaml", auditContract)
+	writeFixture(t, root, "contracts/plug/architecture.yaml", auditContract)
 	writeFixture(t, root, "apps/README.md", "# readme\n")
 	writeFixture(t, root, "apps/src/a.go", "package src\n")
 	writeFixture(t, root, "apps/node_modules/x.js", "x\n")
 	// apps 之外的仓库条目不再属于 architecture tree。
 	writeFixture(t, root, "README.md", "# repo readme\n")
-	writeFixture(t, root, "contracts/platform/extra.yaml", "x: 1\n")
+	writeFixture(t, root, "contracts/plug/extra.yaml", "x: 1\n")
 	return root
 }
 
@@ -158,7 +158,7 @@ func TestAuditIgnoresGitkeep(t *testing.T) {
 
 func TestAuditAcceptsImplicitOpenDirectoryDirs(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
+	writeFixture(t, root, "contracts/plug/architecture.yaml", `id: plug.architecture
 summary: "audit dir fixture"
 schema_version: 1
 stability: draft
@@ -206,7 +206,7 @@ tree:
 	}
 }
 
-const relationAuditContract = `id: platform.architecture
+const relationAuditContract = `id: plug.architecture
 summary: "audit relation fixture"
 schema_version: 1
 stability: draft
@@ -229,7 +229,7 @@ relations:
 func relationFixtureRoot(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	writeFixture(t, root, "contracts/platform/architecture.yaml", relationAuditContract)
+	writeFixture(t, root, "contracts/plug/architecture.yaml", relationAuditContract)
 	return root
 }
 
@@ -284,7 +284,7 @@ func TestAuditRelationsBidirectionalTips(t *testing.T) {
 func TestAuditRejectsNonAppsRoot(t *testing.T) {
 	root := t.TempDir()
 	writeFixture(t, root, "README.md", "# x\n")
-	writeFixture(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
+	writeFixture(t, root, "contracts/plug/architecture.yaml", `id: plug.architecture
 summary: "bad root"
 schema_version: 1
 stability: draft

@@ -15,20 +15,20 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-// OwnerClientRef 把 client 名规范为 platform.registry.clients.<name> 全路径 ID。
+// OwnerClientRef 把 client 名规范为 plug.registry.clients.<name> 全路径 ID。
 func OwnerClientRef(name string) string {
-	if name == "" || strings.HasPrefix(name, "platform.registry.clients.") {
+	if name == "" || strings.HasPrefix(name, "plug.registry.clients.") {
 		return name
 	}
-	return "platform.registry.clients." + name
+	return "plug.registry.clients." + name
 }
 
-// OwnerModuleRef 把模块名规范为 platform.registry.modules.<name> 全路径 ID。
+// OwnerModuleRef 把模块名规范为 plug.registry.modules.<name> 全路径 ID。
 func OwnerModuleRef(name string) string {
-	if name == "" || strings.HasPrefix(name, "platform.registry.modules.") {
+	if name == "" || strings.HasPrefix(name, "plug.registry.modules.") {
 		return name
 	}
-	return "platform.registry.modules." + name
+	return "plug.registry.modules." + name
 }
 
 type tableScaffold struct {
@@ -383,7 +383,7 @@ func RenderEnumItem(s *Schema, name, module string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	header := fmt.Sprintf("# 追加到 %s 的 enums 列表；文件不存在时先创建 id: data.enums.%s、owner_module: platform.registry.modules.%s；示例 value/code 与 used_by 需替换。\n\n", target, module, module)
+	header := fmt.Sprintf("# 追加到 %s 的 enums 列表；文件不存在时先创建 id: data.enums.%s、owner_module: plug.registry.modules.%s；示例 value/code 与 used_by 需替换。\n\n", target, module, module)
 	return append([]byte(header), b...), nil
 }
 
@@ -412,11 +412,11 @@ type queueItemScaffold struct {
 	Consumers []queueConsumerScaffold `yaml:"consumers"`
 }
 
-// RenderQueueItem 生成一个可追加到 contracts/capabilities/queues.yaml 的队列骨架。
+// RenderQueueItem 生成一个可追加到 contracts/biz/queues.yaml 的队列骨架。
 // emitted_by 由 gen-graph 从 kind=queue step 反推，骨架不写。
 func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
-	if s == nil || s.Contract != "cap.queues" {
-		return nil, fmt.Errorf("RenderQueueItem: want cap.queues schema")
+	if s == nil || s.Contract != "biz.queues" {
+		return nil, fmt.Errorf("RenderQueueItem: want biz.queues schema")
 	}
 	if !validName(name) {
 		return nil, fmt.Errorf("RenderQueueItem: invalid name %q (snake_case required)", name)
@@ -454,7 +454,7 @@ func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
 			{ID: "id", Type: "_types.customs.Id", Required: true, Description: "TODO: 载荷字段说明"},
 		},
 		Consumers: []queueConsumerScaffold{
-			{ID: "consume", Summary: "TODO: 消费说明", Service: contractid.ServiceID("cap.services."+module, upperCamel(name)), MaxConcurrency: 1, ExecutionTimeout: "30s"},
+			{ID: "consume", Summary: "TODO: 消费说明", Service: contractid.ServiceID("biz.services."+module, upperCamel(name)), MaxConcurrency: 1, ExecutionTimeout: "30s"},
 		},
 	}
 	b, err := marshal2(doc)
@@ -475,8 +475,8 @@ func RenderEntity(s *Schema, name, tableID, ownerModule, summary string) ([]byte
 		return nil, fmt.Errorf("RenderEntity: invalid name/tableID")
 	}
 	ownerModule = OwnerModuleRef(ownerModule)
-	if !strings.HasPrefix(ownerModule, "platform.registry.modules.") || !validName(strings.TrimPrefix(ownerModule, "platform.registry.modules.")) {
-		return nil, fmt.Errorf("RenderEntity: invalid owner_module (platform.registry.modules.<snake_case> required)")
+	if !strings.HasPrefix(ownerModule, "plug.registry.modules.") || !validName(strings.TrimPrefix(ownerModule, "plug.registry.modules.")) {
+		return nil, fmt.Errorf("RenderEntity: invalid owner_module (plug.registry.modules.<snake_case> required)")
 	}
 	if strings.TrimSpace(summary) == "" {
 		return nil, fmt.Errorf("RenderEntity: summary must not be empty")
@@ -1230,10 +1230,10 @@ type httpFileScaffold struct {
 	Paths         map[string]any    `yaml:"paths"`
 }
 
-// RenderService 生成 cap.services 的最小合法骨架。
+// RenderService 生成 biz.services 的最小合法骨架。
 func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
-	if s == nil || s.Contract != "cap.services" {
-		return nil, fmt.Errorf("RenderService: want cap.services schema")
+	if s == nil || s.Contract != "biz.services" {
+		return nil, fmt.Errorf("RenderService: want biz.services schema")
 	}
 	if !validName(name) || !validName(module) {
 		return nil, fmt.Errorf("RenderService: invalid name/module")
@@ -1245,14 +1245,14 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 		"id": true, "summary": true, "owner_module": true, "schema_version": true,
 		"stability": true, "do_not": true, "mount": true,
 		"schemas": true, "services": true, "rules": true,
-	}, "cap.services"); err != nil {
+	}, "biz.services"); err != nil {
 		return nil, err
 	}
 	if f, ok := FindField(s.Fields, "services"); ok {
 		if err := requireSupported(f.ItemFields, map[string]bool{
 			"id": true, "summary": true, "kind": true, "params": true,
 			"returns": true, "steps": true, "used_by": true,
-		}, "cap.services.services"); err != nil {
+		}, "biz.services.services"); err != nil {
 			return nil, err
 		}
 		if steps, ok := FindField(f.ItemFields, "steps"); ok {
@@ -1261,32 +1261,32 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 				"input": true, "output": true, "errors": true,
 				"queue": true, "rules": true, "lifecycles": true, "validations": true,
 				"goto": true, "when": true, "query": true, "service": true, "async": true,
-			}, "cap.services.steps"); err != nil {
+			}, "biz.services.steps"); err != nil {
 				return nil, err
 			}
 			if query, ok := FindField(steps.ItemFields, "query"); ok {
-				if err := requireSupported(query.Fields, map[string]bool{"ref": true, "tx": true}, "cap.services.steps.query"); err != nil {
+				if err := requireSupported(query.Fields, map[string]bool{"ref": true, "tx": true}, "biz.services.steps.query"); err != nil {
 					return nil, err
 				}
 			}
 			if output, ok := FindField(steps.ItemFields, "output"); ok {
-				if err := requireSupported(output.ItemFields, map[string]bool{"id": true, "type": true, "description": true, "nullable": true}, "cap.services.steps.output"); err != nil {
+				if err := requireSupported(output.ItemFields, map[string]bool{"id": true, "type": true, "description": true, "nullable": true}, "biz.services.steps.output"); err != nil {
 					return nil, err
 				}
 			}
 			if input, ok := FindField(steps.ItemFields, "input"); ok {
-				if err := requireSupported(input.ItemFields, map[string]bool{"id": true, "value": true, "description": true, "default": true}, "cap.services.steps.input"); err != nil {
+				if err := requireSupported(input.ItemFields, map[string]bool{"id": true, "value": true, "description": true, "default": true}, "biz.services.steps.input"); err != nil {
 					return nil, err
 				}
 			}
 		}
 		if f, ok := FindField(f.ItemFields, "params"); ok {
-			if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "type": true, "nullable": true, "default": true, "description": true, "validation": true}, "cap.services.params"); err != nil {
+			if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "type": true, "nullable": true, "default": true, "description": true, "validation": true}, "biz.services.params"); err != nil {
 				return nil, err
 			}
 		}
 		if f, ok := FindField(f.ItemFields, "returns"); ok {
-			if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "type": true, "value": true, "nullable": true, "description": true}, "cap.services.returns"); err != nil {
+			if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "type": true, "value": true, "nullable": true, "description": true}, "biz.services.returns"); err != nil {
 				return nil, err
 			}
 		}
@@ -1336,7 +1336,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 				{Name: "input", Type: fileID + ".schemas.GetInput", Description: "服务入参", Validation: "必须按 " + fileID + ".schemas.GetInput 的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。"},
 			},
 			Returns: []methodArgScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Value: fileID + ".services.Get.steps.load.output.value", Description: "执行结果"}, {Name: "err", Type: "error", Value: "*", Description: "错误"}},
-			UsedBy:  []string{contractid.HTTPOperationID(contractid.PrefixID("cap.protocols.http.", name), "admin", "v1", name, "get")},
+			UsedBy:  []string{contractid.HTTPOperationID(contractid.PrefixID("biz.protocols.http.", name), "admin", "v1", name, "get")},
 			Steps: []stepScaffold{
 				{
 					ID:      "load",
@@ -1344,7 +1344,7 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 					Summary: "TODO: 实现步骤",
 					Input:   []inputScaffold{{Name: "input", Value: "params.input", Description: "TODO: 入参用途"}},
 					Output:  []outputScaffold{{Name: "value", Type: fileID + ".schemas.GetOutput", Description: "TODO: 产出说明"}},
-					Errors:  []stepErrorScaffold{{Error: "platform.errors.base.errors.CommonInternal", Sources: []string{"self"}}},
+					Errors:  []stepErrorScaffold{{Error: "plug.errors.base.errors.CommonInternal", Sources: []string{"self"}}},
 					Rules:   []string{fileID + ".rules.example"},
 					Goto:    "$end",
 				},
@@ -1359,10 +1359,10 @@ func RenderService(s *Schema, name, module, summary string) ([]byte, error) {
 	return append([]byte(fmt.Sprintf("# %s\n\n", summary)), b...), nil
 }
 
-// RenderFlow 生成 feature.flows 的最小骨架。
+// RenderFlow 生成 view.flows 的最小骨架。
 func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
-	if s == nil || s.Contract != "feature.flows" {
-		return nil, fmt.Errorf("RenderFlow: want feature.flows schema")
+	if s == nil || s.Contract != "view.flows" {
+		return nil, fmt.Errorf("RenderFlow: want view.flows schema")
 	}
 	if !validName(name) || !validName(module) {
 		return nil, fmt.Errorf("RenderFlow: invalid name/module")
@@ -1415,10 +1415,10 @@ func RenderFlow(s *Schema, name, module, summary string) ([]byte, error) {
 	return append([]byte(fmt.Sprintf("# %s\n\n", summary)), b...), nil
 }
 
-// RenderLifecycle 生成 cap.lifecycles 的最小生命周期骨架。
+// RenderLifecycle 生成 biz.lifecycles 的最小生命周期骨架。
 func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
-	if s == nil || s.Contract != "cap.lifecycles" {
-		return nil, fmt.Errorf("RenderLifecycle: want cap.lifecycles schema")
+	if s == nil || s.Contract != "biz.lifecycles" {
+		return nil, fmt.Errorf("RenderLifecycle: want biz.lifecycles schema")
 	}
 	if !validName(name) || !validName(module) {
 		return nil, fmt.Errorf("RenderLifecycle: invalid name/module")
@@ -1427,21 +1427,21 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		"id": true, "summary": true, "owner_module": true, "schema_version": true,
 		"stability": true, "do_not": true, "enum": true, "states": true, "subjects": true,
 		"create": true, "destroy": true, "transitions": true, "gates": true,
-	}, "cap.lifecycles"); err != nil {
+	}, "biz.lifecycles"); err != nil {
 		return nil, err
 	}
 	if f, ok := FindField(s.Fields, "subjects"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "entity": true, "field": true}, "cap.lifecycles.subjects"); err != nil {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "entity": true, "field": true}, "biz.lifecycles.subjects"); err != nil {
 			return nil, err
 		}
 	}
 	if f, ok := FindField(s.Fields, "states"); ok {
-		if err := requireSupported(f.Fields, map[string]bool{"values": true, "initial": true, "final": true}, "cap.lifecycles.states"); err != nil {
+		if err := requireSupported(f.Fields, map[string]bool{"values": true, "initial": true, "final": true}, "biz.lifecycles.states"); err != nil {
 			return nil, err
 		}
 	}
 	if f, ok := FindField(s.Fields, "gates"); ok {
-		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "description": true, "values": true, "implemented_by": true}, "cap.lifecycles.gates"); err != nil {
+		if err := requireSupported(f.ItemFields, map[string]bool{"id": true, "description": true, "values": true, "implemented_by": true}, "biz.lifecycles.gates"); err != nil {
 			return nil, err
 		}
 	}
@@ -1465,7 +1465,7 @@ func RenderLifecycle(s *Schema, name, module, summary string) ([]byte, error) {
 		},
 		Create: lifecycleActionScaffold{
 			Requires:      []lifecycleRequireScaffold{},
-			ImplementedBy: []string{contractid.ServiceStepID(contractid.PrefixID("cap.services.", name), "create", "create")},
+			ImplementedBy: []string{contractid.ServiceStepID(contractid.PrefixID("biz.services.", name), "create", "create")},
 		},
 		Gates: []lifecycleGateScaffold{},
 	}
@@ -1485,10 +1485,10 @@ type routesScaffold struct {
 	HTTP          map[string]any `yaml:"http"`
 }
 
-// RenderRoutes 生成 cap.routes 的最小骨架；路由随后与各 protocol operation 对齐。
+// RenderRoutes 生成 biz.routes 的最小骨架；路由随后与各 protocol operation 对齐。
 func RenderRoutes(s *Schema, summary string) ([]byte, error) {
-	if s == nil || s.Contract != "cap.routes" {
-		return nil, fmt.Errorf("RenderRoutes: want cap.routes schema")
+	if s == nil || s.Contract != "biz.routes" {
+		return nil, fmt.Errorf("RenderRoutes: want biz.routes schema")
 	}
 	if strings.TrimSpace(summary) == "" {
 		summary = "协议路由注册表"
@@ -1496,11 +1496,11 @@ func RenderRoutes(s *Schema, summary string) ([]byte, error) {
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "schema_version": true,
 		"stability": true, "do_not": true, "http": true,
-	}, "cap.routes"); err != nil {
+	}, "biz.routes"); err != nil {
 		return nil, err
 	}
 	doc := routesScaffold{
-		ID:            "cap.routes",
+		ID:            "biz.routes",
 		Summary:       summary,
 		SchemaVersion: 1,
 		Stability:     scaffoldStability,
@@ -1544,10 +1544,10 @@ type initsScaffold struct {
 	Frontend      map[string][]initsFrontendMethodScaffold `yaml:"frontend"`
 }
 
-// RenderInits 生成 platform.inits 的最小启动编排骨架。
+// RenderInits 生成 plug.inits 的最小启动编排骨架。
 func RenderInits(s *Schema, summary string) ([]byte, error) {
-	if s == nil || s.Contract != "platform.inits" {
-		return nil, fmt.Errorf("RenderInits: want platform.inits schema")
+	if s == nil || s.Contract != "plug.inits" {
+		return nil, fmt.Errorf("RenderInits: want plug.inits schema")
 	}
 	if strings.TrimSpace(summary) == "" {
 		summary = "系统启动编排"
@@ -1555,11 +1555,11 @@ func RenderInits(s *Schema, summary string) ([]byte, error) {
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "schema_version": true,
 		"stability": true, "do_not": true, "backend": true, "frontend": true,
-	}, "platform.inits"); err != nil {
+	}, "plug.inits"); err != nil {
 		return nil, err
 	}
 	doc := initsScaffold{
-		ID:            "platform.inits",
+		ID:            "plug.inits",
 		Summary:       summary,
 		SchemaVersion: 1,
 		Stability:     scaffoldStability,
@@ -1598,10 +1598,10 @@ type configsScaffold struct {
 	Frontend      map[string][]configParamScaffold `yaml:"frontend"`
 }
 
-// RenderConfigs 生成 platform.configs 的最小双域骨架。
+// RenderConfigs 生成 plug.configs 的最小双域骨架。
 func RenderConfigs(s *Schema, summary string) ([]byte, error) {
-	if s == nil || s.Contract != "platform.configs" {
-		return nil, fmt.Errorf("RenderConfigs: want platform.configs schema")
+	if s == nil || s.Contract != "plug.configs" {
+		return nil, fmt.Errorf("RenderConfigs: want plug.configs schema")
 	}
 	if strings.TrimSpace(summary) == "" {
 		summary = "平台配置参数注册表（backend / frontend）"
@@ -1609,11 +1609,11 @@ func RenderConfigs(s *Schema, summary string) ([]byte, error) {
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "schema_version": true,
 		"stability": true, "do_not": true, "backend": true, "frontend": true,
-	}, "platform.configs"); err != nil {
+	}, "plug.configs"); err != nil {
 		return nil, err
 	}
 	doc := configsScaffold{
-		ID:            "platform.configs",
+		ID:            "plug.configs",
 		Summary:       summary,
 		SchemaVersion: 1,
 		Stability:     scaffoldStability,
@@ -1621,7 +1621,7 @@ func RenderConfigs(s *Schema, summary string) ([]byte, error) {
 		Backend: map[string][]configParamScaffold{
 			"runtime": {{
 				Name: "app_env", Description: "运行环境", Env: "APP_ENV", Kind: "string", Default: "dev", Values: []any{"dev"},
-				Persist: "public", AppliesTo: []string{"platform.env"},
+				Persist: "public", AppliesTo: []string{"plug.env"},
 			}},
 		},
 		Frontend: map[string][]configParamScaffold{},
@@ -1633,10 +1633,10 @@ func RenderConfigs(s *Schema, summary string) ([]byte, error) {
 	return append([]byte("# 平台配置参数注册表：只登记参数定义、默认值与敏感性；敏感值不入库。\n\n"), b...), nil
 }
 
-// RenderHTTP 生成 cap.protocols.http 的最小单 operation 骨架。
+// RenderHTTP 生成 biz.protocols.http 的最小单 operation 骨架。
 func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod string) ([]byte, error) {
-	if s == nil || s.Contract != "cap.protocols.http" {
-		return nil, fmt.Errorf("RenderHTTP: want cap.protocols.http schema")
+	if s == nil || s.Contract != "biz.protocols.http" {
+		return nil, fmt.Errorf("RenderHTTP: want biz.protocols.http schema")
 	}
 	if !validName(name) || !validName(module) {
 		return nil, fmt.Errorf("RenderHTTP: invalid name/module")
@@ -1644,11 +1644,11 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	if strings.TrimSpace(summary) == "" {
 		return nil, fmt.Errorf("RenderHTTP: summary must not be empty")
 	}
-	if err := requireSupported(s.Fields, map[string]bool{"id": true, "summary": true, "owner_client": true, "owner_module": true, "schema_version": true, "stability": true, "do_not": true, "mount": true, "paths": true}, "cap.protocols.http"); err != nil {
+	if err := requireSupported(s.Fields, map[string]bool{"id": true, "summary": true, "owner_client": true, "owner_module": true, "schema_version": true, "stability": true, "do_not": true, "mount": true, "paths": true}, "biz.protocols.http"); err != nil {
 		return nil, err
 	}
-	if !strings.HasPrefix(service, "cap.services.") {
-		return nil, fmt.Errorf("RenderHTTP: service must be cap.services.*")
+	if !strings.HasPrefix(service, "biz.services.") {
+		return nil, fmt.Errorf("RenderHTTP: service must be biz.services.*")
 	}
 	if path == "" || strings.HasPrefix(path, "/") {
 		return nil, fmt.Errorf("RenderHTTP: business path must not start with /")
@@ -1669,7 +1669,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 	response := map[string][]httpResponseScaffold{
 		"204": {{
 			Code:    0,
-			Msg:     "platform.i18n.base.strings.NoContent",
+			Msg:     "plug.i18n.base.strings.NoContent",
 			Headers: []any{},
 		}},
 	}
@@ -1677,7 +1677,7 @@ func RenderHTTP(s *Schema, name, module, summary, service, path, httpMethod stri
 		response = map[string][]httpResponseScaffold{
 			"200": {{
 				Code: 0,
-				Msg:  "platform.i18n.base.strings.Ok",
+				Msg:  "plug.i18n.base.strings.Ok",
 				Headers: []any{
 					httpHeaderScaffold{Name: "Content-Type", Value: "application/json", Description: "响应体媒体类型"},
 				},

@@ -7,40 +7,40 @@ import (
 
 func TestReferenceOwnerConstraints(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/capabilities/protocols/http/account.yaml", `id: cap.protocols.http.account
+	writeFixtureFile(t, root, "contracts/biz/protocols/http/account.yaml", `id: biz.protocols.http.account
 summary: "x"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: []
 paths: {}
 `)
-	writeCapFile(t, root, "contracts/capabilities/services/account.yaml", `id: cap.services.account
+	writeFixtureFile(t, root, "contracts/biz/services/account.yaml", `id: biz.services.account
 summary: "x"
-owner_module: platform.registry.modules.account
-description: "错误引用 platform.errors.common.errors.DictionaryInvalid；文案引用 platform.i18n.common.strings.Dictionary；允许 base/system platform.errors.base.errors.CommonBadRequest platform.errors.system.errors.InfraDbUnavailable platform.i18n.base.strings.Ok platform.i18n.system.strings.X"
+owner_module: plug.registry.modules.account
+description: "错误引用 plug.errors.common.errors.DictionaryInvalid；文案引用 plug.i18n.common.strings.Dictionary；允许 base/system plug.errors.base.errors.CommonBadRequest plug.errors.system.errors.InfraDbUnavailable plug.i18n.base.strings.Ok plug.i18n.system.strings.X"
 schema_version: 1
 stability: draft
 do_not: []
 `)
-	writeCapFile(t, root, "contracts/features/flows/account.yaml", `id: feature.flows.account
+	writeFixtureFile(t, root, "contracts/view/flows/account.yaml", `id: view.flows.account
 summary: "x"
 schema_version: 1
 stability: draft
 do_not: []
 info:
   protocols:
-    - cap.protocols.http.account.paths.admin.v1.account.get
+    - biz.protocols.http.account.paths.admin.v1.account.get
 operations:
   - id: op
     steps:
       - id: call
         errors:
-          - platform.errors.common.errors.DictionaryInvalid
-          - platform.errors.account.errors.AccountX
-          - platform.errors.base.errors.CommonBadRequest
+          - plug.errors.common.errors.DictionaryInvalid
+          - plug.errors.account.errors.AccountX
+          - plug.errors.base.errors.CommonBadRequest
 `)
-	writeCapFile(t, root, "contracts/features/pages/account.yaml", `id: feature.pages.account
+	writeFixtureFile(t, root, "contracts/view/pages/account.yaml", `id: view.pages.account
 summary: "x"
 schema_version: 1
 stability: draft
@@ -48,23 +48,23 @@ do_not: []
 actions:
   op:
     steps:
-      - { id: call, operation: feature.flows.account.operations.op, errors: [ platform.i18n.common.strings.Dictionary ] }
+      - { id: call, operation: view.flows.account.operations.op, errors: [ plug.i18n.common.strings.Dictionary ] }
 `)
-	writeCapFile(t, root, "contracts/data/queries/account.yaml", `id: data.queries.account
+	writeFixtureFile(t, root, "contracts/data/queries/account.yaml", `id: data.queries.account
 summary: "x"
-owner_module: platform.registry.modules.account
-description: "platform.errors.common.errors.DictionaryInvalid"
+owner_module: plug.registry.modules.account
+description: "plug.errors.common.errors.DictionaryInvalid"
 schema_version: 1
 stability: draft
 do_not: []
 `)
-	writeCapFile(t, root, "contracts/platform/errors/account.yaml", `id: platform.errors.account
+	writeFixtureFile(t, root, "contracts/plug/errors/account.yaml", `id: plug.errors.account
 summary: "x"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
-  - "platform.errors.common.errors.DictionaryInvalid"
+  - "plug.errors.common.errors.DictionaryInvalid"
 errors: []
 `)
 	c := &Checker{root: root}
@@ -73,12 +73,12 @@ errors: []
 	mustContainRule(t, c.errs, "i18n-ref-owner")
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"[error-ref-owner] contracts/capabilities/services/account.yaml (cap.services.account): error reference platform.errors.common.errors.DictionaryInvalid",
-		"[i18n-ref-owner] contracts/capabilities/services/account.yaml (cap.services.account): i18n reference platform.i18n.common.strings.Dictionary",
-		"[error-ref-owner] contracts/features/flows/account.yaml (feature.flows.account): error reference platform.errors.common.errors.DictionaryInvalid",
-		"[i18n-ref-owner] contracts/features/pages/account.yaml (feature.pages.account): i18n reference platform.i18n.common.strings.Dictionary",
-		"[error-ref-owner] contracts/platform/errors/account.yaml (platform.errors.account): error reference platform.errors.common.errors.DictionaryInvalid",
-		"[error-ref-owner] contracts/data/queries/account.yaml (data.queries.account): error reference platform.errors.common.errors.DictionaryInvalid",
+		"[error-ref-owner] contracts/biz/services/account.yaml (biz.services.account): error reference plug.errors.common.errors.DictionaryInvalid",
+		"[i18n-ref-owner] contracts/biz/services/account.yaml (biz.services.account): i18n reference plug.i18n.common.strings.Dictionary",
+		"[error-ref-owner] contracts/view/flows/account.yaml (view.flows.account): error reference plug.errors.common.errors.DictionaryInvalid",
+		"[i18n-ref-owner] contracts/view/pages/account.yaml (view.pages.account): i18n reference plug.i18n.common.strings.Dictionary",
+		"[error-ref-owner] contracts/plug/errors/account.yaml (plug.errors.account): error reference plug.errors.common.errors.DictionaryInvalid",
+		"[error-ref-owner] contracts/data/queries/account.yaml (data.queries.account): error reference plug.errors.common.errors.DictionaryInvalid",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
@@ -87,9 +87,9 @@ errors: []
 	for _, disallowed := range []string{
 		"CommonBadRequest",
 		"InfraDbUnavailable",
-		"platform.i18n.base.strings.Ok",
-		"platform.i18n.system.strings.X",
-		"platform.errors.account.errors.AccountX",
+		"plug.i18n.base.strings.Ok",
+		"plug.i18n.system.strings.X",
+		"plug.errors.account.errors.AccountX",
 	} {
 		if strings.Contains(got, disallowed) {
 			t.Fatalf("allowed reference %s reported: %v", disallowed, c.errs)

@@ -12,9 +12,9 @@ func TestTopicRegistry(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := &Checker{root: root}
-	c.checkFeatureTopics()
+	c.checkViewTopics()
 	if len(c.errs) != 0 {
-		t.Fatalf("feature.topics: %s", strings.Join(c.errs, "\n"))
+		t.Fatalf("view.topics: %s", strings.Join(c.errs, "\n"))
 	}
 }
 

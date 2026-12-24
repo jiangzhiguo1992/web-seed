@@ -2,17 +2,17 @@
 
 - 状态：已采纳（取代 ADR 0027 的 placement 分责与 ADR 0022 第 8 节的组件清单归属；统一 ADR 0025/0026 中关于架构契约的部分）
 - 日期：2026-12-16
-- 关联：`contracts/platform/architecture/{layout,dependencies}.yaml`、`contracts/platform/{components,versions}.yaml`、`contracts/_meta/platform.architecture.{layout,dependencies}.yaml`、`scripts/cmd/internal/check/architecture_{layout,dependencies}.go`、`scripts/cmd/internal/check/platform_versions.go`
+- 关联：`contracts/plug/architecture/{layout,dependencies}.yaml`、`contracts/plug/{components,versions}.yaml`、`contracts/_meta/plug.architecture.{layout,dependencies}.yaml`、`scripts/cmd/internal/check/architecture_{layout,dependencies}.go`、`scripts/cmd/internal/check/plug_versions.go`
 
-> 2026-12-16 后续变更：[ADR 0052](0052-platform-architecture-tree-contract.md) 将 `platform.architecture.layout` 与 `platform.architecture.dependencies` 合并为单例 `platform.architecture`（全量 tree + relations + dependencies），旧 layout/dependencies 字段与规则全部删除；本文以下的 layout/dependencies 细节仅作历史记录。
+> 2026-12-16 后续变更：[ADR 0052](0052-plug-architecture-tree-contract.md) 将 `plug.architecture.layout` 与 `plug.architecture.dependencies` 合并为单例 `plug.architecture`（全量 tree + relations + dependencies），旧 layout/dependencies 字段与规则全部删除；本文以下的 layout/dependencies 细节仅作历史记录。
 
-> 2026-12-16 后续变更：[ADR 0051](0051-derive-uikit-components-from-exports.md) 删除 `platform.components` 契约及其 `_meta`/checker/规则，改由 ui-kit `index.ts` 公开导出自动推导组件。本文关于组件清单归属的描述仅作历史记录。
+> 2026-12-16 后续变更：[ADR 0051](0051-derive-uikit-components-from-exports.md) 删除 `plug.components` 契约及其 `_meta`/checker/规则，改由 ui-kit `index.ts` 公开导出自动推导组件。本文关于组件清单归属的描述仅作历史记录。
 
-> 2026-12-17 后续变更：[ADR 0059](0059-platform-versions-external-runtime-matrix.md) 将 `platform.versions` 扩展为六类外部版本矩阵（新增 `tools`/`services`/`specs`）；本文关于版本矩阵只有 `toolchains`/`images`/`libraries` 的描述仅作历史记录。
+> 2026-12-17 后续变更：[ADR 0059](0059-plug-versions-external-runtime-matrix.md) 将 `plug.versions` 扩展为六类外部版本矩阵（新增 `tools`/`services`/`specs`）；本文关于版本矩阵只有 `toolchains`/`images`/`libraries` 的描述仅作历史记录。
 
 ## 背景
 
-`contracts/platform/architecture/` 原有 4 个文件（`go_arch.yaml`、`web_deps.json`、`placement.yaml`、`components.yaml`），存在五个问题：
+`contracts/plug/architecture/` 原有 4 个文件（`go_arch.yaml`、`web_deps.json`、`placement.yaml`、`components.yaml`），存在五个问题：
 
 1. **按语言/文件格式切分，而不是按变更轴**：Go 依赖、Web 依赖与代码落点各自维护一份目录清单，新增目录要改多处；`web_deps.json` 还声明了从未生成的 `generates: [".dependency-cruiser.js"]`。
 2. **只约束“目录要登记”，不约束“谁能创建、能创建什么”**：`placement.yaml` 的 `scan: true` 只是要求子目录逐个登记，`scan: false` 直接停止递归；没有固定文件、开放区文件类型、派生来源或生成命令的概念。
@@ -26,17 +26,17 @@
 
 按两条稳定变更轴拆分，不再按语言或文件格式拆分：
 
-- `contracts/platform/architecture/layout.yaml`（`platform.architecture.layout`）：结构布局与关系。
-- `contracts/platform/architecture/dependencies.yaml`（`platform.architecture.dependencies`）：依赖方向与导入库约束。
+- `contracts/plug/architecture/layout.yaml`（`plug.architecture.layout`）：结构布局与关系。
+- `contracts/plug/architecture/dependencies.yaml`（`plug.architecture.dependencies`）：依赖方向与导入库约束。
 
-`components.yaml` 曾迁到 `contracts/platform/components.yaml`（ID `platform.components`，后由 ADR 0051 删除）；版本矩阵新增 `contracts/platform/versions.yaml`（ID `platform.versions`）。旧 `go_arch.yaml`、`web_deps.json`、`placement.yaml`、`platform.architecture.components` 及其 `_meta`、checker、规则 ID、测试全部删除，不留兼容分支或别名。
+`components.yaml` 曾迁到 `contracts/plug/components.yaml`（ID `plug.components`，后由 ADR 0051 删除）；版本矩阵新增 `contracts/plug/versions.yaml`（ID `plug.versions`）。旧 `go_arch.yaml`、`web_deps.json`、`placement.yaml`、`plug.architecture.components` 及其 `_meta`、checker、规则 ID、测试全部删除，不留兼容分支或别名。
 
 ### 2. layout 的结构模型
 
 - `root.entries`：根目录精确白名单；`root.local`：允许但不要求的本地条目 glob。checker 遍历根目录，任何不在两者中的条目直接报 `layout-root`。`node_modules`、`compose.yaml`、`Dockerfile`、`.dockerignore` 均不在白名单。
 - `fixed`：必须存在且类型正确的固定路径；移动、改名、删除都会失败。
 - `zones`：目录增长策略。`open` 区按相对路径 `files`/`dirs` glob 自由创建（支持 `*` 与 `**`），未命中直接报 `layout-zone`；`closed` 区只允许 `allow` 直接子项；`recursive` 控制是否约束子树。
-- `modules.root`：一级目录必须是 `platform.registry.modules` 中登记的模块。
+- `modules.root`：一级目录必须是 `plug.registry.modules` 中登记的模块。
 - `relations`：`derives` 声明来源 `from`、生成物 `to` 与 `command: "make <target>"`（目标必须存在于 Makefile）；`associates` 声明关联关系；每个 glob 至少命中一个现有路径。`ignore` 豁免 `.gitkeep`、缓存、构建输出等本地/占位路径。
 
 ### 3. dependencies 的依赖模型
@@ -46,11 +46,11 @@
 - `forbidden_imports[]`：`from` 路径 glob、`import` 模式、`reason` 与可选的逐文件例外 `except`。当前仅对 `apps/api/internal/modules/**` 禁止 `net/http`，并逐文件登记 `apps/api/internal/modules/account/notifier.go` 与其测试为 webhook 投递适配器例外——这是对既有实现的显式收编，而不是放回静默忽略。
 - checker 用 `go/parser` 解析 Go import、用扫描器提取 TS/JS/Vue SFC `<script>` import；内部 Go 包按最近 `go.mod` 的 module 路径解析到目录与层，Web 相对路径按扩展名/index 解析到文件与层，跨层依赖必须命中 `may_use`（同层允许），否则报 `dependencies-boundary`。
 
-### 4. 版本矩阵归 platform
+### 4. 版本矩阵归 plug
 
-> 2026-12-16 修订：`libraries` 已改为按 manifest 所属目录分组（`apps.api` / `apps.web` / `scripts.cmd`），条目新增 `id`、`description`，`name` 改名 `source` 并移除 `ecosystem`，追加 `forbidden`；见 [ADR 0049](0049-platform-versions-groups-and-identifiers.md)。下文关于平铺 `libraries` 与 `ecosystem` 的表述仅作历史记录。
+> 2026-12-16 修订：`libraries` 已改为按 manifest 所属目录分组（`apps.api` / `apps.web` / `scripts.cmd`），条目新增 `id`、`description`，`name` 改名 `source` 并移除 `ecosystem`，追加 `forbidden`；见 [ADR 0049](0049-plug-versions-groups-and-identifiers.md)。下文关于平铺 `libraries` 与 `ecosystem` 的表述仅作历史记录。
 
-`platform.versions` 统一登记 `toolchains`（go/node/pnpm）、`images` 与 `libraries`（go/npm 直接依赖），每项写 `manifests`。checker 校验：
+`plug.versions` 统一登记 `toolchains`（go/node/pnpm）、`images` 与 `libraries`（go/npm 直接依赖），每项写 `manifests`。checker 校验：
 
 - `versions-toolchain`：`go.mod` 的 go 指令、`.nvmrc`、`package.json` 的 engines/packageManager 与矩阵一致、被登记且无遗漏；
 - `versions-image`：Dockerfile `FROM`、deploys/compose 与 GitHub Actions 的 `image:` 全部登记且与 manifests 一致；
@@ -68,14 +68,14 @@
 
 ## 后果
 
-- checker 新增 `architecture_layout.go`、`architecture_dependencies.go`、`platform_versions.go`，删除 `architecture.go`、`web_deps.go`、`code_placement.go`；`index.yaml` 的 entries/orphan/gates 全部改为新 ID 与新测试文件。
+- checker 新增 `architecture_layout.go`、`architecture_dependencies.go`、`plug_versions.go`，删除 `architecture.go`、`web_deps.go`、`code_placement.go`；`index.yaml` 的 entries/orphan/gates 全部改为新 ID 与新测试文件。
 - 新增 12 个规则 ID 并写入 `_meta` 的 `rules.implemented_by`，由 `make gen-rule-ids` 生成映射、由新增测试直接断言；`docs/contracts/generated/rule-tests.md` 重新生成。
-- 任何新增/移动目录或文件都要先过 layout 的 root/fixed/zones/relations；任何新增源码或依赖都要先过 dependencies 的 layer/coverage/boundary/package；升级工具链、镜像或依赖必须同步 `platform.versions`。
+- 任何新增/移动目录或文件都要先过 layout 的 root/fixed/zones/relations；任何新增源码或依赖都要先过 dependencies 的 layer/coverage/boundary/package；升级工具链、镜像或依赖必须同步 `plug.versions`。
 - 没有恢复 `go-arch-lint` / `dependency-cruiser` 外部工具：当前 checker 已直接解析源码 import 并做白名单校验，避免维护第二份生成配置。
 
 ## 否决方案
 
-- **在 architecture 下新增 versions.yaml**：版本矩阵随工具链升级变化，不改变代码拓扑；放在 architecture 会让“结构/依赖约束”目录承担发布清单，归 `platform` 更稳定。
+- **在 architecture 下新增 versions.yaml**：版本矩阵随工具链升级变化，不改变代码拓扑；放在 architecture 会让“结构/依赖约束”目录承担发布清单，归 `plug` 更稳定。
 - **保留 4 份架构契约并只补 schema**：目录事实仍分散在 go_arch/web_deps/placement；无法表达固定路径、开放区规则、派生命令，也无法统一执行真实 import 校验。
 - **把 Dockerfile 移入 apps、compose 留在根或 apps**：Dockerfile 有跨目录工作区构建（Web 的上下文是 apps/web，Dockerfile 在 deploys/web），compose 是跨应用环境编排；根目录应只有固定入口与顶层目录，部署资产集中 `deploys/`。
 - **继续用文案式“规则”而不解析源码**：会重复“声明禁止、实现违反也通过”的假闸门；真实 import 校验是本次改造的核心。
@@ -103,6 +103,6 @@
 
 - 删除 `.editorconfig`：该文件没有任何机器校验消费方，属于可选的编辑器约定；格式改由 `gofmt`（Go）与前端类型/样式/边界 lint 负责，不再在根目录保留无法强制执行的配置。
 - `.env.example` → `apps/build/contracts/env.example`：`make gen-env` 与 `gen-env-check` 改写到契约投影目录 `apps/build/contracts/`（gitignored）；根的 `.gitignore` 例外删除。`layout.yaml` 保留 `configs.yaml → apps/build/contracts/env.example` 的 derives 关系，并允许 `to` 命中 ignore 的投影路径在干净 checkout 中尚未生成。
-- `.nvmrc` → `apps/web/.nvmrc`：Node 只服务前端 workspace；CI 两处 `node-version-file`、`platform.versions` 的 node manifests、`platform_versions` 的 `.nvmrc` 完整性扫描（改为扫描仓库内全部 `.nvmrc`，不写死根路径）与 `layout.yaml` 同步更新。
+- `.nvmrc` → `apps/web/.nvmrc`：Node 只服务前端 workspace；CI 两处 `node-version-file`、`plug.versions` 的 node manifests、`plug_versions` 的 `.nvmrc` 完整性扫描（改为扫描仓库内全部 `.nvmrc`，不写死根路径）与 `layout.yaml` 同步更新。
 - `lefthook.yml` 一度迁到 `.config/lefthook.yml`（Lefthook 2.2.2 会自动发现）；随后因 `.config` 只有这一个文件、没有其他已确定的仓库级工具配置，按“不为单文件新建通用目录”撤销 `.config`，恢复根 `lefthook.yml`（官方自动发现约定，hooks 已安装并继续调用）。提交钩子的触发正则同步移除 `.config/.*`。
 - 删除 `.opencode/` 与 `.cortexkit/`（AI 工具本地适配/记忆状态，不应随仓库分发）、根 `.cache/`（本机 Go/Docker 构建缓存，约 6.7G，无仓库用途）；`layout.yaml` 的 root.entries/local/ignore 与 derive 删除清单、文档同步清理；`check-deploys.sh` 的 `BUILDX_CONFIG` 改到 `${TMPDIR:-/tmp}/web-seed-buildx`，避免重建根 `.cache`。

@@ -29,7 +29,7 @@ func TestPreCommitHookPathGate(t *testing.T) {
 		{name: "go.sum only", changed: []string{"scripts/cmd/go.sum"}, want: []string{"make contract-check", "make lint-tools"}},
 		{name: "Makefile only", changed: []string{"Makefile"}, want: []string{"make contract-check"}},
 		{name: "go test only", changed: []string{"scripts/cmd/internal/check/foo_test.go"}, want: []string{"make contract-check", "make lint-tools"}},
-		{name: "contract yaml", changed: []string{"contracts/platform/env.yaml"}, want: []string{"make contract-check"}},
+		{name: "contract yaml", changed: []string{"contracts/plug/env.yaml"}, want: []string{"make contract-check"}},
 		{name: "contract script", changed: []string{"scripts/contract/validate.sh"}, want: []string{"make contract-check"}},
 		{name: "docs checker", changed: []string{"scripts/check-docs.sh"}, want: []string{"check-docs"}},
 		{

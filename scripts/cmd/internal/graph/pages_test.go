@@ -11,22 +11,22 @@ import (
 
 func TestComputePageRefsUsesTypedContainers(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, root, "contracts/_meta/feature.pages.yaml", `id: meta.feature.pages
+	writeFixture(t, root, "contracts/_meta/view.pages.yaml", `id: meta.view.pages
 targets:
-  dir: contracts/features/pages
+  dir: contracts/view/pages
   glob: "*.yaml"
-  id: feature.pages.<file>
+  id: view.pages.<file>
 `)
-	writeFixture(t, root, "contracts/features/routes.yaml", `id: feature.routes
+	writeFixture(t, root, "contracts/view/routes.yaml", `id: view.routes
 redirects:
   - { from: /, to: /host }
 admin:
   index:
-    - { id: host, path: /host, page: feature.pages.host }
+    - { id: host, path: /host, page: view.pages.host }
   pages: []
   popups: []
 `)
-	writeFixture(t, root, "contracts/features/pages/host.yaml", `id: feature.pages.host
+	writeFixture(t, root, "contracts/view/pages/host.yaml", `id: view.pages.host
 info:
   name: HostPage
   returns:
@@ -41,13 +41,13 @@ actions:
   open:
     summary: "open"
     steps:
-      - { id: open, kind: views, views: { kind: page_in, target: feature.pages.dialog }, input: [ { id: id, value: params.id } ], goto: $end }
+      - { id: open, kind: views, views: { kind: page_in, target: view.pages.dialog }, input: [ { id: id, value: params.id } ], goto: $end }
   back:
     summary: "back"
     steps:
-      - { id: back, kind: views, views: { kind: page_out, target: feature.pages.host }, output: [ { id: id, type: _types.customs.Id } ], goto: $end }
+      - { id: back, kind: views, views: { kind: page_out, target: view.pages.host }, output: [ { id: id, type: _types.customs.Id } ], goto: $end }
 `)
-	writeFixture(t, root, "contracts/features/pages/dialog.yaml", `id: feature.pages.dialog
+	writeFixture(t, root, "contracts/view/pages/dialog.yaml", `id: view.pages.dialog
 info:
   name: DialogPage
   params:
@@ -68,24 +68,24 @@ actions: {}
 	if err != nil {
 		t.Fatal(err)
 	}
-	if files["feature.pages.host"] != "contracts/features/pages/host.yaml" {
+	if files["view.pages.host"] != "contracts/view/pages/host.yaml" {
 		t.Fatalf("missing page file: %v", files)
 	}
-	host := refs["feature.pages.host"]
+	host := refs["view.pages.host"]
 	if host.Family != "pages" {
 		t.Fatalf("host family = %q", host.Family)
 	}
 	if !samePageEntries(host.Entry, []PageEntry{{Action: "index"}}) {
 		t.Fatalf("host entry = %v", formatPageEntries(host.Entry))
 	}
-	if !samePageLinks(host.Pages, []PageLink{{Target: "feature.pages.dialog", Action: "feature.pages.host.actions.open.steps.open"}}) {
+	if !samePageLinks(host.Pages, []PageLink{{Target: "view.pages.dialog", Action: "view.pages.host.actions.open.steps.open"}}) {
 		t.Fatalf("host pages = %v", formatPageLinks(host.Pages))
 	}
-	if !samePageExits(host.Exit, []PageExit{{Action: "feature.pages.host.actions.back.steps.back", Value: "default"}, {Action: "index"}}) {
+	if !samePageExits(host.Exit, []PageExit{{Action: "view.pages.host.actions.back.steps.back", Value: "default"}, {Action: "index"}}) {
 		t.Fatalf("host exit = %v", formatPageExits(host.Exit))
 	}
-	dialog := refs["feature.pages.dialog"]
-	if !samePageEntries(dialog.Entry, []PageEntry{{Action: "feature.pages.host.actions.open.steps.open", Value: "default"}}) {
+	dialog := refs["view.pages.dialog"]
+	if !samePageEntries(dialog.Entry, []PageEntry{{Action: "view.pages.host.actions.open.steps.open", Value: "default"}}) {
 		t.Fatalf("dialog entry = %v", formatPageEntries(dialog.Entry))
 	}
 }
@@ -93,17 +93,17 @@ actions: {}
 func TestRenderPageRefsUsesFamilyEntryFieldsAndTargetActionOrder(t *testing.T) {
 	pages := strings.Join(renderPageRefsBlock(PageRefs{
 		Family:  "pages",
-		Entry:   []PageEntry{{Action: "index"}, {Action: "feature.pages.host.actions.open.steps.open", Value: "default"}},
-		Pages:   []PageLink{{Target: "feature.pages.dialog", Action: "feature.pages.host.actions.open.steps.open"}},
-		Iframes: []PageLink{{Target: "feature.iframes.guide", Action: "feature.pages.host.actions.openGuide.steps.open"}},
-		Popups:  []PageLink{{Target: "feature.popups.confirm", Action: "feature.pages.host.actions.open.steps.open_confirm"}},
+		Entry:   []PageEntry{{Action: "index"}, {Action: "view.pages.host.actions.open.steps.open", Value: "default"}},
+		Pages:   []PageLink{{Target: "view.pages.dialog", Action: "view.pages.host.actions.open.steps.open"}},
+		Iframes: []PageLink{{Target: "view.iframes.guide", Action: "view.pages.host.actions.openGuide.steps.open"}},
+		Popups:  []PageLink{{Target: "view.popups.confirm", Action: "view.pages.host.actions.open.steps.open_confirm"}},
 	}), "\n")
 	for _, want := range []string{
 		"- { action: index }",
-		"- { action: feature.pages.host.actions.open.steps.open, value: default }",
-		"- { target: feature.pages.dialog, action: feature.pages.host.actions.open.steps.open }",
-		"- { target: feature.iframes.guide, action: feature.pages.host.actions.openGuide.steps.open }",
-		"- { target: feature.popups.confirm, action: feature.pages.host.actions.open.steps.open_confirm }",
+		"- { action: view.pages.host.actions.open.steps.open, value: default }",
+		"- { target: view.pages.dialog, action: view.pages.host.actions.open.steps.open }",
+		"- { target: view.iframes.guide, action: view.pages.host.actions.openGuide.steps.open }",
+		"- { target: view.popups.confirm, action: view.pages.host.actions.open.steps.open_confirm }",
 		"    exit: [ ]",
 		"    iframes:",
 	} {
@@ -113,9 +113,9 @@ func TestRenderPageRefsUsesFamilyEntryFieldsAndTargetActionOrder(t *testing.T) {
 	}
 	iframe := strings.Join(renderPageRefsBlock(PageRefs{
 		Family: "iframes",
-		Entry:  []PageEntry{{View: "feature.pages.host", Value: "card"}},
+		Entry:  []PageEntry{{View: "view.pages.host", Value: "card"}},
 	}), "\n")
-	if !strings.Contains(iframe, "- { view: feature.pages.host, value: card }") {
+	if !strings.Contains(iframe, "- { view: view.pages.host, value: card }") {
 		t.Fatalf("iframe route entry missing view/value:\n%s", iframe)
 	}
 	if strings.Contains(iframe, " exit:") || strings.Contains(iframe, "action:") {
@@ -124,9 +124,9 @@ func TestRenderPageRefsUsesFamilyEntryFieldsAndTargetActionOrder(t *testing.T) {
 
 	popup := strings.Join(renderPageRefsBlock(PageRefs{
 		Family: "popups",
-		Entry:  []PageEntry{{View: "feature.pages.host", Action: "feature.pages.host.actions.open.steps.open", Value: "default"}},
+		Entry:  []PageEntry{{View: "view.pages.host", Action: "view.pages.host.actions.open.steps.open", Value: "default"}},
 	}), "\n")
-	if !strings.Contains(popup, "- { view: feature.pages.host, action: feature.pages.host.actions.open.steps.open, value: default }") {
+	if !strings.Contains(popup, "- { view: view.pages.host, action: view.pages.host.actions.open.steps.open, value: default }") {
 		t.Fatalf("popup route entry missing view/action/value:\n%s", popup)
 	}
 	if strings.Contains(popup, " exit:") {
@@ -143,8 +143,8 @@ ui:
   body: []
 `)
 	out, err := applyPageRefs(src, PageRefs{
-		Entry: []PageEntry{{Action: "feature.pages.host.actions.open.steps.open", Value: "default"}},
-		Pages: []PageLink{{Target: "feature.pages.dialog", Action: "feature.pages.host.actions.open.steps.open"}},
+		Entry: []PageEntry{{Action: "view.pages.host.actions.open.steps.open", Value: "default"}},
+		Pages: []PageLink{{Target: "view.pages.dialog", Action: "view.pages.host.actions.open.steps.open"}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -154,10 +154,10 @@ ui:
   inits: [ ]
   routes:
     entry:
-      - { action: feature.pages.host.actions.open.steps.open, value: default }
+      - { action: view.pages.host.actions.open.steps.open, value: default }
     exit: [ ]
     pages:
-      - { target: feature.pages.dialog, action: feature.pages.host.actions.open.steps.open }
+      - { target: view.pages.dialog, action: view.pages.host.actions.open.steps.open }
     iframes: [ ]
     popups: [ ]
 
@@ -251,7 +251,7 @@ func TestSyncPageRefsFileRejectsInvalidInputWithoutWriting(t *testing.T) {
 	path := filepath.Join(dir, "page.yaml")
 	for name, src := range map[string]string{
 		"malformed": "info: [\n",
-		"no-info":   "id: feature.pages.x\n",
+		"no-info":   "id: view.pages.x\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
@@ -360,27 +360,27 @@ func TestPageRefsUseEmbeddingHostsAndOmitEmptyValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	host := refs["feature.pages.attachment_detail"]
+	host := refs["view.pages.attachment_detail"]
 	if host.Family != "pages" || len(host.Entry) == 0 || len(host.Exit) == 0 {
 		t.Fatalf("host routes missing: family=%q entry=%v exit=%v", host.Family, formatPageEntries(host.Entry), formatPageExits(host.Exit))
 	}
-	guide := refs["feature.iframes.attachment_guide"]
+	guide := refs["view.iframes.attachment_guide"]
 	if guide.Family != "iframes" {
 		t.Fatalf("guide family = %q", guide.Family)
 	}
-	if !samePageEntries(guide.Entry, []PageEntry{{View: "feature.pages.attachment_detail", Value: "attachment"}}) {
+	if !samePageEntries(guide.Entry, []PageEntry{{View: "view.pages.attachment_detail", Value: "attachment"}}) {
 		t.Fatalf("embedded iframe entry = %v, want only embedding host view", formatPageEntries(guide.Entry))
 	}
 	if len(guide.Exit) != 0 {
 		t.Fatalf("iframe routes must not contain exit: %v", formatPageExits(guide.Exit))
 	}
 	if !samePageLinks(host.Iframes, []PageLink{{
-		Target: "feature.iframes.attachment_guide",
-		Action: "feature.pages.attachment_detail.actions.openGuide.steps.open",
+		Target: "view.iframes.attachment_guide",
+		Action: "view.pages.attachment_detail.actions.openGuide.steps.open",
 	}}) {
 		t.Fatalf("attachment_detail iframe_in routes = %v", formatPageLinks(host.Iframes))
 	}
-	created := refs["feature.pages.account_create"]
+	created := refs["view.pages.account_create"]
 	if len(created.Entry) == 0 {
 		t.Fatal("account_create entry missing")
 	}
@@ -397,38 +397,38 @@ func TestPageRefsUseEmbeddingHostsAndOmitEmptyValues(t *testing.T) {
 
 func TestComputePageRefsIframeParamsAcrossMultipleHosts(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, root, "contracts/_meta/feature.pages.yaml", `id: meta.feature.pages
+	writeFixture(t, root, "contracts/_meta/view.pages.yaml", `id: meta.view.pages
 targets:
-  dir: contracts/features/pages
+  dir: contracts/view/pages
   glob: "*.yaml"
-  id: feature.pages.<file>
+  id: view.pages.<file>
 `)
-	writeFixture(t, root, "contracts/_meta/feature.iframes.yaml", `id: meta.feature.iframes
+	writeFixture(t, root, "contracts/_meta/view.iframes.yaml", `id: meta.view.iframes
 targets:
-  dir: contracts/features/iframes
+  dir: contracts/view/iframes
   glob: "*.yaml"
-  id: feature.iframes.<file>
+  id: view.iframes.<file>
 `)
-	writeFixture(t, root, "contracts/_meta/feature.popups.yaml", `id: meta.feature.popups
+	writeFixture(t, root, "contracts/_meta/view.popups.yaml", `id: meta.view.popups
 targets:
-  dir: contracts/features/popups
+  dir: contracts/view/popups
   glob: "*.yaml"
-  id: feature.popups.<file>
+  id: view.popups.<file>
 `)
-	writeFixture(t, root, "contracts/features/routes.yaml", `id: feature.routes
+	writeFixture(t, root, "contracts/view/routes.yaml", `id: view.routes
 admin:
   index: []
   pages: []
   popups: []
 `)
-	writeFixture(t, root, "contracts/features/pages/host_a.yaml", `id: feature.pages.host_a
+	writeFixture(t, root, "contracts/view/pages/host_a.yaml", `id: view.pages.host_a
 info:
   name: HostAPage
   routes: { entry: [], exit: [], pages: [], popups: [] }
 ui:
   body:
-    - { id: attachmentCard, summary: "附件卡片", kind: feedback, widget: feature.iframes.card, bind: [ sources.attachmentData ] }
-    - { id: dictionaryCard, summary: "字典卡片", kind: feedback, widget: feature.iframes.card, bind: [ sources.dictionaryData ] }
+    - { id: attachmentCard, summary: "附件卡片", kind: feedback, widget: view.iframes.card, bind: [ sources.attachmentData ] }
+    - { id: dictionaryCard, summary: "字典卡片", kind: feedback, widget: view.iframes.card, bind: [ sources.dictionaryData ] }
 sources:
   attachmentData:
     schemas:
@@ -437,13 +437,13 @@ sources:
     schemas:
       - { id: dictionary, type: data.entities.dictionary }
 `)
-	writeFixture(t, root, "contracts/features/pages/host_b.yaml", `id: feature.pages.host_b
+	writeFixture(t, root, "contracts/view/pages/host_b.yaml", `id: view.pages.host_b
 info:
   name: HostBPage
   routes: { entry: [], exit: [], pages: [], popups: [] }
 ui:
   body:
-    - { id: attachmentCard, summary: "附件卡片", kind: feedback, widget: feature.iframes.card, bind: [ sources.attachmentData ] }
+    - { id: attachmentCard, summary: "附件卡片", kind: feedback, widget: view.iframes.card, bind: [ sources.attachmentData ] }
 sources:
   attachmentData:
     schemas:
@@ -455,20 +455,20 @@ actions:
         kind: views
         input:
           - { id: dictionary, value: params.dictionary }
-        views: { kind: iframe_in, target: feature.iframes.card }
+        views: { kind: iframe_in, target: view.iframes.card }
 `)
-	writeFixture(t, root, "contracts/features/popups/host_popup.yaml", `id: feature.popups.host_popup
+	writeFixture(t, root, "contracts/view/popups/host_popup.yaml", `id: view.popups.host_popup
 info:
   name: HostPopupPage
   routes: { entry: [], pages: [], popups: [] }
 ui:
-  - { id: attachmentCard, summary: "附件卡片", kind: feedback, widget: feature.iframes.card, bind: [ sources.attachmentData ] }
+  - { id: attachmentCard, summary: "附件卡片", kind: feedback, widget: view.iframes.card, bind: [ sources.attachmentData ] }
 sources:
   attachmentData:
     schemas:
       - { id: attachment, type: data.entities.attachment }
 `)
-	writeFixture(t, root, "contracts/features/iframes/card.yaml", `id: feature.iframes.card
+	writeFixture(t, root, "contracts/view/iframes/card.yaml", `id: view.iframes.card
 info:
   name: CardPage
   params:
@@ -483,14 +483,14 @@ actions:
     steps:
       - id: close
         kind: views
-        views: { kind: iframe_out, target: feature.iframes.card }
+        views: { kind: iframe_out, target: view.iframes.card }
 `)
-	writeFixture(t, root, "contracts/features/iframes/wrapper.yaml", `id: feature.iframes.wrapper
+	writeFixture(t, root, "contracts/view/iframes/wrapper.yaml", `id: view.iframes.wrapper
 info:
   name: WrapperPage
   routes: { entry: [], pages: [], popups: [] }
 ui:
-  - { id: attachmentCard, summary: "附件卡片", kind: feedback, widget: feature.iframes.card, bind: [ sources.attachmentData ] }
+  - { id: attachmentCard, summary: "附件卡片", kind: feedback, widget: view.iframes.card, bind: [ sources.attachmentData ] }
 sources:
   attachmentData:
     schemas:
@@ -500,14 +500,14 @@ sources:
 	if err != nil {
 		t.Fatal(err)
 	}
-	card := refs["feature.iframes.card"]
+	card := refs["view.iframes.card"]
 	want := []PageEntry{
-		{View: "feature.iframes.wrapper", Value: "attachmentView"},
-		{View: "feature.pages.host_a", Value: "attachmentView"},
-		{View: "feature.pages.host_a", Value: "dictionaryView"},
-		{View: "feature.pages.host_b", Value: "attachmentView"},
-		{View: "feature.pages.host_b", Value: "dictionaryView"},
-		{View: "feature.popups.host_popup", Value: "attachmentView"},
+		{View: "view.iframes.wrapper", Value: "attachmentView"},
+		{View: "view.pages.host_a", Value: "attachmentView"},
+		{View: "view.pages.host_a", Value: "dictionaryView"},
+		{View: "view.pages.host_b", Value: "attachmentView"},
+		{View: "view.pages.host_b", Value: "dictionaryView"},
+		{View: "view.popups.host_popup", Value: "attachmentView"},
 	}
 	if !samePageEntries(card.Entry, want) {
 		t.Fatalf("multi-host iframe entry = %v, want %v", formatPageEntries(card.Entry), want)
@@ -516,34 +516,34 @@ sources:
 		t.Fatalf("iframe routes must not contain exit: %v", formatPageExits(card.Exit))
 	}
 	rendered := strings.Join(renderPageRefsBlock(card), "\n")
-	if !strings.Contains(rendered, "- { view: feature.pages.host_a, value: dictionaryView }") {
+	if !strings.Contains(rendered, "- { view: view.pages.host_a, value: dictionaryView }") {
 		t.Fatalf("second params signature not rendered:\n%s", rendered)
 	}
 	if strings.Contains(rendered, " exit:") {
 		t.Fatalf("iframe routes must not render exit:\n%s", rendered)
 	}
-	if !samePageLinks(refs["feature.pages.host_b"].Iframes, []PageLink{{
-		Target: "feature.iframes.card",
-		Action: "feature.pages.host_b.actions.openDictionaryCard.steps.open",
+	if !samePageLinks(refs["view.pages.host_b"].Iframes, []PageLink{{
+		Target: "view.iframes.card",
+		Action: "view.pages.host_b.actions.openDictionaryCard.steps.open",
 	}}) {
-		t.Fatalf("iframe_in host outbound iframes = %v", formatPageLinks(refs["feature.pages.host_b"].Iframes))
+		t.Fatalf("iframe_in host outbound iframes = %v", formatPageLinks(refs["view.pages.host_b"].Iframes))
 	}
 }
 
 func TestRouteItemsWithClientIncludesIframeCategory(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, root, "contracts/features/routes.yaml", `id: feature.routes
+	writeFixture(t, root, "contracts/view/routes.yaml", `id: view.routes
 redirects:
   - { from: /, to: /attachment/guide }
-not_found: feature.pages.missing
+not_found: view.pages.missing
 admin:
   index: []
   pages: []
   iframes:
-    - { id: attachment_guide, path: /attachment/guide, iframe: feature.iframes.attachment_guide }
+    - { id: attachment_guide, path: /attachment/guide, iframe: view.iframes.attachment_guide }
   popups: []
 `)
-	doc, err := loadYAML(filepath.Join(root, "contracts/features/routes.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/view/routes.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -564,30 +564,30 @@ admin:
 
 func TestTopLevelIframeRouteDoesNotPopulateInfoRoutes(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, root, "contracts/_meta/feature.pages.yaml", `id: meta.feature.pages
+	writeFixture(t, root, "contracts/_meta/view.pages.yaml", `id: meta.view.pages
 targets:
-  dir: contracts/features/pages
+  dir: contracts/view/pages
   glob: "*.yaml"
-  id: feature.pages.<file>
+  id: view.pages.<file>
 `)
-	writeFixture(t, root, "contracts/_meta/feature.iframes.yaml", `id: meta.feature.iframes
+	writeFixture(t, root, "contracts/_meta/view.iframes.yaml", `id: meta.view.iframes
 targets:
-  dir: contracts/features/iframes
+  dir: contracts/view/iframes
   glob: "*.yaml"
-  id: feature.iframes.<file>
+  id: view.iframes.<file>
 `)
-	writeFixture(t, root, "contracts/features/iframes/guide.yaml", `id: feature.iframes.guide
+	writeFixture(t, root, "contracts/view/iframes/guide.yaml", `id: view.iframes.guide
 info:
   name: GuidePage
   routes: { entry: [], pages: [], popups: [] }
 ui: []
 `)
-	writeFixture(t, root, "contracts/features/routes.yaml", `id: feature.routes
+	writeFixture(t, root, "contracts/view/routes.yaml", `id: view.routes
 admin:
   index: []
   pages: []
   iframes:
-    - { title: "规范", id: guide, path: /guide, iframe: feature.iframes.guide }
+    - { title: "规范", id: guide, path: /guide, iframe: view.iframes.guide }
   popups: []
 `)
 	refs, _, err := computePageRefs(root)
@@ -612,13 +612,13 @@ func TestComputePageRefsPopupEntriesCarryViewActionAndValue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	popup := refs["feature.popups.account_delete_confirm"]
+	popup := refs["view.popups.account_delete_confirm"]
 	if popup.Family != "popups" {
 		t.Fatalf("popup family = %q", popup.Family)
 	}
 	if !samePageEntries(popup.Entry, []PageEntry{{
-		View:   "feature.pages.account_detail",
-		Action: "feature.pages.account_detail.actions.openDeleteConfirm.steps.open",
+		View:   "view.pages.account_detail",
+		Action: "view.pages.account_detail.actions.openDeleteConfirm.steps.open",
 		Value:  "default",
 	}}) {
 		t.Fatalf("account_delete_confirm entry = %v", formatPageEntries(popup.Entry))

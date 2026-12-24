@@ -17,7 +17,7 @@ import (
 )
 
 // projectName 读取 contracts/project.yaml 的项目标识；缺失时返回空串。
-// 项目文件本身的错误由 platform 单例检查报出，这里只做一次读取缓存，
+// 项目文件本身的错误由 plug 单例检查报出，这里只做一次读取缓存，
 // 避免每个 cache 条目重复解析同一文件。
 func (c *Checker) projectName() string {
 	if c.projectNameLoaded {

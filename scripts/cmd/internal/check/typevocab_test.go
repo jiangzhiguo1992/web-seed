@@ -46,8 +46,8 @@ func TestTypeVocabulary(t *testing.T) {
 
 func TestTypeVocabularyWalksUnvalidatedFiles(t *testing.T) {
 	root := t.TempDir()
-	copyMeta(t, root, "cap.services")
-	dir := filepath.Join(root, "contracts", "platform")
+	copyMeta(t, root, "biz.services")
+	dir := filepath.Join(root, "contracts", "plug")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -65,13 +65,13 @@ func TestTypeVocabularyExternalRefs(t *testing.T) {
 	c := &Checker{
 		enumIDs:        map[string]bool{"data.enums.x": true},
 		entities:       map[string]*entityInfo{"data.entities.x": {}},
-		methodTypeDefs: map[string]map[string]any{"cap.services.x.services.schemas.T": {}},
+		methodTypeDefs: map[string]map[string]any{"biz.services.x.services.schemas.T": {}},
 		tableColumns:   map[string]map[string]columnMeta{"data.tables.x": {"id": {}}},
 	}
 	for _, ref := range []string{
 		"data.enums.x",
 		"data.entities.x",
-		"cap.services.x.services.schemas.T",
+		"biz.services.x.services.schemas.T",
 		"data.tables.x.columns.id",
 	} {
 		c.errs = nil
@@ -83,7 +83,7 @@ func TestTypeVocabularyExternalRefs(t *testing.T) {
 	for _, ref := range []string{
 		"data.enums.y",
 		"data.entities.y",
-		"cap.services.x.services.schemas.Missing",
+		"biz.services.x.services.schemas.Missing",
 		"data.tables.x.columns.missing",
 		"data.tables.x.col",
 	} {
@@ -112,12 +112,12 @@ func TestTypeVocabularySuppressesDomainError(t *testing.T) {
 		t.Fatalf("vocabulary error without domain fallback missing: %v", c.errs)
 	}
 
-	domainType := "[service-ref] contracts/x.yaml:issue: unknown type cap.services.x.services.schemas.Missing"
+	domainType := "[service-ref] contracts/x.yaml:issue: unknown type biz.services.x.services.schemas.Missing"
 	c = &Checker{
 		errs:           []string{domainType},
 		methodTypeDefs: map[string]map[string]any{},
 	}
-	c.checkTypeRef("cap.services.x.services.schemas.Missing", "contracts/x.yaml.services[0].returns[0].type")
+	c.checkTypeRef("biz.services.x.services.schemas.Missing", "contracts/x.yaml.services[0].returns[0].type")
 	if len(c.errs) != 1 || c.errs[0] != domainType {
 		t.Fatalf("same missing type should suppress vocabulary duplicate: %v", c.errs)
 	}
@@ -144,7 +144,7 @@ func TestTypeVocabularyCrossFileDuplicates(t *testing.T) {
 
 func TestSchemaMapNode(t *testing.T) {
 	root := t.TempDir()
-	schema := copyMeta(t, root, "cap.services")
+	schema := copyMeta(t, root, "biz.services")
 	c := &Checker{root: root, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys, valueTypes: schema.ValueTypes}
 	c.validateSchemaNode(map[string]any{
 		"kind":   "_types.schemas.map",

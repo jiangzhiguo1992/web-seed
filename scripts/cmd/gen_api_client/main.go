@@ -1,4 +1,4 @@
-// gen_api_client 把 cap.protocols.http 契约编译成前端可执行的 operation 清单。
+// gen_api_client 把 biz.protocols.http 契约编译成前端可执行的 operation 清单。
 // 前端只按契约 operation ID 调用，不手写 URL/method。
 package main
 
@@ -102,7 +102,7 @@ func build(root string) ([]byte, error) {
 		return nil, err
 	}
 	specs := map[string]operationSpec{}
-	files, err := filepath.Glob(filepath.Join(root, "contracts/capabilities/protocols/http/*.yaml"))
+	files, err := filepath.Glob(filepath.Join(root, "contracts/biz/protocols/http/*.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -130,10 +130,10 @@ func build(root string) ([]byte, error) {
 						}
 						route, ok := routes[client][version][business][method]
 						if !ok {
-							return nil, fmt.Errorf("%s: %s/%s/%s %s missing cap.routes.http policy", file, client, version, business, method)
+							return nil, fmt.Errorf("%s: %s/%s/%s %s missing biz.routes.http policy", file, client, version, business, method)
 						}
 						if route.Auth != "Bearer" && route.Auth != "None" {
-							return nil, fmt.Errorf("%s: %s/%s/%s %s has invalid cap.routes.http auth %q", file, client, version, business, method, route.Auth)
+							return nil, fmt.Errorf("%s: %s/%s/%s %s has invalid biz.routes.http auth %q", file, client, version, business, method, route.Auth)
 						}
 						fullID := contractid.HTTPOperationID(doc.ID, client, version, business, method)
 						specs[fullID] = operationSpec{
@@ -186,15 +186,15 @@ func build(root string) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-// loadRoutePolicies 读取 cap.routes.http 的 client/version/业务路径/method → 访问策略。
+// loadRoutePolicies 读取 biz.routes.http 的 client/version/业务路径/method → 访问策略。
 func loadRoutePolicies(root string) (map[string]map[string]map[string]map[string]routePolicy, error) {
-	raw, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/routes.yaml"))
+	raw, err := os.ReadFile(filepath.Join(root, "contracts/biz/routes.yaml"))
 	if err != nil {
 		return nil, err
 	}
 	var doc routeDoc
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
-		return nil, fmt.Errorf("contracts/capabilities/routes.yaml: %w", err)
+		return nil, fmt.Errorf("contracts/biz/routes.yaml: %w", err)
 	}
 	return doc.HTTP, nil
 }

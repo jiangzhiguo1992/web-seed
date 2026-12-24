@@ -1,4 +1,4 @@
-// coverage_check 读取 contracts/platform/configs.yaml 的覆盖率门槛，
+// coverage_check 读取 contracts/plug/configs.yaml 的覆盖率门槛，
 // 对 Go cover profile 做总语句覆盖率比较；只用于 CI/本地门槛，不生成产物。
 package main
 
@@ -18,7 +18,7 @@ type configsDoc struct {
 }
 
 type configParam struct {
-	Name    string `yaml:"name"`
+	ID      string `yaml:"id"`
 	Default any    `yaml:"default"`
 }
 
@@ -43,13 +43,13 @@ func main() {
 		fail(err)
 	}
 	if got < float64(threshold) {
-		fail(fmt.Errorf("coverage %s %.1f%% is below platform.configs threshold %d%%", *kind, got, threshold))
+		fail(fmt.Errorf("coverage %s %.1f%% is below plug.configs threshold %d%%", *kind, got, threshold))
 	}
 	fmt.Printf("coverage %s: %.1f%% >= %d%%\n", *kind, got, threshold)
 }
 
 func loadThreshold(root, kind string) (int, error) {
-	path := filepath.Join(root, "contracts/platform/configs.yaml")
+	path := filepath.Join(root, "contracts/plug/configs.yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return 0, err
@@ -60,7 +60,7 @@ func loadThreshold(root, kind string) (int, error) {
 	}
 	want := "coverage_" + kind + "_line"
 	for _, param := range doc.Backend["operations.quality"] {
-		if param.Name != want {
+		if param.ID != want {
 			continue
 		}
 		if line, ok := param.Default.(int); ok && line > 0 {

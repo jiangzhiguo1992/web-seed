@@ -9,7 +9,7 @@ import (
 
 func TestAccessStorageUsedBySync(t *testing.T) {
 	root := t.TempDir()
-	writeFixture(t, root, accessFile, `id: platform.access
+	writeFixture(t, root, accessFile, `id: plug.access
 audits:
   backend:
     - { id: audit_a, table: audit_backend_log }

@@ -11,15 +11,15 @@ import (
 func writeHTTPCodeFixture(t *testing.T, root, response, registry string) {
 	t.Helper()
 	files := map[string]string{
-		httpResponseContract:               response,
-		"contracts/platform/registry.yaml": registry,
+		httpResponseContract:           response,
+		"contracts/plug/registry.yaml": registry,
 	}
 	for rel, body := range files {
 		writeFixture(t, root, rel, body)
 	}
 }
 
-const httpCodeResponseFixture = `id: platform.protocol.http.response
+const httpCodeResponseFixture = `id: plug.protocol.http.response
 summary: "x"
 schema_version: 1
 stability: draft
@@ -41,7 +41,7 @@ codes:
     ranges: { min: 40000, max: 49999 }
     codes: [ ]
 errors: { }
-wire_mapping_fallback: platform.errors.base.errors.CommonInternal
+wire_mapping_fallback: plug.errors.base.errors.CommonInternal
 wire_mappings: { }
 `
 

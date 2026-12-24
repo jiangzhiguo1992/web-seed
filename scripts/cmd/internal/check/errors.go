@@ -1,4 +1,4 @@
-// errors.go 校验 contracts/platform/errors 下的错误码文件与 protocol 的 code 映射。
+// errors.go 校验 contracts/plug/errors 下的错误码文件与 protocol 的 code 映射。
 package check
 
 import (
@@ -62,22 +62,22 @@ func (c *Checker) checkErrorOwnerModule(rel, stem, owner string, modules moduleS
 	}
 	name, ok := moduleName(owner)
 	if !ok || !modules[name] {
-		c.rulef("error-owner-module", "%s: owner_module %s is not in platform.registry.modules", rel, owner)
+		c.rulef("error-owner-module", "%s: owner_module %s is not in plug.registry.modules", rel, owner)
 		return
 	}
 	if name != stem {
-		c.rulef("error-owner-module", "%s: owner_module %s must equal platform.registry.modules.%s (file stem)", rel, owner, stem)
+		c.rulef("error-owner-module", "%s: owner_module %s must equal plug.registry.modules.%s (file stem)", rel, owner, stem)
 	}
 }
 
 // checkErrorFileRegistry 校验 _base 存在，且非 _base 错误文件与 registry.modules 一一对应。
 func (c *Checker) checkErrorFileRegistry(modules moduleSet, fileSet map[string]bool) {
 	if !fileSet["_base"] {
-		c.rulef("error-file-registry", "contracts/platform/errors: missing _base.yaml for cross-module errors")
+		c.rulef("error-file-registry", "contracts/plug/errors: missing _base.yaml for cross-module errors")
 	}
 	for module := range modules {
 		if !fileSet[module] {
-			c.rulef("error-file-registry", "contracts/platform/errors: missing %s.yaml for module %s", module, module)
+			c.rulef("error-file-registry", "contracts/plug/errors: missing %s.yaml for module %s", module, module)
 		}
 	}
 	for module := range fileSet {
@@ -85,7 +85,7 @@ func (c *Checker) checkErrorFileRegistry(modules moduleSet, fileSet map[string]b
 			continue
 		}
 		if !modules[module] {
-			c.rulef("error-file-registry", "contracts/platform/errors: file for module %s has no matching module in platform.registry.modules", module)
+			c.rulef("error-file-registry", "contracts/plug/errors: file for module %s has no matching module in plug.registry.modules", module)
 		}
 	}
 }
@@ -162,8 +162,8 @@ func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, module str
 	}
 	var want string
 	if module == "base" {
-		// base 承载跨模块通用错误；Common* 文案直接落在 platform.i18n.base.strings.<code 去掉 Common 后的 PascalCase>。
-		want = "platform.i18n.base.strings." + contractspec.Pascal(strings.TrimPrefix(code, "Common"))
+		// base 承载跨模块通用错误；Common* 文案直接落在 plug.i18n.base.strings.<code 去掉 Common 后的 PascalCase>。
+		want = "plug.i18n.base.strings." + contractspec.Pascal(strings.TrimPrefix(code, "Common"))
 	} else {
 		rest := strings.Replace(contractspec.SnakeCase(code), "_", ".", 1)
 		if module != "" && strings.HasPrefix(rest, module+".") {
@@ -173,7 +173,7 @@ func (c *Checker) checkErrorI18n(rel string, i int, m map[string]any, module str
 		for i := range segs {
 			segs[i] = contractspec.Pascal(segs[i])
 		}
-		want = "platform.i18n." + module + ".strings." + strings.Join(segs, ".")
+		want = "plug.i18n." + module + ".strings." + strings.Join(segs, ".")
 	}
 	if i18n != want {
 		c.rulef("error-i18n-derivation", "%s: errors[%d] (%s): i18n must be %s, got %s", rel, i, code, want, i18n)
@@ -188,7 +188,7 @@ func (c *Checker) checkErrorI18nCatalog(rel string, i int, m map[string]any, cat
 	}
 	texts, ok := catalog[ref]
 	if !ok {
-		c.rulef("error-i18n-catalog", "%s: errors[%d] (%s): i18n %s is missing from platform.i18n", rel, i, m["id"], ref)
+		c.rulef("error-i18n-catalog", "%s: errors[%d] (%s): i18n %s is missing from plug.i18n", rel, i, m["id"], ref)
 		return
 	}
 	for _, locale := range locales {
@@ -198,7 +198,7 @@ func (c *Checker) checkErrorI18nCatalog(rel string, i int, m map[string]any, cat
 	}
 }
 
-// checkErrorLocales 校验 platform.i18n 在 locale JSON 中的值。
+// checkErrorLocales 校验 plug.i18n 在 locale JSON 中的值。
 func (c *Checker) checkErrorLocales(catalog map[string]map[string]string) {
 	expected := map[string]map[string]string{}
 	for key, texts := range catalog {
@@ -229,7 +229,7 @@ func (c *Checker) checkErrorLocales(catalog map[string]map[string]string) {
 	}
 }
 
-// checkErrorLocaleFile 校验单个 locale 文件的值等于 platform.i18n。
+// checkErrorLocaleFile 校验单个 locale 文件的值等于 plug.i18n。
 func (c *Checker) checkErrorLocaleFile(locale string, expected map[string]map[string]string) {
 	path := filepath.Join(c.root, "apps/web/admin/src/shared/locales", locale+".json")
 	b, err := os.ReadFile(path)
@@ -285,14 +285,14 @@ func flattenLocale(v any, prefix string, out map[string]string) {
 
 // checkErrorFiles 读取全部错误文件，建立 wire/frontend/backend 集合与传输映射索引。
 func (c *Checker) checkErrorFiles() {
-	files := glob(c.root, "contracts/platform/errors/*.yaml")
+	files := glob(c.root, "contracts/plug/errors/*.yaml")
 	if len(files) == 0 {
-		c.rulef("schema.load", "contracts/platform/errors: no files")
+		c.rulef("schema.load", "contracts/plug/errors: no files")
 		return
 	}
-	schema, err := c.loadSchemaByType("platform.errors")
+	schema, err := c.loadSchemaByType("plug.errors")
 	if err != nil {
-		c.rulef("schema.load", "load platform.errors schema: %v", err)
+		c.rulef("schema.load", "load plug.errors schema: %v", err)
 		return
 	}
 	c.valueTypes = schema.ValueTypes
@@ -300,11 +300,11 @@ func (c *Checker) checkErrorFiles() {
 	c.checkRules(schema)
 	policy, policyErr := openapispec.LoadHTTPPolicy(c.root)
 	if policyErr != nil {
-		c.rulef("http-error-codes", "contracts/platform/protocol/http/response.yaml: %v", policyErr)
+		c.rulef("http-error-codes", "contracts/plug/protocol/http/response.yaml: %v", policyErr)
 	}
 	catalog, err := i18nusage.Load(c.root)
 	if err != nil {
-		c.rulef("error-i18n-catalog", "contracts/platform/i18n: %v", err)
+		c.rulef("error-i18n-catalog", "contracts/plug/i18n: %v", err)
 	}
 	c.i18nTexts = map[string]bool{}
 	for key := range catalog.Texts {
@@ -319,13 +319,13 @@ func (c *Checker) checkErrorFiles() {
 	c.backendErrSet = map[string]bool{}
 	c.backendErrFull = map[string]bool{}
 	c.internalWireTarget = map[string]string{}
-	c.platformInternalTarget = map[string]string{}
+	c.plugInternalTarget = map[string]string{}
 	c.errorStatus = map[string]int{}
 	c.errorBizCode = map[string]int{}
 	c.errorUsedBy = map[string][]i18nusage.Ref{}
 	modules, err := loadModuleNames(c.root)
 	if err != nil {
-		c.rulef("error-file-registry", "contracts/platform/registry.yaml: %v", err)
+		c.rulef("error-file-registry", "contracts/plug/registry.yaml: %v", err)
 		modules = moduleSet{}
 	}
 	seenCode := map[string]string{}
@@ -351,7 +351,7 @@ func (c *Checker) checkErrorFiles() {
 				c.rulef("schema.non-empty", "%s: summary must not be empty", rel)
 			}
 		}
-		wantID := contractid.PrefixID("platform.errors.", module)
+		wantID := contractid.PrefixID("plug.errors.", module)
 		if id, _ := doc["id"].(string); id != wantID {
 			c.rulef("schema.id-from-file", "%s: id must be %s, got %q", rel, wantID, id)
 		}
@@ -417,14 +417,14 @@ func (c *Checker) checkErrorFiles() {
 }
 
 // checkErrorUsedBy 校验 errors[].used_by 等于 contracts 下引用该错误的契约文件集合与次数。
-// platform.protocol.http.response 的 errors / wire_mappings 会直接引用全部错误，因此这里只做直接扫描。
+// plug.protocol.http.response 的 errors / wire_mappings 会直接引用全部错误，因此这里只做直接扫描。
 func (c *Checker) checkErrorUsedBy() {
 	var usage map[string][]i18nusage.Ref
 	if c.root != "" {
 		var err error
 		usage, err = i18nusage.ScanReferences(c.root, i18nusage.ErrorRefRe, []string{
-			filepath.Join(c.root, "contracts/platform/errors"),
-			filepath.Join(c.root, "contracts/platform/i18n"),
+			filepath.Join(c.root, "contracts/plug/errors"),
+			filepath.Join(c.root, "contracts/plug/i18n"),
 		})
 		if err != nil {
 			c.rulef("error-used-by", "%s: %v", c.root, err)
@@ -506,7 +506,7 @@ func (c *Checker) errorOwnerMismatch(ref, ownerModule string) bool {
 	return module != owner
 }
 
-// collectErrorRefs 递归收集任意 YAML 值中的 platform.errors.* 全路径引用。
+// collectErrorRefs 递归收集任意 YAML 值中的 plug.errors.* 全路径引用。
 func collectErrorRefs(v any, out map[string]bool) {
 	switch x := v.(type) {
 	case map[string]any:

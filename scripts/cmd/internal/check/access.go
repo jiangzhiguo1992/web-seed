@@ -1,4 +1,4 @@
-// access.go 校验 platform.access：认证范围、API 级审计绑定、协议入口限流与审计存储约束。
+// access.go 校验 plug.access：认证范围、API 级审计绑定、协议入口限流与审计存储约束。
 package check
 
 import (
@@ -12,14 +12,14 @@ import (
 )
 
 const (
-	accessRel                  = "contracts/platform/access.yaml"
+	accessRel                  = "contracts/plug/access.yaml"
 	accessAuditIDPattern       = `^[a-z][a-zA-Z0-9]*$`
-	accessProtocolOpPattern    = `^cap\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}:-]+$`
-	accessQueueIDPattern       = `^cap\.queues\.queues\.[A-Z][A-Za-z0-9]*$`
-	accessTopicIDPattern       = `^feature\.topics\.broadcasts\.[a-z][a-zA-Z0-9]*$`
-	accessMiddlewareRel        = "contracts/platform/protocol/http/middleware.yaml"
-	accessLimitsReferenceToken = "platform.access.limits"
-	accessAuditReportService   = "cap.services.audit.services.Report"
+	accessProtocolOpPattern    = `^biz\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}:-]+$`
+	accessQueueIDPattern       = `^biz\.queues\.queues\.[A-Z][A-Za-z0-9]*$`
+	accessTopicIDPattern       = `^view\.topics\.broadcasts\.[a-z][a-zA-Z0-9]*$`
+	accessMiddlewareRel        = "contracts/plug/protocol/http/middleware.yaml"
+	accessLimitsReferenceToken = "plug.access.limits"
+	accessAuditReportService   = "biz.services.audit.services.Report"
 )
 
 var accessRecordSideOrder = []string{"backend", "frontend"}
@@ -81,9 +81,9 @@ type accessRecords struct {
 
 type accessRecordsBySide map[string]accessRecords
 
-// checkAccess 校验 platform.access 的认证范围、API 级审计绑定、覆盖基线、协议入口限流与存储约束。
+// checkAccess 校验 plug.access 的认证范围、API 级审计绑定、覆盖基线、协议入口限流与存储约束。
 func (c *Checker) checkAccess() {
-	if schema, err := c.loadSchemaByType("platform.access"); err == nil {
+	if schema, err := c.loadSchemaByType("plug.access"); err == nil {
 		c.checkRules(schema)
 	}
 	path := filepath.Join(c.root, accessRel)
@@ -93,7 +93,7 @@ func (c *Checker) checkAccess() {
 		return
 	}
 	rel := accessRel
-	// 顶层 id/summary 与必填字段、固定字段键由 platform.access schema 校验。
+	// 顶层 id/summary 与必填字段、固定字段键由 plug.access schema 校验。
 
 	queueIDs, queuePayloads := c.loadAccessQueues()
 	topics := c.loadTopics()
@@ -182,7 +182,7 @@ func accessAuditWriteStep(doc map[string]any, serviceID, queryID string) map[str
 
 // checkAccessRecordWiring 校验 records.fields 字段到 schema、service step input 与 insert query 的赋值链。
 func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySide) {
-	svcDoc, err := c.loadYAML(filepath.Join(c.root, "contracts/capabilities/services/audit.yaml"))
+	svcDoc, err := c.loadYAML(filepath.Join(c.root, "contracts/biz/services/audit.yaml"))
 	if err != nil {
 		return
 	}
@@ -206,21 +206,21 @@ func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySid
 			}
 			prop, ok := schemaFields[field]
 			if !ok {
-				c.rulef("access-record-wiring", "%s: records.fields.%s field %s is not declared in cap.services.audit.schemas.%s", rel, side, field, spec.schema)
+				c.rulef("access-record-wiring", "%s: records.fields.%s field %s is not declared in biz.services.audit.schemas.%s", rel, side, field, spec.schema)
 				continue
 			}
 			required, _ := prop["required"].(bool)
 			nullable, _ := prop["nullable"].(bool)
 			if records[side].required[field] && !required {
-				c.rulef("access-record-wiring", "%s: records.fields.%s.required field %s must be required in cap.services.audit.schemas.%s", rel, side, field, spec.schema)
+				c.rulef("access-record-wiring", "%s: records.fields.%s.required field %s must be required in biz.services.audit.schemas.%s", rel, side, field, spec.schema)
 			}
 			if records[side].optional[field] && (required || !nullable) {
-				c.rulef("access-record-wiring", "%s: records.fields.%s.optional field %s must be nullable and not required in cap.services.audit.schemas.%s", rel, side, field, spec.schema)
+				c.rulef("access-record-wiring", "%s: records.fields.%s.optional field %s must be nullable and not required in biz.services.audit.schemas.%s", rel, side, field, spec.schema)
 			}
 		}
 		for _, field := range sortedKeysOf(schemaFields) {
 			if !fields[field] {
-				c.rulef("access-record-wiring", "%s: cap.services.audit.schemas.%s declares field %s not present in records.fields.%s", rel, spec.schema, field, side)
+				c.rulef("access-record-wiring", "%s: biz.services.audit.schemas.%s declares field %s not present in records.fields.%s", rel, spec.schema, field, side)
 			}
 		}
 
@@ -303,7 +303,7 @@ func (c *Checker) checkAccessRecordWiring(rel string, records accessRecordsBySid
 func (c *Checker) loadAccessQueues() (map[string]bool, map[string]map[string]accessPayloadField) {
 	ids := map[string]bool{}
 	payloads := map[string]map[string]accessPayloadField{}
-	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/capabilities/queues.yaml"))
+	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/biz/queues.yaml"))
 	if err != nil {
 		return ids, payloads
 	}
@@ -333,13 +333,13 @@ func (c *Checker) loadAccessQueues() (map[string]bool, map[string]map[string]acc
 // loadAccessProtocols 解析全部 HTTP protocol operation（operation ID → 方法/服务）。
 func (c *Checker) loadAccessProtocols() map[string]accessProtocolOp {
 	ops := map[string]accessProtocolOp{}
-	for _, file := range glob(c.root, "contracts/capabilities/protocols/*/*.yaml") {
+	for _, file := range glob(c.root, "contracts/biz/protocols/*/*.yaml") {
 		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue
 		}
 		fileID := stringValue(doc["id"])
-		if !strings.HasPrefix(fileID, "cap.protocols.") {
+		if !strings.HasPrefix(fileID, "biz.protocols.") {
 			continue
 		}
 		paths, _ := asMap(doc["paths"])
@@ -475,25 +475,25 @@ func (c *Checker) checkAccessBackendAudit(rel, where string, audit accessAudit, 
 		c.rulef("access-audit", "%s: %s.protocol %q must be a non-GET HTTP operation", rel, where, audit.protocol)
 	}
 	if !match(accessQueueIDPattern, audit.event) {
-		c.rulef("access-audit", "%s: %s.event %q must reference a cap.queues.* audit sink queue", rel, where, audit.event)
+		c.rulef("access-audit", "%s: %s.event %q must reference a biz.queues.* audit sink queue", rel, where, audit.event)
 		return
 	}
 	if !queueIDs[audit.event] {
-		c.rulef("access-audit", "%s: %s.event %q is not a declared cap.queues queue", rel, where, audit.event)
+		c.rulef("access-audit", "%s: %s.event %q is not a declared biz.queues queue", rel, where, audit.event)
 		return
 	}
 	record, hasRecord := queuePayloads[audit.event]["record"]
-	if !hasRecord || record.typ != "cap.services.audit.schemas.AuditEvent" {
-		c.rulef("access-audit", "%s: %s.event %q is not an audit sink: payload must carry record: cap.services.audit.schemas.AuditEvent", rel, where, audit.event)
+	if !hasRecord || record.typ != "biz.services.audit.schemas.AuditEvent" {
+		c.rulef("access-audit", "%s: %s.event %q is not an audit sink: payload must carry record: biz.services.audit.schemas.AuditEvent", rel, where, audit.event)
 	}
 }
 
 // checkAccessFrontendAudit 校验 frontend：event 为 topic，action 为广播该 topic 的页面动作 step。
 func (c *Checker) checkAccessFrontendAudit(rel, where string, audit accessAudit, topics map[string]*topicInfo) {
 	if !match(accessTopicIDPattern, audit.event) {
-		c.rulef("access-audit", "%s: %s: frontend event %q must reference a feature.topics.broadcasts.* topic", rel, where, audit.event)
-	} else if _, ok := topics[strings.TrimPrefix(audit.event, "feature.topics.broadcasts.")]; !ok {
-		c.rulef("access-audit", "%s: %s: frontend event %q is not a declared feature.topics.broadcasts topic", rel, where, audit.event)
+		c.rulef("access-audit", "%s: %s: frontend event %q must reference a view.topics.broadcasts.* topic", rel, where, audit.event)
+	} else if _, ok := topics[strings.TrimPrefix(audit.event, "view.topics.broadcasts.")]; !ok {
+		c.rulef("access-audit", "%s: %s: frontend event %q is not a declared view.topics.broadcasts topic", rel, where, audit.event)
 	}
 	if audit.action == "" {
 		c.rulef("access-audit", "%s: %s: frontend action must be a page action step ID", rel, where)
@@ -504,9 +504,9 @@ func (c *Checker) checkAccessFrontendAudit(rel, where string, audit accessAudit,
 
 // checkAccessFrontendAction 校验 page action step 引用存在，且是广播 event topic 的 broadcasts step。
 func (c *Checker) checkAccessFrontendAction(rel, where, event, ref string) {
-	step := c.featureStepByFullID(ref)
+	step := c.viewStepByFullID(ref)
 	if step == nil {
-		c.rulef("access-audit", "%s: %s: frontend action %q must reference a declared feature action step", rel, where, ref)
+		c.rulef("access-audit", "%s: %s: frontend action %q must reference a declared view action step", rel, where, ref)
 		return
 	}
 	if step.Kind != "broadcasts" || step.Broadcast != event {
@@ -571,7 +571,7 @@ func (c *Checker) checkAccessAuditPolicy(rel string) {
 		if idxPermission, ok := order["permission"]; ok && order["audits"] >= idxPermission {
 			c.rulef("access-audit-policy", "%s: audits middleware must run before permission", rel)
 		}
-		for _, token := range []string{"platform.access.audits", "cap.queues.queues.AuditEvent", "成功", "失败", "anonymous", "accessLog", "不影响"} {
+		for _, token := range []string{"plug.access.audits", "biz.queues.queues.AuditEvent", "成功", "失败", "anonymous", "accessLog", "不影响"} {
 			if !strings.Contains(rulesText, token) {
 				c.rulef("access-audit-policy", "%s: audits middleware rules must contain %q", rel, token)
 			}
@@ -782,12 +782,12 @@ func (c *Checker) checkAccessRecords(rel string, records accessRecordsBySide) {
 	}
 }
 
-// checkAuditFailureQuality 校验 platform.quality.must_test 声明审计失败隔离负向验收。
+// checkAuditFailureQuality 校验 plug.quality.must_test 声明审计失败隔离负向验收。
 func (c *Checker) checkAuditFailureQuality(rel string) {
-	path := filepath.Join(c.root, "contracts/platform/quality.yaml")
+	path := filepath.Join(c.root, "contracts/plug/quality.yaml")
 	doc, err := c.loadYAML(path)
 	if err != nil {
-		c.rulef("access-audit-policy", "%s: audit failure acceptance requires contracts/platform/quality.yaml: %v", rel, err)
+		c.rulef("access-audit-policy", "%s: audit failure acceptance requires contracts/plug/quality.yaml: %v", rel, err)
 		return
 	}
 	for _, raw := range asList(doc["must_test"]) {
@@ -796,7 +796,7 @@ func (c *Checker) checkAuditFailureQuality(rel string) {
 			return
 		}
 	}
-	c.rulef("access-audit-policy", "%s: platform.quality.must_test is missing audit_failure_isolated negative acceptance", rel)
+	c.rulef("access-audit-policy", "%s: plug.quality.must_test is missing audit_failure_isolated negative acceptance", rel)
 }
 
 // checkAccessLimits 校验 limits[]：id 唯一、protocols 数组引用具体 HTTP operation、kind 枚举、count/window_seconds 整数（不设下界）与 (operation, kind) 唯一性。
@@ -807,7 +807,7 @@ func (c *Checker) checkAccessLimits(rel string, doc map[string]any, protocolOps 
 		item, _ := asMap(raw)
 		kind, _ := item["kind"].(string)
 		// id/kind/count/window_seconds 与 protocols 的必填、类型、枚举、pattern、
-		// min_items、unique 约束由 platform.access schema 校验；这里只做跨条目语义对账。
+		// min_items、unique 约束由 plug.access schema 校验；这里只做跨条目语义对账。
 		protocols, _ := asList2(item["protocols"])
 		for _, rawProtocol := range protocols {
 			protocol, _ := rawProtocol.(string)
@@ -843,7 +843,7 @@ func (c *Checker) checkAccessLimits(rel string, doc map[string]any, protocolOps 
 	}
 }
 
-// checkAccessAuths 校验 auths 与 cap.routes.http 的 auth 双向一致：
+// checkAccessAuths 校验 auths 与 biz.routes.http 的 auth 双向一致：
 // auths.http 必须精确等于所有 auth=Bearer 的 HTTP operation；当前仅实现 http。
 func (c *Checker) checkAccessAuths(rel string, doc map[string]any, protocolOps map[string]accessProtocolOp) {
 	raw, ok := asMap(doc["auths"])
@@ -857,7 +857,7 @@ func (c *Checker) checkAccessAuths(rel string, doc map[string]any, protocolOps m
 		}
 	}
 	if c.httpRoutes == nil {
-		c.rulef("access-auth", "%s: auths requires cap.routes.http policies to be loaded", rel)
+		c.rulef("access-auth", "%s: auths requires biz.routes.http policies to be loaded", rel)
 		return
 	}
 	httpAuths, ok := asList2(raw["http"])
@@ -867,7 +867,7 @@ func (c *Checker) checkAccessAuths(rel string, doc map[string]any, protocolOps m
 	}
 	expected := map[string]bool{}
 	for id := range protocolOps {
-		if !strings.HasPrefix(id, "cap.protocols.http.") {
+		if !strings.HasPrefix(id, "biz.protocols.http.") {
 			continue
 		}
 		if policy, ok := c.httpRoutePolicyForOperationID(id); ok && policy.Auth == "Bearer" {
@@ -878,7 +878,7 @@ func (c *Checker) checkAccessAuths(rel string, doc map[string]any, protocolOps m
 	for i, rawID := range httpAuths {
 		id, _ := rawID.(string)
 		where := fmt.Sprintf("auths.http[%d]", i)
-		if id == "" || !strings.HasPrefix(id, "cap.protocols.http.") || !match(accessProtocolOpPattern, id) {
+		if id == "" || !strings.HasPrefix(id, "biz.protocols.http.") || !match(accessProtocolOpPattern, id) {
 			c.rulef("access-auth", "%s: %s %q must be a declared HTTP operation id", rel, where, id)
 			continue
 		}
@@ -893,11 +893,11 @@ func (c *Checker) checkAccessAuths(rel string, doc map[string]any, protocolOps m
 		}
 		policy, hasPolicy := c.httpRoutePolicyForOperationID(id)
 		if !hasPolicy {
-			c.rulef("access-auth", "%s: %s %q has no cap.routes.http policy", rel, where, id)
+			c.rulef("access-auth", "%s: %s %q has no biz.routes.http policy", rel, where, id)
 			continue
 		}
 		if policy.Auth != "Bearer" {
-			c.rulef("access-auth", "%s: %s %q is listed in auths.http but cap.routes.http auth=%q", rel, where, id, policy.Auth)
+			c.rulef("access-auth", "%s: %s %q is listed in auths.http but biz.routes.http auth=%q", rel, where, id, policy.Auth)
 		}
 	}
 	missing := make([]string, 0)
@@ -908,7 +908,7 @@ func (c *Checker) checkAccessAuths(rel string, doc map[string]any, protocolOps m
 	}
 	sort.Strings(missing)
 	for _, id := range missing {
-		c.rulef("access-auth", "%s: cap.routes.http auth=Bearer operation %s is missing from auths.http", rel, id)
+		c.rulef("access-auth", "%s: biz.routes.http auth=Bearer operation %s is missing from auths.http", rel, id)
 	}
 }
 

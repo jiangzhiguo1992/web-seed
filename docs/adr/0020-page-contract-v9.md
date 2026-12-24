@@ -1,6 +1,6 @@
 # 0020. 页面契约 v9：info 收敛、routes/topics 硬引用与五槽位骨架
 
-> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `apps/build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `apps/build/contracts/`，`async/manifest.yaml` 与 `view/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
 
 - 状态：accepted
 - 日期：2026-12-07
@@ -19,10 +19,10 @@ v8 已经能表达页面、来源和动作，但仍有四类无法脚本收敛�
 
 ### 1. `info` 只保留身份、签名、routes、topics、inits
 
-- 删除 `info.presentation`：页面契约不再声明呈现形态；route 页由 `feature.routes` 唯一挂载，非 route 页统一以 dialog 打开。
+- 删除 `info.presentation`：页面契约不再声明呈现形态；route 页由 `view.routes` 唯一挂载，非 route 页统一以 dialog 打开。
 - `info.refs` 改名 `info.routes`，由 `gen-graph` 写回 `inbound/outbound`，每条是 `{from|to, value}`；`from`/`to` 是具体页面动作完整 ID，`value` 是 params/returns 签名 key。checker 双向校验动作 `step.input/output` 与签名。
 - `info.init` 改名 `inits`，值仍是本页动作完整 ID 列表；`inits` 与 `topics` 在 YAML 中按块列表竖直排版。
-- `info.topics` 改为 `[{id, consumer}]`，不再声明 receivers；全局 topic 注册在 `contracts/features/topics.yaml`。
+- `info.topics` 改为 `[{id, consumer}]`，不再声明 receivers；全局 topic 注册在 `contracts/view/topics.yaml`。
 
 ### 2. `ui` 是五槽位骨架，container/children 一一对应
 
@@ -52,7 +52,7 @@ v8 已经能表达页面、来源和动作，但仍有四类无法脚本收敛�
 
 ### 6. 全局 topic 注册
 
-新增 `contracts/_meta/feature.topics.yaml` 与 `contracts/features/topics.yaml`：
+新增 `contracts/_meta/view.topics.yaml` 与 `contracts/view/topics.yaml`：
 
 ```yaml
 topics:
@@ -60,14 +60,14 @@ topics:
     summary: "账号被删除后广播"
     payload:
       - {id: id, type: _types.customs.Id, required: true, description: "被删除的账号 ID"}
-    publishers: [feature.pages.account_delete_confirm.actions.confirm]
-    subscribers: [feature.pages.account_detail.actions._refreshAfterDelete]
+    publishers: [view.pages.account_delete_confirm.actions.confirm]
+    subscribers: [view.pages.account_detail.actions._refreshAfterDelete]
 ```
 
 checker 双向核对页面 `broadcasts` 步骤、页面 `info.topics.consumer` 与 topics.yaml 的 publishers/subscribers。
 
 ## 影响
 
-- 页面契约、checker、gen_pages、gen_graph、gen_scenarios、PageShell、contract-new 脚手架与生成页面全部同步。
+- 页面契约、checker、gen_pages、gen_graph、gen_test、PageShell、contract-new 脚手架与生成页面全部同步。
 - `account_detail` 的详情 widget 增加 `on_created/on_destroyed` 实例，分别通过 `views.refresh` 刷新 `detail`；Playwright 覆盖创建与销毁两个时机的刷新。
 - `PageShell` 非 route 页统一以 dialog 渲染；topic 消费改为读取 `info.topics`。

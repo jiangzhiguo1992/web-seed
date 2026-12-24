@@ -1,4 +1,4 @@
-// refs.go 校验 capabilities 的表/写查询引用、used_by 与 index.yaml。
+// refs.go 校验 biz 的表/写查询引用、used_by 与 index.yaml。
 // entity/query 自身的表引用由 entities.go / queries.go 的类型级规则负责。
 package check
 
@@ -99,9 +99,9 @@ func (c *Checker) isBaseTableRef(ref string) bool {
 	return ok && table == c.baseID
 }
 
-func (c *Checker) checkCapabilityWrites(tableIDs map[string]string) {
+func (c *Checker) checkBizWrites(tableIDs map[string]string) {
 	c.declaredWrites = map[string]bool{}
-	for _, f := range walkYAML(c.root, "contracts/capabilities") {
+	for _, f := range walkYAML(c.root, "contracts/biz") {
 		doc, err := c.loadYAML(f)
 		if err != nil {
 			c.rulef("schema.load", "%s: %v", relPath(c.root, f), err)
@@ -109,9 +109,9 @@ func (c *Checker) checkCapabilityWrites(tableIDs map[string]string) {
 		}
 		rel := relPath(c.root, f)
 		id, _ := doc["id"].(string)
-		if !strings.HasPrefix(id, "cap.services.") {
+		if !strings.HasPrefix(id, "biz.services.") {
 			if doc["persistence"] != nil || doc["writes"] != nil {
-				c.rulef("owner-write", "%s: only cap.services may declare persistence/writes", rel)
+				c.rulef("owner-write", "%s: only biz.services may declare persistence/writes", rel)
 			}
 			continue
 		}
@@ -395,7 +395,7 @@ func (c *Checker) checkIndex(tableIDs map[string]string, enumSchema, entitySchem
 			}
 		}
 	}
-	// capabilities/features/platform 也必须登记：新增契约不得游离在 index 之外。
+	// biz/view/plug 也必须登记：新增契约不得游离在 index 之外。
 	for _, file := range walkYAML(c.root, "contracts") {
 		rel := relPath(c.root, file)
 		if strings.HasPrefix(rel, "contracts/_meta/") ||

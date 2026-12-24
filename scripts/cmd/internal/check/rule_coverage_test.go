@@ -104,7 +104,7 @@ func TestEntityIDRule(t *testing.T) {
 
 func TestEntityOwnerModuleRule(t *testing.T) {
 	c := &Checker{tableOwners: map[string]string{"data.tables.x": "account"}}
-	c.checkEntityOwnerModule(&entityInfo{Rel: "x.yaml", Primary: "data.tables.x", OwnerModule: "platform.registry.modules.billing"})
+	c.checkEntityOwnerModule(&entityInfo{Rel: "x.yaml", Primary: "data.tables.x", OwnerModule: "plug.registry.modules.billing"})
 	mustContainRule(t, c.errs, "entity-owner-module")
 }
 
@@ -278,7 +278,7 @@ func TestQueryRuleIDs(t *testing.T) {
 		c := &Checker{}
 		c.checkQueryErrors(&queryInfo{
 			File: "x.yaml", ID: "data.queries.x",
-			Errors: []string{"platform.errors.x.errors.Unknown"},
+			Errors: []string{"plug.errors.x.errors.Unknown"},
 		})
 		mustContainRule(t, c.errs, "query-errors")
 	})
@@ -293,11 +293,11 @@ func TestQueryRuleIDs(t *testing.T) {
 
 	t.Run("query-used-by", func(t *testing.T) {
 		root := t.TempDir()
-		dir := filepath.Join(root, "contracts/capabilities/services")
+		dir := filepath.Join(root, "contracts/biz/services")
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		body := `id: cap.services.x
+		body := `id: biz.services.x
 services:
   - id: get
     steps:
@@ -309,7 +309,7 @@ services:
 		c := &Checker{
 			root:       root,
 			queryOrder: []string{"data.queries.x"},
-			queries:    map[string]*queryInfo{"data.queries.x": {ID: "data.queries.x", UsedBy: []string{"cap.services.y.services.get"}}},
+			queries:    map[string]*queryInfo{"data.queries.x": {ID: "data.queries.x", UsedBy: []string{"biz.services.y.services.get"}}},
 		}
 		c.checkQueryUsedBy()
 		mustContainRule(t, c.errs, "query-used-by")
@@ -337,14 +337,14 @@ func TestServiceStructuralRules(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		schema, err := loadSchema(filepath.Join(root, "contracts/_meta/cap.services.yaml"))
+		schema, err := loadSchema(filepath.Join(root, "contracts/_meta/biz.services.yaml"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		d := base()
 		d["params"] = []any{map[string]any{"id": "id", "type": "integer"}}
 		c := &Checker{root: root}
-		c.checkServiceDoc(map[string]any{"id": "cap.services.x", "services": []any{d}}, "contracts/capabilities/services/x.yaml", schema, map[string]bool{})
+		c.checkServiceDoc(map[string]any{"id": "biz.services.x", "services": []any{d}}, "contracts/biz/services/x.yaml", schema, map[string]bool{})
 		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "params[0] must be ctx") || !strings.Contains(got, "[service-signature]") {
 			t.Fatalf("missing service-signature: %s", got)
 		}
@@ -355,14 +355,14 @@ func TestServiceStructuralRules(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		schema, err := loadSchema(filepath.Join(root, "contracts/_meta/cap.services.yaml"))
+		schema, err := loadSchema(filepath.Join(root, "contracts/_meta/biz.services.yaml"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		d := base()
 		d["returns"] = []any{map[string]any{"id": "err", "type": "error", "value": "step.x.err"}}
 		c := &Checker{root: root}
-		c.checkServiceDoc(map[string]any{"id": "cap.services.x", "services": []any{d}}, "contracts/capabilities/services/x.yaml", schema, map[string]bool{})
+		c.checkServiceDoc(map[string]any{"id": "biz.services.x", "services": []any{d}}, "contracts/biz/services/x.yaml", schema, map[string]bool{})
 		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, `return err must declare value "*"`) || !strings.Contains(got, "[service-signature]") {
 			t.Fatalf("missing service err value check: %s", got)
 		}
@@ -373,12 +373,12 @@ func TestServiceStructuralRules(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		schema, err := loadSchema(filepath.Join(root, "contracts/_meta/cap.services.yaml"))
+		schema, err := loadSchema(filepath.Join(root, "contracts/_meta/biz.services.yaml"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		c := &Checker{root: root}
-		c.checkServiceDoc(map[string]any{"id": "cap.services.wrong", "services": []any{base()}}, "contracts/capabilities/services/x.yaml", schema, map[string]bool{})
+		c.checkServiceDoc(map[string]any{"id": "biz.services.wrong", "services": []any{base()}}, "contracts/biz/services/x.yaml", schema, map[string]bool{})
 		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[service-id]") {
 			t.Fatalf("missing service-id: %s", got)
 		}
@@ -389,25 +389,25 @@ func TestServiceStructuralRules(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		schema, err := loadSchema(filepath.Join(root, "contracts/_meta/cap.services.yaml"))
+		schema, err := loadSchema(filepath.Join(root, "contracts/_meta/biz.services.yaml"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		d := base()
 		d["steps"] = []any{logicStep("a"), logicStep("a")}
 		c := &Checker{}
-		c.validateDoc(map[string]any{"id": "cap.services.x", "services": []any{d}}, schema.Fields, "contracts/capabilities/services/x.yaml")
+		c.validateDoc(map[string]any{"id": "biz.services.x", "services": []any{d}}, schema.Fields, "contracts/biz/services/x.yaml")
 		if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unique]") {
 			t.Fatalf("duplicate step id must be owned by schema.unique: %v", c.errs)
 		}
 
 		// step.lifecycles 属于 list<string> + unique: true，同样由 schema 报唯一性。
 		lcStep := logicStep("a")
-		lcStep["lifecycles"] = []any{"cap.lifecycles.x.gates.admin", "cap.lifecycles.x.gates.admin"}
+		lcStep["lifecycles"] = []any{"biz.lifecycles.x.gates.admin", "biz.lifecycles.x.gates.admin"}
 		d2 := base()
 		d2["steps"] = []any{lcStep}
 		c = &Checker{}
-		c.validateDoc(map[string]any{"id": "cap.services.x", "services": []any{d2}}, schema.Fields, "contracts/capabilities/services/x.yaml")
+		c.validateDoc(map[string]any{"id": "biz.services.x", "services": []any{d2}}, schema.Fields, "contracts/biz/services/x.yaml")
 		if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.unique]") {
 			t.Fatalf("duplicate lifecycle refs must be owned by schema.unique: %v", c.errs)
 		}
@@ -420,11 +420,11 @@ func TestServiceStructuralRules(t *testing.T) {
 			"input":   []any{},
 			"output":  []any{},
 			"errors":  []any{},
-			"service": "cap.services.other.services.run",
+			"service": "biz.services.other.services.run",
 		}}
 		c := &Checker{errCodeSet: map[string]bool{"CommonInternal": true}}
-		c.checkServiceItem(d, "f", "cap.services.x.services.run", "billing",
-			map[string]serviceMeta{"cap.services.other.services.run": {kind: "internal", fileID: "cap.services.other", module: "platform.registry.modules.other"}},
+		c.checkServiceItem(d, "f", "biz.services.x.services.run", "billing",
+			map[string]serviceMeta{"biz.services.other.services.run": {kind: "internal", fileID: "biz.services.other", module: "plug.registry.modules.other"}},
 			map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 		if !strings.Contains(strings.Join(c.errs, "\n"), "cannot call internal") || !strings.Contains(strings.Join(c.errs, "\n"), "[service-kind]") {
 			t.Fatalf("missing service-kind: %v", c.errs)
@@ -434,14 +434,14 @@ func TestServiceStructuralRules(t *testing.T) {
 
 func TestServiceOwnerWrite(t *testing.T) {
 	root := t.TempDir()
-	dir := filepath.Join(root, "contracts/capabilities/services")
+	dir := filepath.Join(root, "contracts/biz/services")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := `id: cap.services.x
+	body := `id: biz.services.x
 services:
   - id: run
-    owner_module: platform.registry.modules.billing
+    owner_module: plug.registry.modules.billing
     steps:
       - { id: write, kind: query, query: { ref: data.queries.x.queries.Write, tx: none } }
 `
@@ -450,12 +450,12 @@ services:
 	}
 	c := &Checker{
 		root:        root,
-		tableOwners: map[string]string{"data.tables.account": "platform.registry.modules.account"},
+		tableOwners: map[string]string{"data.tables.account": "plug.registry.modules.account"},
 		queries: map[string]*queryInfo{"data.queries.x.queries.Write": {
 			ID: "data.queries.x.queries.Write", Writes: []string{"data.tables.account"},
 		}},
 	}
-	c.checkCapabilityWrites(map[string]string{"data.tables.account": "account.yaml"})
+	c.checkBizWrites(map[string]string{"data.tables.account": "account.yaml"})
 	if !strings.Contains(strings.Join(c.errs, "\n"), "cross-module writes must go through kind=service") || !strings.Contains(strings.Join(c.errs, "\n"), "[service-owner-write]") {
 		t.Fatalf("missing service-owner-write: %v", c.errs)
 	}
@@ -468,14 +468,14 @@ func TestServiceSchemaRule(t *testing.T) {
 		t.Fatal(err)
 	}
 	copyTree(t, metaSrc, filepath.Join(root, "contracts/_meta"))
-	dir := filepath.Join(root, "contracts/capabilities/services")
+	dir := filepath.Join(root, "contracts/biz/services")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"a", "b"} {
-		body := `id: cap.services.` + name + `
+		body := `id: biz.services.` + name + `
 summary: "x"
-owner_module: platform.registry.modules.x
+owner_module: plug.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: []
@@ -488,7 +488,7 @@ services: []
 		}
 	}
 	c := &Checker{root: root}
-	c.checkCapabilities()
+	c.checkBiz()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "schema name Foo already defined") || !strings.Contains(got, "[service-schema]") {
 		t.Fatalf("missing service-schema: %s", got)
 	}
@@ -543,7 +543,7 @@ func TestEntitySetRules(t *testing.T) {
 	for _, name := range []string{"a", "b"} {
 		body := `id: data.entities.` + name + `
 summary: "实体"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: []
@@ -705,7 +705,7 @@ enums:
     values:
       - { code: 0, value: a }
       - { code: 0, value: a }
-    used_by: { entities: [], capabilities: [] }
+    used_by: { entities: [], biz: [] }
 `
 	if err := os.WriteFile(filepath.Join(dir, "x.yaml"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -725,16 +725,16 @@ func TestCronStructureRule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	schema, err := loadSchema(filepath.Join(root, "contracts/_meta/cap.crons.yaml"))
+	schema, err := loadSchema(filepath.Join(root, "contracts/_meta/biz.crons.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	tmp := t.TempDir()
-	dir := filepath.Join(tmp, "contracts/capabilities")
+	dir := filepath.Join(tmp, "contracts/biz")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := `id: cap.crons
+	body := `id: biz.crons
 summary: "周期任务"
 schema_version: 1
 stability: draft
@@ -742,7 +742,7 @@ do_not: []
 crons:
   - id: job
     summary: "x"
-    service: cap.services.a.services.get
+    service: biz.services.a.services.get
     schedule: "* * * * *"
     overlap: forbid
     max_concurrency: 1
@@ -750,7 +750,7 @@ crons:
     lease_ttl: 20m
   - id: other
     summary: "x"
-    service: cap.services.a.services.get
+    service: biz.services.a.services.get
     schedule: "* * * * *"
     overlap: forbid
     max_concurrency: 1
@@ -762,7 +762,7 @@ crons:
 	}
 	c := &Checker{root: tmp}
 	c.checkCronsDoc(schema, map[string]serviceMeta{
-		"cap.services.a.services.get": {module: "platform.registry.modules.a"},
+		"biz.services.a.services.get": {module: "plug.registry.modules.a"},
 	})
 	mustContainRule(t, c.errs, "cron-structure")
 }
@@ -791,7 +791,7 @@ func TestPhysicalNameUniqueRule(t *testing.T) {
 	for _, name := range []string{"a", "b"} {
 		body := `id: data.tables.` + name + `
 summary: "表"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: []
@@ -823,7 +823,7 @@ func TestTableQueriesGeneratedRule(t *testing.T) {
 	}
 	body := `id: data.tables.x
 summary: "表"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: []

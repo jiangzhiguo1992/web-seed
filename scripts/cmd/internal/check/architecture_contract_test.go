@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// ---------- 构造 platform.architecture 测试文档的辅助函数 ----------
+// ---------- 构造 plug.architecture 测试文档的辅助函数 ----------
 
 func archTestNode(id, kind string) map[string]any {
 	props := map[string]any{
@@ -207,7 +207,7 @@ func archWriteFiles(t *testing.T, root string, paths ...string) {
 		case ".ts", ".vue":
 			body = "export {}\n"
 		}
-		writeCapFile(t, root, p, body)
+		writeFixtureFile(t, root, p, body)
 	}
 }
 
@@ -215,7 +215,7 @@ func archWriteFiles(t *testing.T, root string, paths ...string) {
 
 func TestArchitectureTreeValidAndUndeclared(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/src/a.go", "package src\n")
+	writeFixtureFile(t, root, "apps/src/a.go", "package src\n")
 	tree := archAppsTree(
 		archChildren(archTestNode("src", "dir"),
 			archTestNode("a.go", "file"),
@@ -225,8 +225,8 @@ func TestArchitectureTreeValidAndUndeclared(t *testing.T) {
 	if errs := checkArchTreeFixture(t, root, doc); len(errs) != 0 {
 		t.Fatalf("valid tree fixture reported: %v", errs)
 	}
-	writeCapFile(t, root, "apps/src/ghost.go", "package src\n")
-	writeCapFile(t, root, "apps/unexpected.txt", "x\n")
+	writeFixtureFile(t, root, "apps/src/ghost.go", "package src\n")
+	writeFixtureFile(t, root, "apps/unexpected.txt", "x\n")
 	errs := checkArchTreeFixture(t, root, doc)
 	got := strings.Join(errs, "\n")
 	for _, want := range []string{"[architecture-tree]", "apps/src/ghost.go", "apps/unexpected.txt"} {
@@ -238,8 +238,8 @@ func TestArchitectureTreeValidAndUndeclared(t *testing.T) {
 
 func TestArchitectureTreeRequiresAppsRoot(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "README.md", "# x\n")
-	writeCapFile(t, root, "apps/a.txt", "x\n")
+	writeFixtureFile(t, root, "README.md", "# x\n")
+	writeFixtureFile(t, root, "apps/a.txt", "x\n")
 	c := &Checker{root: root}
 	bad := c.loadArchTreeFromDoc(archDoc([]map[string]any{archTestNode("README.md", "file")}, nil, nil))
 	c.checkArchTree(bad)
@@ -247,7 +247,7 @@ func TestArchitectureTreeRequiresAppsRoot(t *testing.T) {
 		t.Fatalf("non-apps root must be rejected: %v", c.errs)
 	}
 	// apps 之外的仓库条目不再被 tree 约束；apps 根节点为唯一允许的根。
-	writeCapFile(t, root, "docs/guide.md", "# x\n")
+	writeFixtureFile(t, root, "docs/guide.md", "# x\n")
 	valid := archDoc(archAppsTree(archTestNode("a.txt", "file")), nil, nil)
 	if errs := checkArchTreeFixture(t, root, valid); len(errs) != 0 {
 		t.Fatalf("non-apps repository entries must not be reported: %v", errs)
@@ -256,8 +256,8 @@ func TestArchitectureTreeRequiresAppsRoot(t *testing.T) {
 
 func TestArchitectureTreeMissingWrongKind(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/src/a.go", "package src\n")
-	writeCapFile(t, root, "apps/LICENSE", "MIT\n")
+	writeFixtureFile(t, root, "apps/src/a.go", "package src\n")
+	writeFixtureFile(t, root, "apps/LICENSE", "MIT\n")
 	tree := archAppsTree(
 		archChildren(archSet(archTestNode("src", "dir"), "fixed", true),
 			archTestNode("missing.go", "file"),
@@ -280,7 +280,7 @@ func TestArchitectureTreeMissingWrongKind(t *testing.T) {
 
 func TestArchitectureTreeDuplicateIDAndInvalidName(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/a/b", "")
+	writeFixtureFile(t, root, "apps/a/b", "")
 	tree := archAppsTree(
 		archChildren(archTestNode("a", "dir"),
 			archTestNode("b", "file"), archTestNode("b", "file"),
@@ -295,8 +295,8 @@ func TestArchitectureTreeDuplicateIDAndInvalidName(t *testing.T) {
 
 func TestArchitectureIgnoreModesAndFixed(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/a.txt", "x")
-	writeCapFile(t, root, "apps/node_modules/x.js", "x")
+	writeFixtureFile(t, root, "apps/a.txt", "x")
+	writeFixtureFile(t, root, "apps/node_modules/x.js", "x")
 	// ignore=all 的目录可以缺席/跳过子树；fixed 节点必须 ignore=none。
 	tree := archAppsTree(
 		archSet(archTestNode("a.txt", "file"), "fixed", true),
@@ -345,8 +345,8 @@ func TestArchitectureFixedMissing(t *testing.T) {
 
 func TestArchitectureGrowthFileRules(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/src/ok.go", "package src\n")
-	writeCapFile(t, root, "apps/src/special.txt", "x\n")
+	writeFixtureFile(t, root, "apps/src/ok.go", "package src\n")
+	writeFixtureFile(t, root, "apps/src/special.txt", "x\n")
 	src := archSet(archTestNode("src", "dir"),
 		"can_create_files", true,
 		"file_naming", "^[a-z][a-z0-9_]*[.]go$",
@@ -363,8 +363,8 @@ func TestArchitectureGrowthFileRules(t *testing.T) {
 	}
 
 	// 未显式声明且不命中规则的文件由 architecture-tree 拒绝，不允许用 .gitkeep 等名字绕过规则。
-	writeCapFile(t, root, "apps/src/Bad-Name.go", "package src\n")
-	writeCapFile(t, root, "apps/src/extra.txt", "x\n")
+	writeFixtureFile(t, root, "apps/src/Bad-Name.go", "package src\n")
+	writeFixtureFile(t, root, "apps/src/extra.txt", "x\n")
 	c2 := &Checker{root: root}
 	tr2 := c2.loadExpandedArchTree(doc)
 	c2.checkArchTree(tr2)
@@ -402,11 +402,11 @@ func TestArchitectureGrowthRequiredFieldsAndForbiddenWhenFalse(t *testing.T) {
 
 func TestArchitectureImplicitDirsAndSpecialExplicit(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/src/modules/account/account.go", "package account\n")
-	writeCapFile(t, root, "apps/src/modules/other/x.go", "package other\n")
-	writeCapFile(t, root, "apps/src/modules/Special/settings.json", "{}")
-	writeCapFile(t, root, "apps/src/modules/.gitkeep", "")
-	writeCapFile(t, root, "apps/src/modules/account/.gitkeep", "")
+	writeFixtureFile(t, root, "apps/src/modules/account/account.go", "package account\n")
+	writeFixtureFile(t, root, "apps/src/modules/other/x.go", "package other\n")
+	writeFixtureFile(t, root, "apps/src/modules/Special/settings.json", "{}")
+	writeFixtureFile(t, root, "apps/src/modules/.gitkeep", "")
+	writeFixtureFile(t, root, "apps/src/modules/account/.gitkeep", "")
 	modules := archSet(archTestNode("modules", "dir"),
 		"can_create_dirs", true,
 		"dir_naming", "^[a-z][a-z0-9_]*$",
@@ -443,8 +443,8 @@ func TestArchitectureImplicitDirsAndSpecialExplicit(t *testing.T) {
 		t.Fatal(".gitkeep must not be expanded into tree")
 	}
 
-	writeCapFile(t, root, "apps/src/modules/Bad-Name/x.go", "package bad\n")
-	writeCapFile(t, root, "apps/src/modules/other/bad.md", "# x\n")
+	writeFixtureFile(t, root, "apps/src/modules/Bad-Name/x.go", "package bad\n")
+	writeFixtureFile(t, root, "apps/src/modules/other/bad.md", "# x\n")
 	c2 := &Checker{root: root}
 	tr2 := c2.loadExpandedArchTree(doc)
 	c2.checkArchTree(tr2)
@@ -462,7 +462,7 @@ func TestArchitectureImplicitDirsAndSpecialExplicit(t *testing.T) {
 
 func TestArchitectureExplicitDirectoryPromotesOutOfRuleZone(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/src/modules/account/README.md", "# account\n")
+	writeFixtureFile(t, root, "apps/src/modules/account/README.md", "# account\n")
 	modules := archSet(archTestNode("modules", "dir"),
 		"can_create_dirs", true,
 		"dir_naming", "^[a-z][a-z0-9_]*$",
@@ -504,9 +504,9 @@ func TestArchitectureExplicitDirectoryPromotesOutOfRuleZone(t *testing.T) {
 
 func TestArchitectureGitkeepIgnoredAndForbiddenInTree(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/src/.gitkeep", "")
-	writeCapFile(t, root, "apps/src/.DS_Store", "finder metadata")
-	writeCapFile(t, root, "apps/src/ok.go", "package src\n")
+	writeFixtureFile(t, root, "apps/src/.gitkeep", "")
+	writeFixtureFile(t, root, "apps/src/.DS_Store", "finder metadata")
+	writeFixtureFile(t, root, "apps/src/ok.go", "package src\n")
 	dir := archSet(archTestNode("src", "dir"),
 		"can_create_files", true,
 		"file_naming", "^[a-z][a-z0-9_]*[.]go$",
@@ -544,7 +544,7 @@ func TestArchitectureGitkeepIgnoredAndForbiddenInTree(t *testing.T) {
 
 func TestArchitectureGrowthFileMustNotHaveDirFields(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "a.go", "package a\n")
+	writeFixtureFile(t, root, "a.go", "package a\n")
 	f := archSet(archTestNode("a.go", "file"), "can_create_files", false)
 	got := strings.Join(checkArchGrowthFixture(t, archDoc([]map[string]any{f}, nil, nil)), "\n")
 	if !strings.Contains(got, "[architecture-growth]") || !strings.Contains(got, "must not declare directory field can_create_files") {
@@ -556,10 +556,10 @@ func TestArchitectureGrowthFileMustNotHaveDirFields(t *testing.T) {
 
 func TestArchitecturePublicFileAndDirAccess(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "src/a/main.ts", "import { b } from '../b/lib'\nconsole.log(b)\n")
-	writeCapFile(t, root, "src/b/lib.ts", "export const b = 1\n")
-	writeCapFile(t, root, "src/b/local.ts", "export const c = 1\n")
-	writeCapFile(t, root, "src/b/same.ts", "import { c } from './local'\nconsole.log(c)\n")
+	writeFixtureFile(t, root, "src/a/main.ts", "import { b } from '../b/lib'\nconsole.log(b)\n")
+	writeFixtureFile(t, root, "src/b/lib.ts", "export const b = 1\n")
+	writeFixtureFile(t, root, "src/b/local.ts", "export const c = 1\n")
+	writeFixtureFile(t, root, "src/b/same.ts", "import { c } from './local'\nconsole.log(c)\n")
 	aDir := archSet(archTestNode("src", "dir"), "public", true)
 	aDir = archChildren(aDir,
 		archChildren(archTestNode("a", "dir"), archTestNode("main.ts", "file")),
@@ -593,9 +593,9 @@ func TestArchitecturePublicFileAndDirAccess(t *testing.T) {
 
 func TestArchitecturePublicDirectoryFlagForGoImport(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/api/go.mod", "module example.com/demo\n\ngo 1.27.0\n")
-	writeCapFile(t, root, "apps/api/pkg/main.go", "package pkg\n\nimport \"example.com/demo/internal/x\"\n\nvar _ = x.V\n")
-	writeCapFile(t, root, "apps/api/internal/x/x.go", "package x\n\nconst V = 1\n")
+	writeFixtureFile(t, root, "apps/api/go.mod", "module example.com/demo\n\ngo 1.27.0\n")
+	writeFixtureFile(t, root, "apps/api/pkg/main.go", "package pkg\n\nimport \"example.com/demo/internal/x\"\n\nvar _ = x.V\n")
+	writeFixtureFile(t, root, "apps/api/internal/x/x.go", "package x\n\nconst V = 1\n")
 	tree := archAppsTree(
 		archChildren(archTestNode("api", "dir"),
 			archTestNode("go.mod", "file"),
@@ -637,8 +637,8 @@ func TestArchitectureRelationCaseFilters(t *testing.T) {
 func TestArchitectureRelationPatternCascade(t *testing.T) {
 	root := t.TempDir()
 	primary := []string{
-		"apps/contracts/features/pages/account_create.yaml",
-		"apps/contracts/features/pages/login.yaml",
+		"apps/contracts/view/pages/account_create.yaml",
+		"apps/contracts/view/pages/login.yaml",
 	}
 	mapped := []string{
 		"apps/web/admin/src/generated/AccountCreatePage.generated.ts",
@@ -646,7 +646,7 @@ func TestArchitectureRelationPatternCascade(t *testing.T) {
 	}
 	all := append(append([]string{}, primary...), mapped...)
 	archWriteFiles(t, root, all...)
-	rel := archRel("page-renderer", "apps/contracts/features/pages/{name}.yaml", "apps/web/admin/src/generated/{name:pascal}Page.generated.ts")
+	rel := archRel("page-renderer", "apps/contracts/view/pages/{name}.yaml", "apps/web/admin/src/generated/{name:pascal}Page.generated.ts")
 	doc := archDoc(archFileTree(all...), []map[string]any{rel}, nil)
 	if errs := checkArchRelationsFixture(t, root, doc); len(errs) != 0 {
 		t.Fatalf("valid pattern relation reported: %v", errs)
@@ -873,7 +873,7 @@ func TestArchitectureRelationMappedCollisionAndDuplicateRender(t *testing.T) {
 
 func TestArchitectureNodeStyleEnforced(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
+	writeFixtureFile(t, root, "contracts/plug/architecture.yaml", `id: plug.architecture
 summary: "x"
 schema_version: 1
 stability: draft
@@ -895,7 +895,7 @@ dependencies:
 	if len(c.errs) != 0 {
 		t.Fatalf("pure formatting differences must not be reported: %v", c.errs)
 	}
-	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
+	writeFixtureFile(t, root, "contracts/plug/architecture.yaml", `id: plug.architecture
 summary: "x"
 schema_version: 1
 stability: draft
@@ -916,7 +916,7 @@ dependencies:
 
 func TestArchitectureMappedFlowStyleEnforced(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
+	writeFixtureFile(t, root, "contracts/plug/architecture.yaml", `id: plug.architecture
 summary: "x"
 schema_version: 1
 stability: draft
@@ -933,7 +933,7 @@ relations:
 	if len(c.errs) != 0 {
 		t.Fatalf("block mapped sequence is valid formatting: %v", c.errs)
 	}
-	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: platform.architecture
+	writeFixtureFile(t, root, "contracts/plug/architecture.yaml", `id: plug.architecture
 summary: "x"
 schema_version: 1
 stability: draft
@@ -953,7 +953,7 @@ relations:
 
 func TestArchitectureQuotedIDsAccepted(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/architecture.yaml", `id: "platform.architecture"
+	writeFixtureFile(t, root, "contracts/plug/architecture.yaml", `id: "plug.architecture"
 summary: "x"
 schema_version: 1
 stability: "draft"
@@ -1027,7 +1027,7 @@ func TestArchitectureDependencyCoverageAndDefinitions(t *testing.T) {
 	}
 	// apps 之外的依赖 id 必须被拒绝。
 	errs, _ = checkArchDepsFixture(t, root, archDoc(archAppsTree(archTestNode("src", "dir")), nil, []map[string]any{
-		archDep("contracts/platform"),
+		archDep("contracts/plug"),
 	}))
 	if !strings.Contains(strings.Join(errs, "\n"), "must be a directory under apps/") {
 		t.Fatalf("non-apps dependency id not reported: %v", errs)
@@ -1056,9 +1056,9 @@ func TestArchitectureDependencyMostSpecificDirectoryWins(t *testing.T) {
 
 func TestArchitectureOpenDirectoryImplicitFiles(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/src/ok.go", "package src\n")
-	writeCapFile(t, root, "apps/src/extra.txt", "x\n")
-	writeCapFile(t, root, "apps/src/sub/ghost.go", "package sub\n")
+	writeFixtureFile(t, root, "apps/src/ok.go", "package src\n")
+	writeFixtureFile(t, root, "apps/src/extra.txt", "x\n")
+	writeFixtureFile(t, root, "apps/src/sub/ghost.go", "package sub\n")
 	dir := archSet(archTestNode("src", "dir"),
 		"can_create_files", true,
 		"file_naming", "^[a-z][a-z0-9_]*[.]go$",
@@ -1089,8 +1089,8 @@ func TestArchitectureOpenDirectoryImplicitFiles(t *testing.T) {
 
 func TestArchitectureImplicitFilesSatisfyRelationsAndDependencies(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/src/a.go", "package src\n")
-	writeCapFile(t, root, "apps/out/a.txt", "x\n")
+	writeFixtureFile(t, root, "apps/src/a.go", "package src\n")
+	writeFixtureFile(t, root, "apps/out/a.txt", "x\n")
 	src := archSet(archTestNode("src", "dir"),
 		"can_create_files", true,
 		"file_naming", "^[a-z][a-z0-9_]*[.]go$",
@@ -1120,8 +1120,8 @@ func TestArchitectureImplicitFilesSatisfyRelationsAndDependencies(t *testing.T) 
 
 func TestArchitectureImplicitRuleZoneBoundaries(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/web/admin/src/App.vue", "<script setup lang=\"ts\">\nimport { layout } from './app/layouts/layout'\nconsole.log(layout)\n</script>\n")
-	writeCapFile(t, root, "apps/web/admin/src/app/layouts/layout.ts", "export const layout = 1\n")
+	writeFixtureFile(t, root, "apps/web/admin/src/App.vue", "<script setup lang=\"ts\">\nimport { layout } from './app/layouts/layout'\nconsole.log(layout)\n</script>\n")
+	writeFixtureFile(t, root, "apps/web/admin/src/app/layouts/layout.ts", "export const layout = 1\n")
 	buildDoc := func(appPublic bool) map[string]any {
 		app := archSet(archTestNode("app", "dir"),
 			"public", appPublic,
@@ -1169,8 +1169,8 @@ func TestArchitectureImplicitRuleZoneBoundaries(t *testing.T) {
 
 func TestArchitectureDependencyCoversFutureImplicitModules(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/api/internal/modules/account/account.go", "package account\n")
-	writeCapFile(t, root, "apps/api/internal/modules/user/user.go", "package user\n")
+	writeFixtureFile(t, root, "apps/api/internal/modules/account/account.go", "package account\n")
+	writeFixtureFile(t, root, "apps/api/internal/modules/user/user.go", "package user\n")
 	c := &Checker{root: root}
 	doc := archDoc(archAppsTree(
 		archChildren(archTestNode("api", "dir"),
@@ -1207,9 +1207,9 @@ func TestArchitectureDependencyCoversFutureImplicitModules(t *testing.T) {
 
 func TestArchitectureBoundaryGoImports(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/api/go.mod", "module example.com/demo\n\ngo 1.27.0\n")
-	writeCapFile(t, root, "apps/api/a/a.go", "package a\n\nimport \"example.com/demo/b\"\n\nvar _ = b.V\n")
-	writeCapFile(t, root, "apps/api/b/b.go", "package b\n\nconst V = 1\n")
+	writeFixtureFile(t, root, "apps/api/go.mod", "module example.com/demo\n\ngo 1.27.0\n")
+	writeFixtureFile(t, root, "apps/api/a/a.go", "package a\n\nimport \"example.com/demo/b\"\n\nvar _ = b.V\n")
+	writeFixtureFile(t, root, "apps/api/b/b.go", "package b\n\nconst V = 1\n")
 	tree := archFileTree("apps/api/go.mod", "apps/api/a/a.go", "apps/api/b/b.go")
 	// 兄弟节点互不可依赖。
 	siblings := []map[string]any{
@@ -1239,8 +1239,8 @@ func TestArchitectureBoundaryGoImports(t *testing.T) {
 
 func TestArchitectureBoundaryWebRelativeImports(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/src/a/main.ts", "import { b } from '../b/lib'\nimport { missing } from './nope'\nconsole.log(b, missing)\n")
-	writeCapFile(t, root, "apps/src/b/lib.ts", "export const b = 1\n")
+	writeFixtureFile(t, root, "apps/src/a/main.ts", "import { b } from '../b/lib'\nimport { missing } from './nope'\nconsole.log(b, missing)\n")
+	writeFixtureFile(t, root, "apps/src/b/lib.ts", "export const b = 1\n")
 	tree := archFileTree("apps/src/a/main.ts", "apps/src/b/lib.ts")
 	siblings := []map[string]any{
 		archDep("apps/src/a"),
@@ -1251,8 +1251,8 @@ func TestArchitectureBoundaryWebRelativeImports(t *testing.T) {
 		t.Fatalf("web boundary violations not reported: %s", got)
 	}
 	root2 := t.TempDir()
-	writeCapFile(t, root2, "apps/src/a/main.ts", "import { b } from '../b/lib'\nconsole.log(b)\n")
-	writeCapFile(t, root2, "apps/src/b/lib.ts", "export const b = 1\n")
+	writeFixtureFile(t, root2, "apps/src/a/main.ts", "import { b } from '../b/lib'\nconsole.log(b)\n")
+	writeFixtureFile(t, root2, "apps/src/b/lib.ts", "export const b = 1\n")
 	allowed := []map[string]any{
 		archDep("apps/src/b", archDep("apps/src/a")),
 	}
@@ -1263,9 +1263,9 @@ func TestArchitectureBoundaryWebRelativeImports(t *testing.T) {
 
 func TestArchitectureExternalImportsNotRestricted(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/api/go.mod", "module example.com/demo\n\ngo 1.27.0\n")
-	writeCapFile(t, root, "apps/api/a/a.go", "package a\n\nimport (\n\t\"net/http\"\n\t\"example.com/third/pkg\"\n)\n\nvar _ = http.MethodGet\nvar _ = pkg.V\n")
-	writeCapFile(t, root, "apps/web/main.ts", "import { x } from 'axios'\nconsole.log(x)\n")
+	writeFixtureFile(t, root, "apps/api/go.mod", "module example.com/demo\n\ngo 1.27.0\n")
+	writeFixtureFile(t, root, "apps/api/a/a.go", "package a\n\nimport (\n\t\"net/http\"\n\t\"example.com/third/pkg\"\n)\n\nvar _ = http.MethodGet\nvar _ = pkg.V\n")
+	writeFixtureFile(t, root, "apps/web/main.ts", "import { x } from 'axios'\nconsole.log(x)\n")
 	tree := archFileTree("apps/api/go.mod", "apps/api/a/a.go", "apps/web/main.ts")
 	deps := []map[string]any{
 		archDep("apps/api/a"),
@@ -1278,7 +1278,7 @@ func TestArchitectureExternalImportsNotRestricted(t *testing.T) {
 
 func TestArchitectureImportParseFailure(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "apps/a/bad.go", "package a\n\nimport (\n")
+	writeFixtureFile(t, root, "apps/a/bad.go", "package a\n\nimport (\n")
 	tree := archFileTree("apps/a/bad.go")
 	deps := []map[string]any{archDep("apps/a")}
 	got := strings.Join(checkArchImportsFixture(t, root, archDoc(tree, nil, deps)), "\n")
@@ -1295,14 +1295,14 @@ func TestArchitectureContractOnRepo(t *testing.T) {
 	c.checkArchitecture()
 	for _, e := range c.errs {
 		if strings.Contains(e, "[architecture-") {
-			t.Fatalf("platform.architecture failed: %s", e)
+			t.Fatalf("plug.architecture failed: %s", e)
 		}
 	}
 	// 确保旧契约实例/元规范目录已完全移除。
 	for _, rel := range []string{
-		"contracts/platform/architecture",
-		"contracts/_meta/platform.architecture.layout.yaml",
-		"contracts/_meta/platform.architecture.dependencies.yaml",
+		"contracts/plug/architecture",
+		"contracts/_meta/plug.architecture.layout.yaml",
+		"contracts/_meta/plug.architecture.dependencies.yaml",
 	} {
 		if _, err := os.Stat(filepath.Join(root, rel)); !os.IsNotExist(err) {
 			t.Fatalf("legacy architecture path still exists: %s", rel)
@@ -1355,7 +1355,7 @@ func TestArchitectureContractOnRepo(t *testing.T) {
 			t.Fatalf(".gitkeep must never appear in expanded tree: %s", n.Path)
 		}
 	}
-	// platform.architecture 只约束 apps：tree、dependencies、relations 都不得出现 apps 外路径。
+	// plug.architecture 只约束 apps：tree、dependencies、relations 都不得出现 apps 外路径。
 	relByID := map[string]map[string]any{}
 	for _, raw := range asList(doc["relations"]) {
 		r, _ := asMap(raw)
@@ -1372,7 +1372,7 @@ func TestArchitectureContractOnRepo(t *testing.T) {
 	}
 	for _, id := range []string{"table-entity", "error-i18n", "service-query", "page-renderer", "config-output", "rbac-output"} {
 		if relByID[id] != nil {
-			t.Fatalf("non-apps relation %s must not be declared in platform.architecture", id)
+			t.Fatalf("non-apps relation %s must not be declared in plug.architecture", id)
 		}
 	}
 	for _, id := range []string{"model-outputs", "db-outputs", "error-outputs", "style-outputs", "widget-outputs"} {

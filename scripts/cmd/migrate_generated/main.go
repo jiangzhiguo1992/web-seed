@@ -38,7 +38,7 @@ func fail(err error) {
 
 func migrate(root string) ([]string, error) {
 	var changed []string
-	files, err := filepath.Glob(filepath.Join(root, "contracts/platform/errors/*.yaml"))
+	files, err := filepath.Glob(filepath.Join(root, "contracts/plug/errors/*.yaml"))
 	if err != nil {
 		return nil, err
 	}

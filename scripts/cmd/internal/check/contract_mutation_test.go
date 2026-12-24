@@ -32,23 +32,23 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 	cases := []contractMutationCase{
 		{
 			name:     "cross module error reference in description",
-			file:     "contracts/platform/errors/account.yaml",
+			file:     "contracts/plug/errors/account.yaml",
 			old:      "do_not:\n  - \"账号错误与认证错误同属 account；认证失败不要暴露账号是否存在\"",
-			new:      "do_not:\n  - \"账号错误与认证错误同属 account；认证失败不要暴露账号是否存在\"\n  - \"平台错误 platform.errors.common.errors.DictionaryInvalid\"",
+			new:      "do_not:\n  - \"账号错误与认证错误同属 account；认证失败不要暴露账号是否存在\"\n  - \"平台错误 plug.errors.common.errors.DictionaryInvalid\"",
 			wantRule: "error-ref-owner",
-			wantText: "platform.errors.common.errors.DictionaryInvalid",
+			wantText: "plug.errors.common.errors.DictionaryInvalid",
 		},
 		{
 			name:     "cross module i18n reference in description",
-			file:     "contracts/capabilities/services/account.yaml",
+			file:     "contracts/biz/services/account.yaml",
 			old:      "  - \"写操作前必须先完成校验；不要把校验逻辑放在写查询之后\"",
-			new:      "  - \"写操作前必须先完成校验；不要把校验逻辑放在写查询之后 platform.i18n.common.strings.Dictionary.Invalid\"",
+			new:      "  - \"写操作前必须先完成校验；不要把校验逻辑放在写查询之后 plug.i18n.common.strings.Dictionary.Invalid\"",
 			wantRule: "i18n-ref-owner",
-			wantText: "platform.i18n.common.strings.Dictionary.Invalid",
+			wantText: "plug.i18n.common.strings.Dictionary.Invalid",
 		},
 		{
 			name:     "accept source must be client",
-			file:     "contracts/platform/protocol/http/request.yaml",
+			file:     "contracts/plug/protocol/http/request.yaml",
 			old:      "{ name: Accept, source: client, cors: true",
 			new:      "{ name: Accept, source: server, cors: true",
 			wantRule: "http-headers",
@@ -56,7 +56,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "response content type must be accepted by request accept",
-			file:     "contracts/capabilities/protocols/http/account.yaml",
+			file:     "contracts/biz/protocols/http/account.yaml",
 			old:      "{ name: Accept, required: false, value: application/json, description: \"期望响应媒体类型\" }",
 			new:      "{ name: Accept, required: false, value: text/plain, description: \"期望响应媒体类型\" }",
 			wantRule: "http-headers",
@@ -64,15 +64,15 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "response Content-Type must come from shared content-types table",
-			file:     "contracts/capabilities/protocols/http/account.yaml",
+			file:     "contracts/biz/protocols/http/account.yaml",
 			old:      "            201:\n              - headers:\n                  - { name: Content-Type, value: application/json, description: \"响应体媒体类型\" }",
 			new:      "            201:\n              - headers:\n                  - { name: Content-Type, value: text/html, description: \"响应体媒体类型\" }",
 			wantRule: "http-headers",
-			wantText: "response.201[0].headers[0]: Content-Type text/html is not in platform.protocol.http.response.headers[Content-Type].enum",
+			wantText: "response.201[0].headers[0]: Content-Type text/html is not in plug.protocol.http.response.headers[Content-Type].enum",
 		},
 		{
 			name:     "response content type must match data kind",
-			file:     "contracts/capabilities/protocols/http/account.yaml",
+			file:     "contracts/biz/protocols/http/account.yaml",
 			old:      "                data: { kind: json, type: data.entities.account",
 			new:      "                data: { kind: text, type: data.entities.account",
 			wantRule: "http-headers",
@@ -80,39 +80,39 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "response msg must equal wire error i18n",
-			file:     "contracts/capabilities/protocols/http/account.yaml",
-			old:      "{ code: 60002, msg: platform.i18n.account.strings.NumberTaken }",
-			new:      "{ code: 60002, msg: platform.i18n.account.strings.NotFound }",
+			file:     "contracts/biz/protocols/http/account.yaml",
+			old:      "{ code: 60002, msg: plug.i18n.account.strings.NumberTaken }",
+			new:      "{ code: 60002, msg: plug.i18n.account.strings.NotFound }",
 			wantRule: "http-errors",
-			wantText: "must equal platform.i18n.account.strings.NumberTaken",
+			wantText: "must equal plug.i18n.account.strings.NumberTaken",
 		},
 		{
 			name:     "wire error requires http code",
-			file:     "contracts/platform/protocol/http/response.yaml",
-			old:      "  platform.errors.account.errors.AccountNumberInvalid: { code: 60003, status: 422 }\n",
+			file:     "contracts/plug/protocol/http/response.yaml",
+			old:      "  plug.errors.account.errors.AccountNumberInvalid: { code: 60003, status: 422 }\n",
 			new:      "",
 			wantRule: "http-error-codes",
-			wantText: "wire error platform.errors.account.errors.AccountNumberInvalid has no errors entry",
+			wantText: "wire error plug.errors.account.errors.AccountNumberInvalid has no errors entry",
 		},
 		{
 			name:     "backend error must not be returned by flow",
-			file:     "contracts/features/flows/account.yaml",
-			old:      "          - { error: platform.errors.account.errors.AccountNumberTaken, code: 60002, sources: [ cap.protocols.http.account.paths.admin.v1.account.post.response.409 ] }",
-			new:      "          - { error: platform.errors.account.errors.AccountNotifierUnavailable, code: 60002, sources: [ cap.protocols.http.account.paths.admin.v1.account.post.response.409 ] }",
+			file:     "contracts/view/flows/account.yaml",
+			old:      "          - { error: plug.errors.account.errors.AccountNumberTaken, code: 60002, sources: [ biz.protocols.http.account.paths.admin.v1.account.post.response.409 ] }",
+			new:      "          - { error: plug.errors.account.errors.AccountNotifierUnavailable, code: 60002, sources: [ biz.protocols.http.account.paths.admin.v1.account.post.response.409 ] }",
 			wantRule: "error-kind",
-			wantText: "backend error platform.errors.account.errors.AccountNotifierUnavailable",
+			wantText: "backend error plug.errors.account.errors.AccountNotifierUnavailable",
 		},
 		{
 			name:     "frontend error must not be returned by backend step",
-			file:     "contracts/features/flows/account.yaml",
-			old:      "          - { error: platform.errors.account.errors.AccountNumberInvalid, code: 60003, sources: [ cap.protocols.http.account.paths.admin.v1.account.post.response.422 ] }",
-			new:      "          - { error: platform.errors.account.errors.AccountUserIdInvalid, code: 60003, sources: [ cap.protocols.http.account.paths.admin.v1.account.post.response.422 ] }",
+			file:     "contracts/view/flows/account.yaml",
+			old:      "          - { error: plug.errors.account.errors.AccountNumberInvalid, code: 60003, sources: [ biz.protocols.http.account.paths.admin.v1.account.post.response.422 ] }",
+			new:      "          - { error: plug.errors.account.errors.AccountUserIdInvalid, code: 60003, sources: [ biz.protocols.http.account.paths.admin.v1.account.post.response.422 ] }",
 			wantRule: "error-kind",
-			wantText: "frontend error platform.errors.account.errors.AccountUserIdInvalid",
+			wantText: "frontend error plug.errors.account.errors.AccountUserIdInvalid",
 		},
 		{
 			name:     "201 response requires Location",
-			file:     "contracts/capabilities/protocols/http/account.yaml",
+			file:     "contracts/biz/protocols/http/account.yaml",
 			old:      "                  - { name: Location, required: true, type: _types.basics.string, description: \"新账号资源地址\" }\n",
 			new:      "",
 			wantRule: "http-headers",
@@ -120,15 +120,15 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "201 Location must be required",
-			file:     "contracts/capabilities/protocols/http/account.yaml",
+			file:     "contracts/biz/protocols/http/account.yaml",
 			old:      "name: Location, required: true, type: _types.basics.string",
 			new:      "name: Location, required: false, type: _types.basics.string",
 			wantRule: "http-headers",
 			wantText: "201 response Location must be required",
 		},
 		{
-			name:     "platform response must register Deprecation and Sunset",
-			file:     "contracts/platform/protocol/http/response.yaml",
+			name:     "plug response must register Deprecation and Sunset",
+			file:     "contracts/plug/protocol/http/response.yaml",
 			old:      "  - { name: Deprecation, source: server, cors: true, description: \"deprecated operation 的 2xx 响应必填；非 2xx 平台组件不携带\" }\n",
 			new:      "",
 			wantRule: "http-headers",
@@ -136,15 +136,15 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "deprecated operation requires Deprecation and Sunset",
-			file:     "contracts/capabilities/protocols/http/account.yaml",
+			file:     "contracts/biz/protocols/http/account.yaml",
 			old:      "stability: draft",
 			new:      "stability: deprecated",
 			wantRule: "http-headers",
 			wantText: "deprecated operation 2xx response must declare Deprecation header",
 		},
 		{
-			name:     "platform response must register Retry-After",
-			file:     "contracts/platform/protocol/http/response.yaml",
+			name:     "plug response must register Retry-After",
+			file:     "contracts/plug/protocol/http/response.yaml",
 			old:      "  - { name: Retry-After, source: server, cors: true, description: \"423/429/503 必填，由平台响应组件自动注入；423 锁定、429 限流、503 不可用\" }\n",
 			new:      "",
 			wantRule: "http-headers",
@@ -152,7 +152,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "config-cross requires parseable duration default",
-			file:     "contracts/platform/configs.yaml",
+			file:     "contracts/plug/configs.yaml",
 			old:      "id: access_ttl, description: \"access JWT 有效期；必须小于 refresh_ttl\", kind: duration, default: \"15m\", persist: public",
 			new:      "id: access_ttl, description: \"access JWT 有效期；必须小于 refresh_ttl\", kind: duration, persist: public",
 			wantRule: "config-cross",
@@ -160,7 +160,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "log aspect fields must be unique inside a group",
-			file:     "contracts/platform/logs.yaml",
+			file:     "contracts/plug/logs.yaml",
 			old:      "  queries:\n",
 			new:      "  queries:\n    - { id: query, type: _types.basics.string, pii: false }\n",
 			wantRule: "schema.unique",
@@ -168,7 +168,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "backend message must be ASCII English",
-			file:     "contracts/platform/errors/account.yaml",
+			file:     "contracts/plug/errors/account.yaml",
 			old:      "    message: \"Account deletion notifier unavailable\"",
 			new:      "    message: \"Account déletion notifier unavailable\"",
 			wantRule: "error-entry-no-cjk",
@@ -176,7 +176,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "i18n fallback must equal default locale",
-			file:     "contracts/platform/i18n/_base.yaml",
+			file:     "contracts/plug/i18n/_base.yaml",
 			old:      "fallback: zh-CN",
 			new:      "fallback: en",
 			wantRule: "i18n-refs",
@@ -184,23 +184,23 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "response headers must be unique case-insensitively",
-			file:     "contracts/platform/protocol/http/response.yaml",
-			old:      "  - { name: Content-Type, source: server, cors: false, enum: [ application/json, text/plain, application/octet-stream ], description: \"有 body 时必填；值只能取本项 enum（与 platform.protocol.http.request.header_values.content-types 中非 form/multipart 项双向一致）且 kind 等于响应 body.kind\" }\n",
-			new:      "  - { name: Content-Type, source: server, cors: false, enum: [ application/json, text/plain, application/octet-stream ], description: \"有 body 时必填；值只能取本项 enum（与 platform.protocol.http.request.header_values.content-types 中非 form/multipart 项双向一致）且 kind 等于响应 body.kind\" }\n  - { name: content-type, source: server, cors: false, enum: [ application/json ], description: \"dup\" }\n",
+			file:     "contracts/plug/protocol/http/response.yaml",
+			old:      "  - { name: Content-Type, source: server, cors: false, enum: [ application/json, text/plain, application/octet-stream ], description: \"有 body 时必填；值只能取本项 enum（与 plug.protocol.http.request.header_values.content-types 中非 form/multipart 项双向一致）且 kind 等于响应 body.kind\" }\n",
+			new:      "  - { name: Content-Type, source: server, cors: false, enum: [ application/json, text/plain, application/octet-stream ], description: \"有 body 时必填；值只能取本项 enum（与 plug.protocol.http.request.header_values.content-types 中非 form/multipart 项双向一致）且 kind 等于响应 body.kind\" }\n  - { name: content-type, source: server, cors: false, enum: [ application/json ], description: \"dup\" }\n",
 			wantRule: "http-headers",
 			wantText: "headers duplicate response header content-type",
 		},
 		{
 			name:     "inits frontend flow must be unique per client",
-			file:     "contracts/platform/inits.yaml",
-			old:      "    - { id: _profile, summary: \"调用认证流程恢复当前账号\", flow: feature.flows.auth.operations.profile }",
-			new:      "    - { id: _profile, summary: \"调用认证流程恢复当前账号\", flow: feature.flows.auth.operations.profile }\n    - { id: profile2, summary: \"重复恢复当前账号\", flow: feature.flows.auth.operations.profile }",
+			file:     "contracts/plug/inits.yaml",
+			old:      "    - { id: _profile, summary: \"调用认证流程恢复当前账号\", flow: view.flows.auth.operations.profile }",
+			new:      "    - { id: _profile, summary: \"调用认证流程恢复当前账号\", flow: view.flows.auth.operations.profile }\n    - { id: profile2, summary: \"重复恢复当前账号\", flow: view.flows.auth.operations.profile }",
 			wantRule: "inits-structure",
 			wantText: "duplicate frontend flow",
 		},
 		{
 			name:     "inits methods must not declare params",
-			file:     "contracts/platform/inits.yaml",
+			file:     "contracts/plug/inits.yaml",
 			old:      "  - { id: initLogging, summary: \"初始化结构化日志\", rule: \"初始化结构化日志，加载日志级别与输出配置\" }",
 			new:      "  - { id: initLogging, summary: \"初始化结构化日志\", rule: \"初始化结构化日志，加载日志级别与输出配置\", params: [ ] }",
 			wantRule: "inits-params",
@@ -208,7 +208,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "access record optional must not overlap required",
-			file:     "contracts/platform/access.yaml",
+			file:     "contracts/plug/access.yaml",
 			old:      "      optional:\n        - before\n        - after",
 			new:      "      optional:\n        - event_id\n        - before\n        - after",
 			wantRule: "audit-policy",
@@ -216,7 +216,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "access audit storage used_by must not omit audited table user",
-			file:     "contracts/platform/access.yaml",
+			file:     "contracts/plug/access.yaml",
 			old:      "      used_by:\n        - accountDeleteBroadcast",
 			new:      "      used_by: [ ]",
 			wantRule: "access-audit-storage",
@@ -224,31 +224,31 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "access audit backend protocol must be non-GET",
-			file:     "contracts/platform/access.yaml",
-			old:      "protocol: cap.protocols.http.account.paths.admin.v1.account.post",
-			new:      "protocol: cap.protocols.http.account.paths.admin.v1.account.get",
+			file:     "contracts/plug/access.yaml",
+			old:      "protocol: biz.protocols.http.account.paths.admin.v1.account.post",
+			new:      "protocol: biz.protocols.http.account.paths.admin.v1.account.get",
 			wantRule: "access-audit",
 			wantText: "must be a non-GET HTTP operation",
 		},
 		{
 			name:     "access limit protocol must be a concrete HTTP operation id",
-			file:     "contracts/platform/access.yaml",
-			old:      "protocols: [ cap.protocols.http.account.paths.admin.v1.account.get, cap.protocols.http.account.paths.admin.v1.account.post",
-			new:      "protocols: [ cap.protocols.http.account, cap.protocols.http.account.paths.admin.v1.account.get, cap.protocols.http.account.paths.admin.v1.account.post",
+			file:     "contracts/plug/access.yaml",
+			old:      "protocols: [ biz.protocols.http.account.paths.admin.v1.account.get, biz.protocols.http.account.paths.admin.v1.account.post",
+			new:      "protocols: [ biz.protocols.http.account, biz.protocols.http.account.paths.admin.v1.account.get, biz.protocols.http.account.paths.admin.v1.account.post",
 			wantRule: "schema.pattern",
 			wantText: "does not match",
 		},
 		{
 			name:     "permission requirement protocol must reference an existing HTTP operation",
-			file:     "contracts/platform/rbac.yaml",
-			old:      "protocol: 'cap.protocols.http.account.paths.admin.v1.account.post', permissions: [ platform.rbac.permissions.accountCreate ]",
-			new:      "protocol: 'cap.protocols.http.account.paths.admin.v1.account.missing', permissions: [ platform.rbac.permissions.accountCreate ]",
+			file:     "contracts/plug/rbac.yaml",
+			old:      "protocol: 'biz.protocols.http.account.paths.admin.v1.account.post', permissions: [ plug.rbac.permissions.accountCreate ]",
+			new:      "protocol: 'biz.protocols.http.account.paths.admin.v1.account.missing', permissions: [ plug.rbac.permissions.accountCreate ]",
 			wantRule: "permission-requirement-sync",
 			wantText: "references unknown HTTP operation",
 		},
 		{
 			name:     "permission used_count must equal requirement references",
-			file:     "contracts/platform/rbac.yaml",
+			file:     "contracts/plug/rbac.yaml",
 			old:      `id: dictionaryCreate, resource: dictionary, action: create, description: "创建字典", used_count: 1`,
 			new:      `id: dictionaryCreate, resource: dictionary, action: create, description: "创建字典", used_count: 2`,
 			wantRule: "permission-used-count",
@@ -256,7 +256,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "permission used_count must satisfy min_count",
-			file:     "contracts/platform/rbac.yaml",
+			file:     "contracts/plug/rbac.yaml",
 			old:      `id: dictionaryCreate, resource: dictionary, action: create, description: "创建字典", used_count: 1`,
 			new:      `id: dictionaryCreate, resource: dictionary, action: create, description: "创建字典", used_count: 0`,
 			wantRule: "schema.range",
@@ -264,55 +264,55 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "duplicate page widget id across slots",
-			file:     "contracts/features/pages/not_found.yaml",
+			file:     "contracts/view/pages/not_found.yaml",
 			old:      "  header: [ ]\n",
-			new:      "  header:\n    - id: backBtn\n      summary: \"重复的页脚按钮 ID\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, action: feature.pages.not_found.actions.back, summary: \"返回上一页\" }\n",
+			new:      "  header:\n    - id: backBtn\n      summary: \"重复的页脚按钮 ID\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, action: view.pages.not_found.actions.back, summary: \"返回上一页\" }\n",
 			wantRule: "page-structure",
 			wantText: "duplicate widget id backBtn",
 		},
 		{
 			name:     "topic subscriber must exist",
-			file:     "contracts/features/topics.yaml",
-			old:      "      - feature.pages.account_detail.actions.refreshAfterDelete\n",
-			new:      "      - feature.pages.account_detail.actions.ghostSubscriber\n",
+			file:     "contracts/view/topics.yaml",
+			old:      "      - view.pages.account_detail.actions.refreshAfterDelete\n",
+			new:      "      - view.pages.account_detail.actions.ghostSubscriber\n",
 			wantRule: "topic-structure",
-			wantText: "subscribers [feature.pages.account_detail.actions.ghostSubscriber] do not match container info.topics [feature.pages.account_detail.actions.refreshAfterDelete]",
+			wantText: "subscribers [view.pages.account_detail.actions.ghostSubscriber] do not match container info.topics [view.pages.account_detail.actions.refreshAfterDelete]",
 		},
 		{
 			name:     "duplicate page route entry",
-			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "      - {action: feature.pages.account_create.actions.submit.steps.navigate, value: default}\n",
-			new:      "      - { action: feature.pages.account_create.actions.submit.steps.navigate, value: default }\n      - { action: feature.pages.account_create.actions.submit.steps.navigate, value: default }\n",
+			file:     "contracts/view/pages/account_detail.yaml",
+			old:      "      - {action: view.pages.account_create.actions.submit.steps.navigate, value: default}\n",
+			new:      "      - { action: view.pages.account_create.actions.submit.steps.navigate, value: default }\n      - { action: view.pages.account_create.actions.submit.steps.navigate, value: default }\n",
 			wantRule: "page-refs",
 			wantText: "info.routes.entry is stale",
 		},
 		{
 			name:     "duplicate route id across categories",
-			file:     "contracts/features/routes.yaml",
-			old:      "    - { title: \"字典列表\", id: dictionary_list, path: /dictionary, page: feature.pages.dictionary_list }\n",
-			new:      "    - { title: \"字典列表\", id: account_list, path: /dictionary, page: feature.pages.dictionary_list }\n",
+			file:     "contracts/view/routes.yaml",
+			old:      "    - { title: \"字典列表\", id: dictionary_list, path: /dictionary, page: view.pages.dictionary_list }\n",
+			new:      "    - { title: \"字典列表\", id: account_list, path: /dictionary, page: view.pages.dictionary_list }\n",
 			wantRule: "route-structure",
 			wantText: "duplicate route id account_list in client admin",
 		},
 		{
 			name:     "duplicate route path",
-			file:     "contracts/features/routes.yaml",
-			old:      "    - { title: \"字典列表\", id: dictionary_list, path: /dictionary, page: feature.pages.dictionary_list }\n",
-			new:      "    - { title: \"字典列表\", id: dictionary_list, path: /account, page: feature.pages.dictionary_list }\n",
+			file:     "contracts/view/routes.yaml",
+			old:      "    - { title: \"字典列表\", id: dictionary_list, path: /dictionary, page: view.pages.dictionary_list }\n",
+			new:      "    - { title: \"字典列表\", id: dictionary_list, path: /account, page: view.pages.dictionary_list }\n",
 			wantRule: "route-structure",
 			wantText: "duplicate route path /account",
 		},
 		{
 			name:     "page operations input must be an operation param",
-			file:     "contracts/features/pages/account_create.yaml",
+			file:     "contracts/view/pages/account_create.yaml",
 			old:      "          - {id: number, value: params.number, description: \"输入 number\"}\n",
 			new:      "          - { id: ghost, value: params.number, description: \"输入 number\" }\n",
 			wantRule: "page-params",
-			wantText: "input ghost is not a parameter of feature.flows.account.operations.create",
+			wantText: "input ghost is not a parameter of view.flows.account.operations.create",
 		},
 		{
 			name:     "page operation input type must match operation param",
-			file:     "contracts/features/pages/dictionary_detail.yaml",
+			file:     "contracts/view/pages/dictionary_detail.yaml",
 			old:      "          - {id: parentID, value: params.id, description: \"输入 parent_id\"}\n",
 			new:      "          - {id: parentID, value: params.offset, description: \"输入 parent_id\"}\n",
 			wantRule: "page-params",
@@ -320,23 +320,23 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "page error must belong to operation error closure",
-			file:     "contracts/features/pages/account_create.yaml",
-			old:      "          - error: platform.errors.account.errors.AccountUserIdInvalid\n",
-			new:      "          - error: platform.errors.base.errors.CommonForbidden\n",
+			file:     "contracts/view/pages/account_create.yaml",
+			old:      "          - error: plug.errors.account.errors.AccountUserIdInvalid\n",
+			new:      "          - error: plug.errors.base.errors.CommonForbidden\n",
 			wantRule: "page-lifecycle",
-			wantText: "error platform.errors.base.errors.CommonForbidden is not in operation feature.flows.account.operations.create error closure",
+			wantText: "error plug.errors.base.errors.CommonForbidden is not in operation view.flows.account.operations.create error closure",
 		},
 		{
 			name:     "page lifecycle must map missing operation error",
-			file:     "contracts/features/pages/account_create.yaml",
-			old:      "          - error: platform.errors.account.errors.AccountUserIdInvalid\n",
-			new:      "          - error: platform.errors.account.errors.AccountNicknameInvalid\n",
+			file:     "contracts/view/pages/account_create.yaml",
+			old:      "          - error: plug.errors.account.errors.AccountUserIdInvalid\n",
+			new:      "          - error: plug.errors.account.errors.AccountNicknameInvalid\n",
 			wantRule: "page-lifecycle",
-			wantText: "error platform.errors.account.errors.AccountUserIdInvalid from operation feature.flows.account.operations.create is not mapped by this step",
+			wantText: "error plug.errors.account.errors.AccountUserIdInvalid from operation view.flows.account.operations.create is not mapped by this step",
 		},
 		{
 			name:     "page info params source type must match operation param",
-			file:     "contracts/features/pages/dictionary_detail.yaml",
+			file:     "contracts/view/pages/dictionary_detail.yaml",
 			old:      "      - {id: id, type: _types.customs.Id, required: true, description: \"字典节点 ID\"}\n",
 			new:      "      - {id: id, type: _types.basics.integer.32, required: true, description: \"字典节点 ID\"}\n",
 			wantRule: "page-params",
@@ -344,30 +344,30 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "page actions error must belong to target action error closure",
-			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "          - error: platform.errors.base.errors.CommonForbidden\n            code: 10003\n            show: { kind: alert, title: \"无权限查看账号\", target: feature.popups.common_alert }\n",
-			new:      "          - error: platform.errors.account.errors.AccountUserIdInvalid\n            code: 10003\n            show: { kind: alert, title: \"无权限查看账号\", target: feature.popups.common_alert }\n",
+			file:     "contracts/view/pages/account_detail.yaml",
+			old:      "          - error: plug.errors.base.errors.CommonForbidden\n            code: 10003\n            show: { kind: alert, title: \"无权限查看账号\", target: view.popups.common_alert }\n",
+			new:      "          - error: plug.errors.account.errors.AccountUserIdInvalid\n            code: 10003\n            show: { kind: alert, title: \"无权限查看账号\", target: view.popups.common_alert }\n",
 			wantRule: "page-lifecycle",
-			wantText: "error platform.errors.account.errors.AccountUserIdInvalid is not in feature.pages.account_detail.actions.loadDetail error closure",
+			wantText: "error plug.errors.account.errors.AccountUserIdInvalid is not in view.pages.account_detail.actions.loadDetail error closure",
 		},
 		{
 			name:     "page actions lifecycle must map missing target action error",
-			file:     "contracts/features/pages/account_detail.yaml",
-			old:      "          - error: platform.errors.account.errors.AccountNotFound\n            code: 60001\n            show: { kind: alert, title: \"账号不存在\", target: feature.popups.common_alert }\n            sources:\n              - feature.pages.account_detail.actions.loadDetail.steps.load\n",
-			new:      "          - error: platform.errors.base.errors.CommonForbidden\n            code: 60001\n            show: { kind: alert, title: \"账号不存在\", target: feature.popups.common_alert }\n            sources:\n              - feature.pages.account_detail.actions.loadDetail.steps.load\n",
+			file:     "contracts/view/pages/account_detail.yaml",
+			old:      "          - error: plug.errors.account.errors.AccountNotFound\n            code: 60001\n            show: { kind: alert, title: \"账号不存在\", target: view.popups.common_alert }\n            sources:\n              - view.pages.account_detail.actions.loadDetail.steps.load\n",
+			new:      "          - error: plug.errors.base.errors.CommonForbidden\n            code: 60001\n            show: { kind: alert, title: \"账号不存在\", target: view.popups.common_alert }\n            sources:\n              - view.pages.account_detail.actions.loadDetail.steps.load\n",
 			wantRule: "page-lifecycle",
-			wantText: "error platform.errors.account.errors.AccountNotFound from feature.pages.account_detail.actions.loadDetail is not mapped by this step",
+			wantText: "error plug.errors.account.errors.AccountNotFound from view.pages.account_detail.actions.loadDetail is not mapped by this step",
 		},
 		{
 			name:     "page action call input must be a target param",
-			file:     "contracts/features/pages/account_detail.yaml",
+			file:     "contracts/view/pages/account_detail.yaml",
 			old:      "          - {id: id, value: params.id, description: \"账号 ID\"}\n",
 			new:      "          - {id: ghost, value: params.id, description: \"账号 ID\"}\n",
 			wantRule: "page-action-call",
-			wantText: "input ghost is not a parameter of feature.pages.account_detail.actions.loadDetail",
+			wantText: "input ghost is not a parameter of view.pages.account_detail.actions.loadDetail",
 		}, {
 			name:     "page mechanical summary copy",
-			file:     "contracts/features/pages/not_found.yaml",
+			file:     "contracts/view/pages/not_found.yaml",
 			old:      "      summary: \"页面不存在时的空态提示\"\n",
 			new:      "      summary: \"字段展示：标题\"\n",
 			wantRule: "page-copy",
@@ -375,7 +375,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "page action param must be consumed",
-			file:     "contracts/features/pages/account_detail.yaml",
+			file:     "contracts/view/pages/account_detail.yaml",
 			old:      "          - {id: id, value: params.id, description: \"输入 id\"}\n",
 			new:      "          - {id: id, value: params.other, description: \"输入 id\"}\n",
 			wantRule: "page-field-binding",
@@ -383,7 +383,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "edit source field must be consumed by step input",
-			file:     "contracts/features/pages/account_create.yaml",
+			file:     "contracts/view/pages/account_create.yaml",
 			old:      "          - {id: number, value: params.number, description: \"输入 number\"}\n",
 			new:      "          - {id: number, value: params.nickname, description: \"输入 number\"}\n",
 			wantRule: "page-field-refs",
@@ -391,7 +391,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "flow backend input must be exposed by protocol",
-			file:     "contracts/features/flows/account.yaml",
+			file:     "contracts/view/flows/account.yaml",
 			old:      "          - { id: status, value: params.status, description: \"状态筛选\" }\n",
 			new:      "          - { id: ghost, value: params.status, description: \"状态筛选\" }\n",
 			wantRule: "flow-step-protocol",
@@ -399,11 +399,11 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		},
 		{
 			name:     "wire mappings target list must not be empty",
-			file:     "contracts/platform/protocol/http/response.yaml",
-			old:      "  platform.errors.base.errors.CommonInternal:\n    - platform.errors.account.errors.AccountNotifierUnavailable\n    - platform.errors.system.errors.InfraDbConstraintViolated",
-			new:      "  platform.errors.base.errors.CommonInternal: [ ]",
+			file:     "contracts/plug/protocol/http/response.yaml",
+			old:      "  plug.errors.base.errors.CommonInternal:\n    - plug.errors.account.errors.AccountNotifierUnavailable\n    - plug.errors.system.errors.InfraDbConstraintViolated",
+			new:      "  plug.errors.base.errors.CommonInternal: [ ]",
 			wantRule: "http-error-codes",
-			wantText: "wire_mappings.platform.errors.base.errors.CommonInternal must not be empty",
+			wantText: "wire_mappings.plug.errors.base.errors.CommonInternal must not be empty",
 		},
 	}
 	sources := map[string]string{}
@@ -431,7 +431,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 					body = sources[tc.file]
 				}
 				oldText, newText := tc.old, tc.new
-				if strings.HasPrefix(tc.file, "contracts/features/") {
+				if strings.HasPrefix(tc.file, "contracts/view/") {
 					oldText = string(yamlstyle.SpaceFlowCollections([]byte(oldText)))
 					newText = string(yamlstyle.SpaceFlowCollections([]byte(newText)))
 				}
@@ -465,13 +465,13 @@ func planContractMutationBatches(cases []contractMutationCase, sources map[strin
 	var remaining []contractMutationCase
 	for _, tc := range cases {
 		// 这些 mutation 会破坏全局 schema/HTTP 基础数据，使同批其它规则的诊断被抑制，必须逐条运行。
-		if tc.file == "contracts/capabilities/protocols/http/account.yaml" ||
+		if tc.file == "contracts/biz/protocols/http/account.yaml" ||
 			strings.HasPrefix(tc.name, "page action call ") ||
 			strings.HasPrefix(tc.name, "page error must ") ||
 			strings.HasPrefix(tc.name, "page widget ") ||
 			strings.HasPrefix(tc.name, "flow frontend step id ") ||
 			strings.HasSuffix(tc.name, "error source must produce error") ||
-			(tc.file == "contracts/platform/protocol/http/response.yaml" && tc.name == "wire mappings target list must not be empty") {
+			(tc.file == "contracts/plug/protocol/http/response.yaml" && tc.name == "wire mappings target list must not be empty") {
 			batches = append(batches, []contractMutationCase{tc})
 			continue
 		}
@@ -508,7 +508,7 @@ func TestHTTPHeaderEnumMutationReportsSingleHTTPHeadersError(t *testing.T) {
 	root := repoRoot(t)
 	tmp := t.TempDir()
 	copyTree(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
-	path := filepath.Join(tmp, "contracts/capabilities/protocols/http/account.yaml")
+	path := filepath.Join(tmp, "contracts/biz/protocols/http/account.yaml")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
@@ -522,7 +522,7 @@ func TestHTTPHeaderEnumMutationReportsSingleHTTPHeadersError(t *testing.T) {
 		t.Fatal(err)
 	}
 	errs := RunWithOptions(tmp, Options{AllowMissingRuleTests: true, SkipCodeLayout: true})
-	if len(errs) != 1 || !strings.Contains(errs[0], "[http-headers]") || !strings.Contains(errs[0], "is not in platform.protocol.http.request.headers[Content-Type].enum") {
+	if len(errs) != 1 || !strings.Contains(errs[0], "[http-headers]") || !strings.Contains(errs[0], "is not in plug.protocol.http.request.headers[Content-Type].enum") {
 		t.Fatalf("media type enum violation must yield exactly one http-headers error, got %d: %v", len(errs), errs)
 	}
 }

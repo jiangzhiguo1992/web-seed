@@ -60,7 +60,7 @@ func TestMissingGeneratedUsedByIsRequired(t *testing.T) {
 	}
 	doc := minimalTableDoc()
 	doc["constraints"] = []any{map[string]any{
-		"id": "ck_x", "expr": "x > 0", "on_violation": "platform.errors.base.errors.CommonInternal",
+		"id": "ck_x", "expr": "x > 0", "on_violation": "plug.errors.base.errors.CommonInternal",
 	}}
 	c := &Checker{}
 	c.validateDoc(doc, schema.Fields, "contracts/data/tables/x.yaml")
@@ -100,12 +100,12 @@ func TestValidationRefs(t *testing.T) {
 	}}
 	c := &Checker{
 		entities:       map[string]*entityInfo{"data.entities.x": e},
-		methodReturns:  map[string]map[string]returnType{"cap.services.x.services.get": {}},
-		serviceQueries: map[string]map[string]bool{"cap.services.x.services.get": {"data.queries.x.queries.Get": true}},
+		methodReturns:  map[string]map[string]returnType{"biz.services.x.services.get": {}},
+		serviceQueries: map[string]map[string]bool{"biz.services.x.services.get": {"data.queries.x.queries.Get": true}},
 		queryTables:    map[string]map[string]bool{"data.queries.x.queries.Get": {"data.tables.x": true}},
-		serviceStepIDs: map[string]bool{"cap.services.x.services.get.steps.load": true},
-		stepService:    map[string]string{"cap.services.x.services.get.steps.load": "cap.services.x.services.get"},
-		validationRefs: map[string]map[string]bool{"data.entities.x.validation.missing": {"cap.services.x.services.get.steps.load": true}},
+		serviceStepIDs: map[string]bool{"biz.services.x.services.get.steps.load": true},
+		stepService:    map[string]string{"biz.services.x.services.get.steps.load": "biz.services.x.services.get"},
+		validationRefs: map[string]map[string]bool{"data.entities.x.validation.missing": {"biz.services.x.services.get.steps.load": true}},
 	}
 	c.checkValidationRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[entity-validation-ref]") {
@@ -114,7 +114,7 @@ func TestValidationRefs(t *testing.T) {
 	mustContainRule(t, c.errs, "entity-validation-ref")
 
 	c.errs = nil
-	c.validationRefs = map[string]map[string]bool{"data.entities.x.validation.v": {"cap.services.x.services.get.steps.load": true}}
+	c.validationRefs = map[string]map[string]bool{"data.entities.x.validation.v": {"biz.services.x.services.get.steps.load": true}}
 	c.queryTables = map[string]map[string]bool{"data.queries.x.queries.Get": {"data.tables.y": true}}
 	c.checkValidationRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "does not query entity table") {
@@ -123,12 +123,12 @@ func TestValidationRefs(t *testing.T) {
 
 	// 跨模块 service：模块不参与归属判断，只要它查询实体主表即可。
 	c.errs = nil
-	c.methodReturns["cap.services.other.services.get"] = map[string]returnType{}
-	c.serviceQueries["cap.services.other.services.get"] = map[string]bool{"data.queries.other.queries.Get": true}
+	c.methodReturns["biz.services.other.services.get"] = map[string]returnType{}
+	c.serviceQueries["biz.services.other.services.get"] = map[string]bool{"data.queries.other.queries.Get": true}
 	c.queryTables["data.queries.other.queries.Get"] = map[string]bool{"data.tables.x": true}
-	c.serviceStepIDs["cap.services.other.services.get.steps.load"] = true
-	c.stepService["cap.services.other.services.get.steps.load"] = "cap.services.other.services.get"
-	c.validationRefs = map[string]map[string]bool{"data.entities.x.validation.v": {"cap.services.other.services.get.steps.load": true}}
+	c.serviceStepIDs["biz.services.other.services.get.steps.load"] = true
+	c.stepService["biz.services.other.services.get.steps.load"] = "biz.services.other.services.get"
+	c.validationRefs = map[string]map[string]bool{"data.entities.x.validation.v": {"biz.services.other.services.get.steps.load": true}}
 	c.checkValidationRefs()
 	if len(c.errs) != 0 {
 		t.Fatalf("cross-module service rejected: %v", c.errs)
@@ -136,14 +136,14 @@ func TestValidationRefs(t *testing.T) {
 
 	c.errs = nil
 	c.queryTables["data.queries.other.queries.Get"] = map[string]bool{"data.tables.y": true}
-	c.validationRefs = map[string]map[string]bool{"data.entities.x.validation.v": {"cap.services.other.services.get.steps.load": true}}
+	c.validationRefs = map[string]map[string]bool{"data.entities.x.validation.v": {"biz.services.other.services.get.steps.load": true}}
 	c.checkValidationRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "does not query entity table") {
 		t.Fatalf("cross-module service without entity query not reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	c.validationRefs = map[string]map[string]bool{"data.entities.x.validation.v": {"cap.services.other.services.get.steps.missing": true}}
+	c.validationRefs = map[string]map[string]bool{"data.entities.x.validation.v": {"biz.services.other.services.get.steps.missing": true}}
 	c.checkValidationRefs()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown step") {
 		t.Fatalf("unknown step not reported: %v", c.errs)

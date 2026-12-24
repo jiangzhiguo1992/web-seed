@@ -19,7 +19,7 @@ func loadStepClosure(root string, serviceTarget scanTarget) (*stepclosure.Model,
 	for typ, dst := range map[string]*[]string{
 		"data.queries":   &sources.Queries,
 		"data.entities":  &sources.Entities,
-		"cap.lifecycles": &sources.Lifecycles,
+		"biz.lifecycles": &sources.Lifecycles,
 		"data.tables":    &sources.Tables,
 	} {
 		target, err := resolveTarget(root, typ)
@@ -29,13 +29,13 @@ func loadStepClosure(root string, serviceTarget scanTarget) (*stepclosure.Model,
 		*dst = glob(root, filepath.Join(target.dir, target.glob))
 	}
 	// 队列/cron 与外部协议可为空夹具缺省；生产仓库按 meta targets 全量加载。
-	if target, err := resolveSingletonTarget(root, "cap.queues"); err == nil {
+	if target, err := resolveSingletonTarget(root, "biz.queues"); err == nil {
 		sources.Queues = glob(root, filepath.Join(target.dir, target.glob))
 	}
-	if target, err := resolveSingletonTarget(root, "cap.crons"); err == nil {
+	if target, err := resolveSingletonTarget(root, "biz.crons"); err == nil {
 		sources.Crons = glob(root, filepath.Join(target.dir, target.glob))
 	}
-	if target, err := resolveTarget(root, "cap.protocols.external"); err == nil {
+	if target, err := resolveTarget(root, "biz.protocols.external"); err == nil {
 		sources.ExternalProtocols = glob(root, filepath.Join(target.dir, target.glob))
 	}
 	return stepclosure.Load(sources)

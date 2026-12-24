@@ -24,7 +24,6 @@ type legacyTerm struct {
 var legacyTerms = []legacyTerm{
 	{"presentation", "v9 已删除 info.presentation", ""},
 	{"refs", "v9 已删除 info.refs", ""},
-	{"capability", "页面引用应写 service/operation", ""},
 	{"available_when", "页面动作已删除 available_when", ""},
 	{"receivers", "v9 已删除 receivers", ""},
 	{"childrens", "字段名应为 children", ""},
@@ -39,17 +38,17 @@ var legacyTerms = []legacyTerm{
 	{"routes.overlay", "页面弹框引用已更名为 routes.popups", "pages"},
 	{"page_widget.props", "页面 widget 已改用 bind，类型与字段位于 sources.actions[].schema", ""},
 	{"props.fields", "页面 widget 不再声明 props.fields", "pages"},
-	{"kind=perm", "页面动作不再使用 kind=perm，权限由 feature.flows step.permissions 承载", "pages"},
+	{"kind=perm", "页面动作不再使用 kind=perm，权限由 view.flows step.permissions 承载", "pages"},
 	{"steps.permissions", "页面动作步骤已移除 permissions", "pages"},
 	{"close_self", "关闭当前页面使用 views.kind=page_out/iframe_out/popup_out", ""},
 	{"close_page", "关闭其他页面使用 views.kind=page_out/iframe_out/popup_out", ""},
 	{"open_page", "打开页面、iframe、弹框分别使用 page_in/iframe_in/popup_in", ""},
-	{"pipelines", "flow 已删除 pipelines；operation 是唯一入口", "feature.flows"},
-	{"when.expr", "when 分支改用 description 软约束描述", "feature.flows"},
+	{"pipelines", "flow 已删除 pipelines；operation 是唯一入口", "view.flows"},
+	{"when.expr", "when 分支改用 description 软约束描述", "view.flows"},
 }
 
 var externalRoots = map[string]bool{
-	"data": true, "cap": true, "feature": true, "platform": true,
+	"data": true, "biz": true, "view": true, "plug": true,
 	"meta": true, "project": true, "_types": true, "http": true, "https": true,
 	"openapi": true, "json": true, "jwt": true, "rfc3339": true, "sql": true,
 	"go": true, "ts": true, "ui": true, "api": true, "pii": true, "db": true,
@@ -204,7 +203,7 @@ func loadMetaSchemas(root string) ([]*schemaText, error) {
 
 func skipType(typ string) bool {
 	switch typ {
-	case "styles", "widgets", "types", "platform.errors":
+	case "styles", "widgets", "types", "plug.errors":
 		return true
 	}
 	return false
@@ -309,7 +308,7 @@ func skipToken(segs []string, enumValues map[string]bool) bool {
 
 func pathMatches(tok []string, paths map[string]bool) bool {
 	if len(tok) > 1 && (tok[0] == "permissions" && tok[1] == "boundaries") {
-		return true // platform.rbac 的跨契约路径
+		return true // plug.rbac 的跨契约路径
 	}
 	candidates := [][]string{tok}
 	if len(tok) > 1 {

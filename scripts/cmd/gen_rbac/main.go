@@ -1,4 +1,4 @@
-// gen_rbac 把 platform.rbac 投影为人读的 RBAC 总览（权限点目录与三类权限要求索引）。
+// gen_rbac 把 plug.rbac 投影为人读的 RBAC 总览（权限点目录与三类权限要求索引）。
 //
 // 只读 contracts/；生成物写 docs/contracts/generated/rbac.md。
 package main
@@ -89,7 +89,7 @@ func esc(s string) string {
 }
 
 func generate(root string) ([]byte, error) {
-	raw, err := os.ReadFile(filepath.Join(root, "contracts/platform/rbac.yaml"))
+	raw, err := os.ReadFile(filepath.Join(root, "contracts/plug/rbac.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +104,7 @@ func generate(root string) ([]byte, error) {
 
 	var b strings.Builder
 	b.WriteString("# RBAC 总览\n\n")
-	b.WriteString("> 本文件由 `make gen-rbac` 生成，禁止手改。来源：`contracts/platform/rbac.yaml`。\n")
+	b.WriteString("> 本文件由 `make gen-rbac` 生成，禁止手改。来源：`contracts/plug/rbac.yaml`。\n")
 	b.WriteString("> 权限点目录是唯一授权词表；权限由三类载体声明，并以 `requirements.actions` / `requirements.protocols` / `requirements.services` 三组做双向索引。\n")
 	b.WriteString("> `permissions[].used_count` 是引用该权限的 requirements 条目引用次数，由 `gen-graph` 统计写回，禁止手改。\n\n")
 	b.WriteString("## 统计\n\n")

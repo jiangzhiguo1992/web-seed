@@ -549,20 +549,20 @@ func TestEntityModelTableDuplicateRejectedBySchema(t *testing.T) {
 
 func TestEntityValidationUsedBy(t *testing.T) {
 	c := &Checker{
-		methodReturns:  map[string]map[string]returnType{"cap.services.x.services.get": {}},
-		serviceQueries: map[string]map[string]bool{"cap.services.x.services.get": {"data.queries.x.queries.Get": true}},
+		methodReturns:  map[string]map[string]returnType{"biz.services.x.services.get": {}},
+		serviceQueries: map[string]map[string]bool{"biz.services.x.services.get": {"data.queries.x.queries.Get": true}},
 		queryTables:    map[string]map[string]bool{"data.queries.x.queries.Get": {"data.tables.x": true}},
-		serviceStepIDs: map[string]bool{"cap.services.x.services.get.steps.load": true, "cap.services.x.services.missing.steps.load": true},
+		serviceStepIDs: map[string]bool{"biz.services.x.services.get.steps.load": true, "biz.services.x.services.missing.steps.load": true},
 		stepService: map[string]string{
-			"cap.services.x.services.get.steps.load":     "cap.services.x.services.get",
-			"cap.services.x.services.missing.steps.load": "cap.services.x.services.missing",
+			"biz.services.x.services.get.steps.load":     "biz.services.x.services.get",
+			"biz.services.x.services.missing.steps.load": "biz.services.x.services.missing",
 		},
-		validationRefs: map[string]map[string]bool{"data.entities.x.validation.v": {"cap.services.x.services.get.steps.load": true}},
+		validationRefs: map[string]map[string]bool{"data.entities.x.validation.v": {"biz.services.x.services.get.steps.load": true}},
 	}
 	e := &entityInfo{ID: "data.entities.x", Rel: "x.yaml", Primary: "data.tables.x", Doc: map[string]any{
 		"validation": []any{map[string]any{
-			"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.errors.CommonInternal",
-			"used_by": []any{"cap.services.x.services.get.steps.load"},
+			"id": "v", "expr": "x > 0", "on_violation": "plug.errors.base.errors.CommonInternal",
+			"used_by": []any{"biz.services.x.services.get.steps.load"},
 		}},
 	}}
 	c.checkEntityValidation(e)
@@ -572,8 +572,8 @@ func TestEntityValidationUsedBy(t *testing.T) {
 
 	c.errs = nil
 	e.Doc["validation"] = []any{map[string]any{
-		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.errors.CommonInternal",
-		"used_by": []any{"cap.services.x.services.missing.steps.load"},
+		"id": "v", "expr": "x > 0", "on_violation": "plug.errors.base.errors.CommonInternal",
+		"used_by": []any{"biz.services.x.services.missing.steps.load"},
 	}}
 	c.checkEntityValidation(e)
 	if got := entityErrs(c); !strings.Contains(got, "unknown service") || !strings.Contains(got, "[entity-validation-used-by]") {
@@ -581,10 +581,10 @@ func TestEntityValidationUsedBy(t *testing.T) {
 	}
 
 	c.errs = nil
-	c.serviceQueries["cap.services.x.services.get"] = map[string]bool{}
+	c.serviceQueries["biz.services.x.services.get"] = map[string]bool{}
 	e.Doc["validation"] = []any{map[string]any{
-		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.base.errors.CommonInternal",
-		"used_by": []any{"cap.services.x.services.get.steps.load"},
+		"id": "v", "expr": "x > 0", "on_violation": "plug.errors.base.errors.CommonInternal",
+		"used_by": []any{"biz.services.x.services.get.steps.load"},
 	}}
 	c.checkEntityValidation(e)
 	if !strings.Contains(entityErrs(c), "does not query entity table") {
@@ -594,8 +594,8 @@ func TestEntityValidationUsedBy(t *testing.T) {
 	c.errs = nil
 	c.errCodeSet = map[string]bool{"CommonInternal": true}
 	e.Doc["validation"] = []any{map[string]any{
-		"id": "v", "expr": "x > 0", "on_violation": "platform.errors.x.errors.Missing",
-		"used_by": []any{"cap.services.x.services.get.steps.load"},
+		"id": "v", "expr": "x > 0", "on_violation": "plug.errors.x.errors.Missing",
+		"used_by": []any{"biz.services.x.services.get.steps.load"},
 	}}
 	c.checkEntityValidation(e)
 	if !strings.Contains(entityErrs(c), "[entity-validation]") {
@@ -606,8 +606,8 @@ func TestEntityValidationUsedBy(t *testing.T) {
 func TestColumnsReturnShape(t *testing.T) {
 	c := &Checker{tableColumns: map[string]map[string]columnMeta{
 		"data.tables.x": {"id": {typ: "integer", primaryKey: true}},
-	}, tableOwners: map[string]string{"data.tables.x": "platform.registry.modules.x"}}
-	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "platform.registry.modules.x", Targets: []string{"data.tables.x"},
+	}, tableOwners: map[string]string{"data.tables.x": "plug.registry.modules.x"}}
+	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "plug.registry.modules.x", Targets: []string{"data.tables.x"},
 		Returns: []queryReturn{{Name: "row", Kind: "columns"}, {Name: "err", Kind: "error"}}}
 	c.checkQueryReturns(q)
 	if !strings.Contains(entityErrs(c), "kind=columns requires columns") {
@@ -762,7 +762,7 @@ func TestQueryEntityAndColumnsSensitivity(t *testing.T) {
 		return f
 	}()
 	e := &entityInfo{
-		ID: "data.entities.account", OwnerModule: "platform.registry.modules.account",
+		ID: "data.entities.account", OwnerModule: "plug.registry.modules.account",
 		Tables: []string{"data.tables.account"}, Primary: "data.tables.account",
 		Fields: []entityFieldInfo{
 			scalarField("ID", "string", "data.tables.account", "id"),
@@ -775,11 +775,11 @@ func TestQueryEntityAndColumnsSensitivity(t *testing.T) {
 			"id": {typ: "string", primaryKey: true}, "nickname": {typ: "string"},
 			"secret": {typ: "string", sensitivity: sensitivitySecret},
 		}},
-		tableOwners: map[string]string{"data.tables.account": "platform.registry.modules.account"},
+		tableOwners: map[string]string{"data.tables.account": "plug.registry.modules.account"},
 		entities:    map[string]*entityInfo{"data.entities.account": e},
 	}
 	q := &queryInfo{
-		ID: "data.queries.account.queries.Get", File: "account.yaml", OwnerModule: "platform.registry.modules.other",
+		ID: "data.queries.account.queries.Get", File: "account.yaml", OwnerModule: "plug.registry.modules.other",
 		Targets: []string{"data.tables.account"},
 		Returns: []queryReturn{{Name: "account", Kind: "entity", Entity: "data.entities.account"}, {Name: "err", Kind: "error"}},
 	}
@@ -796,7 +796,7 @@ func TestQueryEntityAndColumnsSensitivity(t *testing.T) {
 
 	c.errs = nil
 	q = &queryInfo{
-		ID: "data.queries.account.queries.Cols", File: "account.yaml", OwnerModule: "platform.registry.modules.other",
+		ID: "data.queries.account.queries.Cols", File: "account.yaml", OwnerModule: "plug.registry.modules.other",
 		Targets: []string{"data.tables.account"},
 		Returns: []queryReturn{{Name: "row", Kind: "columns", Columns: []string{"data.tables.account.columns.secret"}}, {Name: "err", Kind: "error"}},
 	}
@@ -806,7 +806,7 @@ func TestQueryEntityAndColumnsSensitivity(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.OwnerModule = "platform.registry.modules.account"
+	q.OwnerModule = "plug.registry.modules.account"
 	c.checkQueryReturns(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("same-module columns secret reported: %v", c.errs)
@@ -821,7 +821,7 @@ func TestColumnProjectionMultiTableQualified(t *testing.T) {
 		},
 		tableOwners: map[string]string{"data.tables.a": "x", "data.tables.b": "x"},
 	}
-	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "platform.registry.modules.x",
+	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "plug.registry.modules.x",
 		Targets: []string{"data.tables.a", "data.tables.b"}}
 
 	c.checkColumnProjection("q", q, []string{
@@ -845,7 +845,7 @@ func TestColumnProjectionMultiTableQualified(t *testing.T) {
 }
 
 func TestEntityExprSecretSensitivity(t *testing.T) {
-	e := &entityInfo{ID: "data.entities.x", OwnerModule: "platform.registry.modules.account", Tables: []string{"data.tables.x"}, Primary: "data.tables.x",
+	e := &entityInfo{ID: "data.entities.x", OwnerModule: "plug.registry.modules.account", Tables: []string{"data.tables.x"}, Primary: "data.tables.x",
 		Fields: []entityFieldInfo{
 			func() entityFieldInfo {
 				f := scalarField("ID", "string", "data.tables.x", "id")
@@ -857,7 +857,7 @@ func TestEntityExprSecretSensitivity(t *testing.T) {
 	c := &Checker{tableColumns: map[string]map[string]columnMeta{
 		"data.tables.x": {"id": {typ: "string", primaryKey: true}},
 	}}
-	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "platform.registry.modules.other", Targets: []string{"data.tables.x"},
+	q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "plug.registry.modules.other", Targets: []string{"data.tables.x"},
 		Returns: []queryReturn{{Name: "x", Kind: "entity", Entity: "data.entities.x"}, {Name: "err", Kind: "error"}}}
 	c.checkEntitySecretProjection("q", q, e)
 	if !strings.Contains(entityErrs(c), "[query-sensitive-columns]") || !strings.Contains(entityErrs(c), "source.description secret") {
@@ -865,7 +865,7 @@ func TestEntityExprSecretSensitivity(t *testing.T) {
 	}
 
 	c.errs = nil
-	q.OwnerModule = "platform.registry.modules.account"
+	q.OwnerModule = "plug.registry.modules.account"
 	c.checkEntitySecretProjection("q", q, e)
 	if len(c.errs) != 0 {
 		t.Fatalf("same-module expr secret reported: %v", c.errs)
@@ -899,7 +899,7 @@ func TestSecretEntityProjectionBoundary(t *testing.T) {
 		if len(secretRefs) == 0 {
 			t.Fatalf("%s: expected at least one secret field", id)
 		}
-		q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "platform.registry.modules.other", Targets: append([]string(nil), e.Tables...)}
+		q := &queryInfo{ID: "q", File: "q.yaml", OwnerModule: "plug.registry.modules.other", Targets: append([]string(nil), e.Tables...)}
 		c.errs = nil
 		c.checkEntitySecretProjection("q.returns[0]", q, e)
 		if strings.Contains(entityErrs(c), "[query-sensitive-columns]") {
@@ -1164,7 +1164,7 @@ func TestUndeclaredWriteQueryRejected(t *testing.T) {
 			"data.queries.x.queries.Create": {ID: "data.queries.x.queries.Create", Writes: []string{"data.tables.x"}},
 		},
 	}
-	c.checkCapabilityWrites(map[string]string{})
+	c.checkBizWrites(map[string]string{})
 	if got := entityErrs(c); !strings.Contains(got, "not referenced by any service step") || !strings.Contains(got, "[owner-write]") {
 		t.Fatalf("undeclared write table query not reported: %v", c.errs)
 	}

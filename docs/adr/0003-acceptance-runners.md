@@ -1,20 +1,20 @@
 # ADR 0003：契约驱动的 HTTP / 页面验收执行器
 
-> **2026-12-18 后续变更**：scenario 契约、场景投影与验收执行链已整体移除；本文仅保留历史记录，现行约定见 [ADR 0063](0063-remove-scenario-contracts-and-move-build.md)。
+> **2026-12-18 后续变更**：test 契约、场景投影与验收执行链已整体移除；本文仅保留历史记录，现行约定见 [ADR 0063](0063-remove-test-contracts-and-move-build.md)。
 
-> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `apps/build/contracts/`，`async/manifest.yaml` 与 `features/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `apps/build/contracts/`，`async/manifest.yaml` 与 `view/flow-closure.yaml` 已删除。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
 
 - 状态：已采纳（runner 与单测已落地；真实执行依赖 API 实现与前端页面）
 - 日期：2026-11-26
-- 关联：`apps/build/contracts/scenarios/{protocols/http/manifest.yaml,pages.yaml}`、`scripts/cmd/acceptance_http`、`apps/web/admin/e2e`、`scripts/cmd/internal/acceptance`、`docs/playbooks/acceptance-{protocols,pages,tables}.md`、`docs/adr/0004-nondeterministic-column-assertions.md`
+- 关联：`apps/build/contracts/test/{protocols/http/manifest.yaml,pages.yaml}`、`scripts/cmd/acceptance_http`、`apps/web/admin/e2e`、`scripts/cmd/internal/acceptance`、`docs/playbooks/acceptance-{protocols,pages,tables}.md`、`docs/adr/0004-nondeterministic-column-assertions.md`
 
 ## 背景
 
-`scenario.protocols.http` / `scenario.pages` 已经是多步骤、逐层引用的契约，但只有生成清单，没有执行器。没有执行器时，“场景通过”只能靠人工或实现侧另写一套断言，契约会重新退化为文档。
+`test.protocols.http` / `test.pages` 已经是多步骤、逐层引用的契约，但只有生成清单，没有执行器。没有执行器时，“场景通过”只能靠人工或实现侧另写一套断言，契约会重新退化为文档。
 
 ## 决策 1：HTTP 验收在真实 PG + 真实 HTTP 边界执行
 
-- runner 读取 `apps/build/contracts/scenarios/protocols/http/manifest.yaml`，每个场景：
+- runner 读取 `apps/build/contracts/test/protocols/http/manifest.yaml`，每个场景：
   1. 重置一次性 PG schema，应用 `apps/api/schema.sql`；应用前把 `DEFAULT (now())` 固定为 `given.clock`，让数据库默认 `created_at/updated_at` 也具备确定性；
   2. 写入 `given.db`；
   3. 逐步发 HTTP 请求；
@@ -50,15 +50,15 @@
 
 ## 决策 3：runner 与生成物同源
 
-- HTTP runner 只读 `apps/build/contracts/scenarios/protocols/http/manifest.yaml`；页面 runner 只读 `pages.yaml`。
-- 清单中的 `actor`/`given`/`steps` 由 `gen_scenarios` 生成；`http` 段含 method/path/service，页面步骤含 `services`/`rules` 标注。
+- HTTP runner 只读 `apps/build/contracts/test/protocols/http/manifest.yaml`；页面 runner 只读 `pages.yaml`。
+- 清单中的 `actor`/`given`/`steps` 由 `gen_test` 生成；`http` 段含 method/path/service，页面步骤含 `services`/`rules` 标注。
 - 生成器纳入 `make gen-check`；runner 不手写第二份场景。
 
 ## 边界
 
 - runner 不启动 API/数据库容器，只消费 `ACCEPTANCE_BASE_URL` 与 `ACCEPTANCE_DATABASE_URL`。
 - schema reset 只固定 `DEFAULT (now())`；应用 SQL 里显式 `now()`（尤其是 UPDATE 的 `updated_at`）仍必须由实现使用注入时钟，否则 strict diff 会失败。这是有意的真实信号，不在 runner 侧容忍。
-- `TestGeneratedScenarioSeeds` 会把生成后的每个 HTTP 场景 `given.db` 在真实 schema 上 reset/seed 一遍，提前拦截约束错误；它不启动 API。
+- `TestGeneratedTestSeeds` 会把生成后的每个 HTTP 场景 `given.db` 在真实 schema 上 reset/seed 一遍，提前拦截约束错误；它不启动 API。
 - 不验证事件（暂）与 UI 视觉（永远）。
 - 不把时间/ID 注入写进生产逻辑；只在 test 模式识别注入头。
 

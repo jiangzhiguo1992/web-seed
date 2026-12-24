@@ -2,7 +2,7 @@
 
 - 状态：已采纳（契约字段与两个 runner 已落地；已补 23 条认证 HTTP 场景）
 - 日期：2026-11-27
-- 关联：`contracts/_meta/scenario.protocols.http.yaml`、`contracts/_meta/scenario.pages.yaml`、`scripts/cmd/internal/acceptance`、`apps/web/admin/e2e/db.ts`、`docs/adr/0003-acceptance-runners.md`
+- 关联：`contracts/_meta/test.protocols.http.yaml`、`contracts/_meta/test.pages.yaml`、`scripts/cmd/internal/acceptance`、`apps/web/admin/e2e/db.ts`、`docs/adr/0003-acceptance-runners.md`
 
 ## 问题
 
@@ -49,7 +49,7 @@ then:
 
 ## 硬约束
 
-checker 在 `scenario-db` / `page-scenario-db` 中校验：
+checker 在 `test-db` / `page-test-db` 中校验：
 
 1. 表必须是本步骤 service 链的写表，且出现在同一步的 `added` 或 `changed` 中；只在 `removed` 上声明没有意义。
 2. 列必须存在，且 `sensitivity: secret`。`id`、`status`、`updated_at` 等非 secret 列不允许忽略；这些应通过注入 clock/ID 做精确断言。

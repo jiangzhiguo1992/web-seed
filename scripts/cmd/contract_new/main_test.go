@@ -14,7 +14,7 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-// addPageWidgetUsage 把新页面用到的 widget 合并进临时仓库的 features/widgets.yaml，
+// addPageWidgetUsage 把新页面用到的 widget 合并进临时仓库的 view/widgets.yaml，
 // 模拟开发者新增页面后同步全局使用注册表的动作。只改 Node，保留原有引号与排版。
 func addPageWidgetUsage(t *testing.T, root string, page []byte) {
 	t.Helper()
@@ -57,7 +57,7 @@ func addPageWidgetUsage(t *testing.T, root string, page []byte) {
 		walk(items, "ui."+slot)
 	}
 
-	path := filepath.Join(root, "contracts/features/widgets.yaml")
+	path := filepath.Join(root, "contracts/view/widgets.yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read widgets.yaml: %v", err)
@@ -158,7 +158,7 @@ func TestLoadTableContract(t *testing.T) {
   - id: status
 `)
 	writeTable(t, root, "note", `id: data.tables.note
-owner_module: platform.registry.modules.notes
+owner_module: plug.registry.modules.notes
 columns:
   - id: title
 `)
@@ -166,8 +166,8 @@ columns:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if owner != "platform.registry.modules.notes" || tableID != "data.tables.note" {
-		t.Fatalf("owner/tableID = %q/%q, want platform.registry.modules.notes/data.tables.note", owner, tableID)
+	if owner != "plug.registry.modules.notes" || tableID != "data.tables.note" {
+		t.Fatalf("owner/tableID = %q/%q, want plug.registry.modules.notes/data.tables.note", owner, tableID)
 	}
 	if strings.Join(columns, ",") != "id,status,title" {
 		t.Fatalf("columns = %v, want [id status title]", columns)
@@ -237,22 +237,22 @@ func TestScaffoldPassesStructureCheck(t *testing.T) {
 		{"data.queries", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderQuery(s, "scaffold_note", "account", "data.tables.account", "备注查询", []string{"id", "status", "created_at", "updated_at", "deleted_at", "number", "nickname", "user_id"})
 		}},
-		{"cap.services", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
+		{"biz.services", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderService(s, "scaffold_note", "account", "备注服务")
 		}},
-		{"cap.lifecycles", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
+		{"biz.lifecycles", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderLifecycle(s, "scaffold_note", "account", "备注生命周期")
 		}},
-		{"feature.flows", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
+		{"view.flows", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderFlow(s, "scaffold_note", "account", "备注规则")
 		}},
-		{"feature.pages", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
+		{"view.pages", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderPage(s, "scaffold_note", "备注页面", "admin")
 		}},
-		{"cap.protocols.http", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
-			return contractspec.RenderHTTP(s, "scaffold_note", "account", "备注HTTP", "cap.services.account.services.Get", "scaffold_note", "get")
+		{"biz.protocols.http", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
+			return contractspec.RenderHTTP(s, "scaffold_note", "account", "备注HTTP", "biz.services.account.services.Get", "scaffold_note", "get")
 		}},
-		{"platform.configs", "configs.yaml", func(s *contractspec.Schema) ([]byte, error) {
+		{"plug.configs", "configs.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderConfigs(s, "平台配置参数")
 		}},
 	}
@@ -278,7 +278,7 @@ func TestScaffoldQueueItem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.queues")
+	schema, _, err := contractspec.LoadSchemaByType(root, "biz.queues")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -314,12 +314,12 @@ func TestScaffoldQueueItem(t *testing.T) {
 		t.Fatalf("queue scaffold must have one example consumer: %#v", item["consumers"])
 	}
 	consumer, _ := consumers[0].(map[string]any)
-	if consumer["service"] != "cap.services.account.services.ScaffoldNote" {
+	if consumer["service"] != "biz.services.account.services.ScaffoldNote" {
 		t.Fatalf("unexpected consumer service: %#v", consumer)
 	}
 
 	var sb strings.Builder
-	sb.WriteString("id: cap.queues\nsummary: \"x\"\nschema_version: 1\nstability: draft\ndo_not: []\nqueues:\n")
+	sb.WriteString("id: biz.queues\nsummary: \"x\"\nschema_version: 1\nstability: draft\ndo_not: []\nqueues:\n")
 	for i, line := range strings.Split(body, "\n") {
 		if i == 0 {
 			sb.WriteString("  - " + line + "\n")
@@ -327,8 +327,8 @@ func TestScaffoldQueueItem(t *testing.T) {
 		}
 		sb.WriteString("    " + line + "\n")
 	}
-	if errs := check.ValidateScaffold(root, "cap.queues", []byte(sb.String()), "scaffold_note.yaml"); len(errs) != 0 {
-		t.Fatalf("cap.queues scaffold failed:\n%s", strings.Join(errs, "\n"))
+	if errs := check.ValidateScaffold(root, "biz.queues", []byte(sb.String()), "scaffold_note.yaml"); len(errs) != 0 {
+		t.Fatalf("biz.queues scaffold failed:\n%s", strings.Join(errs, "\n"))
 	}
 }
 
@@ -337,7 +337,7 @@ func TestScaffoldLifecycleIncludesGates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.lifecycles")
+	schema, _, err := contractspec.LoadSchemaByType(root, "biz.lifecycles")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -359,11 +359,11 @@ func TestRenderHTTPRejectsPatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.protocols.http")
+	schema, _, err := contractspec.LoadSchemaByType(root, "biz.protocols.http")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := contractspec.RenderHTTP(schema, "scaffold_note", "account", "备注HTTP", "cap.services.account.services.Get", "scaffold_note", "patch"); err == nil {
+	if _, err := contractspec.RenderHTTP(schema, "scaffold_note", "account", "备注HTTP", "biz.services.account.services.Get", "scaffold_note", "patch"); err == nil {
 		t.Fatal("RenderHTTP must reject the removed patch method")
 	}
 }
@@ -373,7 +373,7 @@ func TestRenderRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.routes")
+	schema, _, err := contractspec.LoadSchemaByType(root, "biz.routes")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -384,8 +384,8 @@ func TestRenderRoutes(t *testing.T) {
 	if !strings.Contains(string(b), "admin:") || !strings.Contains(string(b), "v1:") || !strings.Contains(string(b), "auth: None") {
 		t.Fatalf("unexpected routes scaffold:\n%s", b)
 	}
-	if errs := check.ValidateScaffold(root, "cap.routes", b, "routes.yaml"); len(errs) != 0 {
-		t.Fatalf("cap.routes scaffold failed:\n%s", strings.Join(errs, "\n"))
+	if errs := check.ValidateScaffold(root, "biz.routes", b, "routes.yaml"); len(errs) != 0 {
+		t.Fatalf("biz.routes scaffold failed:\n%s", strings.Join(errs, "\n"))
 	}
 }
 
@@ -394,7 +394,7 @@ func TestRenderInits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	schema, _, err := contractspec.LoadSchemaByType(root, "platform.inits")
+	schema, _, err := contractspec.LoadSchemaByType(root, "plug.inits")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -405,12 +405,12 @@ func TestRenderInits(t *testing.T) {
 	if !strings.Contains(string(b), "backend:") || !strings.Contains(string(b), "frontend:") || !strings.Contains(string(b), "admin:") {
 		t.Fatalf("unexpected inits scaffold:\n%s", b)
 	}
-	if errs := check.ValidateScaffold(root, "platform.inits", b, "inits.yaml"); len(errs) != 0 {
-		t.Fatalf("platform.inits scaffold failed:\n%s", strings.Join(errs, "\n"))
+	if errs := check.ValidateScaffold(root, "plug.inits", b, "inits.yaml"); len(errs) != 0 {
+		t.Fatalf("plug.inits scaffold failed:\n%s", strings.Join(errs, "\n"))
 	}
 }
 
-// TestScaffoldGenGraphSmoke 验证 gen-graph 能解析 contract-new 生成的 query / feature.flows 骨架。
+// TestScaffoldGenGraphSmoke 验证 gen-graph 能解析 contract-new 生成的 query / view.flows 骨架。
 // 生成字段在无 service 引用时保持空列表，不应导致 graph 失败。
 func TestScaffoldGenGraphSmoke(t *testing.T) {
 	root, err := filepath.Abs("../../..")
@@ -434,7 +434,7 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rs, _, err := contractspec.LoadSchemaByType(root, "feature.flows")
+	rs, _, err := contractspec.LoadSchemaByType(root, "view.flows")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -443,12 +443,12 @@ func TestScaffoldGenGraphSmoke(t *testing.T) {
 		t.Fatal(err)
 	}
 	rb = []byte(strings.ReplaceAll(string(rb), "TODO", "说明"))
-	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/flows/scaffold.yaml"), rb, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(tmp, "contracts/view/flows/scaffold.yaml"), rb, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	page := `id: feature.pages.scaffold
+	page := `id: view.pages.scaffold
 summary: "x"
-owner_client: platform.registry.clients.admin
+owner_client: plug.registry.clients.admin
 schema_version: 1
 stability: draft
 do_not: ["page"]
@@ -464,7 +464,7 @@ info:
   flows: []
   exports: []
   inits:
-    - feature.pages.scaffold.actions.load
+    - view.pages.scaffold.actions.load
 ui:
   page: _widgets.page.page.variants.default
   header: []
@@ -475,14 +475,14 @@ ui:
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: feature.pages.scaffold.actions.open, summary: "打开自身" }
+        - { event: click, action: view.pages.scaffold.actions.open, summary: "打开自身" }
     - id: closeBtn
       summary: "关闭自身"
       kind: action
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: feature.pages.scaffold.actions.close, summary: "关闭自身" }
+        - { event: click, action: view.pages.scaffold.actions.close, summary: "关闭自身" }
   nav: []
   aside: []
   body:
@@ -503,7 +503,7 @@ actions:
         input: []
         output: []
         errors: []
-        operation: feature.flows.scaffold.operations.example
+        operation: view.flows.scaffold.operations.example
         goto: $end
   open:
     summary: "打开自身"
@@ -516,7 +516,7 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: page_in, target: feature.pages.scaffold}
+        views: {kind: page_in, target: view.pages.scaffold}
         goto: $end
   close:
     summary: "关闭自身"
@@ -529,10 +529,10 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: page_out, target: feature.pages.scaffold}
+        views: {kind: page_out, target: view.pages.scaffold}
         goto: $end
 `
-	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(tmp, "contracts/view/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	addPageWidgetUsage(t, tmp, []byte(page))
@@ -561,7 +561,7 @@ actions:
 	}
 
 	var rdoc map[string]any
-	if b, err := os.ReadFile(filepath.Join(tmp, "contracts/features/flows/scaffold.yaml")); err != nil {
+	if b, err := os.ReadFile(filepath.Join(tmp, "contracts/view/flows/scaffold.yaml")); err != nil {
 		t.Fatal(err)
 	} else if err := yaml.Unmarshal(b, &rdoc); err != nil {
 		t.Fatal(err)
@@ -572,7 +572,7 @@ actions:
 	}
 	ritem, _ := ritems[0].(map[string]any)
 	usedBy, _ := ritem["used_by"].([]any)
-	if len(usedBy) != 1 || usedBy[0] != "feature.flows.scaffold.operations.example.steps.example" {
+	if len(usedBy) != 1 || usedBy[0] != "view.flows.scaffold.operations.example.steps.example" {
 		t.Fatalf("rule.used_by missing after graph write: %v", ritem)
 	}
 }
@@ -609,7 +609,7 @@ func addScaffoldTable(t *testing.T, root string) string {
 	t.Helper()
 	table := `id: data.tables.scaffold_note
 summary: "脚手架表"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: [ ]
@@ -628,7 +628,7 @@ indexes: [ ]
 `
 	entity := `id: data.entities.scaffold_note
 summary: "脚手架实体"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: [ ]
@@ -674,9 +674,9 @@ validation: [ ]
 		`      unit: { table: data.tables.unit, description: "计量单位表", id_generation: auto_increment }`,
 		`      unit: { table: data.tables.unit, description: "计量单位表", id_generation: auto_increment }
       scaffold_note: { table: data.tables.scaffold_note, description: "脚手架表", id_generation: auto_increment }`)
-	replaceFile("contracts/index.yaml", "  # ---------- capabilities ----------", `  - { id: data.tables.scaffold_note, path: data/tables/scaffold_note.yaml, summary: "脚手架表", consumers: [ api ], enforcement: generated+tested, stability: draft }
+	replaceFile("contracts/index.yaml", "  # ---------- biz ----------", `  - { id: data.tables.scaffold_note, path: data/tables/scaffold_note.yaml, summary: "脚手架表", consumers: [ api ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.scaffold_note, path: data/entities/scaffold_note.yaml, summary: "脚手架实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  # ---------- capabilities ----------`)
+  # ---------- biz ----------`)
 	addRegistryItem(t, root, "account", "tables", "data.tables.scaffold_note")
 	addRegistryItem(t, root, "account", "entities", "data.entities.scaffold_note")
 	return "data.tables.scaffold_note"
@@ -684,7 +684,7 @@ validation: [ ]
 
 func addRegistryItem(t *testing.T, root, module, field, id string) {
 	t.Helper()
-	path := filepath.Join(root, "contracts/platform/registry.yaml")
+	path := filepath.Join(root, "contracts/plug/registry.yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
@@ -755,7 +755,7 @@ func TestScaffoldCheckRun(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rs, _, err := contractspec.LoadSchemaByType(root, "feature.flows")
+	rs, _, err := contractspec.LoadSchemaByType(root, "view.flows")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -764,12 +764,12 @@ func TestScaffoldCheckRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	rb = []byte(strings.ReplaceAll(string(rb), "TODO", "说明"))
-	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/flows/scaffold.yaml"), rb, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(tmp, "contracts/view/flows/scaffold.yaml"), rb, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	page := `id: feature.pages.scaffold
+	page := `id: view.pages.scaffold
 summary: "x"
-owner_client: platform.registry.clients.admin
+owner_client: plug.registry.clients.admin
 schema_version: 1
 stability: draft
 do_not: ["page"]
@@ -785,7 +785,7 @@ info:
   flows: []
   exports: []
   inits:
-    - feature.pages.scaffold.actions.load
+    - view.pages.scaffold.actions.load
 ui:
   page: _widgets.page.page.variants.default
   header: []
@@ -796,14 +796,14 @@ ui:
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: feature.pages.scaffold.actions.open, summary: "打开自身" }
+        - { event: click, action: view.pages.scaffold.actions.open, summary: "打开自身" }
     - id: closeBtn
       summary: "关闭自身"
       kind: action
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: feature.pages.scaffold.actions.close, summary: "关闭自身" }
+        - { event: click, action: view.pages.scaffold.actions.close, summary: "关闭自身" }
   nav: []
   aside: []
   body:
@@ -824,7 +824,7 @@ actions:
         input: []
         output: []
         errors: []
-        operation: feature.flows.scaffold.operations.example
+        operation: view.flows.scaffold.operations.example
         goto: $end
   open:
     summary: "打开自身"
@@ -837,7 +837,7 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: page_in, target: feature.pages.scaffold}
+        views: {kind: page_in, target: view.pages.scaffold}
         goto: $end
   close:
     summary: "关闭自身"
@@ -850,17 +850,17 @@ actions:
         input: []
         output: []
         errors: []
-        views: {kind: page_out, target: feature.pages.scaffold}
+        views: {kind: page_out, target: view.pages.scaffold}
         goto: $end
 `
-	if err := os.WriteFile(filepath.Join(tmp, "contracts/features/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(tmp, "contracts/view/pages/scaffold.yaml"), []byte(page), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	addPageWidgetUsage(t, tmp, []byte(page))
 
-	service := `id: cap.services.scaffold
+	service := `id: biz.services.scaffold
 summary: "脚手架服务"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not: ["service"]
@@ -881,9 +881,9 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: input, type: cap.services.scaffold.schemas.GetInput, description: "服务入参", validation: "必须按 cap.services.scaffold.schemas.GetInput 的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
+      - { id: input, type: biz.services.scaffold.schemas.GetInput, description: "服务入参", validation: "必须按 biz.services.scaffold.schemas.GetInput 的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
     returns:
-      - { id: value, type: cap.services.scaffold.schemas.GetOutput, value: step.wrap.value, description: "执行结果" }
+      - { id: value, type: biz.services.scaffold.schemas.GetOutput, value: step.wrap.value, description: "执行结果" }
       - { id: err, type: error, value: "*", description: "错误" }
     steps:
       - id: load
@@ -894,7 +894,7 @@ services:
         output:
           - { id: exists, type: _types.basics.boolean, description: "是否存在" }
         errors: []
-        rules: [ cap.services.scaffold.rules.example ]
+        rules: [ biz.services.scaffold.rules.example ]
         query: { ref: data.queries.scaffold.queries.ExistsScaffold, tx: none }
         goto: wrap
       - id: wrap
@@ -903,9 +903,9 @@ services:
         input:
           - { id: exists, value: step.load.exists, description: "是否存在" }
         output:
-          - { id: value, type: cap.services.scaffold.schemas.GetOutput, description: "结果" }
+          - { id: value, type: biz.services.scaffold.schemas.GetOutput, description: "结果" }
         errors: []
-        rules: [ cap.services.scaffold.rules.example ]
+        rules: [ biz.services.scaffold.rules.example ]
         goto: note
       - id: note
         summary: "引用脚手架规则"
@@ -913,21 +913,21 @@ services:
         input: []
         output: []
         errors: []
-        rules: [ cap.services.scaffold.rules.example ]
+        rules: [ biz.services.scaffold.rules.example ]
         goto: "$end"
 rules:
   - id: example
     summary: "服务端示例规则"
     used_by: []
 `
-	if err := os.WriteFile(filepath.Join(tmp, "contracts/capabilities/services/scaffold.yaml"), []byte(service), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(tmp, "contracts/biz/services/scaffold.yaml"), []byte(service), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	httpContract := `id: cap.protocols.http.scaffold
+	httpContract := `id: biz.protocols.http.scaffold
 summary: "脚手架 HTTP 接口"
-owner_client: platform.registry.clients.admin
-owner_module: platform.registry.modules.account
+owner_client: plug.registry.clients.admin
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -935,7 +935,7 @@ do_not:
 mount:
   name: Scaffold
   services:
-    - cap.services.scaffold.services.Get
+    - biz.services.scaffold.services.Get
   flows: [ ]
 paths:
   admin:
@@ -943,26 +943,26 @@ paths:
       scaffold:
         get:
           summary: "读取脚手架查询"
-          service: cap.services.scaffold.services.Get
+          service: biz.services.scaffold.services.Get
           request:
             headers:
               - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌" }
               - { name: Accept, value: application/json, description: "期望响应媒体类型" }
             query:
-              - { name: id, type: _types.customs.Id, description: "主键", to: cap.services.scaffold.services.Get.params.input.id }
+              - { name: id, type: _types.customs.Id, description: "主键", to: biz.services.scaffold.services.Get.params.input.id }
           response:
             200:
               - headers:
                   - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
                 code: 0
-                msg: platform.i18n.base.strings.Ok
+                msg: plug.i18n.base.strings.Ok
                 data:
                   kind: json
-                  type: cap.services.scaffold.schemas.GetOutput
-                  from: cap.services.scaffold.services.Get.returns.value
+                  type: biz.services.scaffold.schemas.GetOutput
+                  from: biz.services.scaffold.services.Get.returns.value
           used_by: []
 `
-	if err := os.WriteFile(filepath.Join(tmp, "contracts/capabilities/protocols/http/scaffold.yaml"), []byte(httpContract), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(tmp, "contracts/biz/protocols/http/scaffold.yaml"), []byte(httpContract), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	replaceFile := func(rel, old, new string) {
@@ -979,20 +979,20 @@ paths:
 			t.Fatal(err)
 		}
 	}
-	replaceFile("contracts/project.yaml", "      - cap.protocols.http.account", "      - cap.protocols.http.account\n      - cap.protocols.http.scaffold")
-	replaceFile("contracts/platform/access.yaml", "limits:\n", "limits:\n  - { id: scaffoldLimit, kind: global, count: 100, window_seconds: 60, protocols: [ cap.protocols.http.scaffold.paths.admin.v1.scaffold.get ] }\n")
-	replaceFile("contracts/capabilities/routes.yaml", "  admin:\n    v1:\n", "  admin:\n    v1:\n      scaffold:\n        get: { auth: Bearer }\n")
-	replaceFile("contracts/platform/access.yaml", "auths:\n  http:\n", "auths:\n  http:\n    - cap.protocols.http.scaffold.paths.admin.v1.scaffold.get\n")
-	replaceFile("contracts/features/routes.yaml", "  pages:\n    - { title: \"字典列表\"", "  pages:\n    - {title: \"脚手架\", id: scaffold, path: /scaffold, page: feature.pages.scaffold, deprecated: false}\n    - { title: \"字典列表\"")
+	replaceFile("contracts/project.yaml", "      - biz.protocols.http.account", "      - biz.protocols.http.account\n      - biz.protocols.http.scaffold")
+	replaceFile("contracts/plug/access.yaml", "limits:\n", "limits:\n  - { id: scaffoldLimit, kind: global, count: 100, window_seconds: 60, protocols: [ biz.protocols.http.scaffold.paths.admin.v1.scaffold.get ] }\n")
+	replaceFile("contracts/biz/routes.yaml", "  admin:\n    v1:\n", "  admin:\n    v1:\n      scaffold:\n        get: { auth: Bearer }\n")
+	replaceFile("contracts/plug/access.yaml", "auths:\n  http:\n", "auths:\n  http:\n    - biz.protocols.http.scaffold.paths.admin.v1.scaffold.get\n")
+	replaceFile("contracts/view/routes.yaml", "  pages:\n    - { title: \"字典列表\"", "  pages:\n    - {title: \"脚手架\", id: scaffold, path: /scaffold, page: view.pages.scaffold, deprecated: false}\n    - { title: \"字典列表\"")
 	for field, id := range map[string]string{
-		"pages": "feature.pages.scaffold", "flows": "feature.flows.scaffold",
+		"pages": "view.pages.scaffold", "flows": "view.flows.scaffold",
 	} {
 		addRegistryItem(t, tmp, "admin", field, id)
 	}
-	addRegistryItem(t, tmp, "admin", "protocols.http", "cap.protocols.http.scaffold")
-	addRegistryItem(t, tmp, "account", "protocols.http", "cap.protocols.http.scaffold")
+	addRegistryItem(t, tmp, "admin", "protocols.http", "biz.protocols.http.scaffold")
+	addRegistryItem(t, tmp, "account", "protocols.http", "biz.protocols.http.scaffold")
 	for field, id := range map[string]string{
-		"services": "cap.services.scaffold", "queries": "data.queries.scaffold",
+		"services": "biz.services.scaffold", "queries": "data.queries.scaffold",
 	} {
 		addRegistryItem(t, tmp, "account", field, id)
 	}
@@ -1003,7 +1003,7 @@ paths:
 		t.Fatal(err)
 	}
 	indexText := string(indexBytes)
-	indexText = strings.Replace(indexText, "\nglobal_notes:", "\n  - { id: data.queries.scaffold, path: data/queries/scaffold.yaml, summary: \"x\", consumers: [tools], enforcement: tested, stability: draft }\n  - { id: feature.flows.scaffold, path: features/flows/scaffold.yaml, summary: \"x\", consumers: [tools], enforcement: tested, stability: draft }\n  - { id: feature.pages.scaffold, path: features/pages/scaffold.yaml, summary: \"x\", consumers: [web/admin], enforcement: tested, stability: draft }\n  - { id: cap.services.scaffold, path: capabilities/services/scaffold.yaml, summary: \"x\", consumers: [api], enforcement: tested, stability: draft }\n  - { id: cap.protocols.http.scaffold, path: capabilities/protocols/http/scaffold.yaml, summary: \"x\", consumers: [api], enforcement: tested, stability: draft }\nglobal_notes:", 1)
+	indexText = strings.Replace(indexText, "\nglobal_notes:", "\n  - { id: data.queries.scaffold, path: data/queries/scaffold.yaml, summary: \"x\", consumers: [tools], enforcement: tested, stability: draft }\n  - { id: view.flows.scaffold, path: view/flows/scaffold.yaml, summary: \"x\", consumers: [tools], enforcement: tested, stability: draft }\n  - { id: view.pages.scaffold, path: view/pages/scaffold.yaml, summary: \"x\", consumers: [web/admin], enforcement: tested, stability: draft }\n  - { id: biz.services.scaffold, path: biz/services/scaffold.yaml, summary: \"x\", consumers: [api], enforcement: tested, stability: draft }\n  - { id: biz.protocols.http.scaffold, path: biz/protocols/http/scaffold.yaml, summary: \"x\", consumers: [api], enforcement: tested, stability: draft }\nglobal_notes:", 1)
 	if err := os.WriteFile(indexPath, []byte(indexText), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1016,13 +1016,13 @@ paths:
 		t.Fatalf("gen-graph write: %v", err)
 	}
 
-	i18nPath := filepath.Join(tmp, "contracts/platform/i18n/_base.yaml")
+	i18nPath := filepath.Join(tmp, "contracts/plug/i18n/_base.yaml")
 	i18nBytes, err := os.ReadFile(i18nPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	i18nText := strings.Replace(string(i18nBytes), "      - { id: cap.protocols.http.unit, count: 3 }", "      - { id: cap.protocols.http.scaffold, count: 1 }\n      - { id: cap.protocols.http.unit, count: 3 }", 1)
-	if !strings.Contains(i18nText, "cap.protocols.http.scaffold") {
+	i18nText := strings.Replace(string(i18nBytes), "      - { id: biz.protocols.http.unit, count: 3 }", "      - { id: biz.protocols.http.scaffold, count: 1 }\n      - { id: biz.protocols.http.unit, count: 3 }", 1)
+	if !strings.Contains(i18nText, "biz.protocols.http.scaffold") {
 		t.Fatalf("i18n scaffold usage injection failed:\n%s", i18nText)
 	}
 	if err := os.WriteFile(i18nPath, []byte(i18nText), 0o644); err != nil {
@@ -1057,7 +1057,7 @@ func TestTypeVocabularyCrossFileCheckRun(t *testing.T) {
 	}
 	tmp := t.TempDir()
 	copyContracts(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
-	dir := filepath.Join(tmp, "contracts/platform")
+	dir := filepath.Join(tmp, "contracts/plug")
 	for _, name := range []string{"zz_probe_a.yaml", "zz_probe_b.yaml"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte("probe:\n  type: string\n"), 0o644); err != nil {
 			t.Fatal(err)
@@ -1075,8 +1075,8 @@ func TestTypeVocabularyCrossFileCheckRun(t *testing.T) {
 	}
 }
 
-// TestFeaturePageScaffoldCheck 端到端验证 feature.pages 骨架 + index 登记能通过完整 checker。
-func TestFeaturePageScaffoldCheck(t *testing.T) {
+// TestViewPageScaffoldCheck 端到端验证 view.pages 骨架 + index 登记能通过完整 checker。
+func TestViewPageScaffoldCheck(t *testing.T) {
 	root, err := filepath.Abs("../../..")
 	if err != nil {
 		t.Fatal(err)
@@ -1084,7 +1084,7 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 	tmp := t.TempDir()
 	copyContracts(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
 
-	schema, _, err := contractspec.LoadSchemaByType(root, "feature.pages")
+	schema, _, err := contractspec.LoadSchemaByType(root, "view.pages")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1093,20 +1093,20 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 	page = []byte(strings.ReplaceAll(string(page), "TODO", "说明"))
-	pagePath := filepath.Join(tmp, "contracts/features/pages/smoke_page.yaml")
+	pagePath := filepath.Join(tmp, "contracts/view/pages/smoke_page.yaml")
 	if err := os.WriteFile(pagePath, page, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	addPageWidgetUsage(t, tmp, page)
-	addRegistryItem(t, tmp, "admin", "pages", "feature.pages.smoke_page")
+	addRegistryItem(t, tmp, "admin", "pages", "view.pages.smoke_page")
 
 	indexPath := filepath.Join(tmp, "contracts/index.yaml")
 	indexBytes, err := os.ReadFile(indexPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	entry := "  - { id: feature.pages.smoke_page, path: features/pages/smoke_page.yaml, summary: \"临时页面\", consumers: [web/admin], enforcement: review-only, stability: draft }\n"
-	indexText := strings.Replace(string(indexBytes), "\n  # ---------- platform ----------", "\n"+entry+"\n  # ---------- platform ----------", 1)
+	entry := "  - { id: view.pages.smoke_page, path: view/pages/smoke_page.yaml, summary: \"临时页面\", consumers: [web/admin], enforcement: review-only, stability: draft }\n"
+	indexText := strings.Replace(string(indexBytes), "\n  # ---------- plug ----------", "\n"+entry+"\n  # ---------- plug ----------", 1)
 	if err := os.WriteFile(indexPath, []byte(indexText), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1129,13 +1129,13 @@ func TestFeaturePageScaffoldCheck(t *testing.T) {
 		unexpected = append(unexpected, err)
 	}
 	if len(unexpected) != 0 {
-		t.Fatalf("feature.pages scaffold check failed:\n%s", strings.Join(unexpected, "\n"))
+		t.Fatalf("view.pages scaffold check failed:\n%s", strings.Join(unexpected, "\n"))
 	}
 }
 
-// TestFeaturePageNonEmptyScaffoldsCheck 端到端验证非 empty 页面骨架的结构约束；
-// TODO capability/operation 的跨引用解析留给人工替换，因此只过滤未知引用错误。
-func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
+// TestViewPageNonEmptyScaffoldsCheck 端到端验证非 empty 页面骨架的结构约束；
+// TODO biz/operation 的跨引用解析留给人工替换，因此只过滤未知引用错误。
+func TestViewPageNonEmptyScaffoldsCheck(t *testing.T) {
 	root, err := filepath.Abs("../../..")
 	if err != nil {
 		t.Fatal(err)
@@ -1143,7 +1143,7 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	tmp := t.TempDir()
 	copyContracts(t, filepath.Join(root, "contracts"), filepath.Join(tmp, "contracts"))
 
-	schema, _, err := contractspec.LoadSchemaByType(root, "feature.pages")
+	schema, _, err := contractspec.LoadSchemaByType(root, "view.pages")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1174,14 +1174,14 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 			t.Fatalf("%s: info.summary must not be emitted", tc.preset)
 		}
 		b = []byte(strings.ReplaceAll(string(b), "TODO", "说明"))
-		path := filepath.Join(tmp, "contracts/features/pages", tc.name+".yaml")
+		path := filepath.Join(tmp, "contracts/view/pages", tc.name+".yaml")
 		if err := os.WriteFile(path, b, 0o644); err != nil {
 			t.Fatal(err)
 		}
 		addPageWidgetUsage(t, tmp, b)
 		id := schema.Targets.FileID(tc.name + ".yaml")
 		addRegistryItem(t, tmp, "admin", "pages", id)
-		entries += fmt.Sprintf("  - { id: %s, path: features/pages/%s.yaml, summary: \"临时页面\", consumers: [web/admin], enforcement: review-only, stability: draft }\n", id, tc.name)
+		entries += fmt.Sprintf("  - { id: %s, path: view/pages/%s.yaml, summary: \"临时页面\", consumers: [web/admin], enforcement: review-only, stability: draft }\n", id, tc.name)
 	}
 
 	indexPath := filepath.Join(tmp, "contracts/index.yaml")
@@ -1189,7 +1189,7 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	indexText := strings.Replace(string(indexBytes), "\n  # ---------- platform ----------", "\n"+entries+"\n  # ---------- platform ----------", 1)
+	indexText := strings.Replace(string(indexBytes), "\n  # ---------- plug ----------", "\n"+entries+"\n  # ---------- plug ----------", 1)
 	if err := os.WriteFile(indexPath, []byte(indexText), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1202,11 +1202,11 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 	}
 	var unexpected []string
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true, SkipCodeLayout: true}) {
-		// 骨架故意保留 TODO capability/operation 占位；跨引用解析留给人工替换。
-		if strings.Contains(err, "unknown capability") || strings.Contains(err, "unknown operation") || strings.Contains(err, "unknown flow operation") || strings.Contains(err, "unknown route feature.routes.admin.todo") || strings.Contains(err, "is not a registered route") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
+		// 骨架故意保留 TODO biz/operation 占位；跨引用解析留给人工替换。
+		if strings.Contains(err, "unknown biz") || strings.Contains(err, "unknown operation") || strings.Contains(err, "unknown flow operation") || strings.Contains(err, "unknown route view.routes.admin.todo") || strings.Contains(err, "is not a registered route") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
 			strings.Contains(err, "routes.entry: 0 items < min_items 1") || strings.Contains(err, "routes.exit: 0 items < min_items 1") ||
 			strings.Contains(err, "must be listed in info.routes.exit") || strings.Contains(err, "must be listed in info.routes.nav") ||
-			strings.Contains(err, "is not returned by cap.services.todo") || strings.Contains(err, "is not returned by") ||
+			strings.Contains(err, "is not returned by biz.services.todo") || strings.Contains(err, "is not returned by") ||
 			strings.Contains(err, "is not consumed by any call step") ||
 			strings.Contains(err, "is not consumed by any ui.fields[].bind.read") {
 			continue
@@ -1214,7 +1214,7 @@ func TestFeaturePageNonEmptyScaffoldsCheck(t *testing.T) {
 		unexpected = append(unexpected, err)
 	}
 	if len(unexpected) != 0 {
-		t.Fatalf("non-empty feature.pages scaffolds failed structural check:\n%s", strings.Join(unexpected, "\n"))
+		t.Fatalf("non-empty view.pages scaffolds failed structural check:\n%s", strings.Join(unexpected, "\n"))
 	}
 }
 
@@ -1263,9 +1263,9 @@ func TestGenGraphWritesLifecycleAndCheckerAccepts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stale := "    lifecycles:\n      - cap.lifecycles.account"
-	staleContact := "    lifecycles:\n      - cap.lifecycles.auth_contact"
-	stalePwd := "    lifecycles:\n      - cap.lifecycles.auth_pwd"
+	stale := "    lifecycles:\n      - biz.lifecycles.account"
+	staleContact := "    lifecycles:\n      - biz.lifecycles.auth_contact"
+	stalePwd := "    lifecycles:\n      - biz.lifecycles.auth_pwd"
 	updated := string(data)
 	for _, anchor := range []string{stale, staleContact, stalePwd} {
 		if !strings.Contains(updated, anchor) {
@@ -1281,7 +1281,7 @@ func TestGenGraphWritesLifecycleAndCheckerAccepts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	staleAttachment := "    lifecycles:\n      - cap.lifecycles.attachment"
+	staleAttachment := "    lifecycles:\n      - biz.lifecycles.attachment"
 	if !strings.Contains(string(attachmentData), staleAttachment) {
 		t.Fatalf("fixture anchor %q not found", staleAttachment)
 	}
@@ -1305,9 +1305,9 @@ func TestGenGraphWritesLifecycleAndCheckerAccepts(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"    lifecycles:\n      - cap.lifecycles.account",
-		"    lifecycles:\n      - cap.lifecycles.auth_contact",
-		"    lifecycles:\n      - cap.lifecycles.auth_pwd",
+		"    lifecycles:\n      - biz.lifecycles.account",
+		"    lifecycles:\n      - biz.lifecycles.auth_contact",
+		"    lifecycles:\n      - biz.lifecycles.auth_pwd",
 	} {
 		if !strings.Contains(string(data), want) {
 			t.Fatalf("account enum lifecycle ref %q was not written back:\n%s", want, data)
@@ -1317,7 +1317,7 @@ func TestGenGraphWritesLifecycleAndCheckerAccepts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(attachmentData), "    lifecycles:\n      - cap.lifecycles.attachment") {
+	if !strings.Contains(string(attachmentData), "    lifecycles:\n      - biz.lifecycles.attachment") {
 		t.Fatalf("attachment enum lifecycle ref was not written back:\n%s", attachmentData)
 	}
 	if _, _, err := check.EnumRefs(tmp); err != nil {
@@ -1336,7 +1336,7 @@ func TestGenGraphWritesLifecycleAndCheckerAccepts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data = bytes.Replace(data, []byte("    lifecycles:\n      - cap.lifecycles.account\n"), nil, 1)
+	data = bytes.Replace(data, []byte("    lifecycles:\n      - biz.lifecycles.account\n"), nil, 1)
 	if err := os.WriteFile(enumPath, data, 0o644); err != nil {
 		t.Fatal(err)
 	}

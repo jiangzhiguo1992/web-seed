@@ -1,4 +1,4 @@
-// routes.go 校验 feature.routes 的结构、唯一性与页面/redirect 引用。
+// routes.go 校验 view.routes 的结构、唯一性与页面/redirect 引用。
 package check
 
 import (

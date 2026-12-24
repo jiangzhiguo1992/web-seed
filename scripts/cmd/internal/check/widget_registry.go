@@ -11,7 +11,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 )
 
-// widgetIdentifierRe 与 feature.pages 的 widget/variant/state 标识符约束保持一致。
+// widgetIdentifierRe 与 view.pages 的 widget/variant/state 标识符约束保持一致。
 var widgetIdentifierRe = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 // rendererNameRe 约束 _widgets.renders.component 为 PascalCase Vue 组件名。

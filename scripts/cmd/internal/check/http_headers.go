@@ -1,4 +1,4 @@
-// http_headers.go 校验 platform.protocol.http.request/response 的头部注册表与 cap 头部的双向引用。
+// http_headers.go 校验 plug.protocol.http.request/response 的头部注册表与 biz 头部的双向引用。
 package check
 
 import (
@@ -220,8 +220,8 @@ func containsFold(values []string, want string) bool {
 	return false
 }
 
-// checkHTTPHeaderRegistry 校验 cap.protocols.http 声明的请求/响应头都能在
-// platform.protocol.http.request/response.headers 中找到，并记录实际使用。
+// checkHTTPHeaderRegistry 校验 biz.protocols.http 声明的请求/响应头都能在
+// plug.protocol.http.request/response.headers 中找到，并记录实际使用。
 func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy openapispec.HTTPPolicy) {
 	requestHeaders := headerNameSet(policy.Headers.Request)
 	responseHeaders := headerNameSet(policy.Headers.Response)
@@ -286,7 +286,7 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 			key := strings.ToLower(name)
 			c.httpUsedRequestHeaders[key] = true
 			if !requestHeaders[key] {
-				c.rulef("http-headers", "%s request.headers[%d]: header %s is not registered in platform.protocol.http.request.headers", where, i, name)
+				c.rulef("http-headers", "%s request.headers[%d]: header %s is not registered in plug.protocol.http.request.headers", where, i, name)
 			}
 			_, hasType := header["type"]
 			if (key == "content-type" || key == "accept") && hasType {
@@ -294,13 +294,13 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 				if key == "accept" {
 					label = "Accept"
 				}
-				c.rulef("http-headers", "%s request.headers[%d]: %s must declare a fixed value from platform.protocol.http.request.headers[%s].enum, not type", where, i, name, label)
+				c.rulef("http-headers", "%s request.headers[%d]: %s must declare a fixed value from plug.protocol.http.request.headers[%s].enum, not type", where, i, name, label)
 			}
 			if key == "content-type" {
 				value, _ := header["value"].(string)
 				if mediaType := headerValueToken(value); mediaType != "" {
 					if !contentTypeSet[mediaType] {
-						c.rulef("http-headers", "%s request.headers[%d]: Content-Type %s is not in platform.protocol.http.request.headers[Content-Type].enum", where, i, mediaType)
+						c.rulef("http-headers", "%s request.headers[%d]: Content-Type %s is not in plug.protocol.http.request.headers[Content-Type].enum", where, i, mediaType)
 					} else if kind := contentTypeKind(mediaType); kind != "" && requestBodyKind != "" && kind != requestBodyKind {
 						c.rulef("http-headers", "%s request.headers[%d]: Content-Type %s maps to kind %s, must equal request.body.kind %s", where, i, mediaType, kind, requestBodyKind)
 					}
@@ -316,7 +316,7 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 			}
 			value, _ := header["value"].(string)
 			if strings.TrimSpace(value) == "" {
-				c.rulef("http-headers", "%s request.headers[%d]: Accept must declare a value from platform.protocol.http.request.header_values.accepts", where, i)
+				c.rulef("http-headers", "%s request.headers[%d]: Accept must declare a value from plug.protocol.http.request.header_values.accepts", where, i)
 				acceptMalformed = true
 				continue
 			}
@@ -326,7 +326,7 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 					continue
 				}
 				if !acceptSet[token] {
-					c.rulef("http-headers", "%s request.headers[%d]: Accept value %s is not in platform.protocol.http.request.headers[Accept].enum", where, i, token)
+					c.rulef("http-headers", "%s request.headers[%d]: Accept value %s is not in plug.protocol.http.request.headers[Accept].enum", where, i, token)
 					continue
 				}
 				for responseType := range acceptResponses[token] {
@@ -344,7 +344,7 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 					bodyKind, _ = body["kind"].(string)
 					expected = policy.BodyTypes[bodyKind]
 					if expected != "" && !responseContentTypeSet[strings.ToLower(expected)] {
-						c.rulef("http-headers", "%s response.%s[%d]: body kind %s media type %s is not in platform.protocol.http.response.headers[Content-Type].enum", where, status, variantIndex, bodyKind, expected)
+						c.rulef("http-headers", "%s response.%s[%d]: body kind %s media type %s is not in plug.protocol.http.response.headers[Content-Type].enum", where, status, variantIndex, bodyKind, expected)
 					}
 				}
 				declared := ""
@@ -357,13 +357,13 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 					key := strings.ToLower(name)
 					c.httpUsedResponseHeaders[key] = true
 					if !responseHeaders[key] {
-						c.rulef("http-headers", "%s response.%s[%d].headers[%d]: header %s is not registered in platform.protocol.http.response.headers", where, status, variantIndex, i, name)
+						c.rulef("http-headers", "%s response.%s[%d].headers[%d]: header %s is not registered in plug.protocol.http.response.headers", where, status, variantIndex, i, name)
 					}
 					if key == "content-type" {
 						value, _ := header["value"].(string)
 						if mediaType := headerValueToken(value); mediaType != "" {
 							if !responseContentTypeSet[mediaType] {
-								c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s is not in platform.protocol.http.response.headers[Content-Type].enum", where, status, variantIndex, i, mediaType)
+								c.rulef("http-headers", "%s response.%s[%d].headers[%d]: Content-Type %s is not in plug.protocol.http.response.headers[Content-Type].enum", where, status, variantIndex, i, mediaType)
 								continue
 							}
 							declared = mediaType
@@ -396,7 +396,7 @@ func (c *Checker) checkHTTPHeaderRegistry(rel string, doc map[string]any, policy
 }
 
 // checkHTTPHeaderUsage 反向校验：operation 自有的注册头必须被至少一个
-// cap.protocols.http operation 使用；平台注入头不得出现在源契约。
+// biz.protocols.http operation 使用；平台注入头不得出现在源契约。
 func (c *Checker) checkHTTPHeaderUsage(policy openapispec.HTTPPolicy) {
 	for _, header := range policy.Headers.Request {
 		key := strings.ToLower(header.Name)
@@ -406,11 +406,11 @@ func (c *Checker) checkHTTPHeaderUsage(policy openapispec.HTTPPolicy) {
 				continue
 			}
 			if !c.httpUsedRequestHeaders[key] {
-				c.rulef("http-headers", "platform.protocol.http.request.headers.%s is registered but not used by any cap.protocols.http request", header.Name)
+				c.rulef("http-headers", "plug.protocol.http.request.headers.%s is registered but not used by any biz.protocols.http request", header.Name)
 			}
 		case "proxy", "server":
 			if c.httpUsedRequestHeaders[key] {
-				c.rulef("http-headers", "platform.protocol.http.request.headers.%s is platform-managed and must not be declared in cap.protocols.http", header.Name)
+				c.rulef("http-headers", "plug.protocol.http.request.headers.%s is plug-managed and must not be declared in biz.protocols.http", header.Name)
 			}
 		}
 	}
@@ -419,7 +419,7 @@ func (c *Checker) checkHTTPHeaderUsage(policy openapispec.HTTPPolicy) {
 			continue
 		}
 		if c.httpUsedResponseHeaders[strings.ToLower(header.Name)] {
-			c.rulef("http-headers", "platform.protocol.http.response.headers.%s is platform-echoed and must not be declared in cap.protocols.http", header.Name)
+			c.rulef("http-headers", "plug.protocol.http.response.headers.%s is plug-echoed and must not be declared in biz.protocols.http", header.Name)
 		}
 	}
 }
@@ -436,7 +436,7 @@ func isHTTPHeaderNormalizeDuplicate(message string) bool {
 	return strings.Contains(message, "does not match body.kind") || strings.Contains(message, "does not match data.kind")
 }
 
-// headerValueToken 把 cap 契约中显式声明的媒体类型值归一为可比较 token；
+// headerValueToken 把 biz 契约中显式声明的媒体类型值归一为可比较 token；
 // 与 normalizeMediaType 不同，它不剥离参数：契约值必须逐字取自平台枚举，不能靠 charset 等参数绕过。
 func headerValueToken(value string) string {
 	return strings.ToLower(strings.TrimSpace(value))

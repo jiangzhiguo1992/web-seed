@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/yourorg/web-seed/apps/api/internal/platform/trace"
+	"github.com/yourorg/web-seed/apps/api/internal/plug/trace"
 )
 
 func TestHTTPNotifierPostsPayload(t *testing.T) {

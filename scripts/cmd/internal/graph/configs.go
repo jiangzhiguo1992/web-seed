@@ -12,7 +12,7 @@ import (
 // ConfigLineageFile 是由 gen-graph 生成并校验的配置参数血缘视图。
 const ConfigLineageFile = "docs/contracts/generated/lineage.md"
 
-// ConfigParamLineage 是 platform.configs 中一个参数及其计划应用位置。
+// ConfigParamLineage 是 plug.configs 中一个参数及其计划应用位置。
 type ConfigParamLineage struct {
 	ID        string
 	Kind      string
@@ -20,9 +20,9 @@ type ConfigParamLineage struct {
 	AppliesTo []string
 }
 
-// loadConfigLineage 读取 platform.configs；文件缺失时返回空集合（测试夹具可只含数据契约）。
+// loadConfigLineage 读取 plug.configs；文件缺失时返回空集合（测试夹具可只含数据契约）。
 func loadConfigLineage(root string) (map[string]ConfigParamLineage, error) {
-	path := filepath.Join(root, "contracts/platform/configs.yaml")
+	path := filepath.Join(root, "contracts/plug/configs.yaml")
 	if _, err := os.Stat(path); err != nil {
 		if os.IsNotExist(err) {
 			return map[string]ConfigParamLineage{}, nil
@@ -47,7 +47,7 @@ func loadConfigLineage(root string) (map[string]ConfigParamLineage, error) {
 				kind, _ := item["kind"].(string)
 				persist, _ := item["persist"].(string)
 				out[path] = ConfigParamLineage{
-					ID:        "platform.configs." + path,
+					ID:        "plug.configs." + path,
 					Kind:      kind,
 					Persist:   persist,
 					AppliesTo: stringList(item["applies_to"]),
@@ -58,12 +58,12 @@ func loadConfigLineage(root string) (map[string]ConfigParamLineage, error) {
 	return out, nil
 }
 
-// configLineageMarkdown 渲染 platform.configs 参数与计划应用位置的双向链路。
+// configLineageMarkdown 渲染 plug.configs 参数与计划应用位置的双向链路。
 func (s *Snapshot) configLineageMarkdown() []byte {
 	var b strings.Builder
 	b.WriteString("# 契约血缘\n\n")
 	b.WriteString("> 由 `make gen-graph` 生成，禁止手写；`make gen-graph-check` 校验是否最新。\n")
-	b.WriteString("> 当前覆盖：`platform.configs` 参数与计划应用位置（来自参数 `applies_to`）。\n\n")
+	b.WriteString("> 当前覆盖：`plug.configs` 参数与计划应用位置（来自参数 `applies_to`）。\n\n")
 	b.WriteString("## 参数 → 应用位置\n\n")
 	b.WriteString("| 参数 | kind | persist | applies_to |\n")
 	b.WriteString("|---|---|---|---|\n")

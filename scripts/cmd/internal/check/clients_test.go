@@ -11,18 +11,18 @@ import (
 
 func clientsFixture(t *testing.T, root, clients, project string) {
 	t.Helper()
-	writeCapFile(t, root, "contracts/platform/registry.yaml", clients)
-	writeCapFile(t, root, "contracts/project.yaml", project)
+	writeFixtureFile(t, root, "contracts/plug/registry.yaml", clients)
+	writeFixtureFile(t, root, "contracts/project.yaml", project)
 }
 
 func moduleRegistry(t *testing.T, root, body string) {
 	t.Helper()
-	path := filepath.Join(root, "contracts/platform/registry.yaml")
+	path := filepath.Join(root, "contracts/plug/registry.yaml")
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeCapFile(t, root, "contracts/platform/registry.yaml", string(raw)+"\nmodules:\n"+body)
+	writeFixtureFile(t, root, "contracts/plug/registry.yaml", string(raw)+"\nmodules:\n"+body)
 }
 
 func TestClientSetIncludesAllStatuses(t *testing.T) {
@@ -119,7 +119,7 @@ func TestClientModuleBindingUnknownClient(t *testing.T) {
 }
 
 func TestRegistryMetaProtocolPatternsAndMinItems(t *testing.T) {
-	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.registry")
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "plug.registry")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,14 +143,14 @@ func TestRegistryMetaProtocolPatternsAndMinItems(t *testing.T) {
 		if !ok || protocols.Pattern == "" {
 			t.Fatalf("%s.protocols must declare item pattern: %+v", domain, protocols)
 		}
-		if !strings.HasPrefix(protocols.Pattern, "^cap\\.protocols\\.") {
-			t.Fatalf("%s.protocols pattern = %q, want cap.protocols prefix", domain, protocols.Pattern)
+		if !strings.HasPrefix(protocols.Pattern, "^biz\\.protocols\\.") {
+			t.Fatalf("%s.protocols pattern = %q, want biz.protocols prefix", domain, protocols.Pattern)
 		}
 	}
 }
 
 func TestRegistrySchemaRejectsBadProtocolsAndEmptyBindings(t *testing.T) {
-	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "platform.registry")
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "plug.registry")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ func TestRegistrySchemaRejectsBadProtocolsAndEmptyBindings(t *testing.T) {
 		t.Fatalf("empty clients.modules accepted: %v", c.errs)
 	}
 	c = newChecker()
-	c.validateValue(map[string]any{"http": []any{"cap.protocols.http.account"}}, protocols, "clients.protocols")
+	c.validateValue(map[string]any{"http": []any{"biz.protocols.http.account"}}, protocols, "clients.protocols")
 	if len(c.errs) != 0 {
 		t.Fatalf("valid protocols pattern rejected: %v", c.errs)
 	}

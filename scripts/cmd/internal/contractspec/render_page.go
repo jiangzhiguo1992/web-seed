@@ -11,7 +11,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/yamlstyle"
 )
 
-// pageFileScaffold 是 feature.pages 的最小合法骨架；页面结构只在 ui 五槽位表达。
+// pageFileScaffold 是 view.pages 的最小合法骨架；页面结构只在 ui 五槽位表达。
 type pageFileScaffold struct {
 	ID            string                        `yaml:"id"`
 	Summary       string                        `yaml:"summary"`
@@ -226,8 +226,8 @@ func pageRoutesFromActions(fileID string, actions map[string]pageActionScaffold)
 }
 
 func validatePageScaffoldInput(s *Schema, name, summary string) error {
-	if s == nil || s.Contract != "feature.pages" {
-		return fmt.Errorf("RenderPage: want feature.pages schema")
+	if s == nil || s.Contract != "view.pages" {
+		return fmt.Errorf("RenderPage: want view.pages schema")
 	}
 	if !validName(name) {
 		return fmt.Errorf("RenderPage: invalid name")
@@ -238,7 +238,7 @@ func validatePageScaffoldInput(s *Schema, name, summary string) error {
 	return nil
 }
 
-// RenderPage 生成 feature.pages 的最小合法骨架：empty 预设。
+// RenderPage 生成 view.pages 的最小合法骨架：empty 预设。
 func RenderPage(s *Schema, name, summary string, clients ...string) ([]byte, error) {
 	return RenderPagePreset(s, "empty", name, summary, clients...)
 }
@@ -246,8 +246,8 @@ func RenderPage(s *Schema, name, summary string, clients ...string) ([]byte, err
 // RenderPagePreset 按预设生成页面骨架；预设只是 contract-new 的代码内置词汇。
 func RenderPagePreset(s *Schema, preset, name, summary string, clients ...string) ([]byte, error) {
 	for i, client := range clients {
-		if client != "" && !strings.HasPrefix(client, "platform.registry.clients.") {
-			clients[i] = "platform.registry.clients." + client
+		if client != "" && !strings.HasPrefix(client, "plug.registry.clients.") {
+			clients[i] = "plug.registry.clients." + client
 		}
 	}
 	if len(clients) == 0 {

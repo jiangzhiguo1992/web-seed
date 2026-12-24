@@ -59,7 +59,7 @@ func renderServiceMount(mount serviceplan.Mount, protocols map[string]string) ([
 	return lines, nil
 }
 
-// syncServiceMount 在 cap.services 文件的 do_not 之后、schemas 之前写回 mount。
+// syncServiceMount 在 biz.services 文件的 do_not 之后、schemas 之前写回 mount。
 func syncServiceMount(path string, mount serviceplan.Mount, protocols map[string]string) (bool, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {

@@ -1,10 +1,10 @@
 # ADR 0022：widget renders 进契约与全局使用注册表
 
 - 状态：已采纳
-- 日期：2026-12-08（同日修订：`renderer` 进 `_widgets`；`feature.widgets` 改为页面使用索引；二次修订：`variant_components`、组件清单与生成器写回；三次修订：`renders` 收拢、GenericWidget、props/slots 对账）
-- 关联：`contracts/_meta/_widgets.yaml`、`contracts/_meta/feature.widgets.yaml`、`contracts/features/widgets.yaml`、`contracts/_meta/feature.pages.yaml`、`scripts/cmd/gen_widgets`、`scripts/cmd/gen_pages`、`scripts/cmd/gen_widget_usage`
+- 日期：2026-12-08（同日修订：`renderer` 进 `_widgets`；`view.widgets` 改为页面使用索引；二次修订：`variant_components`、组件清单与生成器写回；三次修订：`renders` 收拢、GenericWidget、props/slots 对账）
+- 关联：`contracts/_meta/_widgets.yaml`、`contracts/_meta/view.widgets.yaml`、`contracts/view/widgets.yaml`、`contracts/_meta/view.pages.yaml`、`scripts/cmd/gen_widgets`、`scripts/cmd/gen_pages`、`scripts/cmd/gen_widget_usage`
 
-> 2026-12-16 修订：[ADR 0048](0048-architecture-contract-consolidation.md) 曾将组件清单从 architecture 移出为 `platform.components`；[ADR 0051](0051-derive-uikit-components-from-exports.md) 已删除该契约，改由 ui-kit 的 `index.ts` 公开导出自动推导。第 8 节仅作历史记录。
+> 2026-12-16 修订：[ADR 0048](0048-architecture-contract-consolidation.md) 曾将组件清单从 architecture 移出为 `plug.components`；[ADR 0051](0051-derive-uikit-components-from-exports.md) 已删除该契约，改由 ui-kit 的 `index.ts` 公开导出自动推导。第 8 节仅作历史记录。
 
 ## 背景
 
@@ -51,24 +51,24 @@ button:
 3. `checkWidgetRenderers` 校验 component/variant 都由 ui-kit 导出；`checkWidgetRenders` 校验 `renders.props`/`slots` 与真实组件的 `defineProps`/slot 一致。
 4. `GenericWidget` 让 40 个纯 attrs 型 widget 共用同一个组件；根标签由 `renders.tag` 保持，不再生成 40 个同名包装组件。
 
-### 2. `feature.widgets` 只记录页面使用
+### 2. `view.widgets` 只记录页面使用
 
-`contracts/features/widgets.yaml` 不复制 `_widgets` 的定义，只列页面实例路径：
+`contracts/view/widgets.yaml` 不复制 `_widgets` 的定义，只列页面实例路径：
 
 ```yaml
 widgets:
   action:
     button:
-      - feature.pages.account_list.ui.footer.confirm_btn
-      - feature.pages.account_security.ui.footer.change_password
+      - view.pages.account_list.ui.footer.confirm_btn
+      - view.pages.account_security.ui.footer.change_password
 ```
 
 规则：
 
 1. 必须按 `_widgets` 全量列出所有 `group.widget`；未使用 widget 的值为空列表。
-2. 每个值是完整 widget 路径 list；路径从 `feature.pages.<page>.ui` 开始并包含全部父级 `children` 节点，必须去重、页面存在，并与页面 `ui` 的实际实例精确相等。
-3. 不允许在 `feature.widgets` 重复 `$description`、`renders`、`placements`、`variants`、`used_variants`；只有路径 list。
-4. `feature.widgets` 是使用索引，不是组件清单；widget 的组件由 `_widgets.renders` 持有，`checkWidgetRenderers`/`checkWidgetRenders` 在 `_widgets` 语境校验。
+2. 每个值是完整 widget 路径 list；路径从 `view.pages.<page>.ui` 开始并包含全部父级 `children` 节点，必须去重、页面存在，并与页面 `ui` 的实际实例精确相等。
+3. 不允许在 `view.widgets` 重复 `$description`、`renders`、`placements`、`variants`、`used_variants`；只有路径 list。
+4. `view.widgets` 是使用索引，不是组件清单；widget 的组件由 `_widgets.renders` 持有，`checkWidgetRenderers`/`checkWidgetRenders` 在 `_widgets` 语境校验。
 
 ### 3. 字段都必须被消费
 
@@ -84,7 +84,7 @@ widgets:
 
 ### 4. 字段控件/展示为空列表
 
-`field_control`/`field_render` 条目没有页面实例，因此在 `feature.widgets` 中仍全量列出，但值为空列表。字段控件/展示的选择由 `_widgets.placements`/`applies_to` 与 `gen_pages` 负责，不需要在 feature 层重复定义。
+`field_control`/`field_render` 条目没有页面实例，因此在 `view.widgets` 中仍全量列出，但值为空列表。字段控件/展示的选择由 `_widgets.placements`/`applies_to` 与 `gen_pages` 负责，不需要在 view 层重复定义。
 
 ### 5. `renders.variants` 声明结构性变体 → 组件
 
@@ -107,16 +107,16 @@ flex:
 - `checkWidgetRenderers` 校验 component 与每个 variant 组件都由 ui-kit 导出；`gen_widgets` 缺少映射直接失败。
 - 只有 `layout.flex`、`action.button`、`display.table`、`feedback.drawer` 需要该字段；其余 widget 的变体只改样式，不换组件。
 
-### 6. `feature.widgets` 由生成器写回
+### 6. `view.widgets` 由生成器写回
 
-`contracts/features/widgets.yaml` 由 `make gen-widget-usage` 生成：
+`contracts/view/widgets.yaml` 由 `make gen-widget-usage` 生成：
 
-- 输入是 `contracts/features/pages/*.yaml` 的 `ui`，以及 `_widgets` 的组/条目顺序；
+- 输入是 `contracts/view/pages/*.yaml` 的 `ui`，以及 `_widgets` 的组/条目顺序；
 - 输出按 `_widgets` 的组/条目顺序全量列出 `group.widget`，值是该 widget 的完整页面实例路径 list；未使用为空列表；
 - `make gen-widget-usage-check` 在 `make gen-check` 中校验生成物最新；
 - `contract-check` 的 `widget-usage-coverage` 校验全部 widget 条目、完整路径集合与实际页面实例精确一致。
 
-`feature.widgets` 只回答“哪些页面实例使用了哪些 widget”。组件、renders、tag、props、slots、variants 都归 `_widgets.renders`，不再由 feature 层重复。
+`view.widgets` 只回答“哪些页面实例使用了哪些 widget”。组件、renders、tag、props、slots、variants 都归 `_widgets.renders`，不再由 view 层重复。
 
 ### 7. 字段控件消费 `applies_to`
 
@@ -132,28 +132,28 @@ flex:
 
 ### 8. 全量组件清单（历史，已被 ADR 0051 取代）
 
-> 现行实现不再维护 `platform.components`：`platform.components` 文件、`_meta`、checker 与 rule 已删除，组件由 `apps/web/packages/ui-kit/src/index.ts` 自动推导。
+> 现行实现不再维护 `plug.components`：`plug.components` 文件、`_meta`、checker 与 rule 已删除，组件由 `apps/web/packages/ui-kit/src/index.ts` 自动推导。
 
-`feature.widgets` 不登记组件。ui-kit 的实际组件清单（SFC 文件名与 `generated/*.ts` 的 PascalCase `export const`）放在独立的 `contracts/platform/components.yaml`：
+`view.widgets` 不登记组件。ui-kit 的实际组件清单（SFC 文件名与 `generated/*.ts` 的 PascalCase `export const`）放在独立的 `contracts/plug/components.yaml`：
 
 - `component-registry` 校验清单与 ui-kit 导出精确一致、`path` 存在；
 - `_widgets.renders.component` / `renders.variants` 必须已登记；
-- 新增/删除组件只改 `platform.components`，不触碰 `feature.widgets`。
+- 新增/删除组件只改 `plug.components`，不触碰 `view.widgets`。
 
 ## 否决方案
 
 - **在 `gen_pages` 继续硬编码组件映射**：YAML 不是第一真相源，新增 widget 需要改两处。
 - **在 `_widgets` 只写 `render` 而由脚本猜组件路径**：名称无法校验，拼写错误会生成匿名包装组件。
-- **在 `feature.widgets` 全量镜像 `_widgets`**：定义重复，`_widgets` 改动会制造两处同步；只保留 pages 使用索引。
+- **在 `view.widgets` 全量镜像 `_widgets`**：定义重复，`_widgets` 改动会制造两处同步；只保留 pages 使用索引。
 
 ## 后果
 
 - 新增 widget 必须同时写 `renders`；`gen-widgets` 生成注册表，`gen-pages` 消费。
 - 结构性变体必须写 `renders.variants`；否则 `gen_widgets` 失败。
-- 新增/修改页面后运行 `make gen-widget-usage` 更新 `feature.widgets` 的 pages；`make gen-check` 会校验生成物。
-- 新增 ui-kit 组件时改 `_widgets.renders`；`checkWidgetRenderers` 保证声明的组件可解析，`feature.widgets` 不登记组件。
+- 新增/修改页面后运行 `make gen-widget-usage` 更新 `view.widgets` 的 pages；`make gen-check` 会校验生成物。
+- 新增 ui-kit 组件时改 `_widgets.renders`；`checkWidgetRenderers` 保证声明的组件可解析，`view.widgets` 不登记组件。
 - 未使用的 widget 仍保留为词汇表，不因“未使用”删除。
-- 当前 `_widgets` 60 条；`feature.widgets` 全量列出 60 条，页面实际用到 13 个 widget（17 个去重变体名、80 个实例）；ui-kit 渲染组件为 20 个具体组件 + 1 个 GenericWidget。
+- 当前 `_widgets` 60 条；`view.widgets` 全量列出 60 条，页面实际用到 13 个 widget（17 个去重变体名、80 个实例）；ui-kit 渲染组件为 20 个具体组件 + 1 个 GenericWidget。
 - `display.badge` 的 `field_render` placement 使 `design-system.json` 的 `fields.renders` 从 3 个变为 4 个。
 
 ## 验证

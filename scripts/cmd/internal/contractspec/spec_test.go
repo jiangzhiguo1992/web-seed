@@ -416,9 +416,9 @@ func TestMetaGeneratedFieldsAreMarked(t *testing.T) {
 	}
 }
 
-// TestMetaErrorPatternsCanonical 统一 platform.errors 引用的正则，避免前缀匹配吞掉空错误码。
+// TestMetaErrorPatternsCanonical 统一 plug.errors 引用的正则，避免前缀匹配吞掉空错误码。
 func TestMetaErrorPatternsCanonical(t *testing.T) {
-	const canonical = `^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$`
+	const canonical = `^plug\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$`
 	for _, s := range loadMetaSchemas(t) {
 		walkMetaFields(s.Fields, func(f Field) {
 			if (f.Name == "errors" || f.Name == "on_violation") && f.Pattern != "" && f.Pattern != canonical {
@@ -428,9 +428,9 @@ func TestMetaErrorPatternsCanonical(t *testing.T) {
 	}
 }
 
-func TestFeatureRoutesPathPattern(t *testing.T) {
+func TestViewRoutesPathPattern(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "..")
-	s, _, err := LoadSchemaByType(root, "feature.routes")
+	s, _, err := LoadSchemaByType(root, "view.routes")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -547,8 +547,8 @@ func TestLoadSchemaResolvesNodeRef(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeMeta(t, root, "_types.yaml", string(shared))
-	writeMeta(t, root, "feature.pages.yaml", `
-id: meta.feature.pages
+	writeMeta(t, root, "view.pages.yaml", `
+id: meta.view.pages
 fields:
   - name: body
     type: _types.structures.list<_types.structures.object>
@@ -560,7 +560,7 @@ nodes:
       type: _types.structures.list<_types.structures.object>
       node_ref: page_widget
 `)
-	s, _, err := LoadSchemaByType(root, "feature.pages")
+	s, _, err := LoadSchemaByType(root, "view.pages")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -576,14 +576,14 @@ func TestLoadSchemaRejectsUnknownNodeRef(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeMeta(t, root, "_types.yaml", string(shared))
-	writeMeta(t, root, "feature.pages.yaml", `
-id: meta.feature.pages
+	writeMeta(t, root, "view.pages.yaml", `
+id: meta.view.pages
 fields:
   - name: body
     type: _types.structures.list<_types.structures.object>
     node_ref: missing
 `)
-	if _, _, err := LoadSchemaByType(root, "feature.pages"); err == nil || !strings.Contains(err.Error(), "unknown node_ref") {
+	if _, _, err := LoadSchemaByType(root, "view.pages"); err == nil || !strings.Contains(err.Error(), "unknown node_ref") {
 		t.Fatalf("unknown node_ref must fail, got %v", err)
 	}
 }
@@ -595,15 +595,15 @@ func TestLoadSchemaRejectsUnboundedNodeCycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeMeta(t, root, "_types.yaml", string(shared))
-	writeMeta(t, root, "feature.pages.yaml", `
-id: meta.feature.pages
+	writeMeta(t, root, "view.pages.yaml", `
+id: meta.view.pages
 fields:
   - { name: id, type: _types.basics.string }
 nodes:
   loop:
     - { name: child, type: _types.structures.object, required: true, node_ref: loop }
 `)
-	if _, _, err := LoadSchemaByType(root, "feature.pages"); err == nil || !strings.Contains(err.Error(), "node_ref cycle") {
+	if _, _, err := LoadSchemaByType(root, "view.pages"); err == nil || !strings.Contains(err.Error(), "node_ref cycle") {
 		t.Fatalf("unbounded required node cycle must fail, got %v", err)
 	}
 }
@@ -615,15 +615,15 @@ func TestLoadSchemaRejectsRequiredListCycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeMeta(t, root, "_types.yaml", string(shared))
-	writeMeta(t, root, "feature.pages.yaml", `
-id: meta.feature.pages
+	writeMeta(t, root, "view.pages.yaml", `
+id: meta.view.pages
 fields:
   - { name: id, type: _types.basics.string }
 nodes:
   loop:
     - { name: children, type: "_types.structures.list<_types.structures.object>", required: true, min_items: 1, node_ref: loop }
 `)
-	if _, _, err := LoadSchemaByType(root, "feature.pages"); err == nil || !strings.Contains(err.Error(), "node_ref cycle") {
+	if _, _, err := LoadSchemaByType(root, "view.pages"); err == nil || !strings.Contains(err.Error(), "node_ref cycle") {
 		t.Fatalf("required recursive list must fail, got %v", err)
 	}
 }
@@ -635,15 +635,15 @@ func TestLoadSchemaAllowsOptionalListCycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeMeta(t, root, "_types.yaml", string(shared))
-	writeMeta(t, root, "feature.pages.yaml", `
-id: meta.feature.pages
+	writeMeta(t, root, "view.pages.yaml", `
+id: meta.view.pages
 fields:
   - { name: id, type: _types.basics.string }
 nodes:
   tree:
     - { name: children, type: "_types.structures.list<_types.structures.object>", required: false, node_ref: tree }
 `)
-	if _, _, err := LoadSchemaByType(root, "feature.pages"); err != nil {
+	if _, _, err := LoadSchemaByType(root, "view.pages"); err != nil {
 		t.Fatalf("optional recursive list must be allowed, got %v", err)
 	}
 }
@@ -655,15 +655,15 @@ func TestLoadSchemaRejectsRequiredMapCycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeMeta(t, root, "_types.yaml", string(shared))
-	writeMeta(t, root, "feature.pages.yaml", `
-id: meta.feature.pages
+	writeMeta(t, root, "view.pages.yaml", `
+id: meta.view.pages
 fields:
   - { name: id, type: _types.basics.string }
 nodes:
   loop:
     - { name: entries, type: "_types.structures.map<_types.structures.object>", required: true, min_items: 1, node_ref: loop }
 `)
-	if _, _, err := LoadSchemaByType(root, "feature.pages"); err == nil || !strings.Contains(err.Error(), "node_ref cycle") {
+	if _, _, err := LoadSchemaByType(root, "view.pages"); err == nil || !strings.Contains(err.Error(), "node_ref cycle") {
 		t.Fatalf("required recursive map must fail, got %v", err)
 	}
 }
@@ -675,15 +675,15 @@ func TestLoadSchemaRejectsRequiredArrayCycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeMeta(t, root, "_types.yaml", string(shared))
-	writeMeta(t, root, "feature.pages.yaml", `
-id: meta.feature.pages
+	writeMeta(t, root, "view.pages.yaml", `
+id: meta.view.pages
 fields:
   - { name: id, type: _types.basics.string }
 nodes:
   loop:
     - { name: entries, type: "_types.structures.array<_types.structures.object>", required: true, len: 1, node_ref: loop }
 `)
-	if _, _, err := LoadSchemaByType(root, "feature.pages"); err == nil || !strings.Contains(err.Error(), "node_ref cycle") {
+	if _, _, err := LoadSchemaByType(root, "view.pages"); err == nil || !strings.Contains(err.Error(), "node_ref cycle") {
 		t.Fatalf("required recursive array must fail, got %v", err)
 	}
 }

@@ -1,4 +1,4 @@
-// policy.go 是 platform/protocol/http/*.yaml 的唯一加载点，避免 checker 与生成器各自解析。
+// policy.go 是 plug/protocol/http/*.yaml 的唯一加载点，避免 checker 与生成器各自解析。
 //
 // 契约按变更轴拆成 request/response/middleware 三个单例文件；
 // HTTPPolicy 是它们的组合视图，保留 checker 与生成器使用的扁平字段。
@@ -16,7 +16,7 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-var errorCodeIDRe = regexp.MustCompile(`^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$`)
+var errorCodeIDRe = regexp.MustCompile(`^plug\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$`)
 var mediaTypeRe = regexp.MustCompile(`^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$`)
 
 // WireErrorCode 是错误 code 到 HTTP 业务码与状态的映射。
@@ -49,7 +49,7 @@ type CodeTables struct {
 	Codes  map[string][]ModuleCode
 }
 
-// ErrorCodePolicy 是 platform.protocol.http.response 的错误映射解析结果。
+// ErrorCodePolicy 是 plug.protocol.http.response 的错误映射解析结果。
 type ErrorCodePolicy struct {
 	Codes               CodeTables
 	Status              map[int]StatusMappingRule
@@ -93,7 +93,7 @@ type HeaderPolicy struct {
 	Forbidden []string
 }
 
-// MiddlewarePolicy 是 platform.protocol.http.middleware 的管线配置。
+// MiddlewarePolicy 是 plug.protocol.http.middleware 的管线配置。
 type MiddlewarePolicy struct {
 	Chain []string
 }
@@ -134,10 +134,10 @@ type headerYAML struct {
 	Enum        []string `yaml:"enum"`
 }
 
-// LoadHTTPPolicy 读取 contracts/platform/protocol/http/{request,response,middleware}.yaml；
-// client 注册表在 platform/registry.yaml。
+// LoadHTTPPolicy 读取 contracts/plug/protocol/http/{request,response,middleware}.yaml；
+// client 注册表在 plug/registry.yaml。
 func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
-	base := filepath.Join(root, "contracts/platform/protocol/http")
+	base := filepath.Join(root, "contracts/plug/protocol/http")
 
 	var requestDoc struct {
 		Headers      []headerYAML `yaml:"headers"`
@@ -194,7 +194,7 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		return HTTPPolicy{}, err
 	}
 
-	clients, err := loadPlatformClients(root)
+	clients, err := loadPlugClients(root)
 	if err != nil {
 		return HTTPPolicy{}, err
 	}
@@ -316,7 +316,7 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		seenStatusCode := map[string]string{}
 		for id, item := range responseDoc.Errors {
 			if !errorCodeIDRe.MatchString(id) {
-				return HTTPPolicy{}, fmt.Errorf("%s: errors key %q must be platform.errors.<module>.errors.<Code>", filepath.Join(base, "response.yaml"), id)
+				return HTTPPolicy{}, fmt.Errorf("%s: errors key %q must be plug.errors.<module>.errors.<Code>", filepath.Join(base, "response.yaml"), id)
 			}
 			if item.Code <= 0 {
 				return HTTPPolicy{}, fmt.Errorf("%s: errors.%s code %d must be greater than success code %d", filepath.Join(base, "response.yaml"), id, item.Code, 0)
@@ -338,13 +338,13 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 			seenStatusCode[pair] = id
 			policy.ErrorCodes.Errors[id] = WireErrorCode{Code: item.Code, Status: item.Status}
 		}
-		if !errorCodeIDRe.MatchString(policy.ErrorCodes.WireMappingFallback) || !strings.HasPrefix(policy.ErrorCodes.WireMappingFallback, "platform.errors.base.errors.Common") {
-			return HTTPPolicy{}, fmt.Errorf("%s: wire_mapping_fallback must be platform.errors.base.errors.Common<Code>", filepath.Join(base, "response.yaml"))
+		if !errorCodeIDRe.MatchString(policy.ErrorCodes.WireMappingFallback) || !strings.HasPrefix(policy.ErrorCodes.WireMappingFallback, "plug.errors.base.errors.Common") {
+			return HTTPPolicy{}, fmt.Errorf("%s: wire_mapping_fallback must be plug.errors.base.errors.Common<Code>", filepath.Join(base, "response.yaml"))
 		}
 		seenInternal := map[string]string{}
 		for wireID, targets := range responseDoc.WireMappings {
 			if !errorCodeIDRe.MatchString(wireID) {
-				return HTTPPolicy{}, fmt.Errorf("%s: wire_mappings key %q must be platform.errors.<module>.errors.<Code>", filepath.Join(base, "response.yaml"), wireID)
+				return HTTPPolicy{}, fmt.Errorf("%s: wire_mappings key %q must be plug.errors.<module>.errors.<Code>", filepath.Join(base, "response.yaml"), wireID)
 			}
 			if len(targets) == 0 {
 				return HTTPPolicy{}, fmt.Errorf("%s: wire_mappings.%s must not be empty", filepath.Join(base, "response.yaml"), wireID)
@@ -411,10 +411,10 @@ func (p HTTPPolicy) ResponseNames() map[int]string {
 	return out
 }
 
-// errorModule 从 platform.errors.<module>.errors.<Code> 取模块段。
+// errorModule 从 plug.errors.<module>.errors.<Code> 取模块段。
 func errorModule(id string) string {
 	parts := strings.Split(id, ".")
-	if len(parts) != 5 || parts[0] != "platform" || parts[1] != "errors" || parts[3] != "errors" {
+	if len(parts) != 5 || parts[0] != "plug" || parts[1] != "errors" || parts[3] != "errors" {
 		return ""
 	}
 	return parts[2]
@@ -457,10 +457,10 @@ func readYAML(path string, out any) error {
 	return nil
 }
 
-// loadPlatformClients 读取 contracts/platform/registry.yaml 中全部 client 名；
+// loadPlugClients 读取 contracts/plug/registry.yaml 中全部 client 名；
 // 文件缺失时返回 nil，兼容只复制 contracts/ 的夹具。
-func loadPlatformClients(root string) ([]string, error) {
-	path := filepath.Join(root, "contracts/platform/registry.yaml")
+func loadPlugClients(root string) ([]string, error) {
+	path := filepath.Join(root, "contracts/plug/registry.yaml")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {

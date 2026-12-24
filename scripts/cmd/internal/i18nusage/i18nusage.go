@@ -1,4 +1,4 @@
-// Package i18nusage 扫描 contracts 中的 platform.i18n.* 引用，
+// Package i18nusage 扫描 contracts 中的 plug.i18n.* 引用，
 // 计算每个文案的 used_by（契约文件 ID + 引用次数），并读取 _base 与按业务域拆分的文案目录。
 package i18nusage
 
@@ -20,18 +20,18 @@ type Ref struct {
 	Count int    `yaml:"count"`
 }
 
-// Catalog 是 platform.i18n 的合并视图：locale 策略与全部文案。
+// Catalog 是 plug.i18n 的合并视图：locale 策略与全部文案。
 type Catalog struct {
 	DefaultLocale string
 	Locales       []string
 	Texts         map[string]map[string]string
 }
 
-// I18nRefRe 匹配 platform.i18n 全路径文案 ID。
-var I18nRefRe = regexp.MustCompile(`platform\.i18n\.([a-z][a-z0-9_]*)\.strings\.([A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*)`)
+// I18nRefRe 匹配 plug.i18n 全路径文案 ID。
+var I18nRefRe = regexp.MustCompile(`plug\.i18n\.([a-z][a-z0-9_]*)\.strings\.([A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*)`)
 
-// ErrorRefRe 匹配 platform.errors 全路径错误 ID。
-var ErrorRefRe = regexp.MustCompile(`platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*`)
+// ErrorRefRe 匹配 plug.errors 全路径错误 ID。
+var ErrorRefRe = regexp.MustCompile(`plug\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*`)
 
 // proseKeys 是不参与 used_by 引用统计的说明性字段；YAML 注释本身不会进入节点树，天然被跳过。
 var proseKeys = map[string]bool{
@@ -49,7 +49,7 @@ var proseKeys = map[string]bool{
 // Scan 返回 string id -> 引用契约列表（按 id 排序）。
 func Scan(root string) (map[string][]Ref, error) {
 	return ScanReferences(root, I18nRefRe, []string{
-		filepath.Join(root, "contracts/platform/i18n"),
+		filepath.Join(root, "contracts/plug/i18n"),
 	})
 }
 
@@ -169,7 +169,7 @@ func ScanReferences(root string, re *regexp.Regexp, skipDirs []string) (map[stri
 // Load 读取 _base.yaml 的 locale 策略与全部业务文件的文案。
 func Load(root string) (Catalog, error) {
 	catalog := Catalog{Texts: map[string]map[string]string{}}
-	basePath := filepath.Join(root, "contracts/platform/i18n/_base.yaml")
+	basePath := filepath.Join(root, "contracts/plug/i18n/_base.yaml")
 	b, err := os.ReadFile(basePath)
 	if os.IsNotExist(err) {
 		return catalog, nil
@@ -215,7 +215,7 @@ func Load(root string) (Catalog, error) {
 					texts[text.Locale] = text.Text
 				}
 			}
-			catalog.Texts["platform.i18n."+module+".strings."+item.ID] = texts
+			catalog.Texts["plug.i18n."+module+".strings."+item.ID] = texts
 		}
 	}
 	return catalog, nil
@@ -223,7 +223,7 @@ func Load(root string) (Catalog, error) {
 
 // StringFiles 返回全部文案文件（含 _base.yaml）。
 func StringFiles(root string) ([]string, error) {
-	files, err := filepath.Glob(filepath.Join(root, "contracts/platform/i18n/*.yaml"))
+	files, err := filepath.Glob(filepath.Join(root, "contracts/plug/i18n/*.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -268,7 +268,7 @@ func Check(root string) ([]string, error) {
 		}
 		module := stringFileModule(file)
 		for _, item := range doc.Strings {
-			full := "platform.i18n." + module + ".strings." + item.ID
+			full := "plug.i18n." + module + ".strings." + item.ID
 			seen[full] = true
 			want := usage[full]
 			if len(want) == 0 {
@@ -351,7 +351,7 @@ func syncFile(path string, usage map[string][]Ref) (bool, error) {
 		for bodyEnd > e.start && strings.TrimSpace(lines[bodyEnd-1]) == "" {
 			bodyEnd--
 		}
-		full := "platform.i18n." + module + ".strings." + e.id
+		full := "plug.i18n." + module + ".strings." + e.id
 		refs := usage[full]
 		if len(refs) == 0 {
 			return false, fmt.Errorf("string %s has no references", full)

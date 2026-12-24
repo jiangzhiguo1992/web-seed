@@ -11,7 +11,7 @@ import (
 
 func TestExternalProtocolContractOnRepo(t *testing.T) {
 	root := repoRoot(t)
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.protocols.external")
+	schema, _, err := contractspec.LoadSchemaByType(root, "biz.protocols.external")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -20,7 +20,7 @@ func TestExternalProtocolContractOnRepo(t *testing.T) {
 	if len(c.errs) != 0 {
 		t.Fatalf("external protocol contracts rejected: %v", c.errs)
 	}
-	const opID = "cap.protocols.external.huawei_sms.operations.SendSms"
+	const opID = "biz.protocols.external.huawei_sms.operations.SendSms"
 	op, ok := c.externalProtocolOps[opID]
 	if !ok {
 		t.Fatalf("external protocol operation %s not registered: %v", opID, c.externalProtocolOps)
@@ -31,7 +31,7 @@ func TestExternalProtocolContractOnRepo(t *testing.T) {
 	if op.ResponseFields["result"].Type != "_types.basics.json" {
 		t.Fatalf("response wire field metadata = %#v", op.ResponseFields)
 	}
-	doc, err := loadYAML(filepath.Join(root, "contracts/capabilities/protocols/external/huawei_sms.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/biz/protocols/external/huawei_sms.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,13 +54,13 @@ func TestExternalProtocolContractOnRepo(t *testing.T) {
 func TestExternalProtocolRejectsMismatchedID(t *testing.T) {
 	root := t.TempDir()
 	repo := repoRoot(t)
-	body, err := os.ReadFile(filepath.Join(repo, "contracts/capabilities/protocols/external/huawei_sms.yaml"))
+	body, err := os.ReadFile(filepath.Join(repo, "contracts/biz/protocols/external/huawei_sms.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	bad := strings.Replace(string(body), "id: cap.protocols.external.huawei_sms", "id: cap.protocols.external.wrong_name", 1)
-	writeCapFile(t, root, "contracts/capabilities/protocols/external/huawei_sms.yaml", bad)
-	schema, _, err := contractspec.LoadSchemaByType(repo, "cap.protocols.external")
+	bad := strings.Replace(string(body), "id: biz.protocols.external.huawei_sms", "id: biz.protocols.external.wrong_name", 1)
+	writeFixtureFile(t, root, "contracts/biz/protocols/external/huawei_sms.yaml", bad)
+	schema, _, err := contractspec.LoadSchemaByType(repo, "biz.protocols.external")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestExternalProtocolRejectsMismatchedID(t *testing.T) {
 func TestExternalProtocolRejectsDuplicateOperation(t *testing.T) {
 	root := t.TempDir()
 	repo := repoRoot(t)
-	body, err := os.ReadFile(filepath.Join(repo, "contracts/capabilities/protocols/external/huawei_sms.yaml"))
+	body, err := os.ReadFile(filepath.Join(repo, "contracts/biz/protocols/external/huawei_sms.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,8 +85,8 @@ func TestExternalProtocolRejectsDuplicateOperation(t *testing.T) {
 		t.Fatal("constraints section missing")
 	}
 	dup := strings.Replace(src[:idx], "  - id: SendSms\n", "  - id: SendSms\n    summary: duplicate\n    request: { fields: [] }\n    response: { fields: [] }\n  - id: SendSms\n", 1) + src[idx:]
-	writeCapFile(t, root, "contracts/capabilities/protocols/external/huawei_sms.yaml", dup)
-	schema, _, err := contractspec.LoadSchemaByType(repo, "cap.protocols.external")
+	writeFixtureFile(t, root, "contracts/biz/protocols/external/huawei_sms.yaml", dup)
+	schema, _, err := contractspec.LoadSchemaByType(repo, "biz.protocols.external")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestExternalProtocolRejectsDuplicateOperation(t *testing.T) {
 func externalProtocolSchemaAndRoot(t *testing.T) (*Schema, string) {
 	t.Helper()
 	repo := repoRoot(t)
-	schema, _, err := contractspec.LoadSchemaByType(repo, "cap.protocols.external")
+	schema, _, err := contractspec.LoadSchemaByType(repo, "biz.protocols.external")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,14 +109,14 @@ func externalProtocolSchemaAndRoot(t *testing.T) (*Schema, string) {
 
 func TestExternalProtocolWireAndAuthChecks(t *testing.T) {
 	schema, repo := externalProtocolSchemaAndRoot(t)
-	body, err := os.ReadFile(filepath.Join(repo, "contracts/capabilities/protocols/external/huawei_sms.yaml"))
+	body, err := os.ReadFile(filepath.Join(repo, "contracts/biz/protocols/external/huawei_sms.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	run := func(text string) string {
 		t.Helper()
 		root := t.TempDir()
-		writeCapFile(t, root, "contracts/capabilities/protocols/external/huawei_sms.yaml", text)
+		writeFixtureFile(t, root, "contracts/biz/protocols/external/huawei_sms.yaml", text)
 		c := &Checker{root: root, valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
 		c.checkExternalProtocols(schema)
 		return strings.Join(c.errs, "\n")

@@ -39,14 +39,14 @@ func (c *Checker) checkEnums(schema *Schema) map[string]map[string]bool {
 		if owner != "" {
 			name, ok := moduleName(owner)
 			if !ok || name != stem {
-				c.rulef("enum-owner-module", "%s: owner_module %s must equal platform.registry.modules.%s", rel, owner, stem)
+				c.rulef("enum-owner-module", "%s: owner_module %s must equal plug.registry.modules.%s", rel, owner, stem)
 			}
 		}
 		errRefs := map[string]bool{}
 		collectErrorRefs(doc, errRefs)
 		for _, ref := range sortedKeys(errRefs) {
 			if c.errorOwnerMismatch(ref, owner) {
-				c.rulef("enum-error-owner", "%s: error %s must belong to %s or platform.errors.base/system", rel, ref, owner)
+				c.rulef("enum-error-owner", "%s: error %s must belong to %s or plug.errors.base/system", rel, ref, owner)
 			}
 		}
 		fileID := schema.Targets.FileID(filepath.Base(path))
@@ -185,15 +185,15 @@ func (c *Checker) checkEnumSchema(schema *Schema) {
 	}
 }
 
-// enumUsage 记录一个枚举被哪些 entity / capability 使用。
+// enumUsage 记录一个枚举被哪些 entity / biz 使用。
 type enumUsage struct {
-	entities     map[string]bool
-	capabilities map[string]bool
-	lifecycles   map[string]bool
+	entities   map[string]bool
+	biz        map[string]bool
+	lifecycles map[string]bool
 }
 
-// enumUsages 扫描已解析的 entity 字段和 capability 中的 data.enums.* 引用。
-// capability 侧记录具体使用点：service 项 / 消息队列 / 其他契约文件。
+// enumUsages 扫描已解析的 entity 字段和 biz 中的 data.enums.* 引用。
+// biz 侧记录具体使用点：service 项 / 消息队列 / 其他契约文件。
 func (c *Checker) enumUsages() map[string]*enumUsage {
 	usages := map[string]*enumUsage{}
 	for _, e := range c.entities {
@@ -203,13 +203,13 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 			}
 		}
 	}
-	type capDoc struct {
+	type bizDoc struct {
 		id  string
 		doc map[string]any
 	}
-	var docs []capDoc
+	var docs []bizDoc
 	serviceSchemas := map[string]map[string]any{}
-	for _, f := range walkYAML(c.root, "contracts/capabilities") {
+	for _, f := range walkYAML(c.root, "contracts/biz") {
 		doc, err := c.loadYAML(f)
 		if err != nil {
 			continue
@@ -218,8 +218,8 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 		if id == "" {
 			continue
 		}
-		docs = append(docs, capDoc{id: id, doc: doc})
-		if strings.HasPrefix(id, "cap.services.") {
+		docs = append(docs, bizDoc{id: id, doc: doc})
+		if strings.HasPrefix(id, "biz.services.") {
 			schemas, _ := asMap(doc["schemas"])
 			for name, raw := range schemas {
 				if def, ok := asMap(raw); ok {
@@ -230,18 +230,18 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 	}
 	add := func(enumID, owner string) {
 		if owner != "" {
-			enumUsageFor(usages, enumID).capabilities[owner] = true
+			enumUsageFor(usages, enumID).biz[owner] = true
 		}
 	}
 	for _, d := range docs {
 		switch {
-		case d.id == "cap.queues":
+		case d.id == "biz.queues":
 			contractid.NormalizeQueuesDoc(d.doc)
-		case strings.HasPrefix(d.id, "cap.protocols.http."):
+		case strings.HasPrefix(d.id, "biz.protocols.http."):
 			contractid.NormalizeHTTPDoc(d.doc)
 		}
 		switch {
-		case strings.HasPrefix(d.id, "cap.services."):
+		case strings.HasPrefix(d.id, "biz.services."):
 			for _, rawService := range asList(d.doc["services"]) {
 				service, _ := asMap(rawService)
 				name, _ := service["id"].(string)
@@ -285,13 +285,13 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 					}
 				}
 			}
-		case strings.HasPrefix(d.id, "cap.lifecycles."):
+		case strings.HasPrefix(d.id, "biz.lifecycles."):
 			if enumID, ok := d.doc["enum"].(string); ok {
 				if _, valid := enumTypeRef(enumID); valid {
 					enumUsageFor(usages, enumID).lifecycles[d.id] = true
 				}
 			}
-		case d.id == "cap.queues":
+		case d.id == "biz.queues":
 			for _, rawItem := range asList(d.doc["queues"]) {
 				item, _ := asMap(rawItem)
 				owner, _ := item["id"].(string)
@@ -302,7 +302,7 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 					add(enumID, owner)
 				})
 			}
-		case strings.HasPrefix(d.id, "cap.protocols.http."):
+		case strings.HasPrefix(d.id, "biz.protocols.http."):
 			c.collectHTTPEnumRefs(d.doc, d.id, serviceSchemas, add)
 		default:
 			c.collectEnumRefs(d.doc, func(enumID string) {
@@ -310,19 +310,19 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 			})
 		}
 	}
-	c.collectFeatureEnumRefs(usages)
+	c.collectViewEnumRefs(usages)
 	return usages
 }
 
-// collectFeatureEnumRefs 收集 flow step 与 page action step 的枚举类型引用。
-func (c *Checker) collectFeatureEnumRefs(usages map[string]*enumUsage) {
+// collectViewEnumRefs 收集 flow step 与 page action step 的枚举类型引用。
+func (c *Checker) collectViewEnumRefs(usages map[string]*enumUsage) {
 	for _, candidate := range []struct {
 		typ     string
 		key     string
 		stepKey string
 	}{
-		{"feature.flows", "operations", "steps"},
-		{"feature.pages", "actions", "steps"},
+		{"view.flows", "operations", "steps"},
+		{"view.pages", "actions", "steps"},
 	} {
 		schema, err := c.loadSchemaByType(candidate.typ)
 		if err != nil {
@@ -338,7 +338,7 @@ func (c *Checker) collectFeatureEnumRefs(usages map[string]*enumUsage) {
 				continue
 			}
 			entries := map[string]any{}
-			if candidate.typ == "feature.flows" {
+			if candidate.typ == "view.flows" {
 				for _, raw := range asList(doc[candidate.key]) {
 					if item, ok := asMap(raw); ok {
 						if id := stringValue(item["id"]); id != "" {
@@ -355,7 +355,7 @@ func (c *Checker) collectFeatureEnumRefs(usages map[string]*enumUsage) {
 					continue
 				}
 				ownerID := fileID
-				if candidate.typ == "feature.flows" {
+				if candidate.typ == "view.flows" {
 					ownerID = fileID + ".operations." + name
 				} else {
 					ownerID = fileID + ".actions." + name
@@ -375,7 +375,7 @@ func (c *Checker) collectFeatureEnumRefs(usages map[string]*enumUsage) {
 					}
 					full := ownerID + ".steps." + stepID
 					addEnum := func(enumID string) {
-						enumUsageFor(usages, enumID).capabilities[full] = true
+						enumUsageFor(usages, enumID).biz[full] = true
 					}
 					c.collectEnumRefs(step, addEnum)
 					for _, rawIn := range asList(step["input"]) {
@@ -580,7 +580,7 @@ func (c *Checker) collectHTTPEnumRefs(doc map[string]any, fileID string, service
 func enumUsageFor(usages map[string]*enumUsage, id string) *enumUsage {
 	u := usages[id]
 	if u == nil {
-		u = &enumUsage{entities: map[string]bool{}, capabilities: map[string]bool{}, lifecycles: map[string]bool{}}
+		u = &enumUsage{entities: map[string]bool{}, biz: map[string]bool{}, lifecycles: map[string]bool{}}
 		usages[id] = u
 	}
 	return u
@@ -649,8 +649,8 @@ func EnumRefs(root string) (map[string][]string, map[string][]string, error) {
 		for entityID := range usage.entities {
 			set[entityID] = true
 		}
-		for capID := range usage.capabilities {
-			set[capID] = true
+		for bizID := range usage.biz {
+			set[bizID] = true
 		}
 		out[id] = sortedKeys(set)
 		lifecycles[id] = sortedKeys(usage.lifecycles)
@@ -664,7 +664,7 @@ func isGeneratedDriftError(e string) bool {
 		return true
 	}
 	// service step 的 errors/rules 由 gen-graph 重排，生成前允许顺序漂移。
-	if strings.Contains(e, "[schema.field-order]") && strings.Contains(e, "contracts/capabilities/services/") {
+	if strings.Contains(e, "[schema.field-order]") && strings.Contains(e, "contracts/biz/services/") {
 		return true
 	}
 	for _, rule := range []string{
@@ -718,7 +718,7 @@ func (c *Checker) enumDeclared(id string) bool {
 	return c.enumIDs[id]
 }
 
-// checkEnumUsedBy 要求 used_by 与 entity 字段和 capability 引用的并集完全一致。
+// checkEnumUsedBy 要求 used_by 与 entity 字段和 biz 引用的并集完全一致。
 func (c *Checker) checkEnumUsedBy(rel string, i int, id string, m map[string]any, usage *enumUsage) {
 	raw, ok := m["used_by"]
 	if !ok {
@@ -729,8 +729,8 @@ func (c *Checker) checkEnumUsedBy(rel string, i int, id string, m map[string]any
 		for entityID := range usage.entities {
 			expected[entityID] = true
 		}
-		for capabilityID := range usage.capabilities {
-			expected[capabilityID] = true
+		for bizID := range usage.biz {
+			expected[bizID] = true
 		}
 	}
 	declared := stringSet(asList(raw))
@@ -743,7 +743,7 @@ func (c *Checker) checkEnumUsedBy(rel string, i int, id string, m map[string]any
 	checkEnumLifecycles(c, rel, i, id, m, usage)
 }
 
-// checkEnumLifecycles 双向核对枚举 lifecycles 与 cap.lifecycles.enums。
+// checkEnumLifecycles 双向核对枚举 lifecycles 与 biz.lifecycles.enums。
 func checkEnumLifecycles(c *Checker, rel string, i int, id string, m map[string]any, usage *enumUsage) {
 	raw, ok := m["lifecycles"]
 	if !ok {
@@ -762,7 +762,7 @@ func checkEnumLifecycles(c *Checker, rel string, i int, id string, m map[string]
 }
 
 // checkEnumRefs 校验表列引用与所有契约中的 data.enums.* 类型引用。
-// 表列不引用枚举；枚举引用可出现在 entity / capability / feature 等任意契约。
+// 表列不引用枚举；枚举引用可出现在 entity / biz / view 等任意契约。
 func (c *Checker) checkEnumRefs(tableIDs map[string]string, cols map[string]map[string]bool, enums map[string]map[string]bool) {
 	for _, rel := range tableIDs {
 		doc, err := c.loadYAML(filepath.Join(c.root, rel))

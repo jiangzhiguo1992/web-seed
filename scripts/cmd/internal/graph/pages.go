@@ -1,4 +1,4 @@
-// pages.go 生成 feature.pages/iframes/popups 的 info.routes 跨容器引用索引。
+// pages.go 生成 view.pages/iframes/popups 的 info.routes 跨容器引用索引。
 package graph
 
 import (
@@ -51,12 +51,12 @@ type pageDoc struct {
 	doc  map[string]any
 }
 
-func featureTargets(root string) ([]scanTarget, error) {
+func viewTargets(root string) ([]scanTarget, error) {
 	var out []scanTarget
-	for _, typ := range []string{"feature.pages", "feature.iframes", "feature.popups"} {
+	for _, typ := range []string{"view.pages", "view.iframes", "view.popups"} {
 		t, err := resolveTarget(root, typ)
 		if err != nil {
-			// Older small fixtures only declare feature.pages; production has all three.
+			// Older small fixtures only declare view.pages; production has all three.
 			continue
 		}
 		out = append(out, t)
@@ -65,7 +65,7 @@ func featureTargets(root string) ([]scanTarget, error) {
 }
 
 func loadContainerDocs(root string) (map[string]*pageDoc, map[string]string, error) {
-	targets, err := featureTargets(root)
+	targets, err := viewTargets(root)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -85,7 +85,7 @@ func loadContainerDocs(root string) (map[string]*pageDoc, map[string]string, err
 				continue
 			}
 			if _, exists := docs[id]; exists {
-				return nil, nil, fmt.Errorf("duplicate feature container %s", id)
+				return nil, nil, fmt.Errorf("duplicate view container %s", id)
 			}
 			r := rel(root, f)
 			docs[id] = &pageDoc{id: id, file: r, doc: doc}
@@ -114,7 +114,7 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 	if err != nil {
 		return nil, nil, err
 	}
-	routes, err := loadYAML(filepath.Join(root, "contracts/features/routes.yaml"))
+	routes, err := loadYAML(filepath.Join(root, "contracts/view/routes.yaml"))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -165,22 +165,22 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 				}
 				switch kind {
 				case "page_in":
-					if strings.HasPrefix(targetID, "feature.pages.") {
+					if strings.HasPrefix(targetID, "view.pages.") {
 						get(targetID).entry[PageEntry{Action: stepRef, Value: pageParamSignature(target.doc, stepInputIDs(step))}] = true
 						get(p.id).pages[PageLink{Target: targetID, Action: stepRef}] = true
 					}
 				case "iframe_in":
-					if strings.HasPrefix(targetID, "feature.iframes.") {
+					if strings.HasPrefix(targetID, "view.iframes.") {
 						get(targetID).entry[PageEntry{View: p.id, Value: pageParamSignature(target.doc, stepInputIDs(step))}] = true
 						get(p.id).iframes[PageLink{Target: targetID, Action: stepRef}] = true
 					}
 				case "popup_in":
-					if strings.HasPrefix(targetID, "feature.popups.") {
+					if strings.HasPrefix(targetID, "view.popups.") {
 						get(targetID).entry[PageEntry{View: p.id, Action: stepRef, Value: pageParamSignature(target.doc, stepInputIDs(step))}] = true
 						get(p.id).popups[PageLink{Target: targetID, Action: stepRef}] = true
 					}
 				case "page_out":
-					if strings.HasPrefix(targetID, "feature.pages.") && targetID == p.id {
+					if strings.HasPrefix(targetID, "view.pages.") && targetID == p.id {
 						get(targetID).exit[PageExit{Action: stepRef, Value: pageReturnSignature(target.doc, stepOutputIDs(step))}] = true
 					}
 				case "iframe_out", "popup_out":
@@ -203,11 +203,11 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 		hostSources, _ := asMap(parent.doc["sources"])
 		for _, embedding := range embeddedIframes(parent.doc["ui"]) {
 			target := docs[embedding.Ref]
-			if target == nil || !strings.HasPrefix(target.id, "feature.iframes.") {
+			if target == nil || !strings.HasPrefix(target.id, "view.iframes.") {
 				continue
 			}
 			targetInfo, _ := asMap(target.doc["info"])
-			match := check.MatchFeatureIframeBind(hostInfo, hostSources, targetInfo, embedding.Bind)
+			match := check.MatchViewIframeBind(hostInfo, hostSources, targetInfo, embedding.Bind)
 			get(target.id).entry[PageEntry{View: parentID, Value: match.Signature}] = true
 		}
 	}
@@ -233,7 +233,7 @@ func embeddedIframes(raw any) []graphIframeEmbedding {
 	walk = func(value any) {
 		switch typed := value.(type) {
 		case map[string]any:
-			if ref, _ := typed["widget"].(string); strings.HasPrefix(ref, "feature.iframes.") {
+			if ref, _ := typed["widget"].(string); strings.HasPrefix(ref, "view.iframes.") {
 				out = append(out, graphIframeEmbedding{Ref: ref, Bind: stringList(typed["bind"])})
 			}
 			for _, child := range typed {
@@ -422,7 +422,7 @@ type graphRouteEntry struct {
 
 func routeItemsWithClient(root string, doc map[string]any) []graphRouteEntry {
 	known := map[string]bool{"id": true, "summary": true, "schema_version": true, "stability": true, "do_not": true, "redirects": true, "not_found": true}
-	if schema, _, err := contractspec.LoadSchemaByType(root, "feature.routes"); err == nil {
+	if schema, _, err := contractspec.LoadSchemaByType(root, "view.routes"); err == nil {
 		known = map[string]bool{}
 		for _, f := range schema.Fields {
 			if !f.RootMap {
@@ -521,7 +521,7 @@ func syncPageRefsFile(path string, refs PageRefs) (bool, error) {
 	if ok && samePageRefs(cur, refs) {
 		return false, nil
 	}
-	order := featureInfoFieldOrder(path, doc)
+	order := viewInfoFieldOrder(path, doc)
 	out, err := applyPageRefsOrdered(src, refs, order)
 	if err != nil {
 		return false, fmt.Errorf("%s: %w", path, err)
@@ -533,9 +533,9 @@ func applyPageRefs(src []byte, refs PageRefs) ([]byte, error) {
 	return applyPageRefsOrdered(src, refs, nil)
 }
 
-// featureInfoFieldOrder 从 _meta/<feature type>.yaml 读取 info 子字段顺序；
+// viewInfoFieldOrder 从 _meta/<view type>.yaml 读取 info 子字段顺序；
 // 生成器不得内置字段顺序表，模板调整后插入位置必须自动跟随。
-func featureInfoFieldOrder(path string, doc map[string]any) []string {
+func viewInfoFieldOrder(path string, doc map[string]any) []string {
 	slash := filepath.ToSlash(path)
 	at := strings.Index(slash, "/contracts/")
 	if at < 0 {

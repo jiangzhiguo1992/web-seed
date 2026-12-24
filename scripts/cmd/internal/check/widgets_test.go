@@ -105,8 +105,8 @@ action:
 func widgetTestRoot(t *testing.T, body string) *Checker {
 	t.Helper()
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", body)
-	writeCapFile(t, root, "contracts/_meta/_styles.yaml", "id: meta.styles\n")
+	writeFixtureFile(t, root, "contracts/_meta/_widgets.yaml", body)
+	writeFixtureFile(t, root, "contracts/_meta/_styles.yaml", "id: meta.styles\n")
 	return &Checker{root: root}
 }
 
@@ -368,10 +368,10 @@ func TestWidgetVariantsRejectEmptyValue(t *testing.T) {
 func TestWidgetRendererMustBeExported(t *testing.T) {
 	body := strings.Replace(widgetRegistryFixture, "component: ButtonWidget", "component: MissingWidget", 1)
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/_meta/_widgets.yaml", body)
-	writeCapFile(t, root, "contracts/_meta/_styles.yaml", "id: meta.styles\n")
-	writeCapFile(t, root, "apps/web/packages/ui-kit/src/ExistingWidget.vue", "<template><div /></template>\n")
-	writeCapFile(t, root, "apps/web/packages/ui-kit/src/index.ts", "export { default as ExistingWidget } from './ExistingWidget.vue'\n")
+	writeFixtureFile(t, root, "contracts/_meta/_widgets.yaml", body)
+	writeFixtureFile(t, root, "contracts/_meta/_styles.yaml", "id: meta.styles\n")
+	writeFixtureFile(t, root, "apps/web/packages/ui-kit/src/ExistingWidget.vue", "<template><div /></template>\n")
+	writeFixtureFile(t, root, "apps/web/packages/ui-kit/src/index.ts", "export { default as ExistingWidget } from './ExistingWidget.vue'\n")
 	c := &Checker{root: root}
 	c.loadWidgetRegistry()
 	c.checkWidgetRenderers()

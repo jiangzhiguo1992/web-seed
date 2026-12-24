@@ -30,7 +30,7 @@ func (c *Checker) rawFlowOps() map[string]*rawFlowOp {
 		return c.rawFlowOpsCache
 	}
 	out := map[string]*rawFlowOp{}
-	schema, err := c.loadSchemaByType("feature.flows")
+	schema, err := c.loadSchemaByType("view.flows")
 	if err != nil {
 		return out
 	}
@@ -367,7 +367,7 @@ func (c *Checker) flowStepSourceType(op *rawFlowOp, value string) string {
 	switch {
 	case strings.HasPrefix(value, "params."):
 		return op.Params[strings.Split(strings.TrimPrefix(value, "params."), ".")[0]]
-	case strings.HasPrefix(value, "feature.flows."):
+	case strings.HasPrefix(value, "view.flows."):
 		idx := strings.Index(value, ".output.")
 		if idx < 0 {
 			return ""
@@ -391,7 +391,7 @@ func (c *Checker) flowStepSourceType(op *rawFlowOp, value string) string {
 				}
 			}
 		}
-	case strings.HasPrefix(value, "cap.services."):
+	case strings.HasPrefix(value, "biz.services."):
 		ref, ok := parseFlowStepValue(value)
 		if !ok {
 			return ""

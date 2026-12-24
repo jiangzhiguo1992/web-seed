@@ -116,7 +116,7 @@ columns:
 `)
 	writeTableFixture(t, root, "x.yaml", `id: data.tables.x
 summary: "x"
-owner_module: platform.registry.modules.x
+owner_module: plug.registry.modules.x
 schema_version: 1
 stability: draft
 do_not: [ ]
@@ -128,7 +128,7 @@ constraints:
   - id: ck_x_status
     description: "status"
     columns: [ missing_column ]
-    on_violation: platform.errors.x.errors.X
+    on_violation: plug.errors.x.errors.X
     used_by: [ ]
 indexes: [ ]
 `)

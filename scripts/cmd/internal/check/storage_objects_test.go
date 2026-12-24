@@ -94,7 +94,7 @@ func TestStorageObjectFieldSetMatchesMeta(t *testing.T) {
 func storageObjectTestRoot(t *testing.T, body string) (string, *Checker) {
 	t.Helper()
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/data/storage.yaml", body)
+	writeFixtureFile(t, root, "contracts/data/storage.yaml", body)
 	columns := map[string]columnMeta{
 		"id":            {typ: "_types.basics.integer.64", primaryKey: true},
 		"created_at":    {typ: "_types.basics.timestamp.long"},

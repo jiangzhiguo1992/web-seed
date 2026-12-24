@@ -1,11 +1,11 @@
 # 0050 契约工具链 YAML 解析统一迁移到 go.yaml.in/yaml/v4
-> 2026-12-16 后续变更：[ADR 0052](0052-platform-architecture-tree-contract.md) 将架构契约合并为单例 `platform.architecture`（全量 tree + relations + dependencies）；本文涉及的旧 layout/dependencies 路径与字段仅作历史记录。
+> 2026-12-16 后续变更：[ADR 0052](0052-plug-architecture-tree-contract.md) 将架构契约合并为单例 `plug.architecture`（全量 tree + relations + dependencies）；本文涉及的旧 layout/dependencies 路径与字段仅作历史记录。
 
 
 - 状态：Accepted（2026-12-16 已实施）
 - 日期：2026-12-16
-- 关联：`scripts/cmd/go.mod`、`scripts/cmd/go.sum`、`scripts/cmd/**/*.go`、`contracts/platform/architecture/dependencies.yaml`、`contracts/platform/versions.yaml`、`scripts/cmd/internal/check/versions_test.go`
-- 修订：[ADR 0049](0049-platform-versions-groups-and-identifiers.md) 中版本矩阵的 YAML 与 pgx/sqlx 选型说明。
+- 关联：`scripts/cmd/go.mod`、`scripts/cmd/go.sum`、`scripts/cmd/**/*.go`、`contracts/plug/architecture/dependencies.yaml`、`contracts/plug/versions.yaml`、`scripts/cmd/internal/check/versions_test.go`
+- 修订：[ADR 0049](0049-plug-versions-groups-and-identifiers.md) 中版本矩阵的 YAML 与 pgx/sqlx 选型说明。
 
 ## 背景
 
@@ -17,7 +17,7 @@
 ## 决策
 
 1. **统一 v4 导入**：`scripts/cmd` 下 59 个 Go 文件全部改用 `go.yaml.in/yaml/v4`，不保留 `gopkg.in/yaml.v3` 导入或兼容别名。
-2. **依赖与契约同步**：`scripts/cmd/go.mod` 将 `go.yaml.in/yaml/v4 v4.0.0` 提升为直接依赖并移除 `gopkg.in/yaml.v3`；`go mod tidy` 同时清理了不再需要的 `github.com/kr/pretty`、将 `jsonschema/v6` 归为间接依赖。版本矩阵删除 `yaml_v3` 与 `kr_pretty` 行，`yaml_v4` 记录 `github.com/goccy/go-yaml` 为 forbidden；`contracts/platform/architecture/dependencies.yaml` 的 tools 层白名单改为 `go.yaml.in/yaml/v4`。
+2. **依赖与契约同步**：`scripts/cmd/go.mod` 将 `go.yaml.in/yaml/v4 v4.0.0` 提升为直接依赖并移除 `gopkg.in/yaml.v3`；`go mod tidy` 同时清理了不再需要的 `github.com/kr/pretty`、将 `jsonschema/v6` 归为间接依赖。版本矩阵删除 `yaml_v3` 与 `kr_pretty` 行，`yaml_v4` 记录 `github.com/goccy/go-yaml` 为 forbidden；`contracts/plug/architecture/dependencies.yaml` 的 tools 层白名单改为 `go.yaml.in/yaml/v4`。
 3. **说明修正**：`pgx` 两行的 `github.com/jmoiron/sqlx` forbidden 原因改写为“`database/sql` 扫描扩展而非驱动，可与 `pgx/stdlib` 叠加；若未来只用 MySQL 应先更换 MySQL 驱动再评估是否引入 `sqlx`”。
 4. **不兼容旧版本**：不保留旧 YAML 库导入、备用依赖或读取旧依赖矩阵行的分支。`go.sum` 中可能仍出现 `gopkg.in/yaml.v3` 的校验和，它来自 `kin-openapi` / `pgx` 等上游模块自身的传递模块图，不是本仓库代码导入或直接依赖；`go mod tidy` 后无法从校验和中消除。
 

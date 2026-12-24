@@ -9,9 +9,9 @@ import (
 
 func TestEnforcementGates(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "Makefile", "gen-x:\n\t@true\n")
-	writeCapFile(t, root, "scripts/cmd/internal/check/x_test.go", "package check\n")
-	writeCapFile(t, root, "contracts/_meta/x.yaml", "id: meta.x\n")
+	writeFixtureFile(t, root, "Makefile", "gen-x:\n\t@true\n")
+	writeFixtureFile(t, root, "scripts/cmd/internal/check/x_test.go", "package check\n")
+	writeFixtureFile(t, root, "contracts/_meta/x.yaml", "id: meta.x\n")
 	doc := map[string]any{
 		"enforcement_gates": map[string]any{
 			"generated": map[string]any{"x": []any{"make gen-x"}},
@@ -44,9 +44,9 @@ func TestEnforcementGates(t *testing.T) {
 
 func TestEnforcementGateRequiresRuleAssertion(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "Makefile", "gen-x:\n\t@true\n")
-	writeCapFile(t, root, "contracts/_meta/y.yaml", "id: meta.y\nrules:\n  - { id: rule-y, text: \"x\", implemented_by: [ rule-y ] }\n")
-	writeCapFile(t, root, "scripts/cmd/internal/check/y_test.go", "package check\n")
+	writeFixtureFile(t, root, "Makefile", "gen-x:\n\t@true\n")
+	writeFixtureFile(t, root, "contracts/_meta/y.yaml", "id: meta.y\nrules:\n  - { id: rule-y, text: \"x\", implemented_by: [ rule-y ] }\n")
+	writeFixtureFile(t, root, "scripts/cmd/internal/check/y_test.go", "package check\n")
 	doc := map[string]any{
 		"enforcement_gates": map[string]any{
 			"tested": map[string]any{"y": []any{"scripts/cmd/internal/check/y_test.go"}},
@@ -59,7 +59,7 @@ func TestEnforcementGateRequiresRuleAssertion(t *testing.T) {
 		t.Fatalf("missing assertion not reported: %v", c.errs)
 	}
 
-	writeCapFile(t, root, "scripts/cmd/internal/check/y_test.go", "package check\nfunc TestY(t *testing.T) { mustContainRule(t, errs, \"rule-y\") }\n")
+	writeFixtureFile(t, root, "scripts/cmd/internal/check/y_test.go", "package check\nfunc TestY(t *testing.T) { mustContainRule(t, errs, \"rule-y\") }\n")
 	c.errs = nil
 	c.checkEnforcementGates("contracts/index.yaml", entries, doc)
 	if len(c.errs) != 0 {

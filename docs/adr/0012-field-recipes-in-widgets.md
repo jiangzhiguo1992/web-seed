@@ -2,7 +2,7 @@
 
 - 状态：已采纳
 - 日期：2026-11-30
-- 关联：`contracts/_meta/_styles.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/_meta/feature.pages.yaml`、`docs/adr/0006-style-contract.md`、`docs/adr/0009-recipe-namespaces.md`、`docs/adr/0011-widget-recipes-in-widget-contract.md`
+- 关联：`contracts/_meta/_styles.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/_meta/view.pages.yaml`、`docs/adr/0006-style-contract.md`、`docs/adr/0009-recipe-namespaces.md`、`docs/adr/0011-widget-recipes-in-widget-contract.md`
 
 ## 背景
 

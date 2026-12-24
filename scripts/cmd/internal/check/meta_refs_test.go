@@ -20,8 +20,8 @@ func TestReferenceListMinItems(t *testing.T) {
 		{"entity.queries", "data.entities", []string{"model", "queries"}, []bool{false, false}},
 		{"query.used_by", "data.queries", []string{"queries", "used_by"}, []bool{true, false}},
 		{"table.queries", "data.tables", []string{"table", "queries"}, []bool{false, false}},
-		{"service.used_by", "cap.services", []string{"services", "used_by"}, []bool{true, false}},
-		{"queue.emitted_by", "cap.queues", []string{"queues", "emitted_by"}, []bool{true, false}},
+		{"service.used_by", "biz.services", []string{"services", "used_by"}, []bool{true, false}},
+		{"queue.emitted_by", "biz.queues", []string{"queues", "emitted_by"}, []bool{true, false}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -57,7 +57,7 @@ func TestReferenceListMinItems(t *testing.T) {
 // checker 能定位并校验的上下文来源必须同时出现在模板 pattern 里。
 func TestPageStepInputAllowsContextSources(t *testing.T) {
 	root := repoRoot(t)
-	schema, _, err := contractspec.LoadSchemaByType(root, "feature.pages")
+	schema, _, err := contractspec.LoadSchemaByType(root, "view.pages")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestPageStepInputAllowsContextSources(t *testing.T) {
 	if !ok {
 		t.Fatal("actions.steps.input.value missing")
 	}
-	for _, src := range []string{"params.id", "feature.pages.x.info.params.default.id", "feature.pages.x.actions.a.steps.s.output.o.p"} {
+	for _, src := range []string{"params.id", "view.pages.x.info.params.default.id", "view.pages.x.actions.a.steps.s.output.o.p"} {
 		if !match(value.Pattern, src) {
 			t.Fatalf("input value %q must be allowed by %s", src, value.Pattern)
 		}
@@ -112,72 +112,72 @@ func TestStepKindFieldsReconcile(t *testing.T) {
 	}
 }
 
-func TestCapabilityContractTemplateHardening(t *testing.T) {
+func TestBizContractTemplateHardening(t *testing.T) {
 	root := repoRoot(t)
 
-	queueSchema, _, err := contractspec.LoadSchemaByType(root, "cap.queues")
+	queueSchema, _, err := contractspec.LoadSchemaByType(root, "biz.queues")
 	if err != nil {
 		t.Fatal(err)
 	}
 	queues, ok := contractspec.FindField(queueSchema.Fields, "queues")
 	if !ok {
-		t.Fatal("cap.queues.queues missing")
+		t.Fatal("biz.queues.queues missing")
 	}
 	payload, ok := contractspec.FindField(queues.ItemFields, "payload")
 	if !ok {
-		t.Fatal("cap.queues.queues.Payload missing")
+		t.Fatal("biz.queues.queues.Payload missing")
 	}
 	if n, ok := toInt(payload.MinItems); !ok || n != 1 {
-		t.Fatalf("cap.queues.queues.Payload.min_items must be 1, got %v", payload.MinItems)
+		t.Fatalf("biz.queues.queues.Payload.min_items must be 1, got %v", payload.MinItems)
 	}
 	ordering, ok := contractspec.FindField(queues.ItemFields, "ordering")
 	if !ok {
-		t.Fatal("cap.queues.queues.Ordering missing")
+		t.Fatal("biz.queues.queues.Ordering missing")
 	}
 	if ordering.Required || len(ordering.Enum) != 0 {
-		t.Fatalf("cap.queues.queues.Ordering must be optional plain string: %#v", ordering)
+		t.Fatalf("biz.queues.queues.Ordering must be optional plain string: %#v", ordering)
 	}
 
-	lifecycleSchema, _, err := contractspec.LoadSchemaByType(root, "cap.lifecycles")
+	lifecycleSchema, _, err := contractspec.LoadSchemaByType(root, "biz.lifecycles")
 	if err != nil {
 		t.Fatal(err)
 	}
 	gates, ok := contractspec.FindField(lifecycleSchema.Fields, "gates")
 	if !ok {
-		t.Fatal("cap.lifecycles.gates missing")
+		t.Fatal("biz.lifecycles.gates missing")
 	}
 	if !gates.Required {
-		t.Fatal("cap.lifecycles.gates must be required")
+		t.Fatal("biz.lifecycles.gates must be required")
 	}
 	if len(gates.ItemFields) < 2 || gates.ItemFields[0].Name != "id" || gates.ItemFields[1].Name != "description" {
-		t.Fatalf("cap.lifecycles.gates must declare id then description, got %#v", gates.ItemFields[:min(len(gates.ItemFields), 2)])
+		t.Fatalf("biz.lifecycles.gates must declare id then description, got %#v", gates.ItemFields[:min(len(gates.ItemFields), 2)])
 	}
 	if !gates.ItemFields[1].Required {
-		t.Fatal("cap.lifecycles.gates.description must be required")
+		t.Fatal("biz.lifecycles.gates.description must be required")
 	}
 
-	serviceSchema, _, err := contractspec.LoadSchemaByType(root, "cap.services")
+	serviceSchema, _, err := contractspec.LoadSchemaByType(root, "biz.services")
 	if err != nil {
 		t.Fatal(err)
 	}
 	services, ok := contractspec.FindField(serviceSchema.Fields, "services")
 	if !ok {
-		t.Fatal("cap.services.services missing")
+		t.Fatal("biz.services.services missing")
 	}
 	steps, ok := contractspec.FindField(services.ItemFields, "steps")
 	if !ok {
-		t.Fatal("cap.services.services.steps missing")
+		t.Fatal("biz.services.services.steps missing")
 	}
 	if len(steps.ItemFields) < 3 || steps.ItemFields[0].Name != "id" || steps.ItemFields[1].Name != "summary" || steps.ItemFields[2].Name != "kind" {
-		t.Fatalf("cap.services.services.steps must declare id, summary, kind in order, got %#v", steps.ItemFields[:min(len(steps.ItemFields), 3)])
+		t.Fatalf("biz.services.services.steps must declare id, summary, kind in order, got %#v", steps.ItemFields[:min(len(steps.ItemFields), 3)])
 	}
 	kind, ok := contractspec.FindField(steps.ItemFields, "kind")
 	if !ok {
-		t.Fatal("cap.services.services.steps.kind missing")
+		t.Fatal("biz.services.services.steps.kind missing")
 	}
 	for _, raw := range kind.Enum {
 		if raw == "perm" || strings.Contains(raw.(string), "perm") {
-			t.Fatalf("cap.services.steps.kind must not contain perm: %v", kind.Enum)
+			t.Fatalf("biz.services.steps.kind must not contain perm: %v", kind.Enum)
 		}
 	}
 	if _, ok := stepKindFields["perm"]; ok {
@@ -186,18 +186,18 @@ func TestCapabilityContractTemplateHardening(t *testing.T) {
 	for _, name := range []string{"validations", "lifecycles", "permissions"} {
 		field, ok := contractspec.FindField(steps.ItemFields, name)
 		if !ok {
-			t.Fatalf("cap.services.steps.%s missing", name)
+			t.Fatalf("biz.services.steps.%s missing", name)
 		}
 		if field.Required {
-			t.Fatalf("cap.services.steps.%s must be optional", name)
+			t.Fatalf("biz.services.steps.%s must be optional", name)
 		}
 	}
 	rules, ok := contractspec.FindField(steps.ItemFields, "rules")
 	if !ok {
-		t.Fatal("cap.services.steps.rules missing")
+		t.Fatal("biz.services.steps.rules missing")
 	}
 	if !rules.Required {
-		t.Fatal("cap.services.steps.rules must be required")
+		t.Fatal("biz.services.steps.rules must be required")
 	}
 
 	storageSchema, _, err := contractspec.LoadSchemaByType(root, "data.storage")
@@ -212,55 +212,55 @@ func TestCapabilityContractTemplateHardening(t *testing.T) {
 		t.Fatalf("data.storage.tables must declare table then description, got %#v", storageTables.ItemFields[:min(len(storageTables.ItemFields), 2)])
 	}
 
-	httpSchema, _, err := contractspec.LoadSchemaByType(root, "cap.protocols.http")
+	httpSchema, _, err := contractspec.LoadSchemaByType(root, "biz.protocols.http")
 	if err != nil {
 		t.Fatal(err)
 	}
 	mount, ok := contractspec.FindField(httpSchema.Fields, "mount")
 	if !ok {
-		t.Fatal("cap.protocols.http.mount missing")
+		t.Fatal("biz.protocols.http.mount missing")
 	}
 	if _, ok := contractspec.FindField(mount.Fields, "resources"); ok {
-		t.Fatal("cap.protocols.http.mount.resources must be removed")
+		t.Fatal("biz.protocols.http.mount.resources must be removed")
 	}
 	if _, ok := contractspec.FindField(mount.Fields, "flows"); !ok {
-		t.Fatal("cap.protocols.http.mount.flows missing")
+		t.Fatal("biz.protocols.http.mount.flows missing")
 	}
 	if _, ok := contractspec.FindField(mount.Fields, "sub_modules"); ok {
-		t.Fatal("cap.protocols.http.mount.sub_modules must be removed")
+		t.Fatal("biz.protocols.http.mount.sub_modules must be removed")
 	}
 	httpPaths, ok := contractspec.FindField(httpSchema.Fields, "paths")
 	if !ok {
-		t.Fatal("cap.protocols.http.paths missing")
+		t.Fatal("biz.protocols.http.paths missing")
 	}
 	for _, name := range []string{"get", "post", "put", "delete"} {
 		if _, ok := contractspec.FindField(httpPaths.ItemFields, name); !ok {
-			t.Fatalf("cap.protocols.http.paths.%s missing", name)
+			t.Fatalf("biz.protocols.http.paths.%s missing", name)
 		}
 	}
 	if _, ok := contractspec.FindField(httpPaths.ItemFields, "patch"); ok {
-		t.Fatal("cap.protocols.http.paths.patch must be removed")
+		t.Fatal("biz.protocols.http.paths.patch must be removed")
 	}
 	get, ok := contractspec.FindField(httpPaths.ItemFields, "get")
 	if !ok {
-		t.Fatal("cap.protocols.http.paths.get missing")
+		t.Fatal("biz.protocols.http.paths.get missing")
 	}
 	response, ok := contractspec.FindField(get.Fields, "response")
 	if !ok {
-		t.Fatal("cap.protocols.http response missing")
+		t.Fatal("biz.protocols.http response missing")
 	}
 	if _, ok := contractspec.FindField(response.ItemFields, "data"); !ok {
-		t.Fatal("cap.protocols.http response.data missing")
+		t.Fatal("biz.protocols.http response.data missing")
 	}
 	if _, ok := contractspec.FindField(response.ItemFields, "body"); ok {
-		t.Fatal("cap.protocols.http response.body must be removed")
+		t.Fatal("biz.protocols.http response.body must be removed")
 	}
 }
 
 // TestHTTPUsedByRequired 记录协议层要求：对外 operation 必须声明页面消费者。
 func TestHTTPUsedByRequired(t *testing.T) {
 	root := repoRoot(t)
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.protocols.http")
+	schema, _, err := contractspec.LoadSchemaByType(root, "biz.protocols.http")
 	if err != nil {
 		t.Fatal(err)
 	}

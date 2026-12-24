@@ -76,7 +76,7 @@ func generate(root string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	policies, err := loadRoutes(filepath.Join(root, "contracts/capabilities/routes.yaml"))
+	policies, err := loadRoutes(filepath.Join(root, "contracts/biz/routes.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +92,7 @@ func generate(root string) ([]byte, error) {
 		Op       map[string]any
 	}
 	ops := map[string]opDoc{}
-	files, err := filepath.Glob(filepath.Join(root, "contracts/capabilities/protocols/http/*.yaml"))
+	files, err := filepath.Glob(filepath.Join(root, "contracts/biz/protocols/http/*.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -155,8 +155,8 @@ func generate(root string) ([]byte, error) {
 	})
 	var b strings.Builder
 	b.WriteString("# HTTP 路由总览\n\n")
-	b.WriteString("> 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/capabilities/routes.yaml` 的 http + `contracts/capabilities/protocols/http/*.yaml` + `contracts/platform/access.yaml` + `contracts/platform/rbac.yaml`（permissions）。\n> `errors` 列只列 operation 的 code 对应的业务错误；平台基线错误不逐行展开。\n\n")
-	b.WriteString("> `audit` 列只列 `platform.access.audits.backend[].protocol` 命中该 operation 的审计 id（不含 `audits.frontend` 的 topic/action 审计）；`limits` 列列出该 operation 在 `platform.access.limits` 中声明的入口级别/计数/窗口（`kind=count/window_seconds`）。\n\n")
+	b.WriteString("> 本文件由 `make gen-http-routes` 生成，禁止手改。来源：`contracts/biz/routes.yaml` 的 http + `contracts/biz/protocols/http/*.yaml` + `contracts/plug/access.yaml` + `contracts/plug/rbac.yaml`（permissions）。\n> `errors` 列只列 operation 的 code 对应的业务错误；平台基线错误不逐行展开。\n\n")
+	b.WriteString("> `audit` 列只列 `plug.access.audits.backend[].protocol` 命中该 operation 的审计 id（不含 `audits.frontend` 的 topic/action 审计）；`limits` 列列出该 operation 在 `plug.access.limits` 中声明的入口级别/计数/窗口（`kind=count/window_seconds`）。\n\n")
 	b.WriteString("| method | path | version | service | owner | auth | permissions | audit | limits | success | errors | deprecated |\n")
 	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, r := range routes {
@@ -172,7 +172,7 @@ type routePolicy struct {
 	Deprecated bool
 }
 
-// loadRoutes 读取 cap.routes.http 的 client/version/业务路径/method → 认证与弃用策略。
+// loadRoutes 读取 biz.routes.http 的 client/version/业务路径/method → 认证与弃用策略。
 func loadRoutes(path string) (map[string]routePolicy, error) {
 	doc, err := loadYAML(path)
 	if err != nil {
@@ -198,9 +198,9 @@ func loadRoutes(path string) (map[string]routePolicy, error) {
 	return policies, nil
 }
 
-// loadRbacPermissions 读取 platform.rbac.requirements.protocols：HTTP operation → 权限要求。
+// loadRbacPermissions 读取 plug.rbac.requirements.protocols：HTTP operation → 权限要求。
 func loadRbacPermissions(root string) (map[string][]string, error) {
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/rbac.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/plug/rbac.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -234,13 +234,13 @@ func splitRouteKey(key string) (client, version, business, method string) {
 	return parts[0], parts[1], parts[2], parts[3]
 }
 
-// loadAccessSummary 读取 platform.access：按 HTTP operation 汇总 backend 审计 ID 与入口限流。
+// loadAccessSummary 读取 plug.access：按 HTTP operation 汇总 backend 审计 ID 与入口限流。
 func loadAccessSummary(root string) (accessSummary, error) {
 	out := accessSummary{
 		auditByProtocol:   map[string][]string{},
 		limitsByOperation: map[string][]string{},
 	}
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/access.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/plug/access.yaml"))
 	if err != nil {
 		return out, err
 	}

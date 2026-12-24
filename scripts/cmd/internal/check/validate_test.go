@@ -253,7 +253,7 @@ func TestSchemaMapKeyPatternsAnchored(t *testing.T) {
 
 func TestServiceStepFieldSubsetDrift(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "..")
-	schema, _, err := contractspec.LoadSchemaByType(root, "cap.services")
+	schema, _, err := contractspec.LoadSchemaByType(root, "biz.services")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,4 +1,4 @@
-// i18n.go 校验 platform.i18n 的 locale 策略、命名格式注册表、跨模块通用文案与按业务域拆分的文案目录。
+// i18n.go 校验 plug.i18n 的 locale 策略、命名格式注册表、跨模块通用文案与按业务域拆分的文案目录。
 package check
 
 import (
@@ -23,23 +23,23 @@ var i18nPatternTokens = []string{
 }
 
 func (c *Checker) checkI18n() {
-	schema, err := c.loadSchemaByType("platform.i18n")
+	schema, err := c.loadSchemaByType("plug.i18n")
 	if err != nil {
-		c.rulef("schema.load", "load platform.i18n schema: %v", err)
+		c.rulef("schema.load", "load plug.i18n schema: %v", err)
 		return
 	}
 	c.checkRules(schema)
 	modules, err := loadModuleNames(c.root)
 	if err != nil {
-		c.rulef("i18n-file-registry", "contracts/platform/registry.yaml: %v", err)
+		c.rulef("i18n-file-registry", "contracts/plug/registry.yaml: %v", err)
 		modules = moduleSet{}
 	}
 	fileSet := map[string]bool{}
 
-	basePath := filepath.Join(c.root, "contracts/platform/i18n/_base.yaml")
+	basePath := filepath.Join(c.root, "contracts/plug/i18n/_base.yaml")
 	baseDoc, err := c.loadYAML(basePath)
 	if err != nil {
-		c.rulef("schema.load", "contracts/platform/i18n/_base.yaml: %v", err)
+		c.rulef("schema.load", "contracts/plug/i18n/_base.yaml: %v", err)
 		return
 	}
 	baseRel := relPath(c.root, basePath)
@@ -47,8 +47,8 @@ func (c *Checker) checkI18n() {
 	c.checkFieldOrder(baseRel, schema.Fields, orderRules{})
 	c.checkStability(baseDoc, baseRel)
 	c.checkI18nFilePlacement(baseRel, "_base", baseDoc)
-	if id, _ := baseDoc["id"].(string); id != "platform.i18n.base" {
-		c.rulef("schema.id-from-file", "%s: id must be platform.i18n.base, got %q", baseRel, id)
+	if id, _ := baseDoc["id"].(string); id != "plug.i18n.base" {
+		c.rulef("schema.id-from-file", "%s: id must be plug.i18n.base, got %q", baseRel, id)
 	}
 
 	locales := map[string]bool{}
@@ -87,7 +87,7 @@ func (c *Checker) checkI18n() {
 		}
 		for name := range projectLocales {
 			if !locales[name] {
-				c.rulef("i18n-refs", "%s: project.defaults.locales %s is not in platform.i18n.locales", baseRel, name)
+				c.rulef("i18n-refs", "%s: project.defaults.locales %s is not in plug.i18n.locales", baseRel, name)
 			}
 		}
 	}
@@ -105,7 +105,7 @@ func (c *Checker) checkI18n() {
 	formatRefs := map[string]map[string]bool{}
 	seen := map[string]bool{}
 	total := c.checkI18nStrings(baseRel, "_base", baseDoc, locales, formatKinds, formatRefs, seen)
-	files := glob(c.root, "contracts/platform/i18n/*.yaml")
+	files := glob(c.root, "contracts/plug/i18n/*.yaml")
 	for _, file := range files {
 		if filepath.Base(file) == "_base.yaml" {
 			continue
@@ -121,7 +121,7 @@ func (c *Checker) checkI18n() {
 		c.checkFieldOrder(rel, schema.Fields, orderRules{})
 		c.checkStability(doc, rel)
 		c.checkI18nFilePlacement(rel, stem, doc)
-		wantID := "platform.i18n." + stem
+		wantID := "plug.i18n." + stem
 		if id, _ := doc["id"].(string); id != wantID {
 			c.rulef("schema.id-from-file", "%s: id must be %s, got %q", rel, wantID, id)
 		}
@@ -133,9 +133,9 @@ func (c *Checker) checkI18n() {
 	c.checkI18nFormatUsedBy(baseRel, baseDoc, formatKinds, formatRefs, seen)
 	c.checkI18nFileRegistry(modules, fileSet)
 	if total == 0 {
-		c.rulef("schema.non-empty", "contracts/platform/i18n: no strings")
+		c.rulef("schema.non-empty", "contracts/plug/i18n: no strings")
 	}
-	c.checkI18nUsedBy("contracts/platform/i18n")
+	c.checkI18nUsedBy("contracts/plug/i18n")
 }
 
 // checkI18nFilePlacement 约束 _base 与业务文件的字段。
@@ -174,11 +174,11 @@ func (c *Checker) checkI18nOwnerModule(rel, stem, owner string, modules moduleSe
 	}
 	name, ok := moduleName(owner)
 	if !ok || !modules[name] {
-		c.rulef("i18n-owner-module", "%s: owner_module %s is not in platform.registry.modules", rel, owner)
+		c.rulef("i18n-owner-module", "%s: owner_module %s is not in plug.registry.modules", rel, owner)
 		return
 	}
 	if name != stem {
-		c.rulef("i18n-owner-module", "%s: owner_module %s must equal platform.registry.modules.%s (file stem)", rel, owner, stem)
+		c.rulef("i18n-owner-module", "%s: owner_module %s must equal plug.registry.modules.%s (file stem)", rel, owner, stem)
 	}
 }
 
@@ -186,12 +186,12 @@ func (c *Checker) checkI18nOwnerModule(rel, stem, owner string, modules moduleSe
 func (c *Checker) checkI18nFileRegistry(modules moduleSet, fileSet map[string]bool) {
 	for module := range modules {
 		if !fileSet[module] {
-			c.rulef("i18n-file-registry", "contracts/platform/i18n: missing %s.yaml for module %s", module, module)
+			c.rulef("i18n-file-registry", "contracts/plug/i18n: missing %s.yaml for module %s", module, module)
 		}
 	}
 	for module := range fileSet {
 		if !modules[module] {
-			c.rulef("i18n-file-registry", "contracts/platform/i18n: file for module %s has no matching module in platform.registry.modules", module)
+			c.rulef("i18n-file-registry", "contracts/plug/i18n: file for module %s has no matching module in plug.registry.modules", module)
 		}
 	}
 }
@@ -298,7 +298,7 @@ func (c *Checker) checkI18nStrings(rel, stem string, doc map[string]any, locales
 		if stem == "_base" {
 			module = "base"
 		}
-		full := "platform.i18n." + module + ".strings." + id
+		full := "plug.i18n." + module + ".strings." + id
 		// 同文件重复的 string id 由 strings 的 schema.unique_key 报错，这里只标记去重。
 		seen[full] = true
 		c.checkI18nString(rel, i, item, full, locales, formatKinds, formatRefs)

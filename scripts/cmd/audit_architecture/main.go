@@ -1,4 +1,4 @@
-// audit_architecture 只读巡检 platform.architecture 的 apps 源码 tree 与真实文件系统的差异，
+// audit_architecture 只读巡检 plug.architecture 的 apps 源码 tree 与真实文件系统的差异，
 // 输出缺失节点、未声明条目、kind 不符、relations 双向完整性差异，并给出修复提示。
 // 本命令不修改任何文件；契约源的更新仍由人工完成并交给 contract-check 校验。
 package main
@@ -17,7 +17,7 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-const contractRel = "contracts/platform/architecture.yaml"
+const contractRel = "contracts/plug/architecture.yaml"
 
 type archProps struct {
 	Description     string   `yaml:"description"`

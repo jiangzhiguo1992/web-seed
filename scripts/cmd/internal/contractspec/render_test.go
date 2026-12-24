@@ -103,7 +103,7 @@ func TestRenderEntity(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatalf("generated YAML invalid: %v\n%s", err, b)
 	}
-	if doc["id"] != "data.entities.account_preview" || doc["owner_module"] != "platform.registry.modules.account" {
+	if doc["id"] != "data.entities.account_preview" || doc["owner_module"] != "plug.registry.modules.account" {
 		t.Fatalf("unexpected top-level: %#v", doc)
 	}
 	if _, ok := doc["do_not"]; !ok {
@@ -153,7 +153,7 @@ func TestRenderQuery(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatalf("generated YAML invalid: %v\n%s", err, b)
 	}
-	if doc["id"] != "data.queries.account" || doc["owner_module"] != "platform.registry.modules.account" {
+	if doc["id"] != "data.queries.account" || doc["owner_module"] != "plug.registry.modules.account" {
 		t.Fatalf("unexpected top-level: %#v", doc)
 	}
 	if _, ok := doc["do_not"]; !ok {
@@ -406,7 +406,7 @@ func TestScaffoldsNeverEmitStable(t *testing.T) {
 		{"data.queries", func(s *Schema) ([]byte, error) {
 			return RenderQuery(s, "note", "notes", "data.tables.account", "备注查询", []string{"id"})
 		}},
-		{"feature.pages", func(s *Schema) ([]byte, error) {
+		{"view.pages", func(s *Schema) ([]byte, error) {
 			return RenderPage(s, "note_list", "备注列表页", "admin")
 		}},
 	}
@@ -502,7 +502,7 @@ func TestRenderEnumItemRequiresTargets(t *testing.T) {
 }
 
 func TestRenderService(t *testing.T) {
-	s := loadSchemaByType(t, "cap.services")
+	s := loadSchemaByType(t, "biz.services")
 	b, err := RenderService(s, "invoice", "invoice", "发票服务")
 	if err != nil {
 		t.Fatal(err)
@@ -511,7 +511,7 @@ func TestRenderService(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatal(err)
 	}
-	if doc["id"] != "cap.services.invoice" {
+	if doc["id"] != "biz.services.invoice" {
 		t.Fatalf("id = %v", doc["id"])
 	}
 	if _, ok := doc["interface"]; ok {
@@ -536,7 +536,7 @@ func TestRenderService(t *testing.T) {
 }
 
 func TestRenderPage(t *testing.T) {
-	s := loadSchemaByType(t, "feature.pages")
+	s := loadSchemaByType(t, "view.pages")
 	b, err := RenderPage(s, "note_list", "备注列表页", "admin")
 	if err != nil {
 		t.Fatal(err)
@@ -545,7 +545,7 @@ func TestRenderPage(t *testing.T) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatal(err)
 	}
-	if doc["id"] != "feature.pages.note_list" {
+	if doc["id"] != "view.pages.note_list" {
 		t.Fatalf("id = %v", doc["id"])
 	}
 	info, _ := doc["info"].(map[string]any)
@@ -597,7 +597,7 @@ func TestRenderPage(t *testing.T) {
 }
 
 func TestRenderPagePresetList(t *testing.T) {
-	s := loadSchemaByType(t, "feature.pages")
+	s := loadSchemaByType(t, "view.pages")
 	b, err := RenderPagePreset(s, "list", "note_list", "备注列表", "admin")
 	if err != nil {
 		t.Fatal(err)
@@ -632,7 +632,7 @@ func TestRenderPagePresetList(t *testing.T) {
 }
 
 func TestRenderPagePresetScaffoldShape(t *testing.T) {
-	s := loadSchemaByType(t, "feature.pages")
+	s := loadSchemaByType(t, "view.pages")
 	allowedSlots := map[string]bool{"header": true, "nav": true, "body": true, "aside": true, "footer": true}
 	for _, preset := range []string{"list", "detail", "form", "dashboard", "activity", "auth", "dialog", "empty"} {
 		t.Run(preset, func(t *testing.T) {
@@ -743,7 +743,7 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 				}
 				step := steps[0].(map[string]any)
 				views, _ := step["views"].(map[string]any)
-				if step["kind"] != "views" || views["kind"] != "page_out" || views["target"] != "feature.pages.probe_dialog" {
+				if step["kind"] != "views" || views["kind"] != "page_out" || views["target"] != "view.pages.probe_dialog" {
 					t.Fatalf("dialog cancel must close the dialog with typed page_out: %#v", steps)
 				}
 			}
@@ -752,7 +752,7 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 }
 
 func TestRenderPagePresetRejectsUnknown(t *testing.T) {
-	s := loadSchemaByType(t, "feature.pages")
+	s := loadSchemaByType(t, "view.pages")
 	_, err := RenderPagePreset(s, "settings", "x", "x", "admin")
 	if err == nil || !strings.Contains(err.Error(), "unsupported page preset") {
 		t.Fatalf("unknown preset must fail, got %v", err)

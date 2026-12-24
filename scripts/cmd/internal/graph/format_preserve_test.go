@@ -16,17 +16,17 @@ func TestSyncItemFieldBlockPreservesBlankSeparator(t *testing.T) {
   - id: r1
     summary: "first"
     used_by:
-      - cap.services.x.steps.a
+      - biz.services.x.steps.a
 
   - id: r2
     summary: "second"
     used_by:
-      - cap.services.x.steps.b
+      - biz.services.x.steps.b
 `
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"cap.services.x.steps.a"})
+	changed, err := syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"biz.services.x.steps.a"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,15 +47,15 @@ func TestSyncItemFieldPreservesBlockListStyle(t *testing.T) {
 	path := filepath.Join(dir, "x.yaml")
 	src := `queues:
   - id: d1
-    service: cap.services.x.services.notify
+    service: biz.services.x.services.notify
     emitted_by:
-      - cap.services.x.steps.a
+      - biz.services.x.steps.a
     timeout: 1h
 `
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncItemField(path, "queues", "id", "d1", "emitted_by", []string{"cap.services.x.steps.a"})
+	changed, err := syncItemField(path, "queues", "id", "d1", "emitted_by", []string{"biz.services.x.steps.a"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestSyncItemFieldPreservesBlockListStyle(t *testing.T) {
 		t.Fatal("unchanged emitted_by must not rewrite the file")
 	}
 
-	changed, err = syncItemField(path, "queues", "id", "d1", "emitted_by", []string{"cap.services.x.steps.a", "cap.services.x.steps.b"})
+	changed, err = syncItemField(path, "queues", "id", "d1", "emitted_by", []string{"biz.services.x.steps.a", "biz.services.x.steps.b"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestSyncItemFieldPreservesBlockListStyle(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(got)
-	if !strings.Contains(text, "emitted_by:\n      - cap.services.x.steps.a\n      - cap.services.x.steps.b") {
+	if !strings.Contains(text, "emitted_by:\n      - biz.services.x.steps.a\n      - biz.services.x.steps.b") {
 		t.Fatalf("emitted_by must stay block style:\n%s", text)
 	}
 	if strings.Contains(text, "emitted_by: [") {
@@ -92,12 +92,12 @@ func TestSyncItemFieldInsertsEmittedByAfterPayload(t *testing.T) {
     payload:
       - { id: value, type: _types.basics.integer, required: true, description: "x" }
     consumers:
-      - { id: consume, summary: "x", service: cap.services.x.services.consume }
+      - { id: consume, summary: "x", service: biz.services.x.services.consume }
 `
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncItemField(path, "queues", "id", "q1", "emitted_by", []string{"cap.services.x.steps.emit"})
+	changed, err := syncItemField(path, "queues", "id", "q1", "emitted_by", []string{"biz.services.x.steps.emit"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +118,7 @@ func TestSyncItemFieldInsertsEmittedByAfterPayload(t *testing.T) {
 	if !(payloadAt < emittedAt && emittedAt < consumersAt) {
 		t.Fatalf("emitted_by must be inserted between payload and consumers:\n%s", text)
 	}
-	if !strings.Contains(text, "    emitted_by:\n      - cap.services.x.steps.emit") {
+	if !strings.Contains(text, "    emitted_by:\n      - biz.services.x.steps.emit") {
 		t.Fatalf("emitted_by must stay block style:\n%s", text)
 	}
 }
@@ -129,13 +129,13 @@ func TestSyncItemFieldBlockPreservesSiblingField(t *testing.T) {
 	src := `rules:
   - id: r1
     used_by:
-      - cap.services.x.steps.a
+      - biz.services.x.steps.a
     summary: "first"
 `
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"cap.services.x.steps.a"})
+	changed, err := syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"biz.services.x.steps.a"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +152,7 @@ func TestSyncItemFieldBlockPreservesSiblingField(t *testing.T) {
 }
 
 func TestYamlBlockScalarKeepsFlowPathsPlain(t *testing.T) {
-	path := "cap.protocols.http.account.paths.admin.v1.account/{id}.get"
+	path := "biz.protocols.http.account.paths.admin.v1.account/{id}.get"
 	if got := yamlBlockScalar(path); got != path {
 		t.Fatalf("yamlBlockScalar(%q) = %q", path, got)
 	}
@@ -167,17 +167,17 @@ func TestSyncItemFieldBlockReplacesInternalBlankLine(t *testing.T) {
 	src := `rules:
   - id: r1
     used_by:
-      - cap.services.x.steps.a
+      - biz.services.x.steps.a
 
-      - cap.services.x.steps.b
+      - biz.services.x.steps.b
   - id: r2
     used_by:
-      - cap.services.x.steps.c
+      - biz.services.x.steps.c
 `
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"cap.services.x.steps.a", "cap.services.x.steps.b"})
+	changed, err := syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"biz.services.x.steps.a", "biz.services.x.steps.b"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ func TestSyncItemFieldBlockReplacesInternalBlankLine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Count(string(got), "- cap.services.x.steps.b") != 1 {
+	if strings.Count(string(got), "- biz.services.x.steps.b") != 1 {
 		t.Fatalf("duplicate list item after internal blank line:\n%s", got)
 	}
 }
@@ -205,7 +205,7 @@ paths:
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncNestedField(path, "mount", "services", []string{"cap.services.x.services.a"})
+	changed, err := syncNestedField(path, "mount", "services", []string{"biz.services.x.services.a"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +219,7 @@ paths:
 	want := `mount:
   path: /
   services:
-    - cap.services.x.services.a
+    - biz.services.x.services.a
 
 paths:
   /x: {}
@@ -236,7 +236,7 @@ func TestSyncNestedFieldFlowRendersInlineList(t *testing.T) {
   resources:
     - account
   services:
-    - cap.services.account.services.Get
+    - biz.services.account.services.Get
 `
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
@@ -255,7 +255,7 @@ func TestSyncNestedFieldFlowRendersInlineList(t *testing.T) {
 	want := `mount:
   resources: [ account ]
   services:
-    - cap.services.account.services.Get
+    - biz.services.account.services.Get
 `
 	if string(got) != want {
 		t.Fatalf("unexpected flow list output:\n%s", got)
@@ -274,15 +274,15 @@ func TestSyncNestedFieldReplacesInternalBlankLine(t *testing.T) {
 	path := filepath.Join(dir, "x.yaml")
 	src := `create:
   implemented_by:
-    - cap.services.x.steps.a
+    - biz.services.x.steps.a
 
-    - cap.services.x.steps.b
+    - biz.services.x.steps.b
 other: x
 `
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncNestedField(path, "create", "implemented_by", []string{"cap.services.x.steps.a", "cap.services.x.steps.b"})
+	changed, err := syncNestedField(path, "create", "implemented_by", []string{"biz.services.x.steps.a", "biz.services.x.steps.b"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -293,7 +293,7 @@ other: x
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Count(string(got), "- cap.services.x.steps.b") != 1 {
+	if strings.Count(string(got), "- biz.services.x.steps.b") != 1 {
 		t.Fatalf("duplicate list item after internal blank line:\n%s", got)
 	}
 }
@@ -343,15 +343,15 @@ func TestSyncItemFieldBlockReplacesMultilineFlowList(t *testing.T) {
 	src := `rules:
   - id: r1
     used_by: [
-      cap.services.x.steps.old,
-      cap.services.x.steps.old2
+      biz.services.x.steps.old,
+      biz.services.x.steps.old2
     ]
     summary: "first"
 `
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"cap.services.x.steps.a"})
+	changed, err := syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"biz.services.x.steps.a"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -365,7 +365,7 @@ func TestSyncItemFieldBlockReplacesMultilineFlowList(t *testing.T) {
 	want := `rules:
   - id: r1
     used_by:
-      - cap.services.x.steps.a
+      - biz.services.x.steps.a
     summary: "first"
 `
 	if string(got) != want {

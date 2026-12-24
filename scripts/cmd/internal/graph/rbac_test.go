@@ -7,15 +7,15 @@ import (
 	"testing"
 )
 
-const rbacCountFixture = `id: platform.rbac
+const rbacCountFixture = `id: plug.rbac
 permissions:
   - { id: x_read, resource: x, action: read, description: "x" }
   - { id: x_update, resource: x, action: update, description: "x" }
 requirements:
   flows:
-    - { flow: feature.pages.p.actions.a.steps.s, permissions: [ platform.rbac.permissions.x_read ] }
+    - { flow: view.pages.p.actions.a.steps.s, permissions: [ plug.rbac.permissions.x_read ] }
   protocols:
-    - { protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.put', permissions: [ platform.rbac.permissions.x_update, platform.rbac.permissions.x_read ] }
+    - { protocol: 'biz.protocols.http.x.paths.admin.v1.x/{id}.put', permissions: [ plug.rbac.permissions.x_update, plug.rbac.permissions.x_read ] }
   services: [ ]
 `
 
@@ -26,7 +26,7 @@ func TestPermissionUsedCountSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if counts["platform.rbac.permissions.x_read"] != 2 || counts["platform.rbac.permissions.x_update"] != 1 {
+	if counts["plug.rbac.permissions.x_read"] != 2 || counts["plug.rbac.permissions.x_update"] != 1 {
 		t.Fatalf("unexpected counts: %v", counts)
 	}
 	s := &Snapshot{PermissionUsedCount: counts}
@@ -86,16 +86,16 @@ func TestPermissionUsedCountEdgeCases(t *testing.T) {
 
 	t.Run("removed requirement drops count to zero", func(t *testing.T) {
 		body := strings.Replace(rbacCountFixture,
-			"    - { flow: feature.pages.p.actions.a.steps.s, permissions: [ platform.rbac.permissions.x_read ] }\n", "", 1)
+			"    - { flow: view.pages.p.actions.a.steps.s, permissions: [ plug.rbac.permissions.x_read ] }\n", "", 1)
 		if body == rbacCountFixture {
 			t.Fatal("action requirement fixture not removed")
 		}
 		_, counts := write(t, body)
-		if got := counts["platform.rbac.permissions.x_read"]; got != 1 {
+		if got := counts["plug.rbac.permissions.x_read"]; got != 1 {
 			t.Fatalf("x_read count after removing action requirement = %d, want 1", got)
 		}
 		body = strings.Replace(body,
-			"    - { protocol: 'cap.protocols.http.x.paths.admin.v1.x/{id}.put', permissions: [ platform.rbac.permissions.x_update, platform.rbac.permissions.x_read ] }\n", "", 1)
+			"    - { protocol: 'biz.protocols.http.x.paths.admin.v1.x/{id}.put', permissions: [ plug.rbac.permissions.x_update, plug.rbac.permissions.x_read ] }\n", "", 1)
 		root, counts := write(t, body)
 		if len(counts) != 0 {
 			t.Fatalf("counts after removing all requirements = %v, want empty", counts)
@@ -118,28 +118,28 @@ func TestPermissionUsedCountEdgeCases(t *testing.T) {
 
 	t.Run("renamed requirement target keeps count", func(t *testing.T) {
 		body := strings.Replace(rbacCountFixture,
-			"feature.pages.p.actions.a.steps.s", "feature.pages.p.actions.a.steps.renamed", 1)
+			"view.pages.p.actions.a.steps.s", "view.pages.p.actions.a.steps.renamed", 1)
 		_, counts := write(t, body)
-		if got := counts["platform.rbac.permissions.x_read"]; got != 2 {
+		if got := counts["plug.rbac.permissions.x_read"]; got != 2 {
 			t.Fatalf("x_read count after target rename = %d, want 2", got)
 		}
 	})
 
 	t.Run("duplicate reference counts occurrences", func(t *testing.T) {
 		body := strings.Replace(rbacCountFixture,
-			"permissions: [ platform.rbac.permissions.x_read ] }",
-			"permissions: [ platform.rbac.permissions.x_read, platform.rbac.permissions.x_read ] }", 1)
+			"permissions: [ plug.rbac.permissions.x_read ] }",
+			"permissions: [ plug.rbac.permissions.x_read, plug.rbac.permissions.x_read ] }", 1)
 		_, counts := write(t, body)
-		if got := counts["platform.rbac.permissions.x_read"]; got != 3 {
+		if got := counts["plug.rbac.permissions.x_read"]; got != 3 {
 			t.Fatalf("x_read count with duplicate permission = %d, want 3", got)
 		}
 	})
 
 	t.Run("duplicate requirement target counts both entries", func(t *testing.T) {
-		line := "    - { flow: feature.pages.p.actions.a.steps.s, permissions: [ platform.rbac.permissions.x_read ] }\n"
+		line := "    - { flow: view.pages.p.actions.a.steps.s, permissions: [ plug.rbac.permissions.x_read ] }\n"
 		body := strings.Replace(rbacCountFixture, line, line+line, 1)
 		_, counts := write(t, body)
-		if got := counts["platform.rbac.permissions.x_read"]; got != 3 {
+		if got := counts["plug.rbac.permissions.x_read"]; got != 3 {
 			t.Fatalf("x_read count with duplicate requirement = %d, want 3", got)
 		}
 	})

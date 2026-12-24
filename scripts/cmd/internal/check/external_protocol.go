@@ -1,4 +1,4 @@
-// external_protocol.go 校验 cap.protocols.external：出站外部协议（RPC / 三方 API）的定义、wire 字段与 operation 注册。
+// external_protocol.go 校验 biz.protocols.external：出站外部协议（RPC / 三方 API）的定义、wire 字段与 operation 注册。
 package check
 
 import (
@@ -20,7 +20,7 @@ type externalProtocolField struct {
 type externalProtocolOperation struct {
 	RequestFields  map[string]externalProtocolField // snake_case(wire name) -> field
 	ResponseFields map[string]externalProtocolField // snake_case(wire name) -> field
-	PlatformErrors map[string]bool                  // errors[].platform_error
+	PlugErrors     map[string]bool                  // errors[].plug_error
 }
 
 var externalEndpointPlaceholderRe = regexp.MustCompile(`\{([a-z][a-z0-9_]*)\}`)
@@ -75,15 +75,15 @@ func (c *Checker) checkExternalProtocols(schema *Schema) {
 			op := externalProtocolOperation{
 				RequestFields:  c.checkExternalRequestFields(rel, fullID, item),
 				ResponseFields: c.checkExternalResponseFields(rel, fullID, item),
-				PlatformErrors: c.externalProtocolPlatformErrors(rel, fullID, item),
+				PlugErrors:     c.externalProtocolPlugErrors(rel, fullID, item),
 			}
 			c.externalProtocolOps[fullID] = op
 		}
 	}
 }
 
-// externalProtocolPlatformErrors 收集 operation 声明的协议错误到平台错误的映射。
-func (c *Checker) externalProtocolPlatformErrors(rel, opID string, op map[string]any) map[string]bool {
+// externalProtocolPlugErrors 收集 operation 声明的协议错误到平台错误的映射。
+func (c *Checker) externalProtocolPlugErrors(rel, opID string, op map[string]any) map[string]bool {
 	out := map[string]bool{}
 	seenCode := map[string]bool{}
 	for _, raw := range asList(op["errors"]) {
@@ -96,16 +96,16 @@ func (c *Checker) externalProtocolPlatformErrors(rel, opID string, op map[string
 			c.rulef("external-protocol", "%s: %s duplicate error code %s", rel, opID, code)
 		}
 		seenCode[code] = true
-		platformError := stringValue(item["platform_error"])
-		if platformError == "" {
-			c.rulef("external-protocol", "%s: %s error %s requires platform_error", rel, opID, code)
+		plugError := stringValue(item["plug_error"])
+		if plugError == "" {
+			c.rulef("external-protocol", "%s: %s error %s requires plug_error", rel, opID, code)
 			continue
 		}
-		if !c.errorDeclaredAny(platformError) {
-			c.rulef("external-protocol", "%s: %s error %s platform_error %s does not exist", rel, opID, code, platformError)
+		if !c.errorDeclaredAny(plugError) {
+			c.rulef("external-protocol", "%s: %s error %s plug_error %s does not exist", rel, opID, code, plugError)
 			continue
 		}
-		out[platformError] = true
+		out[plugError] = true
 	}
 	return out
 }

@@ -15,9 +15,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 usage() {
-  echo "usage: type=<type> name=<name> [module=<module>] [summary=<text>] [column_type=<family>] [table=<stem>] [service=<cap.services.*.*>] [path=<business>] [http_method=<verb>] [preset=<preset>] $0" >&2
+  echo "usage: type=<type> name=<name> [module=<module>] [summary=<text>] [column_type=<family>] [table=<stem>] [service=<biz.services.*.*>] [path=<business>] [http_method=<verb>] [preset=<preset>] $0" >&2
   echo "       make contract-new type=<type> name=<name> [module=...] [summary=...] [service=...] [path=...] [preset=...]" >&2
-  echo "  type: data.tables | data.enums | data.entities | data.queries | cap.services | cap.lifecycles | cap.queues | cap.routes | platform.inits | feature.flows | feature.pages | cap.protocols.http" >&2
+  echo "  type: data.tables | data.enums | data.entities | data.queries | biz.services | biz.lifecycles | biz.queues | biz.routes | plug.inits | view.flows | view.pages | biz.protocols.http" >&2
   exit 2
 }
 
@@ -63,37 +63,37 @@ case "$type" in
     go run ./contract_new -root "$ROOT" -type data.queries -name "$name" -module "$module" -table "$table" -summary "$summary" -out auto
     ;;
 
-  cap.services)
-    go run ./contract_new -root "$ROOT" -type cap.services -name "$name" -module "$module" -summary "$summary" -out auto
+  biz.services)
+    go run ./contract_new -root "$ROOT" -type biz.services -name "$name" -module "$module" -summary "$summary" -out auto
     ;;
 
-  feature.flows)
-    go run ./contract_new -root "$ROOT" -type feature.flows -name "$name" -module "$module" -summary "$summary" -out auto
+  view.flows)
+    go run ./contract_new -root "$ROOT" -type view.flows -name "$name" -module "$module" -summary "$summary" -out auto
     ;;
 
-  feature.pages)
-    go run ./contract_new -root "$ROOT" -type feature.pages -name "$name" -summary "$summary" -preset "$preset" -out auto
+  view.pages)
+    go run ./contract_new -root "$ROOT" -type view.pages -name "$name" -summary "$summary" -preset "$preset" -out auto
     ;;
 
-  cap.lifecycles)
-    go run ./contract_new -root "$ROOT" -type cap.lifecycles -name "$name" -module "$module" -summary "$summary" -out auto
+  biz.lifecycles)
+    go run ./contract_new -root "$ROOT" -type biz.lifecycles -name "$name" -module "$module" -summary "$summary" -out auto
     ;;
 
-  cap.routes)
-    go run ./contract_new -root "$ROOT" -type cap.routes -name "$name" -summary "$summary"
+  biz.routes)
+    go run ./contract_new -root "$ROOT" -type biz.routes -name "$name" -summary "$summary"
     ;;
 
-  platform.inits)
-    go run ./contract_new -root "$ROOT" -type platform.inits -name "$name" -summary "$summary"
+  plug.inits)
+    go run ./contract_new -root "$ROOT" -type plug.inits -name "$name" -summary "$summary"
     ;;
 
-  cap.queues)
-    go run ./contract_new -root "$ROOT" -type cap.queues -name "$name" -module "$module" -summary "$summary"
+  biz.queues)
+    go run ./contract_new -root "$ROOT" -type biz.queues -name "$name" -module "$module" -summary "$summary"
     ;;
 
-  cap.protocols.http)
-    [[ -n "$service" ]] || { echo "cap.protocols.http requires service=cap.services.*.*" >&2; exit 2; }
-    go run ./contract_new -root "$ROOT" -type cap.protocols.http -name "$name" -module "$module" -summary "$summary" -service "$service" -path "$path" -http-method "$http_method" -out auto
+  biz.protocols.http)
+    [[ -n "$service" ]] || { echo "biz.protocols.http requires service=biz.services.*.*" >&2; exit 2; }
+    go run ./contract_new -root "$ROOT" -type biz.protocols.http -name "$name" -module "$module" -summary "$summary" -service "$service" -path "$path" -http-method "$http_method" -out auto
     ;;
 
   *)

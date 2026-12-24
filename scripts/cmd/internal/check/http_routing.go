@@ -1,4 +1,4 @@
-// http_routing.go 校验 cap.protocols.http 的路径与方法约定。
+// http_routing.go 校验 biz.protocols.http 的路径与方法约定。
 package check
 
 import (

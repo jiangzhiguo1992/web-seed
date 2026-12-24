@@ -1,4 +1,4 @@
-> **已被 [ADR 0029](0029-http-platform-contract-consolidation.md) 取代**：HTTP 平台契约已合并为 `request` / `response` / `route` / `middleware`，本文中的旧文件路径与类型名仅作历史记录。
+> **已被 [ADR 0029](0029-http-plug-contract-consolidation.md) 取代**：HTTP 平台契约已合并为 `request` / `response` / `route` / `middleware`，本文中的旧文件路径与类型名仅作历史记录。
 
 # ADR 0016：页面契约 v4——ui.slots 作为唯一页面骨架
 
@@ -7,7 +7,7 @@
 - 状态：已被 ADR 0017 取代
 - 日期：2026-12-03
 - 修订：ADR 0005 决策 1（页面结构）、ADR 0011（`_pages.yaml` 与 widget 注册表）、ADR 0013（presentation/layout 两轴与 regions）
-- 关联：`contracts/_meta/feature.pages.yaml`、`contracts/features/pages/*.yaml`、`scripts/cmd/internal/check/pages.go`、`scripts/cmd/gen_pages`、`scripts/cmd/contract_new`
+- 关联：`contracts/_meta/view.pages.yaml`、`contracts/view/pages/*.yaml`、`scripts/cmd/internal/check/pages.go`、`scripts/cmd/gen_pages`、`scripts/cmd/contract_new`
 
 ## 背景
 
@@ -22,7 +22,7 @@
 ### 1. 删除 `_pages.yaml` 与 `layout`
 
 - `presentation` 只保留 `route` / `dialog` / `drawer` 三值，容器映射固定为 `route→page`、`dialog→dialog`、`drawer→drawer`。
-- `feature.routes` 是唯一挂载源：route 页必须被恰好一个 route 挂载（`not_found` 例外）；dialog/drawer 不得被 route 挂载，且必须被 `open_page` 打开；页面不再声明 `route`。
+- `view.routes` 是唯一挂载源：route 页必须被恰好一个 route 挂载（`not_found` 例外）；dialog/drawer 不得被 route 挂载，且必须被 `open_page` 打开；页面不再声明 `route`。
 - 删除 `layout`、`layouts`、槽位白名单、必填/禁用 widget 与数量上限；这些不是系统正确性约束。
 - 删除 `scripts/cmd/internal/pagedef`；`contract-new` 的 `-layout` 改为 `-preset`，预设只影响脚手架内容，不进入契约字段。
 
@@ -58,11 +58,11 @@ ui:
 
 这不是删除读模型，而是把“页面显示什么数据”归入 `ui`。
 
-### 4. `feature.routes` 是唯一挂载源
+### 4. `view.routes` 是唯一挂载源
 
-- 删除 `feature.pages.route`；页面只声明 `presentation`。
-- 每个 route 页（`not_found` 例外）必须被恰好一个 `feature.routes` route 挂载；dialog/drawer 不得被挂载。
-- `feature.routes.routes[].page` → `feature.pages.<page>` 是唯一方向；不再有 `page.route` 反向字段和双向对账。
+- 删除 `view.pages.route`；页面只声明 `presentation`。
+- 每个 route 页（`not_found` 例外）必须被恰好一个 `view.routes` route 挂载；dialog/drawer 不得被挂载。
+- `view.routes.routes[].page` → `view.pages.<page>` 是唯一方向；不再有 `page.route` 反向字段和双向对账。
 
 ### 5. 页面不再声明样式覆盖
 
@@ -71,7 +71,7 @@ ui:
 
 ### 6. 分页只保留页大小
 
-- 删除 `ui.pagination.style` 与 `ui.pagination.param` 这两个固定为 `offset` 的字段；分页协议由 `platform.protocol.http.wire` 统一约定。
+- 删除 `ui.pagination.style` 与 `ui.pagination.param` 这两个固定为 `offset` 的字段；分页协议由 `plug.protocol.http.wire` 统一约定。
 - 页面只声明 `limit_default` / `limit_max`。
 
 ## 后果
@@ -89,7 +89,7 @@ ui:
 ```bash
 make contract-check
 make gen-pages-check
-make gen-scenarios
+make gen-test
 make lint
 make test-web
 make gen-rule-ids

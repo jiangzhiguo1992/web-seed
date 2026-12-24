@@ -10,10 +10,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/yourorg/web-seed/apps/api/internal/platform/trace"
+	"github.com/yourorg/web-seed/apps/api/internal/plug/trace"
 )
 
-// HTTPNotifier 是 cap.services.account.notify_deleted 的 HTTP webhook 投递实现。
+// HTTPNotifier 是 biz.services.account.notify_deleted 的 HTTP webhook 投递实现。
 // 非 2xx 返回 error，由 dispatch 的 retry/dead_letter 策略重试或转死信。
 // ctx 带 trace_id 时按 W3C traceparent 传播，供下游日志关联；不要求下游实现。
 type HTTPNotifier struct {

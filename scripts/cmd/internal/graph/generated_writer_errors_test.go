@@ -52,7 +52,7 @@ func generatedWriterErrorCases() []writerErrorCase {
 			name: "query-used-by malformed yaml",
 			src:  "queries: [\n",
 			run: func(path string) (bool, error) {
-				return syncQueryUsedByFile(path, [][]string{{"cap.services.x.services.q.steps.load"}})
+				return syncQueryUsedByFile(path, [][]string{{"biz.services.x.services.q.steps.load"}})
 			},
 			want: "yaml",
 		},
@@ -60,7 +60,7 @@ func generatedWriterErrorCases() []writerErrorCase {
 			name: "query-used-by missing queries",
 			src:  "id: data.queries.q\n",
 			run: func(path string) (bool, error) {
-				return syncQueryUsedByFile(path, [][]string{{"cap.services.x.services.q.steps.load"}})
+				return syncQueryUsedByFile(path, [][]string{{"biz.services.x.services.q.steps.load"}})
 			},
 			want: "missing queries[0]",
 		},
@@ -68,7 +68,7 @@ func generatedWriterErrorCases() []writerErrorCase {
 			name: "enum-fields malformed yaml",
 			src:  "enums: [\n",
 			run: func(path string) (bool, error) {
-				return syncEnumFieldsFile(path, [][]string{{"cap.lifecycles.x"}}, [][]string{{"data.entities.x"}})
+				return syncEnumFieldsFile(path, [][]string{{"biz.lifecycles.x"}}, [][]string{{"data.entities.x"}})
 			},
 			want: "yaml",
 		},
@@ -76,7 +76,7 @@ func generatedWriterErrorCases() []writerErrorCase {
 			name: "enum-fields missing enums",
 			src:  "id: data.enums.x\n",
 			run: func(path string) (bool, error) {
-				return syncEnumFieldsFile(path, [][]string{{"cap.lifecycles.x"}}, [][]string{{"data.entities.x"}})
+				return syncEnumFieldsFile(path, [][]string{{"biz.lifecycles.x"}}, [][]string{{"data.entities.x"}})
 			},
 			want: "missing enums[0]",
 		},
@@ -140,7 +140,7 @@ func generatedWriterErrorCases() []writerErrorCase {
 			name: "item-field block missing list",
 			src:  "id: data.tables.x\n",
 			run: func(path string) (bool, error) {
-				return syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"cap.services.x.services.q.steps.load"})
+				return syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"biz.services.x.services.q.steps.load"})
 			},
 			want: "list rules not found",
 		},
@@ -148,7 +148,7 @@ func generatedWriterErrorCases() []writerErrorCase {
 			name: "item-field block missing item",
 			src:  "rules:\n  - id: other\n",
 			run: func(path string) (bool, error) {
-				return syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"cap.services.x.services.q.steps.load"})
+				return syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"biz.services.x.services.q.steps.load"})
 			},
 			want: "item id=r1 not found",
 		},
@@ -156,7 +156,7 @@ func generatedWriterErrorCases() []writerErrorCase {
 			name: "item-field block unterminated flow",
 			src:  "rules:\n  - { id: r1, foo: [\n",
 			run: func(path string) (bool, error) {
-				return syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"cap.services.x.services.q.steps.load"})
+				return syncItemFieldBlock(path, "rules", "id", "r1", "used_by", []string{"biz.services.x.services.q.steps.load"})
 			},
 			want: "unterminated flow mapping",
 		},

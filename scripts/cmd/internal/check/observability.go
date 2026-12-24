@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// logFieldAspectGroups 是 platform.logs.fields 的固定切面分组，顺序即契约字段顺序。
+// logFieldAspectGroups 是 plug.logs.fields 的固定切面分组，顺序即契约字段顺序。
 var logFieldAspectGroups = []string{"queries", "services", "protocols", "flows", "actions"}
 
 type logFieldShape struct {
@@ -28,7 +28,7 @@ func logFieldShapeOf(item map[string]any) logFieldShape {
 }
 
 func (c *Checker) checkLogFields() {
-	path := filepath.Join(c.root, "contracts/platform/logs.yaml")
+	path := filepath.Join(c.root, "contracts/plug/logs.yaml")
 	doc, err := c.loadYAML(path)
 	if err != nil {
 		return

@@ -21,7 +21,7 @@ func TestMigrateErrorUsedBy(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "errors.yaml")
 	write(t, path, `errors:
   - { id: A, message: "a" }
-  - { id: B, message: "b", used_by: [ feature.flows.x.operations.y.steps.z ] }
+  - { id: B, message: "b", used_by: [ view.flows.x.operations.y.steps.z ] }
 `)
 	changed, err := migrateErrorUsedBy(path)
 	if err != nil || !changed {

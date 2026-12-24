@@ -10,7 +10,7 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
-const rbacFile = "contracts/platform/rbac.yaml"
+const rbacFile = "contracts/plug/rbac.yaml"
 
 // loadPermissionUsedCount 计算 permissions[].used_count：
 // permission 全限定 ID → requirements.actions/protocols/services[].permissions 中的引用次数。
@@ -42,7 +42,7 @@ func loadPermissionUsedCount(root string) (map[string]int, error) {
 	return counts, nil
 }
 
-// syncPermissionUsedCount 把 permissions[].used_count 写回 platform.rbac.yaml；返回是否发生改动。
+// syncPermissionUsedCount 把 permissions[].used_count 写回 plug.rbac.yaml；返回是否发生改动。
 // 当前 permissions[].item 为 flow mapping；字段按模板顺序追加在 description 后。
 func (s *Snapshot) syncPermissionUsedCount(root string) (bool, error) {
 	path := filepath.Join(root, rbacFile)

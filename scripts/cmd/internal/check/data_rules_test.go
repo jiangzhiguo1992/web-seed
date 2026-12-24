@@ -18,19 +18,19 @@ func TestQueryErrorsMustCoverConstraintAndIndexErrors(t *testing.T) {
 			"data.storage.tables.postgres.webseed.account": "data.tables.account",
 		},
 		constraintViolationErrors: map[string]string{
-			"data.tables.account.constraints.ck_account_deleted_consistent": "platform.errors.account.errors.AccountIllegalTransition",
+			"data.tables.account.constraints.ck_account_deleted_consistent": "plug.errors.account.errors.AccountIllegalTransition",
 		},
 		tableIndexes: map[string][]tableIndex{
 			"data.tables.account": {{
 				name: "uq_account_number", columns: []string{"number"}, unique: true,
-				onViolation: "platform.errors.account.errors.AccountNumberTaken",
+				onViolation: "plug.errors.account.errors.AccountNumberTaken",
 			}},
 		},
 	}
 	q := &queryInfo{
 		ID:          "data.queries.account.queries.CreateAccount",
 		File:        "contracts/data/queries/account.yaml",
-		OwnerModule: "platform.registry.modules.account",
+		OwnerModule: "plug.registry.modules.account",
 		TableRefs: []queryTableRef{{
 			Table: "data.storage.tables.postgres.webseed.account", Kind: "create", Columns: []string{"number"},
 		}},
@@ -47,8 +47,8 @@ func TestQueryErrorsMustCoverConstraintAndIndexErrors(t *testing.T) {
 
 	c.errs = nil
 	q.Errors = []string{
-		"platform.errors.account.errors.AccountNumberTaken",
-		"platform.errors.account.errors.AccountIllegalTransition",
+		"plug.errors.account.errors.AccountNumberTaken",
+		"plug.errors.account.errors.AccountIllegalTransition",
 	}
 	c.checkQueryErrors(q)
 	if len(c.errs) != 0 {
@@ -60,7 +60,7 @@ func TestQueryErrorsMustCoverConstraintAndIndexErrors(t *testing.T) {
 	readQ := &queryInfo{
 		ID:          "data.queries.account.queries.GetAccount_by_number",
 		File:        "contracts/data/queries/account.yaml",
-		OwnerModule: "platform.registry.modules.account",
+		OwnerModule: "plug.registry.modules.account",
 		TableRefs:   []queryTableRef{{Table: "data.storage.tables.postgres.webseed.account", Kind: "read", Columns: []string{"number"}}},
 		IndexRef:    []queryIndexRef{{Index: "data.tables.account.indexes.uq_account_number", Columns: []string{"number"}}},
 	}
@@ -68,7 +68,7 @@ func TestQueryErrorsMustCoverConstraintAndIndexErrors(t *testing.T) {
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[query-error-sources]") || !strings.Contains(got, "AccountNumberTaken") {
 		t.Fatalf("read query index errors not required: %v", c.errs)
 	}
-	readQ.Errors = []string{"platform.errors.account.errors.AccountNumberTaken"}
+	readQ.Errors = []string{"plug.errors.account.errors.AccountNumberTaken"}
 	c.errs = nil
 	c.checkQueryErrors(readQ)
 	if len(c.errs) != 0 {
@@ -81,16 +81,16 @@ func TestQueryErrorOwnerScope(t *testing.T) {
 	q := &queryInfo{
 		ID:          "data.queries.account.queries.Q",
 		File:        "contracts/data/queries/account.yaml",
-		OwnerModule: "platform.registry.modules.account",
+		OwnerModule: "plug.registry.modules.account",
 	}
-	q.Errors = []string{"platform.errors.common.errors.CommonX"}
+	q.Errors = []string{"plug.errors.common.errors.CommonX"}
 	c.checkQueryErrors(q)
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[query-error-owner]") {
 		t.Fatalf("cross-module error not reported: %v", c.errs)
 	}
 
 	c.errs = nil
-	q.Errors = []string{"platform.errors.system.errors.SysX", "platform.errors.account.errors.OtherX"}
+	q.Errors = []string{"plug.errors.system.errors.SysX", "plug.errors.account.errors.OtherX"}
 	c.checkQueryErrors(q)
 	if len(c.errs) != 0 {
 		t.Fatalf("system/own error reported: %v", c.errs)
@@ -175,21 +175,21 @@ func TestTableErrorOwnerAndIndexErrors(t *testing.T) {
 		},
 	}
 	doc := minimalTableDoc()
-	doc["owner_module"] = "platform.registry.modules.account"
+	doc["owner_module"] = "plug.registry.modules.account"
 	doc["constraints"] = []any{map[string]any{
 		"id": "ck_x_code", "expr": "code IS NOT NULL",
-		"on_violation": "platform.errors.common.errors.DictionaryInvalid",
+		"on_violation": "plug.errors.common.errors.DictionaryInvalid",
 		"used_by":      []any{"data.queries.x.queries.Q"},
 	}}
 	doc["indexes"] = []any{
 		map[string]any{
 			"id": "uq_x_code", "columns": []any{"code"}, "unique": true, "comment": "x",
-			"on_violation": "platform.errors.common.errors.DictionaryInvalid",
+			"on_violation": "plug.errors.common.errors.DictionaryInvalid",
 			"used_by":      []any{"data.queries.x.queries.Q"},
 		},
 		map[string]any{
 			"id": "idx_x_missing", "columns": []any{"code"}, "comment": "x",
-			"on_violation": "platform.errors.account.errors.Missing",
+			"on_violation": "plug.errors.account.errors.Missing",
 			"used_by":      []any{"data.queries.x.queries.Q"},
 		},
 	}
@@ -206,11 +206,11 @@ func TestEntityErrorOwner(t *testing.T) {
 	c := &Checker{errCodeSet: map[string]bool{"DictionaryInvalid": true}}
 	e := &entityInfo{
 		Rel:         "contracts/data/entities/x.yaml",
-		OwnerModule: "platform.registry.modules.account",
+		OwnerModule: "plug.registry.modules.account",
 		Doc: map[string]any{"validation": []any{map[string]any{
 			"id": "v", "expr": "x > 0",
-			"on_violation": "platform.errors.common.errors.DictionaryInvalid",
-			"used_by":      []any{"cap.services.x.services.s.steps.step"},
+			"on_violation": "plug.errors.common.errors.DictionaryInvalid",
+			"used_by":      []any{"biz.services.x.services.s.steps.step"},
 		}}},
 	}
 	c.checkEntityValidation(e)
@@ -222,23 +222,23 @@ func TestEntityErrorOwner(t *testing.T) {
 func TestEnumErrorOwnerScan(t *testing.T) {
 	root := t.TempDir()
 	schema := copyMeta(t, root, "data.enums")
-	writeCapFile(t, root, "contracts/data/enums/account.yaml", `id: data.enums.account
+	writeFixtureFile(t, root, "contracts/data/enums/account.yaml", `id: data.enums.account
 summary: "账号域枚举"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
   - "data.enums.account 的 value 删除后 code 不得复用"
 enums:
   - id: account_status
-    description: "uses platform.errors.common.errors.DictionaryInvalid"
+    description: "uses plug.errors.common.errors.DictionaryInvalid"
     lifecycles: []
     values:
       - { value: active, code: 0, description: "有效" }
     used_by:
       - data.entities.account
 `)
-	writeCapFile(t, root, "contracts/index.yaml", `schema_version: 1
+	writeFixtureFile(t, root, "contracts/index.yaml", `schema_version: 1
 entries:
   - { id: data.enums.account, path: data/enums/account.yaml, summary: "账号域枚举", consumers: [api], enforcement: tested, stability: draft }
 `)
@@ -254,13 +254,13 @@ entries:
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[enum-error-owner]") {
 		t.Fatalf("enum cross-module error not reported: %v", c.errs)
 	}
-	if !c.errorOwnerMismatch("platform.errors.common.errors.DictionaryInvalid", "platform.registry.modules.account") {
+	if !c.errorOwnerMismatch("plug.errors.common.errors.DictionaryInvalid", "plug.registry.modules.account") {
 		t.Fatal("common error on account owner must mismatch")
 	}
-	if c.errorOwnerMismatch("platform.errors.system.errors.InfraX", "platform.registry.modules.account") {
+	if c.errorOwnerMismatch("plug.errors.system.errors.InfraX", "plug.registry.modules.account") {
 		t.Fatal("system error must be allowed")
 	}
-	if c.errorOwnerMismatch("platform.errors.base.errors.CommonX", "platform.registry.modules.account") {
+	if c.errorOwnerMismatch("plug.errors.base.errors.CommonX", "plug.registry.modules.account") {
 		t.Fatal("base error must be allowed")
 	}
 }

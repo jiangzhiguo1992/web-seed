@@ -48,7 +48,7 @@ type Snapshot struct {
 	Tables              map[string]TableUsedBy
 	Entities            map[string]EntityUsedBy
 	Queries             map[string][]string // query ID → service item IDs
-	Enums               map[string][]string // enum ID → entity/capability/step IDs
+	Enums               map[string][]string // enum ID → entity/biz/step IDs
 	EnumLifecycles      map[string][]string // enum ID → lifecycle IDs
 	Validations         map[string][]string // validation ID → service item IDs
 	Constraints         map[string][]string // constraint ID → query IDs
@@ -63,9 +63,9 @@ type Snapshot struct {
 	Pages               map[string]PageRefs             // page ID → 入边/出边
 	PageFiles           map[string]string
 	Anchors             *Anchors
-	ConfigParams        map[string]ConfigParamLineage // 参数全路径（不含 platform.configs. 前缀）→ 计划应用位置
+	ConfigParams        map[string]ConfigParamLineage // 参数全路径（不含 plug.configs. 前缀）→ 计划应用位置
 	PermissionUsedCount map[string]int                // permission 全限定 ID → requirements 中的引用次数
-	StorageTableUsedBy  map[string][]string           // platform.access records.tables[].table → audits 绑定 id 集合
+	StorageTableUsedBy  map[string][]string           // plug.access records.tables[].table → audits 绑定 id 集合
 }
 
 type tableSet struct {
@@ -161,13 +161,13 @@ func Compute(root string) (*Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	serviceTarget, err := resolveTarget(root, "cap.services")
+	serviceTarget, err := resolveTarget(root, "biz.services")
 	if err != nil {
 		return nil, err
 	}
 	for name, target := range map[string]scanTarget{
 		"data.tables": tableTarget, "data.entities": entityTarget, "data.queries": queryTarget,
-		"cap.services": serviceTarget,
+		"biz.services": serviceTarget,
 	} {
 		info, err := os.Stat(filepath.Join(root, target.dir))
 		if err != nil || !info.IsDir() {
@@ -535,7 +535,7 @@ func Compute(root string) (*Snapshot, error) {
 	}
 
 	// validation：flow step 与 service step 共用 data.entities.validation.used_by 反向索引。
-	if flowTarget, err := resolveTarget(root, "feature.flows"); err == nil {
+	if flowTarget, err := resolveTarget(root, "view.flows"); err == nil {
 		for _, f := range glob(root, filepath.Join(flowTarget.dir, flowTarget.glob)) {
 			doc, err := loadYAML(f)
 			if err != nil {
@@ -630,7 +630,7 @@ func Compute(root string) (*Snapshot, error) {
 }
 
 // AddEnums 计算枚举 used_by 并登记 enum 文件。
-// 只在完整仓库上调用：它需要 checker 解析 entity/capability 的引用。
+// 只在完整仓库上调用：它需要 checker 解析 entity/biz 的引用。
 func (s *Snapshot) AddEnums(root string) error {
 	enumTarget, err := resolveTarget(root, "data.enums")
 	if err != nil {
@@ -868,11 +868,11 @@ func (s *Snapshot) Write(root string) ([]string, error) {
 	} else if ok {
 		changed = append(changed, accessFile)
 	}
-	featureChanged, err := writeFeatureDerived(root)
+	viewChanged, err := writeViewDerived(root)
 	if err != nil {
 		return changed, err
 	}
-	changed = append(changed, featureChanged...)
+	changed = append(changed, viewChanged...)
 	return changed, nil
 }
 
@@ -1067,11 +1067,11 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		return nil, err
 	}
 	drift = append(drift, accessStorageDrift...)
-	featureDrift, err := checkFeatureDerived(root)
+	viewDrift, err := checkViewDerived(root)
 	if err != nil {
 		return nil, err
 	}
-	drift = append(drift, featureDrift...)
+	drift = append(drift, viewDrift...)
 	return drift, nil
 }
 

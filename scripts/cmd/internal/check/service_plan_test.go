@@ -10,10 +10,10 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-func TestCapabilityTemplateShape(t *testing.T) {
+func TestBizTemplateShape(t *testing.T) {
 	root := repoRoot(t)
 	c := &Checker{root: root}
-	serviceSchema, err := c.loadSchemaByType("cap.services")
+	serviceSchema, err := c.loadSchemaByType("biz.services")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,11 +26,11 @@ func TestCapabilityTemplateShape(t *testing.T) {
 		return -1
 	}
 	if doNot, mount, schemas := fieldIndex(serviceSchema.Fields, "do_not"), fieldIndex(serviceSchema.Fields, "mount"), fieldIndex(serviceSchema.Fields, "schemas"); doNot < 0 || mount <= doNot || schemas <= mount {
-		t.Fatalf("cap.services mount must sit after do_not and before schemas: %d %d %d", doNot, mount, schemas)
+		t.Fatalf("biz.services mount must sit after do_not and before schemas: %d %d %d", doNot, mount, schemas)
 	}
 	services, _ := contractspec.FindField(serviceSchema.Fields, "services")
 	if fieldIndex(services.ItemFields, "kind") < 0 || fieldIndex(services.ItemFields, "visibility") >= 0 || fieldIndex(services.ItemFields, "tx_mode") >= 0 {
-		t.Fatalf("cap.services item scope fields are not migrated: %+v", services.ItemFields)
+		t.Fatalf("biz.services item scope fields are not migrated: %+v", services.ItemFields)
 	}
 	steps, _ := contractspec.FindField(services.ItemFields, "steps")
 	async, gotoIndex := fieldIndex(steps.ItemFields, "async"), fieldIndex(steps.ItemFields, "goto")
@@ -51,12 +51,12 @@ func TestCapabilityTemplateShape(t *testing.T) {
 		}
 	}
 
-	routeSchema, err := c.loadSchemaByType("cap.routes")
+	routeSchema, err := c.loadSchemaByType("biz.routes")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if fieldIndex(routeSchema.Fields, "http") < 0 || fieldIndex(routeSchema.Fields, "paths") >= 0 {
-		t.Fatalf("cap.routes must aggregate protocols under http")
+		t.Fatalf("biz.routes must aggregate protocols under http")
 	}
 	httpField, _ := contractspec.FindField(routeSchema.Fields, "http")
 	get, _ := contractspec.FindField(httpField.ItemFields, "get")
@@ -64,13 +64,13 @@ func TestCapabilityTemplateShape(t *testing.T) {
 		t.Fatalf("route deprecated must immediately precede auth: %+v", get.Fields)
 	}
 
-	versionsSchema, err := c.loadSchemaByType("platform.versions")
+	versionsSchema, err := c.loadSchemaByType("plug.versions")
 	if err != nil {
 		t.Fatal(err)
 	}
 	libraries, _ := contractspec.FindField(versionsSchema.Fields, "libraries")
 	if len(libraries.KeyPatterns) != 1 || libraries.KeyPatterns[0] != `^apps\.[a-z][a-z0-9_]*$` {
-		t.Fatalf("platform.versions.libraries must be apps-only: %v", libraries.KeyPatterns)
+		t.Fatalf("plug.versions.libraries must be apps-only: %v", libraries.KeyPatterns)
 	}
 }
 
@@ -81,7 +81,7 @@ func servicePlanDoc(t *testing.T, body string) serviceplan.Document {
 		t.Fatalf("plan fixture yaml: %v", err)
 	}
 	fileID, _ := doc["id"].(string)
-	return serviceplan.Document{FileID: fileID, Rel: "contracts/capabilities/services/x.yaml", Doc: doc}
+	return serviceplan.Document{FileID: fileID, Rel: "contracts/biz/services/x.yaml", Doc: doc}
 }
 
 func planIssueText(result *serviceplan.Result) string {
@@ -93,13 +93,13 @@ func planIssueText(result *serviceplan.Result) string {
 }
 
 func TestServiceTransactionInheritanceAcrossCallChain(t *testing.T) {
-	doc := servicePlanDoc(t, `id: cap.services.x
+	doc := servicePlanDoc(t, `id: biz.services.x
 services:
   - id: run
     kind: public
     steps:
       - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: write }, goto: call }
-      - { id: call, kind: service, service: cap.services.x.services.child, goto: q2 }
+      - { id: call, kind: service, service: biz.services.x.services.child, goto: q2 }
       - { id: q2, kind: query, query: { ref: data.queries.x.queries.Q2, tx: close }, goto: $end }
   - id: child
     kind: internal
@@ -117,17 +117,17 @@ services:
 	if len(result.Issues) != 0 {
 		t.Fatalf("valid inherited transaction reported: %s", planIssueText(result))
 	}
-	mount := result.Mounts["cap.services.x"]
-	if len(mount.Publics) != 1 || mount.Publics[0] != "cap.services.x.services.run" {
+	mount := result.Mounts["biz.services.x"]
+	if len(mount.Publics) != 1 || mount.Publics[0] != "biz.services.x.services.run" {
 		t.Fatalf("publics = %v", mount.Publics)
 	}
-	if len(mount.Internals) != 2 || mount.Internals[0] != "cap.services.x.services.child" || mount.Internals[1] != "cap.services.x.services.solo" {
+	if len(mount.Internals) != 2 || mount.Internals[0] != "biz.services.x.services.child" || mount.Internals[1] != "biz.services.x.services.solo" {
 		t.Fatalf("internals = %v", mount.Internals)
 	}
 	want := []string{
-		"cap.services.x.services.run.steps.q1",
-		"cap.services.x.services.child.steps.q3",
-		"cap.services.x.services.run.steps.q2",
+		"biz.services.x.services.run.steps.q1",
+		"biz.services.x.services.child.steps.q3",
+		"biz.services.x.services.run.steps.q2",
 	}
 	if len(mount.Transactions) != 1 || strings.Join(mount.Transactions[0], "|") != strings.Join(want, "|") {
 		t.Fatalf("transactions = %v, want %v", mount.Transactions, want)
@@ -142,7 +142,7 @@ func TestServiceTransactionErrors(t *testing.T) {
 	}{
 		{
 			name: "mismatched type inside active transaction",
-			body: `id: cap.services.x
+			body: `id: biz.services.x
 services:
   - id: run
     kind: public
@@ -155,7 +155,7 @@ services:
 		},
 		{
 			name: "close without active transaction",
-			body: `id: cap.services.x
+			body: `id: biz.services.x
 services:
   - id: run
     kind: public
@@ -166,7 +166,7 @@ services:
 		},
 		{
 			name: "opened transaction not closed",
-			body: `id: cap.services.x
+			body: `id: biz.services.x
 services:
   - id: run
     kind: public
@@ -190,7 +190,7 @@ services:
 func TestServiceTransactionReadOnlyRejectsWrites(t *testing.T) {
 	for _, tx := range []string{"read", "read_shared"} {
 		t.Run(tx, func(t *testing.T) {
-			doc := servicePlanDoc(t, `id: cap.services.x
+			doc := servicePlanDoc(t, `id: biz.services.x
 services:
   - id: run
     kind: public
@@ -207,7 +207,7 @@ services:
 		})
 	}
 
-	writeDoc := servicePlanDoc(t, `id: cap.services.x
+	writeDoc := servicePlanDoc(t, `id: biz.services.x
 services:
   - id: run
     kind: public
@@ -223,7 +223,7 @@ services:
 		t.Fatalf("write transaction rejected writes: %s", planIssueText(result))
 	}
 
-	closeWriteDoc := servicePlanDoc(t, `id: cap.services.x
+	closeWriteDoc := servicePlanDoc(t, `id: biz.services.x
 services:
   - id: run
     kind: public
@@ -238,7 +238,7 @@ services:
 }
 
 func TestServiceTransactionSingleQueryNoneIsAtomic(t *testing.T) {
-	doc := servicePlanDoc(t, `id: cap.services.x
+	doc := servicePlanDoc(t, `id: biz.services.x
 services:
   - id: run
     kind: public
@@ -246,13 +246,13 @@ services:
       - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: none }, goto: $end }
 `)
 	result := serviceplan.Analyze([]serviceplan.Document{doc}, map[string]bool{"data.queries.x.queries.Q1": true})
-	if len(result.Issues) != 0 || len(result.Mounts["cap.services.x"].Transactions) != 0 {
-		t.Fatalf("single none query must be atomic without a close: issues=%s chains=%v", planIssueText(result), result.Mounts["cap.services.x"].Transactions)
+	if len(result.Issues) != 0 || len(result.Mounts["biz.services.x"].Transactions) != 0 {
+		t.Fatalf("single none query must be atomic without a close: issues=%s chains=%v", planIssueText(result), result.Mounts["biz.services.x"].Transactions)
 	}
 }
 
 func TestServiceMountReconciliation(t *testing.T) {
-	doc := servicePlanDoc(t, `id: cap.services.x
+	doc := servicePlanDoc(t, `id: biz.services.x
 services:
   - id: run
     kind: public
@@ -260,14 +260,14 @@ services:
       - { id: q1, kind: query, query: { ref: data.queries.x.queries.Q1, tx: none }, goto: $end }
 mount:
   handlers: [ ]
-  publics: [ cap.services.x.services.missing ]
+  publics: [ biz.services.x.services.missing ]
   internals: [ ]
   transactions: [ ]
   crons: [ ]
   queues: [ ]
 `)
-	if result := serviceplan.Analyze([]serviceplan.Document{doc}, nil); len(result.Mounts["cap.services.x"].Publics) != 1 {
-		t.Fatalf("fixture analysis publics = %+v", result.Mounts["cap.services.x"])
+	if result := serviceplan.Analyze([]serviceplan.Document{doc}, nil); len(result.Mounts["biz.services.x"].Publics) != 1 {
+		t.Fatalf("fixture analysis publics = %+v", result.Mounts["biz.services.x"])
 	}
 	if _, ok := asMap(doc.Doc["mount"]); !ok {
 		t.Fatalf("fixture mount type = %T", doc.Doc["mount"])
@@ -281,7 +281,7 @@ mount:
 
 	c = &Checker{}
 	doc.Doc["mount"] = map[string]any{
-		"handlers": []any{}, "publics": []any{"cap.services.x.services.run"}, "internals": []any{},
+		"handlers": []any{}, "publics": []any{"biz.services.x.services.run"}, "internals": []any{},
 		"transactions": []any{}, "crons": []any{}, "queues": []any{},
 	}
 	c.checkServicePlan([]serviceplan.Document{doc})
@@ -311,52 +311,52 @@ func TestServiceAsyncFieldValidation(t *testing.T) {
 	stepOpen := map[string]any{"id": "run", "kind": "logic", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "async": map[string]any{"open": false, "goto": "after"}, "goto": "$end"}
 	doc := map[string]any{"summary": "x", "params": []any{}, "returns": []any{}, "steps": []any{stepOpen}}
 	c = &Checker{initsBackendIDs: map[string]bool{}}
-	c.checkServiceItem(doc, "f", "cap.services.x.services.run", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+	c.checkServiceItem(doc, "f", "biz.services.x.services.run", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[service-async]") || !strings.Contains(got, "async.goto requires async.open: true") {
 		t.Fatalf("async.goto without open not reported: %s", got)
 	}
 }
 
 func TestServiceKindCallerBoundaries(t *testing.T) {
-	internal := serviceMeta{kind: "internal", fileID: "cap.services.x"}
-	if !serviceCallableFromService(internal, "cap.services.x") {
-		t.Fatal("internal service must be callable in the same cap.services package")
+	internal := serviceMeta{kind: "internal", fileID: "biz.services.x"}
+	if !serviceCallableFromService(internal, "biz.services.x") {
+		t.Fatal("internal service must be callable in the same biz.services package")
 	}
-	if serviceCallableFromService(internal, "cap.services.y") {
+	if serviceCallableFromService(internal, "biz.services.y") {
 		t.Fatal("internal service must not be callable from another package")
 	}
-	if serviceCallableFromService(serviceMeta{kind: "protocol", fileID: "cap.services.x"}, "cap.services.x") {
+	if serviceCallableFromService(serviceMeta{kind: "protocol", fileID: "biz.services.x"}, "biz.services.x") {
 		t.Fatal("protocol service must not be callable by kind=service")
 	}
-	if !serviceCallableFromService(serviceMeta{kind: "public", fileID: "cap.services.y"}, "cap.services.x") {
+	if !serviceCallableFromService(serviceMeta{kind: "public", fileID: "biz.services.y"}, "biz.services.x") {
 		t.Fatal("public service must be callable across packages")
 	}
 
 	c := &Checker{}
-	c.bindAsyncService("queues.yaml", "queue q", "c", "cap.queues.queues.Q.consumers.c", "cap.services.x.services.worker", "queue-service", "queue-service",
-		map[string]serviceMeta{"cap.services.x.services.worker": {kind: "internal", fileID: "cap.services.x"}}, map[string]bool{}, map[string]bool{})
+	c.bindAsyncService("queues.yaml", "queue q", "c", "biz.queues.queues.Q.consumers.c", "biz.services.x.services.worker", "queue-service", "queue-service",
+		map[string]serviceMeta{"biz.services.x.services.worker": {kind: "internal", fileID: "biz.services.x"}}, map[string]bool{}, map[string]bool{})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[service-kind]") || !strings.Contains(got, "must be kind=public") {
 		t.Fatalf("non-public async handler not reported: %s", got)
 	}
 	c = &Checker{}
-	c.bindAsyncService("queues.yaml", "queue q", "c", "cap.queues.queues.Q.consumers.c", "cap.services.x.services.worker", "queue-service", "queue-service",
-		map[string]serviceMeta{"cap.services.x.services.worker": {kind: "public", fileID: "cap.services.x"}}, map[string]bool{}, map[string]bool{})
+	c.bindAsyncService("queues.yaml", "queue q", "c", "biz.queues.queues.Q.consumers.c", "biz.services.x.services.worker", "queue-service", "queue-service",
+		map[string]serviceMeta{"biz.services.x.services.worker": {kind: "public", fileID: "biz.services.x"}}, map[string]bool{}, map[string]bool{})
 	if len(c.errs) != 0 {
 		t.Fatalf("public async handler rejected: %v", c.errs)
 	}
 }
 
 func TestServiceTransactionCrossFileChain(t *testing.T) {
-	parent := servicePlanDoc(t, `id: cap.services.a
+	parent := servicePlanDoc(t, `id: biz.services.a
 services:
   - id: parent
     kind: public
     steps:
       - { id: q_open, kind: query, query: { ref: data.queries.a.queries.Open, tx: write }, goto: call }
-      - { id: call, kind: service, service: cap.services.b.services.child, goto: q_close }
+      - { id: call, kind: service, service: biz.services.b.services.child, goto: q_close }
       - { id: q_close, kind: query, query: { ref: data.queries.a.queries.Close, tx: close }, goto: $end }
 `)
-	child := servicePlanDoc(t, `id: cap.services.b
+	child := servicePlanDoc(t, `id: biz.services.b
 services:
   - id: child
     kind: public
@@ -368,30 +368,30 @@ services:
 		t.Fatalf("valid cross-file transaction rejected: %s", planIssueText(result))
 	}
 	want := strings.Join([]string{
-		"cap.services.a.services.parent.steps.q_open",
-		"cap.services.b.services.child.steps.q_child",
-		"cap.services.a.services.parent.steps.q_close",
+		"biz.services.a.services.parent.steps.q_open",
+		"biz.services.b.services.child.steps.q_child",
+		"biz.services.a.services.parent.steps.q_close",
 	}, "|")
-	chains := result.Mounts["cap.services.a"].Transactions
+	chains := result.Mounts["biz.services.a"].Transactions
 	if len(chains) != 1 || strings.Join(chains[0], "|") != want {
 		t.Fatalf("cross-file transaction chain = %v, want [%s]", chains, want)
 	}
-	if len(result.Mounts["cap.services.b"].Transactions) != 0 {
-		t.Fatalf("transaction chain must be mounted under its opener file, got %v", result.Mounts["cap.services.b"].Transactions)
+	if len(result.Mounts["biz.services.b"].Transactions) != 0 {
+		t.Fatalf("transaction chain must be mounted under its opener file, got %v", result.Mounts["biz.services.b"].Transactions)
 	}
 }
 
 func TestServiceTransactionReadOnlyAcrossServiceCall(t *testing.T) {
-	parent := servicePlanDoc(t, `id: cap.services.a
+	parent := servicePlanDoc(t, `id: biz.services.a
 services:
   - id: parent
     kind: public
     steps:
       - { id: q_open, kind: query, query: { ref: data.queries.a.queries.Open, tx: read }, goto: call }
-      - { id: call, kind: service, service: cap.services.b.services.child, goto: q_close }
+      - { id: call, kind: service, service: biz.services.b.services.child, goto: q_close }
       - { id: q_close, kind: query, query: { ref: data.queries.a.queries.Close, tx: close }, goto: $end }
 `)
-	child := servicePlanDoc(t, `id: cap.services.b
+	child := servicePlanDoc(t, `id: biz.services.b
 services:
   - id: child
     kind: public
@@ -409,7 +409,7 @@ services:
 }
 
 func TestServiceTransactionBranchAndSequentialChains(t *testing.T) {
-	doc := servicePlanDoc(t, `id: cap.services.x
+	doc := servicePlanDoc(t, `id: biz.services.x
 services:
   - id: run
     kind: public
@@ -429,9 +429,9 @@ services:
 	if len(result.Issues) != 0 {
 		t.Fatalf("valid branching transactions rejected: %s", planIssueText(result))
 	}
-	prefix := "cap.services.x.services.run.steps."
+	prefix := "biz.services.x.services.run.steps."
 	got := map[string]bool{}
-	for _, chain := range result.Mounts["cap.services.x"].Transactions {
+	for _, chain := range result.Mounts["biz.services.x"].Transactions {
 		got[strings.Join(chain, "|")] = true
 	}
 	for _, want := range [][]string{
@@ -447,7 +447,7 @@ services:
 		t.Fatalf("transaction chains = %v, want 3", got)
 	}
 
-	unclosed := servicePlanDoc(t, `id: cap.services.x
+	unclosed := servicePlanDoc(t, `id: biz.services.x
 services:
   - id: run
     kind: public
@@ -461,13 +461,13 @@ services:
       - { id: c1, kind: query, query: { ref: data.queries.x.queries.C1, tx: close }, goto: $end }
 `)
 	result = serviceplan.Analyze([]serviceplan.Document{unclosed}, nil)
-	if got := planIssueText(result); !strings.Contains(got, "opened at cap.services.x.services.run.steps.q1 is not closed") {
+	if got := planIssueText(result); !strings.Contains(got, "opened at biz.services.x.services.run.steps.q1 is not closed") {
 		t.Fatalf("unclosed default branch not reported: %s", got)
 	}
 }
 
 func TestServiceTransactionAsyncBranches(t *testing.T) {
-	doc := servicePlanDoc(t, `id: cap.services.x
+	doc := servicePlanDoc(t, `id: biz.services.x
 services:
   - id: run
     kind: public
@@ -484,9 +484,9 @@ services:
 	if len(result.Issues) != 0 {
 		t.Fatalf("valid async transaction branches rejected: %s", planIssueText(result))
 	}
-	prefix := "cap.services.x.services.run.steps."
+	prefix := "biz.services.x.services.run.steps."
 	got := map[string]bool{}
-	for _, chain := range result.Mounts["cap.services.x"].Transactions {
+	for _, chain := range result.Mounts["biz.services.x"].Transactions {
 		got[strings.Join(chain, "|")] = true
 	}
 	for _, want := range []string{prefix + "q_open|" + prefix + "c_main", prefix + "q_open|" + prefix + "c_async"} {
@@ -495,7 +495,7 @@ services:
 		}
 	}
 
-	noAsyncGoto := servicePlanDoc(t, `id: cap.services.x
+	noAsyncGoto := servicePlanDoc(t, `id: biz.services.x
 services:
   - id: run
     kind: public
@@ -508,7 +508,7 @@ services:
       - { id: c_main, kind: query, query: { ref: data.queries.x.queries.C1, tx: close }, goto: $end }
 `)
 	result = serviceplan.Analyze([]serviceplan.Document{noAsyncGoto}, nil)
-	if got := planIssueText(result); !strings.Contains(got, "opened at cap.services.x.services.run.steps.q_open is not closed") {
+	if got := planIssueText(result); !strings.Contains(got, "opened at biz.services.x.services.run.steps.q_open is not closed") {
 		t.Fatalf("async branch ending active transaction not reported: %s", got)
 	}
 }
@@ -516,7 +516,7 @@ services:
 func TestServicePlanHandlesConvergingBranches(t *testing.T) {
 	const depth = 24
 	var body strings.Builder
-	body.WriteString("id: cap.services.x\nservices:\n  - id: run\n    kind: public\n    steps:\n")
+	body.WriteString("id: biz.services.x\nservices:\n  - id: run\n    kind: public\n    steps:\n")
 	for i := 0; i < depth; i++ {
 		next := fmt.Sprintf("b%d", i+1)
 		if i == depth-1 {

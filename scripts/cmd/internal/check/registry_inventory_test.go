@@ -6,7 +6,7 @@ import (
 )
 
 func inventoryRegistry(clientBody, moduleBody string) string {
-	return `id: platform.registry
+	return `id: plug.registry
 summary: "x"
 schema_version: 1
 stability: draft
@@ -24,41 +24,41 @@ clients:
 
 func TestInventoryPasses(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry.yaml", inventoryRegistry(`    pages: [ feature.pages.a ]
-    flows: [ feature.flows.a ]
+	writeFixtureFile(t, root, "contracts/plug/registry.yaml", inventoryRegistry(`    pages: [ view.pages.a ]
+    flows: [ view.flows.a ]
     protocols:
-      http: [ cap.protocols.http.a ]
+      http: [ biz.protocols.http.a ]
 `, `    protocols:
-      http: [ cap.protocols.http.a ]
-    services: [ cap.services.a ]
-    lifecycles: [ cap.lifecycles.a ]
+      http: [ biz.protocols.http.a ]
+    services: [ biz.services.a ]
+    lifecycles: [ biz.lifecycles.a ]
     queries: [ data.queries.a ]
     entities: [ data.entities.a ]
     tables: [ data.tables.a ]
     enums: [ data.enums.a ]
 `))
-	writeCapFile(t, root, "contracts/features/pages/a.yaml", `id: feature.pages.a
+	writeFixtureFile(t, root, "contracts/view/pages/a.yaml", `id: view.pages.a
 summary: "x"
-owner_client: platform.registry.clients.admin
+owner_client: plug.registry.clients.admin
 info:
 `)
-	writeCapFile(t, root, "contracts/features/flows/a.yaml", `id: feature.flows.a
+	writeFixtureFile(t, root, "contracts/view/flows/a.yaml", `id: view.flows.a
 summary: "x"
-owner_client: platform.registry.clients.admin
+owner_client: plug.registry.clients.admin
 info:
 `)
-	writeCapFile(t, root, "contracts/capabilities/protocols/http/a.yaml", `id: cap.protocols.http.a
+	writeFixtureFile(t, root, "contracts/biz/protocols/http/a.yaml", `id: biz.protocols.http.a
 summary: "x"
-owner_client: platform.registry.clients.admin
-owner_module: platform.registry.modules.account
+owner_client: plug.registry.clients.admin
+owner_module: plug.registry.modules.account
 mount:
 `)
-	writeCapFile(t, root, "contracts/capabilities/services/a.yaml", "id: cap.services.a\nsummary: \"x\"\nowner_module: platform.registry.modules.account\n")
-	writeCapFile(t, root, "contracts/capabilities/lifecycles/a.yaml", "id: cap.lifecycles.a\nsummary: \"x\"\nowner_module: platform.registry.modules.account\n")
-	writeCapFile(t, root, "contracts/data/queries/a.yaml", "id: data.queries.a\nsummary: \"x\"\nowner_module: platform.registry.modules.account\n")
-	writeCapFile(t, root, "contracts/data/entities/a.yaml", "id: data.entities.a\nsummary: \"x\"\nowner_module: platform.registry.modules.account\n")
-	writeCapFile(t, root, "contracts/data/tables/a.yaml", "id: data.tables.a\nsummary: \"x\"\nowner_module: platform.registry.modules.account\n")
-	writeCapFile(t, root, "contracts/data/enums/a.yaml", "id: data.enums.a\nsummary: \"x\"\nowner_module: platform.registry.modules.account\n")
+	writeFixtureFile(t, root, "contracts/biz/services/a.yaml", "id: biz.services.a\nsummary: \"x\"\nowner_module: plug.registry.modules.account\n")
+	writeFixtureFile(t, root, "contracts/biz/lifecycles/a.yaml", "id: biz.lifecycles.a\nsummary: \"x\"\nowner_module: plug.registry.modules.account\n")
+	writeFixtureFile(t, root, "contracts/data/queries/a.yaml", "id: data.queries.a\nsummary: \"x\"\nowner_module: plug.registry.modules.account\n")
+	writeFixtureFile(t, root, "contracts/data/entities/a.yaml", "id: data.entities.a\nsummary: \"x\"\nowner_module: plug.registry.modules.account\n")
+	writeFixtureFile(t, root, "contracts/data/tables/a.yaml", "id: data.tables.a\nsummary: \"x\"\nowner_module: plug.registry.modules.account\n")
+	writeFixtureFile(t, root, "contracts/data/enums/a.yaml", "id: data.enums.a\nsummary: \"x\"\nowner_module: plug.registry.modules.account\n")
 	c := &Checker{root: root}
 	c.checkModuleInventory()
 	c.checkClientInventory()
@@ -69,7 +69,7 @@ mount:
 
 func TestClientInventoryMissingAndDangling(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry.yaml", inventoryRegistry(`    pages: [ feature.pages.missing ]
+	writeFixtureFile(t, root, "contracts/plug/registry.yaml", inventoryRegistry(`    pages: [ view.pages.missing ]
     flows: [ ]
     protocols: { }
 `, `    protocols: { }
@@ -80,15 +80,15 @@ func TestClientInventoryMissingAndDangling(t *testing.T) {
     tables: [ ]
     enums: [ ]
 `))
-	writeCapFile(t, root, "contracts/features/pages/a.yaml", `id: feature.pages.a
+	writeFixtureFile(t, root, "contracts/view/pages/a.yaml", `id: view.pages.a
 summary: "x"
-owner_client: platform.registry.clients.admin
+owner_client: plug.registry.clients.admin
 info:
 `)
 	c := &Checker{root: root}
 	c.checkClientInventory()
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "feature.pages.missing does not exist") || !strings.Contains(got, "feature.pages.a is missing from clients.*.pages") {
+	if !strings.Contains(got, "view.pages.missing does not exist") || !strings.Contains(got, "view.pages.a is missing from clients.*.pages") {
 		t.Fatalf("missing/dangling not reported:\n%s", got)
 	}
 	mustContainRule(t, c.errs, "client-inventory")
@@ -96,21 +96,21 @@ info:
 
 func TestModuleInventoryOwnerModuleMismatch(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry.yaml", inventoryRegistry(`    pages: [ ]
+	writeFixtureFile(t, root, "contracts/plug/registry.yaml", inventoryRegistry(`    pages: [ ]
     flows: [ ]
     protocols: { }
 `, `    protocols: { }
-    services: [ cap.services.a ]
+    services: [ biz.services.a ]
     lifecycles: [ ]
     queries: [ ]
     entities: [ ]
     tables: [ ]
     enums: [ ]
 `))
-	writeCapFile(t, root, "contracts/capabilities/services/a.yaml", "id: cap.services.a\nsummary: \"x\"\nowner_module: platform.registry.modules.common\n")
+	writeFixtureFile(t, root, "contracts/biz/services/a.yaml", "id: biz.services.a\nsummary: \"x\"\nowner_module: plug.registry.modules.common\n")
 	c := &Checker{root: root}
 	c.checkModuleInventory()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "owner_module platform.registry.modules.common does not match module account") {
+	if !strings.Contains(strings.Join(c.errs, "\n"), "owner_module plug.registry.modules.common does not match module account") {
 		t.Fatalf("owner mismatch not reported: %v", c.errs)
 	}
 	mustContainRule(t, c.errs, "module-inventory")
@@ -118,7 +118,7 @@ func TestModuleInventoryOwnerModuleMismatch(t *testing.T) {
 
 func TestOwnerClientValidation(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, "contracts/platform/registry.yaml", inventoryRegistry(`    pages: [ ]
+	writeFixtureFile(t, root, "contracts/plug/registry.yaml", inventoryRegistry(`    pages: [ ]
     flows: [ ]
     protocols: { }
 `, `    protocols: { }
@@ -129,15 +129,15 @@ func TestOwnerClientValidation(t *testing.T) {
     tables: [ ]
     enums: [ ]
 `))
-	writeCapFile(t, root, "contracts/features/pages/a.yaml", `id: feature.pages.a
+	writeFixtureFile(t, root, "contracts/view/pages/a.yaml", `id: view.pages.a
 summary: "x"
-owner_client: platform.registry.clients.ghost
+owner_client: plug.registry.clients.ghost
 info:
 `)
 	c := &Checker{root: root}
 	c.checkModules()
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "unknown owner_client platform.registry.clients.ghost") {
+	if !strings.Contains(got, "unknown owner_client plug.registry.clients.ghost") {
 		t.Fatalf("unknown owner_client not reported: %v", c.errs)
 	}
 	mustContainRule(t, c.errs, "owner-client")

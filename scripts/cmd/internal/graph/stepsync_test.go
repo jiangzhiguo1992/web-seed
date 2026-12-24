@@ -14,22 +14,22 @@ func TestStepClosureWriteAndCheck(t *testing.T) {
 		id   string
 		dir  string
 	}{
-		{"cap.services", "cap.services", "contracts/capabilities/services"},
+		{"biz.services", "biz.services", "contracts/biz/services"},
 		{"data.queries", "data.queries", "contracts/data/queries"},
 		{"data.entities", "data.entities", "contracts/data/entities"},
 		{"data.tables", "data.tables", "contracts/data/tables"},
-		{"cap.lifecycles", "cap.lifecycles", "contracts/capabilities/lifecycles"},
+		{"biz.lifecycles", "biz.lifecycles", "contracts/biz/lifecycles"},
 	} {
 		writeFixture(t, root, "contracts/_meta/"+meta.name+".yaml", "id: meta."+meta.id+"\ntargets:\n  dir: "+meta.dir+"\n  glob: \"*.yaml\"\n  id: \""+meta.id+".<file>\"\n")
 	}
-	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+	writeFixture(t, root, "contracts/biz/services/x.yaml", `id: biz.services.x
 services:
   - id: child
     steps:
       - id: load
         kind: query
         query: { ref: data.queries.x.queries.Get, tx: none }
-        lifecycles: [ cap.lifecycles.x.create ]
+        lifecycles: [ biz.lifecycles.x.create ]
         rules: [ ]
         errors: [ ]
       - id: own
@@ -40,26 +40,26 @@ services:
     steps:
       - id: call
         kind: service
-        service: cap.services.x.services.child
+        service: biz.services.x.services.child
         rules: [ ]
         errors: [ ]
 `)
 	writeFixture(t, root, "contracts/data/queries/x.yaml", `id: data.queries.x
 queries:
-  - { id: Get, errors: [ platform.errors.QUERY ] }
+  - { id: Get, errors: [ plug.errors.QUERY ] }
 `)
-	writeFixture(t, root, "contracts/capabilities/lifecycles/x.yaml", `id: cap.lifecycles.x
+	writeFixture(t, root, "contracts/biz/lifecycles/x.yaml", `id: biz.lifecycles.x
 states:
   values: [ pending, active ]
 create:
   requires:
-    - lifecycle: cap.lifecycles.other
+    - lifecycle: biz.lifecycles.other
       description: "前置条件说明"
       subject: [ other_status ]
       states: [ pending ]
-      on_violation: platform.errors.COMMON_INTERNAL
+      on_violation: plug.errors.COMMON_INTERNAL
 `)
-	target, err := resolveTarget(root, "cap.services")
+	target, err := resolveTarget(root, "biz.services")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,16 +80,16 @@ create:
 	if len(drift) != 0 {
 		t.Fatalf("drift after write: %v", drift)
 	}
-	b, err := os.ReadFile(filepath.Join(root, "contracts/capabilities/services/x.yaml"))
+	b, err := os.ReadFile(filepath.Join(root, "contracts/biz/services/x.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	text := string(b)
 	for _, want := range []string{
-		`- { error: platform.errors.COMMON_INTERNAL, sources: [ cap.lifecycles.x.create ] }`,
-		`- { error: platform.errors.QUERY, sources: [ data.queries.x.queries.Get ] }`,
-		`- { error: platform.errors.COMMON_INTERNAL, sources: [ cap.services.x.services.child.steps.load ] }`,
-		`- { error: platform.errors.QUERY, sources: [ cap.services.x.services.child.steps.load ] }`,
+		`- { error: plug.errors.COMMON_INTERNAL, sources: [ biz.lifecycles.x.create ] }`,
+		`- { error: plug.errors.QUERY, sources: [ data.queries.x.queries.Get ] }`,
+		`- { error: plug.errors.COMMON_INTERNAL, sources: [ biz.services.x.services.child.steps.load ] }`,
+		`- { error: plug.errors.QUERY, sources: [ biz.services.x.services.child.steps.load ] }`,
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("missing %q:\n%s", want, text)

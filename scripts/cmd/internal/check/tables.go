@@ -341,7 +341,7 @@ func copySet(src map[string]bool) map[string]bool {
 	return dst
 }
 
-// collectTableObjects 记录表上可被 capabilities 引用的约束/索引名；
+// collectTableObjects 记录表上可被 biz 引用的约束/索引名；
 // 索引名同时校验全局唯一，check 约束不占用 PG 索引命名空间。
 func (c *Checker) collectTableObjects(doc map[string]any, rel, tableID string) {
 	objects := map[string]bool{}
@@ -534,7 +534,7 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 			} else if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
 				c.rulef("constraint-fields", "%s: constraints[%d] (%s): unknown error code %s", rel, i, name, code)
 			} else if c.errorOwnerMismatch(code, owner) {
-				c.rulef("table-error-owner", "%s: constraints[%d] (%s): error %s must belong to %s or platform.errors.base/system", rel, i, name, code, owner)
+				c.rulef("table-error-owner", "%s: constraints[%d] (%s): error %s must belong to %s or plug.errors.base/system", rel, i, name, code, owner)
 			}
 			if c.constraintViolationErrors == nil {
 				c.constraintViolationErrors = map[string]string{}
@@ -592,7 +592,7 @@ func (c *Checker) checkTableRules(doc map[string]any, rel string, schema *Schema
 			} else if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
 				c.rulef("index-on-violation", "%s: indexes[%d] (%s): unknown error code %s", rel, i, name, code)
 			} else if c.errorOwnerMismatch(code, owner) {
-				c.rulef("table-error-owner", "%s: indexes[%d] (%s): error %s must belong to %s or platform.errors.base/system", rel, i, name, code, owner)
+				c.rulef("table-error-owner", "%s: indexes[%d] (%s): error %s must belong to %s or plug.errors.base/system", rel, i, name, code, owner)
 			}
 		}
 		unique, _ := m["unique"].(bool)

@@ -1,7 +1,7 @@
-// Package account 是 cap.services.account 的最小实现。
+// Package account 是 biz.services.account 的最小实现。
 //
 // 当前只实现 get：Repository 可替换为 sqlc/DB 实现，Get 的契约签名与
-// cap.services.account.get 保持一致。Actor 由上层中间件注入 ctx；
+// biz.services.account.get 保持一致。Actor 由上层中间件注入 ctx；
 // 没有 actor 时视为系统调用（跳过 self_only）。
 package account
 
@@ -15,7 +15,7 @@ import (
 // Account 是 data.entities.account 的生成标量投影；关系字段按需加载，当前不投影。
 type Account = model.Account
 
-// Error 携带 platform.errors.* 错误码。
+// Error 携带 plug.errors.* 错误码。
 type Error struct {
 	Code string
 }
@@ -51,7 +51,7 @@ type Repository interface {
 	GetAccount(ctx context.Context, id int64) (Account, error)
 }
 
-// DeleteNotifier 是 cap.services.account.notify_deleted 的投递边界。
+// DeleteNotifier 是 biz.services.account.notify_deleted 的投递边界。
 // 返回 error 时由异步队列按 dispatch retry/dead_letter 策略重试。
 type DeleteNotifier interface {
 	NotifyDeleted(ctx context.Context, accountID int64, deletedAt int64) error
@@ -60,7 +60,7 @@ type DeleteNotifier interface {
 // ErrNotifierUnavailable 表示未装配注销通知投递器；仅异步任务使用，不进入 HTTP 响应。
 var ErrNotifierUnavailable = &Error{Code: generated.AccountNotifierUnavailable}
 
-// Service 实现 cap.services.account.* 中已声明的能力。
+// Service 实现 biz.services.account.* 中已声明的能力。
 type Service struct {
 	repo     Repository
 	notifier DeleteNotifier
@@ -70,7 +70,7 @@ func New(repo Repository, notifier DeleteNotifier) *Service {
 	return &Service{repo: repo, notifier: notifier}
 }
 
-// Get 对应 cap.services.account.get/load：读账号、软删视为不存在、执行 self_only。
+// Get 对应 biz.services.account.get/load：读账号、软删视为不存在、执行 self_only。
 func (s *Service) Get(ctx context.Context, id int64) (Account, error) {
 	a, err := s.repo.GetAccount(ctx, id)
 	if err != nil {
@@ -87,7 +87,7 @@ func (s *Service) Get(ctx context.Context, id int64) (Account, error) {
 	return a, nil
 }
 
-// NotifyDeleted 对应 cap.services.account.notify_deleted/notify。
+// NotifyDeleted 对应 biz.services.account.notify_deleted/notify。
 // 投递失败直接返回 error，交给 dispatch 的 retry/dead_letter 策略处理。
 func (s *Service) NotifyDeleted(ctx context.Context, accountID int64, deletedAt int64) error {
 	if s.notifier == nil {

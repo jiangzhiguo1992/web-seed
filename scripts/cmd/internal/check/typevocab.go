@@ -2,11 +2,11 @@
 //
 // 契约里所有 type 值只允许两种来源：
 //   - _types.<basics|customs|structures|schemas>.<name>（类型族/自定义类型、容器、schema 节点判别键）
-//   - 已声明的外部引用：data.enums.* / data.entities.* / cap.services.*.schemas.* /
+//   - 已声明的外部引用：data.enums.* / data.entities.* / biz.services.*.schemas.* /
 //     data.tables.*.columns.* / context.Context / error / time.*
 //
 // _types.schemas.object|array|map|scalar|ref 是 schema 节点判别键，由 schema 节点校验负责；
-// cap.protocols.http 是完整 OpenAPI 3.1，使用外部词汇，不参与本规则。
+// biz.protocols.http 是完整 OpenAPI 3.1，使用外部词汇，不参与本规则。
 package check
 
 import (
@@ -149,7 +149,7 @@ func (c *Checker) checkTypeRef(v any, path string) {
 			c.typeVocabularyf(path, s, "%s: unknown entity %s", path, s)
 		}
 		return
-	case strings.HasPrefix(s, "cap.services.") && strings.Contains(s, ".schemas."):
+	case strings.HasPrefix(s, "biz.services.") && strings.Contains(s, ".schemas."):
 		if c.methodTypeDefs != nil && c.methodTypeDefs[s] == nil {
 			c.typeVocabularyf(path, s, "%s: unknown local schema %s", path, s)
 		}

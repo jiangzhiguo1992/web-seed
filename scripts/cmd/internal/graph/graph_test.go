@@ -42,11 +42,11 @@ func writeTargets(t *testing.T, root, tableDir, entityDir, queryDir string) {
 	writeFixture(t, root, "contracts/_meta/data.tables.yaml", fmt.Sprintf("id: meta.data.tables\ntargets:\n  dir: %q\n  glob: \"*.yaml\"\n  id: \"data.tables.<file>\"\n", tableDir))
 	writeFixture(t, root, "contracts/_meta/data.entities.yaml", fmt.Sprintf("id: meta.data.entities\ntargets:\n  dir: %q\n  glob: \"*.yaml\"\n  id: \"data.entities.<file>\"\n", entityDir))
 	writeFixture(t, root, "contracts/_meta/data.queries.yaml", fmt.Sprintf("id: meta.data.queries\ntargets:\n  dir: %q\n  glob: \"*.yaml\"\n  id: \"data.queries.<file>\"\n", queryDir))
-	serviceDir := "contracts/capabilities/services"
-	writeFixture(t, root, "contracts/_meta/cap.services.yaml", fmt.Sprintf("id: meta.cap.services\ntargets:\n  dir: %q\n  glob: \"*.yaml\"\n  id: \"cap.services.<file>\"\n", serviceDir))
-	pageDir := "contracts/features/pages"
-	writeFixture(t, root, "contracts/_meta/feature.pages.yaml", fmt.Sprintf("id: meta.feature.pages\ntargets:\n  dir: %q\n  glob: \"*.yaml\"\n  id: \"feature.pages.<file>\"\n", pageDir))
-	writeFixture(t, root, "contracts/features/routes.yaml", "id: feature.routes\nroutes: []\n")
+	serviceDir := "contracts/biz/services"
+	writeFixture(t, root, "contracts/_meta/biz.services.yaml", fmt.Sprintf("id: meta.biz.services\ntargets:\n  dir: %q\n  glob: \"*.yaml\"\n  id: \"biz.services.<file>\"\n", serviceDir))
+	pageDir := "contracts/view/pages"
+	writeFixture(t, root, "contracts/_meta/view.pages.yaml", fmt.Sprintf("id: meta.view.pages\ntargets:\n  dir: %q\n  glob: \"*.yaml\"\n  id: \"view.pages.<file>\"\n", pageDir))
+	writeFixture(t, root, "contracts/view/routes.yaml", "id: view.routes\nroutes: []\n")
 	ensureDirs(t, root, serviceDir, pageDir)
 }
 
@@ -77,7 +77,7 @@ columns:
 constraints:
   - id: ck_a_code
     description: "code 非空"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: plug.errors.COMMON_INTERNAL
     used_by: []
 indexes:
   - id: uq_a_code
@@ -111,7 +111,7 @@ fields:
 validation:
   - id: v
     description: "id 大于 0"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: plug.errors.COMMON_INTERNAL
     used_by: []
 `)
 	writeFixture(t, root, "contracts/data/entities/e2.yaml", `# entity e2
@@ -149,7 +149,7 @@ queries:
       - { table: data.tables.b, kind: read, columns: [ account_id ] }
     used_by: []
 `)
-	writeFixture(t, root, "contracts/capabilities/services/x.yaml", `id: cap.services.x
+	writeFixture(t, root, "contracts/biz/services/x.yaml", `id: biz.services.x
 services:
   - id: get
     steps:
@@ -185,7 +185,7 @@ func TestCompute(t *testing.T) {
 	if got := snap.Tables["data.tables.a"].Indexes["uq_a_code"]; len(got) != 1 || got[0] != "data.queries.q.queries.GetA" {
 		t.Fatalf("index used_by = %v", got)
 	}
-	if got := snap.Validations["data.entities.e1.validation.v"]; len(got) != 1 || got[0] != "cap.services.x.services.get.steps.load" {
+	if got := snap.Validations["data.entities.e1.validation.v"]; len(got) != 1 || got[0] != "biz.services.x.services.get.steps.load" {
 		t.Fatalf("validation used_by = %v", got)
 	}
 	if got := snap.Tables["data.tables.b"].References; len(got) != 1 || got[0] != "data.tables.a.columns.id" {
@@ -200,7 +200,7 @@ func TestCompute(t *testing.T) {
 	if got := snap.Entities["data.entities.e2"].IncludedBy; len(got) != 1 || got[0].Entity != "data.entities.e1" || got[0].Cardinality != "one_to_one" {
 		t.Fatalf("entity e2 included_by = %v", got)
 	}
-	if got := snap.Queries["data.queries.q.queries.GetA"]; len(got) != 1 || got[0] != "cap.services.x.services.get.steps.load" {
+	if got := snap.Queries["data.queries.q.queries.GetA"]; len(got) != 1 || got[0] != "biz.services.x.services.get.steps.load" {
 		t.Fatalf("query GetA used_by = %v", got)
 	}
 }
@@ -384,7 +384,7 @@ func TestWriteAndCheck(t *testing.T) {
 	if !strings.Contains(string(e1), "queries:\n    - data.queries.q.queries.GetA") {
 		t.Fatalf("entity e1 queries not written:\n%s", e1)
 	}
-	if !strings.Contains(string(e1), "used_by:\n      - cap.services.x.services.get.steps.load") {
+	if !strings.Contains(string(e1), "used_by:\n      - biz.services.x.services.get.steps.load") {
 		t.Fatalf("validation used_by not written:\n%s", e1)
 	}
 	e2, _ := os.ReadFile(filepath.Join(root, "contracts/data/entities/e2.yaml"))
@@ -395,7 +395,7 @@ func TestWriteAndCheck(t *testing.T) {
 		t.Fatalf("entity e2 included_by not written:\n%s", e2)
 	}
 	q, _ := os.ReadFile(filepath.Join(root, "contracts/data/queries/q.yaml"))
-	if !strings.Contains(string(q), "used_by:\n      - cap.services.x.services.get") {
+	if !strings.Contains(string(q), "used_by:\n      - biz.services.x.services.get") {
 		t.Fatalf("query used_by not written:\n%s", q)
 	}
 
@@ -495,7 +495,7 @@ func TestQueryCRUDRejectsTableOutsideScope(t *testing.T) {
 
 func TestComputeCrossModuleValidation(t *testing.T) {
 	root := fixtureRoot(t)
-	writeFixture(t, root, "contracts/capabilities/services/other.yaml", `id: cap.services.other
+	writeFixture(t, root, "contracts/biz/services/other.yaml", `id: biz.services.other
 services:
   - id: get
     steps:
@@ -509,7 +509,7 @@ services:
 		t.Fatal(err)
 	}
 	got := snap.Validations["data.entities.e1.validation.v"]
-	if len(got) != 2 || got[0] != "cap.services.other.services.get.steps.load" || got[1] != "cap.services.x.services.get.steps.load" {
+	if len(got) != 2 || got[0] != "biz.services.other.services.get.steps.load" || got[1] != "biz.services.x.services.get.steps.load" {
 		t.Fatalf("cross-module validation step attribution = %v", got)
 	}
 }
@@ -525,7 +525,7 @@ table:
 constraints:
   - id: ck_a_orphan
     description: "code 非空"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: plug.errors.COMMON_INTERNAL
     used_by: []
 `)
 	writeFixture(t, root, "contracts/data/entities/e1.yaml", `id: data.entities.e1
@@ -538,7 +538,7 @@ model:
 validation:
   - id: v
     description: "id 大于 0"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: plug.errors.COMMON_INTERNAL
     used_by: []
 `)
 	snap, err := Compute(root)
@@ -750,7 +750,7 @@ columns:
 constraints:
   - id: ck_a_code
     description: "code 非空"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: plug.errors.COMMON_INTERNAL
     used_by: []
 indexes:
   - id: uq_a_code
@@ -791,7 +791,7 @@ fields:
 validation:
   - id: v
     description: "id 大于 0"
-    on_violation: platform.errors.COMMON_INTERNAL
+    on_violation: plug.errors.COMMON_INTERNAL
     used_by: []
 `)
 			snap, err := Compute(root)
@@ -821,7 +821,7 @@ func sampleQueryCRUD() *QueryCRUD {
 			"update": {"a.id"},
 			"read":   {"a.id"},
 		},
-		Services: []string{"cap.services.x.services.q.steps.load"},
+		Services: []string{"biz.services.x.services.q.steps.load"},
 	}
 }
 
@@ -837,7 +837,7 @@ crud: {
   delete: { a.id: [] },
   update: { a.id: [] },
   read: { a.id: [ q ] },
-  services: [ cap.services.x.services.q.steps.load ]
+  services: [ biz.services.x.services.q.steps.load ]
 }
 queries:
   - id: Q
@@ -1021,17 +1021,17 @@ func TestApplyListItemListReplacesMultilineFlowList(t *testing.T) {
 	src := []byte(`queries:
   - id: Q
     used_by: [
-      cap.services.x.steps.a,
-      cap.services.x.steps.b
+      biz.services.x.steps.a,
+      biz.services.x.steps.b
     ]
     returns: []
 `)
-	out, err := applyListItemList(src, "queries", 0, "used_by", "index_ref", "    ", []string{"cap.services.x.steps.c"})
+	out, err := applyListItemList(src, "queries", 0, "used_by", "index_ref", "    ", []string{"biz.services.x.steps.c"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	text := string(out)
-	if !strings.Contains(text, "    used_by:\n      - cap.services.x.steps.c\n") || strings.Contains(text, "steps.a") {
+	if !strings.Contains(text, "    used_by:\n      - biz.services.x.steps.c\n") || strings.Contains(text, "steps.a") {
 		t.Fatalf("multiline flow item field replacement failed:\n%s", text)
 	}
 	if strings.Contains(text, "\n    ]\n") {

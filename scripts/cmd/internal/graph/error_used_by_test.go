@@ -14,12 +14,12 @@ func TestSyncErrorUsedByBlock(t *testing.T) {
 	body := `errors:
   - id: ACCOUNT_X
     kind: wire
-    i18n: platform.i18n.account.strings.X
+    i18n: plug.i18n.account.strings.X
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	refs := []i18nusage.Ref{{ID: "cap.protocols.http.account", Count: 1}}
+	refs := []i18nusage.Ref{{ID: "biz.protocols.http.account", Count: 1}}
 	changed, err := syncErrorUsedBy(path, "ACCOUNT_X", refs)
 	if err != nil {
 		t.Fatal(err)
@@ -31,7 +31,7 @@ func TestSyncErrorUsedByBlock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "    used_by:\n      - { id: cap.protocols.http.account, count: 1 }\n"
+	want := "    used_by:\n      - { id: biz.protocols.http.account, count: 1 }\n"
 	if !strings.Contains(string(got), want) {
 		t.Fatalf("missing block used_by:\n%s", got)
 	}
@@ -49,12 +49,12 @@ func TestSyncErrorUsedByWritesBase(t *testing.T) {
 	body := `errors:
   - id: COMMON_INTERNAL
     kind: wire
-    i18n: platform.i18n.base.strings.Internal
+    i18n: plug.i18n.base.strings.Internal
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncErrorUsedBy(path, "COMMON_INTERNAL", []i18nusage.Ref{{ID: "cap.protocols.http.account", Count: 1}})
+	changed, err := syncErrorUsedBy(path, "COMMON_INTERNAL", []i18nusage.Ref{{ID: "biz.protocols.http.account", Count: 1}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestSyncErrorUsedByWritesBase(t *testing.T) {
 		t.Fatal("COMMON_* must get used_by")
 	}
 	got, _ := os.ReadFile(path)
-	if !strings.Contains(string(got), "- { id: cap.protocols.http.account, count: 1 }") {
+	if !strings.Contains(string(got), "- { id: biz.protocols.http.account, count: 1 }") {
 		t.Fatalf("COMMON_* used_by missing:\n%s", got)
 	}
 }
@@ -72,20 +72,20 @@ func TestSyncErrorUsedByPreservesBlankLines(t *testing.T) {
 	body := `errors:
   - id: ACCOUNT_X
     kind: wire
-    i18n: platform.i18n.account.strings.X
+    i18n: plug.i18n.account.strings.X
     used_by:
-      - { id: cap.protocols.http.account, count: 1 }
+      - { id: biz.protocols.http.account, count: 1 }
 
   - id: ACCOUNT_Y
     kind: wire
-    i18n: platform.i18n.account.strings.Y
+    i18n: plug.i18n.account.strings.Y
     used_by:
-      - { id: cap.protocols.http.account, count: 1 }
+      - { id: biz.protocols.http.account, count: 1 }
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := syncErrorUsedBy(path, "ACCOUNT_X", []i18nusage.Ref{{ID: "cap.protocols.http.account", Count: 1}})
+	changed, err := syncErrorUsedBy(path, "ACCOUNT_X", []i18nusage.Ref{{ID: "biz.protocols.http.account", Count: 1}})
 	if err != nil {
 		t.Fatal(err)
 	}

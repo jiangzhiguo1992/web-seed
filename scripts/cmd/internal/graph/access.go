@@ -7,9 +7,9 @@ import (
 	"strings"
 )
 
-const accessFile = "contracts/platform/access.yaml"
+const accessFile = "contracts/plug/access.yaml"
 
-// loadAccessStorageTableUsedBy 计算 platform.access 的 records.tables[].used_by：
+// loadAccessStorageTableUsedBy 计算 plug.access 的 records.tables[].used_by：
 // table 名 → audits.backend/frontend[].table 指向它的审计绑定 id 集合。
 func loadAccessStorageTableUsedBy(root string) (map[string][]string, error) {
 	path := filepath.Join(root, accessFile)
@@ -46,7 +46,7 @@ func loadAccessStorageTableUsedBy(root string) (map[string][]string, error) {
 	return out, nil
 }
 
-// syncAccessStorageTableUsedBy 把 records.tables[].used_by 写回 platform.access.yaml；返回是否发生改动。
+// syncAccessStorageTableUsedBy 把 records.tables[].used_by 写回 plug.access.yaml；返回是否发生改动。
 // 写回保留 block 列表格式与条目内其它字段的顺序；used_by 始终是该条目的最后一个字段。
 func (s *Snapshot) syncAccessStorageTableUsedBy(root string) (bool, error) {
 	path := filepath.Join(root, accessFile)

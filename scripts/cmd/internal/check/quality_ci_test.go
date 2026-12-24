@@ -7,7 +7,7 @@ import (
 
 func TestQualityCIAlignment(t *testing.T) {
 	root := t.TempDir()
-	writeCapFile(t, root, ".github/workflows/ci.yml", `jobs:
+	writeFixtureFile(t, root, ".github/workflows/ci.yml", `jobs:
   api:
     steps:
       - run: |
@@ -18,7 +18,7 @@ func TestQualityCIAlignment(t *testing.T) {
   jobs:
     - { name: api, commands: [ "go test ./..." ], blocking: true }
 `
-	writeCapFile(t, root, "contracts/platform/quality.yaml", valid)
+	writeFixtureFile(t, root, "contracts/plug/quality.yaml", valid)
 	c := &Checker{root: root}
 	c.checkQuality()
 	if len(c.errs) != 0 {
@@ -26,7 +26,7 @@ func TestQualityCIAlignment(t *testing.T) {
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, "contracts/platform/quality.yaml", strings.Replace(valid, "go test ./...", "echo ok", 1))
+	writeFixtureFile(t, root, "contracts/plug/quality.yaml", strings.Replace(valid, "go test ./...", "echo ok", 1))
 	c = &Checker{root: root}
 	c.checkQuality()
 	if !strings.Contains(strings.Join(c.errs, "\n"), "is not present in workflow run steps") {
@@ -34,7 +34,7 @@ func TestQualityCIAlignment(t *testing.T) {
 	}
 
 	c.errs = nil
-	writeCapFile(t, root, ".github/workflows/ci.yml", `jobs:
+	writeFixtureFile(t, root, ".github/workflows/ci.yml", `jobs:
   api:
     continue-on-error: true
     steps:

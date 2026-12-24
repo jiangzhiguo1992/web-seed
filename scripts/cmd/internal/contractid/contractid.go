@@ -57,25 +57,25 @@ func ServiceStepID(fileID, service, step string) string {
 	return PathID(ServiceID(fileID, service), "steps", step)
 }
 
-// QueueID 是队列 ID：cap.queues.queues.<id>。
+// QueueID 是队列 ID：biz.queues.queues.<id>。
 func QueueID(queue string) string {
-	if strings.HasPrefix(queue, "cap.queues.queues.") {
+	if strings.HasPrefix(queue, "biz.queues.queues.") {
 		return queue
 	}
-	return PathID("cap.queues", "queues", queue)
+	return PathID("biz.queues", "queues", queue)
 }
 
-// QueueConsumerID 是消费项 ID：cap.queues.queues.<queue>.consumers.<id>。
+// QueueConsumerID 是消费项 ID：biz.queues.queues.<queue>.consumers.<id>。
 func QueueConsumerID(queue, consumer string) string {
 	return PathID(QueueID(queue), "consumers", consumer)
 }
 
-// CronID 是定时任务 ID：cap.crons.crons.<id>。
+// CronID 是定时任务 ID：biz.crons.crons.<id>。
 func CronID(cron string) string {
-	if strings.HasPrefix(cron, "cap.crons.crons.") {
+	if strings.HasPrefix(cron, "biz.crons.crons.") {
 		return cron
 	}
-	return PathID("cap.crons", "crons", cron)
+	return PathID("biz.crons", "crons", cron)
 }
 
 // HTTPOperationID 是 HTTP operation ID：<file>.paths.<client>.<version>.<业务路径>.<method>。
@@ -83,7 +83,7 @@ func HTTPOperationID(fileID, client, version, business, method string) string {
 	return PathID(fileID, "paths", client, version, business, method)
 }
 
-// ForEachHTTPOperation 遍历 cap.protocols.http 源契约的 paths.<client>.<version>.<业务路径>.<method>。
+// ForEachHTTPOperation 遍历 biz.protocols.http 源契约的 paths.<client>.<version>.<业务路径>.<method>。
 func ForEachHTTPOperation(paths map[string]any, fn func(client, version, business, method string, op map[string]any)) {
 	for client, rawVersions := range paths {
 		versions, _ := rawVersions.(map[string]any)
@@ -106,20 +106,20 @@ func ForEachHTTPOperation(paths map[string]any, fn func(client, version, busines
 	}
 }
 
-// FlowRuleID 是流程规则 ID：feature.flows.<stem>.rules.<id>。
+// FlowRuleID 是流程规则 ID：view.flows.<stem>.rules.<id>。
 func FlowRuleID(stem, id string) string {
 	if stem == "" {
 		return id
 	}
-	return PathID(PathID("feature.flows", stem), "rules", id)
+	return PathID(PathID("view.flows", stem), "rules", id)
 }
 
-// FlowOperationID 是流程 operation ID：feature.flows.<stem>.operations.<id>。
+// FlowOperationID 是流程 operation ID：view.flows.<stem>.operations.<id>。
 func FlowOperationID(stem, id string) string {
 	if stem == "" {
 		return id
 	}
-	return PathID(PathID("feature.flows", stem), "operations", id)
+	return PathID(PathID("view.flows", stem), "operations", id)
 }
 
 // EntityFieldID 是实体字段 ID：<entity>.fields.<id>。
@@ -131,19 +131,19 @@ func EntityValidationID(entityID, id string) string { return PathID(entityID, "v
 // EnumID 是枚举 ID：data.enums.<file>.enums.<id>。
 func EnumID(fileID, enum string) string { return PathID(fileID, "enums", enum) }
 
-// ErrorFileID 是错误文件 ID：platform.errors.<module>。
-func ErrorFileID(module string) string { return PathID("platform.errors", module) }
+// ErrorFileID 是错误文件 ID：plug.errors.<module>。
+func ErrorFileID(module string) string { return PathID("plug.errors", module) }
 
-// ErrorID 是错误码全限定 ID：platform.errors.<module>.errors.<CODE>。
-func ErrorID(module, code string) string { return PathID("platform.errors", module, "errors", code) }
+// ErrorID 是错误码全限定 ID：plug.errors.<module>.errors.<CODE>。
+func ErrorID(module, code string) string { return PathID("plug.errors", module, "errors", code) }
 
-// PermissionID 是权限 ID：platform.rbac.permissions.<id>。
+// PermissionID 是权限 ID：plug.rbac.permissions.<id>。
 func PermissionID(id string) string {
-	return PathID("platform.rbac", "permissions", id)
+	return PathID("plug.rbac", "permissions", id)
 }
 
-// RouteID 是路由 ID：feature.routes.<client>.<id>。
-func RouteID(client, id string) string { return PathID("feature.routes", client, id) }
+// RouteID 是路由 ID：view.routes.<client>.<id>。
+func RouteID(client, id string) string { return PathID("view.routes", client, id) }
 
 // StorageTableID 是 storage 表条目 ID：data.storage.tables.<engine>.<database>.<id>。
 func StorageTableID(engine, database, id string) string {
@@ -179,7 +179,7 @@ func SplitEntityValidation(ref string) (entity, id string, ok bool) {
 	return splitRef(ref, "data.entities.", ".validation.")
 }
 
-// ServiceSchemaID 校验并返回 cap.services.<file>.schemas.<Name> 全限定 ID。
+// ServiceSchemaID 校验并返回 biz.services.<file>.schemas.<Name> 全限定 ID。
 func ServiceSchemaID(ref string) (string, bool) {
 	if _, _, ok := SplitServiceSchema(ref); !ok {
 		return "", false
@@ -187,40 +187,40 @@ func ServiceSchemaID(ref string) (string, bool) {
 	return ref, true
 }
 
-// SplitServiceSchema 拆 cap.services.<file>.schemas.<Name>，返回文件 ID 与 schema 名。
+// SplitServiceSchema 拆 biz.services.<file>.schemas.<Name>，返回文件 ID 与 schema 名。
 func SplitServiceSchema(ref string) (fileID, name string, ok bool) {
-	if !strings.HasPrefix(ref, "cap.services.") {
+	if !strings.HasPrefix(ref, "biz.services.") {
 		return "", "", false
 	}
-	rest := strings.TrimPrefix(ref, "cap.services.")
+	rest := strings.TrimPrefix(ref, "biz.services.")
 	parts := strings.Split(rest, ".schemas.")
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" || strings.Contains(parts[1], ".") {
 		return "", "", false
 	}
-	return "cap.services." + parts[0], parts[1], true
+	return "biz.services." + parts[0], parts[1], true
 }
 
-// SplitServiceStep 拆 cap.services.<file>.services.<service>.steps.<step>。
+// SplitServiceStep 拆 biz.services.<file>.services.<service>.steps.<step>。
 func SplitServiceStep(ref string) (fileID, service, step string, ok bool) {
-	if !strings.HasPrefix(ref, "cap.services.") {
+	if !strings.HasPrefix(ref, "biz.services.") {
 		return "", "", "", false
 	}
-	parts := strings.Split(strings.TrimPrefix(ref, "cap.services."), ".")
+	parts := strings.Split(strings.TrimPrefix(ref, "biz.services."), ".")
 	if len(parts) != 5 || parts[0] == "" || parts[1] != "services" || parts[2] == "" || parts[3] != "steps" || parts[4] == "" {
 		return "", "", "", false
 	}
-	return "cap.services." + parts[0], parts[2], parts[4], true
+	return "biz.services." + parts[0], parts[2], parts[4], true
 }
 
 // SplitServiceStepValue 拆 step 引用：step.<id>.<path> 或
-// cap.services.<file>.services.<service>.steps.<step>.output.<path>。
+// biz.services.<file>.services.<service>.steps.<step>.output.<path>。
 // 返回的 service 为空表示旧式 step.<id>.<path>。
 func SplitServiceStepValue(expr string) (service, step, path string, ok bool) {
 	if strings.HasPrefix(expr, "step.") {
 		step, path, ok = SplitStepField(expr)
 		return "", step, path, ok
 	}
-	rest, found := strings.CutPrefix(expr, "cap.services.")
+	rest, found := strings.CutPrefix(expr, "biz.services.")
 	if !found {
 		return "", "", "", false
 	}
@@ -232,7 +232,7 @@ func SplitServiceStepValue(expr string) (service, step, path string, ok bool) {
 	if len(parts) != 5 || parts[0] == "" || parts[1] != "services" || parts[2] == "" || parts[3] != "steps" || parts[4] == "" {
 		return "", "", "", false
 	}
-	return "cap.services." + parts[0] + ".services." + parts[2], parts[4], output, true
+	return "biz.services." + parts[0] + ".services." + parts[2], parts[4], output, true
 }
 
 // SplitStepField 拆分旧式 step.<id>.<path> 为 id 与 path。
@@ -244,35 +244,35 @@ func SplitStepField(field string) (step, path string, ok bool) {
 	return parts[1], parts[2], true
 }
 
-// SplitLifecycle 拆 cap.lifecycles.<file>[.<action>]，返回生命周期文件 ID 与剩余动作。
+// SplitLifecycle 拆 biz.lifecycles.<file>[.<action>]，返回生命周期文件 ID 与剩余动作。
 func SplitLifecycle(ref string) (lifecycleID, action string, ok bool) {
-	if !strings.HasPrefix(ref, "cap.lifecycles.") {
+	if !strings.HasPrefix(ref, "biz.lifecycles.") {
 		return "", "", false
 	}
-	parts := strings.Split(strings.TrimPrefix(ref, "cap.lifecycles."), ".")
+	parts := strings.Split(strings.TrimPrefix(ref, "biz.lifecycles."), ".")
 	if len(parts) < 1 || parts[0] == "" {
 		return "", "", false
 	}
-	return "cap.lifecycles." + parts[0], strings.Join(parts[1:], "."), true
+	return "biz.lifecycles." + parts[0], strings.Join(parts[1:], "."), true
 }
 
-// SplitFlowRule 拆 feature.flows.<flow>.rules.<id>。
+// SplitFlowRule 拆 view.flows.<flow>.rules.<id>。
 func SplitFlowRule(ref string) (flow, id string, ok bool) {
-	flow, id, ok = splitRef(ref, "feature.flows.", ".rules.")
+	flow, id, ok = splitRef(ref, "view.flows.", ".rules.")
 	return flow, id, ok
 }
 
-// SplitFlowOperation 拆 feature.flows.<flow>.operations.<id>。
+// SplitFlowOperation 拆 view.flows.<flow>.operations.<id>。
 func SplitFlowOperation(ref string) (flow, id string, ok bool) {
-	return splitRef(ref, "feature.flows.", ".operations.")
+	return splitRef(ref, "view.flows.", ".operations.")
 }
 
-// SplitHTTPOperation 拆 cap.protocols.http.<file>.paths.<client>.<version>.<业务路径>.<method>。
+// SplitHTTPOperation 拆 biz.protocols.http.<file>.paths.<client>.<version>.<业务路径>.<method>。
 func SplitHTTPOperation(ref string) (fileID, client, version, business, method string, ok bool) {
-	if !strings.HasPrefix(ref, "cap.protocols.http.") {
+	if !strings.HasPrefix(ref, "biz.protocols.http.") {
 		return "", "", "", "", "", false
 	}
-	rest := strings.TrimPrefix(ref, "cap.protocols.http.")
+	rest := strings.TrimPrefix(ref, "biz.protocols.http.")
 	fileID, tail, found := strings.Cut(rest, ".paths.")
 	if !found || fileID == "" || tail == "" {
 		return "", "", "", "", "", false
@@ -285,7 +285,7 @@ func SplitHTTPOperation(ref string) (fileID, client, version, business, method s
 	if !httpMethods[method] {
 		return "", "", "", "", "", false
 	}
-	return "cap.protocols.http." + fileID, client, version, business, method, true
+	return "biz.protocols.http." + fileID, client, version, business, method, true
 }
 
 // SplitStorageTable 拆 data.storage.tables.<engine>.<database>.<id>。
@@ -322,9 +322,9 @@ func SplitEnum(ref string) (fileID, id string, ok bool) {
 	return splitRef(ref, "data.enums.", ".enums.")
 }
 
-// SplitError 拆 platform.errors.<module>.errors.<CODE>；返回模块与 code。
+// SplitError 拆 plug.errors.<module>.errors.<CODE>；返回模块与 code。
 func SplitError(ref string) (module, code string, ok bool) {
-	rest, found := strings.CutPrefix(ref, "platform.errors.")
+	rest, found := strings.CutPrefix(ref, "plug.errors.")
 	if !found || rest == "" {
 		return "", "", false
 	}
@@ -355,7 +355,7 @@ func leftOf(prefix, name string) string {
 	return strings.TrimSuffix(prefix, ".") + "." + name
 }
 
-// NormalizeQueuesDoc 原地补齐 cap.queues.queues 队列与消费项的全限定 ID。
+// NormalizeQueuesDoc 原地补齐 biz.queues.queues 队列与消费项的全限定 ID。
 func NormalizeQueuesDoc(doc map[string]any) {
 	for _, item := range asList(doc["queues"]) {
 		node, _ := item.(map[string]any)
@@ -366,7 +366,7 @@ func NormalizeQueuesDoc(doc map[string]any) {
 		if queueID == "" {
 			continue
 		}
-		queueName := strings.TrimPrefix(queueID, "cap.queues.queues.")
+		queueName := strings.TrimPrefix(queueID, "biz.queues.queues.")
 		node["name"] = queueName
 		node["id"] = QueueID(queueName)
 		for _, rawConsumer := range asList(node["consumers"]) {
@@ -378,7 +378,7 @@ func NormalizeQueuesDoc(doc map[string]any) {
 			if consumerID == "" {
 				continue
 			}
-			consumerName := strings.TrimPrefix(consumerID, "cap.queues.queues."+queueName+".consumers.")
+			consumerName := strings.TrimPrefix(consumerID, "biz.queues.queues."+queueName+".consumers.")
 			consumer["name"] = consumerName
 			consumer["id"] = QueueConsumerID(queueName, consumerName)
 		}
@@ -404,14 +404,14 @@ func asList(raw any) []any {
 	return items
 }
 
-// TopicBroadcastID 是页面广播 topic 全限定 ID：feature.topics.broadcasts.<id>。
+// TopicBroadcastID 是页面广播 topic 全限定 ID：view.topics.broadcasts.<id>。
 func TopicBroadcastID(topic string) string {
-	return PathID("feature.topics", "broadcasts", topic)
+	return PathID("view.topics", "broadcasts", topic)
 }
 
-// SplitFlowStepID 拆 feature.flows.<stem>.operations.<op>.steps.<step>。
+// SplitFlowStepID 拆 view.flows.<stem>.operations.<op>.steps.<step>。
 func SplitFlowStepID(ref string) (flowID, operation, step string, ok bool) {
-	rest, ok := strings.CutPrefix(ref, "feature.flows.")
+	rest, ok := strings.CutPrefix(ref, "view.flows.")
 	if !ok {
 		return "", "", "", false
 	}
@@ -423,12 +423,12 @@ func SplitFlowStepID(ref string) (flowID, operation, step string, ok bool) {
 	if !ok || op == "" || step == "" || strings.Contains(step, ".") {
 		return "", "", "", false
 	}
-	return "feature.flows." + flow, op, step, true
+	return "view.flows." + flow, op, step, true
 }
 
-// SplitPageActionStepID 拆 feature.pages.<page>.actions.<action>.steps.<step>。
+// SplitPageActionStepID 拆 view.pages.<page>.actions.<action>.steps.<step>。
 func SplitPageActionStepID(ref string) (pageID, action, step string, ok bool) {
-	rest, ok := strings.CutPrefix(ref, "feature.pages.")
+	rest, ok := strings.CutPrefix(ref, "view.pages.")
 	if !ok {
 		return "", "", "", false
 	}
@@ -440,7 +440,7 @@ func SplitPageActionStepID(ref string) (pageID, action, step string, ok bool) {
 	if !ok || act == "" || step == "" || strings.Contains(step, ".") {
 		return "", "", "", false
 	}
-	return "feature.pages." + page, act, step, true
+	return "view.pages." + page, act, step, true
 }
 
 // SplitProtocolResponseID 拆操作 ID + .response.<status>。

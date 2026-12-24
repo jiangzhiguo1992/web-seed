@@ -1,8 +1,8 @@
 // anchors.go 从 service steps 反向生成 rules/lifecycles/queues 的实现锚点。
 //
-// 生成物：feature.flows 的 operations[].implemented_by / steps[].rules[].implemented_by / rules[].used_by、
-// cap.services.services[].used_by、cap.lifecycles 的 create.services/destroy.services/transitions[].implemented_by、
-// cap.queues 的 queues[].emitted_by / cap.crons 的 start_by / stop_by、platform.errors.errors[].used_by。
+// 生成物：view.flows 的 operations[].implemented_by / steps[].rules[].implemented_by / rules[].used_by、
+// biz.services.services[].used_by、biz.lifecycles 的 create.services/destroy.services/transitions[].implemented_by、
+// biz.queues 的 queues[].emitted_by / biz.crons 的 start_by / stop_by、plug.errors.errors[].used_by。
 // checker 负责结构，gen-graph 负责一致性。
 package graph
 
@@ -143,7 +143,7 @@ func (a *Anchors) addCronStop(cronID, stepID string) {
 	addRef(a.CronStops, contractid.CronID(cronID), stepID)
 }
 
-// cronStartValues 返回 platform.inits backend 方法与外部 cron_start step。
+// cronStartValues 返回 plug.inits backend 方法与外部 cron_start step。
 func (a *Anchors) cronStartValues(cronID string) []string {
 	return uniqueSorted(append([]string{}, a.CronStarts[cronID]...))
 }
@@ -230,18 +230,18 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 		}
 	}
 	if a.StepClosure != nil {
-		// platform.access.audits.backend[].event 由 HTTP audits 中间件投递（不再由 service step 投递）。
-		if accessDoc, err := loadYAML(filepath.Join(root, "contracts/platform/access.yaml")); err == nil {
+		// plug.access.audits.backend[].event 由 HTTP audits 中间件投递（不再由 service step 投递）。
+		if accessDoc, err := loadYAML(filepath.Join(root, "contracts/plug/access.yaml")); err == nil {
 			audits, _ := asMap(accessDoc["audits"])
 			for _, rawAudit := range asList(audits["backend"]) {
 				audit, _ := asMap(rawAudit)
-				if event := stringValue(audit["event"]); strings.HasPrefix(event, "cap.queues.") {
-					a.addMessage(event, "platform.protocol.http.middleware.audits")
+				if event := stringValue(audit["event"]); strings.HasPrefix(event, "biz.queues.") {
+					a.addMessage(event, "plug.protocol.http.middleware.audits")
 				}
 			}
 		}
-		// queues.emitted_by 允许任意 platform.protocol.http.* 声明；保留这些手写条目，不作为漂移删除。
-		if queueDoc, err := loadYAML(filepath.Join(root, "contracts/capabilities/queues.yaml")); err == nil {
+		// queues.emitted_by 允许任意 plug.protocol.http.* 声明；保留这些手写条目，不作为漂移删除。
+		if queueDoc, err := loadYAML(filepath.Join(root, "contracts/biz/queues.yaml")); err == nil {
 			for _, rawQueue := range asList(queueDoc["queues"]) {
 				queue, _ := asMap(rawQueue)
 				queueID := stringValue(queue["id"])
@@ -249,7 +249,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 					continue
 				}
 				for _, emitter := range stringList(queue["emitted_by"]) {
-					if strings.HasPrefix(emitter, "platform.protocol.http.") {
+					if strings.HasPrefix(emitter, "plug.protocol.http.") {
 						a.addMessage(contractid.QueueID(queueID), emitter)
 					}
 				}
@@ -257,7 +257,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 		}
 	}
 	flowProtocolSteps := map[string][]string{}
-	if flowTarget, err := resolveTarget(root, "feature.flows"); err == nil {
+	if flowTarget, err := resolveTarget(root, "view.flows"); err == nil {
 		for _, f := range glob(root, filepath.Join(flowTarget.dir, flowTarget.glob)) {
 			doc, err := loadYAML(f)
 			if err != nil {
@@ -283,7 +283,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 		}
 	}
-	if protocolTarget, err := resolveTarget(root, "cap.protocols.http"); err == nil {
+	if protocolTarget, err := resolveTarget(root, "biz.protocols.http"); err == nil {
 		for _, f := range glob(root, filepath.Join(protocolTarget.dir, protocolTarget.glob)) {
 			doc, err := loadYAML(f)
 			if err != nil {
@@ -331,7 +331,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			a.MountFlows[relFile] = flows
 		}
 	}
-	if queuesTarget, err := resolveSingletonTarget(root, "cap.queues"); err == nil {
+	if queuesTarget, err := resolveSingletonTarget(root, "biz.queues"); err == nil {
 		doc, err := loadYAML(filepath.Join(root, queuesTarget.dir, queuesTarget.glob))
 		if err != nil {
 			return nil, err
@@ -349,7 +349,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 		}
 	}
-	if cronTarget, err := resolveSingletonTarget(root, "cap.crons"); err == nil {
+	if cronTarget, err := resolveSingletonTarget(root, "biz.crons"); err == nil {
 		doc, err := loadYAML(filepath.Join(root, cronTarget.dir, cronTarget.glob))
 		if err != nil {
 			return nil, err
@@ -379,7 +379,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	for id := range a.CronStops {
 		a.CronStops[id] = uniqueSorted(a.CronStops[id])
 	}
-	if initsTarget, err := resolveSingletonTarget(root, "platform.inits"); err == nil {
+	if initsTarget, err := resolveSingletonTarget(root, "plug.inits"); err == nil {
 		initsPath := filepath.Join(root, initsTarget.dir, initsTarget.glob)
 		doc, err := loadYAML(initsPath)
 		if err != nil {
@@ -391,7 +391,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			if id == "" {
 				continue
 			}
-			methodID := contractid.PathID("platform.inits", "backend", id)
+			methodID := contractid.PathID("plug.inits", "backend", id)
 			if cron := stringValue(item["cron"]); cron != "" {
 				a.addCronStart(cron, methodID)
 			}
@@ -421,7 +421,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 	pageOperationPages := pageOperationConsumers(root)
 
 	// 登记 flow 规则/operation 文件归属与引用反向索引。
-	ruleTarget, err := resolveTarget(root, "feature.flows")
+	ruleTarget, err := resolveTarget(root, "view.flows")
 	if err == nil {
 		for _, f := range glob(root, filepath.Join(ruleTarget.dir, ruleTarget.glob)) {
 			doc, err := loadYAML(f)
@@ -469,10 +469,10 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 		}
 	}
-	if errorTarget, err := resolveTarget(root, "platform.errors"); err == nil {
+	if errorTarget, err := resolveTarget(root, "plug.errors"); err == nil {
 		usage, err := i18nusage.ScanReferences(root, i18nusage.ErrorRefRe, []string{
 			filepath.Join(root, errorTarget.dir),
-			filepath.Join(root, "contracts/platform/i18n"),
+			filepath.Join(root, "contracts/plug/i18n"),
 		})
 		if err != nil {
 			return nil, err
@@ -496,7 +496,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 		}
 	}
-	if queuesTarget, err := resolveSingletonTarget(root, "cap.queues"); err == nil {
+	if queuesTarget, err := resolveSingletonTarget(root, "biz.queues"); err == nil {
 		doc, err := loadYAML(filepath.Join(root, queuesTarget.dir, queuesTarget.glob))
 		if err != nil {
 			return nil, err
@@ -510,7 +510,7 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 			}
 		}
 	}
-	lifecycleTarget, err := resolveTarget(root, "cap.lifecycles")
+	lifecycleTarget, err := resolveTarget(root, "biz.lifecycles")
 	if err == nil {
 		for _, f := range glob(root, filepath.Join(lifecycleTarget.dir, lifecycleTarget.glob)) {
 			doc, err := loadYAML(f)
@@ -1029,7 +1029,7 @@ func (a *Anchors) Write(root string) ([]string, error) {
 			changed = append(changed, file)
 		}
 	}
-	if serviceTarget, err := resolveTarget(root, "cap.services"); err == nil {
+	if serviceTarget, err := resolveTarget(root, "biz.services"); err == nil {
 		for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
 			doc, err := loadYAML(f)
 			if err != nil {
@@ -1335,7 +1335,7 @@ func (a *Anchors) Check(root string) ([]string, error) {
 			drift = append(drift, fmt.Sprintf("%s: mount.transactions must be %v, got %v", file, want.Transactions, got.Transactions))
 		}
 	}
-	if serviceTarget, err := resolveTarget(root, "cap.services"); err == nil {
+	if serviceTarget, err := resolveTarget(root, "biz.services"); err == nil {
 		for _, f := range glob(root, filepath.Join(serviceTarget.dir, serviceTarget.glob)) {
 			doc, err := loadYAML(f)
 			if err != nil {
@@ -2000,8 +2000,8 @@ func yamlScalar(value string) string {
 
 // pageErrorUsedBy 返回错误 → 引用它的页面契约文件与次数。
 func pageErrorUsedBy(root string) map[string]map[string]int {
-	dir, pattern := "contracts/features/pages", "*.yaml"
-	if target, err := resolveTarget(root, "feature.pages"); err == nil {
+	dir, pattern := "contracts/view/pages", "*.yaml"
+	if target, err := resolveTarget(root, "view.pages"); err == nil {
 		dir, pattern = target.dir, target.glob
 	}
 	out := map[string]map[string]int{}
@@ -2039,7 +2039,7 @@ func pageErrorUsedBy(root string) map[string]map[string]int {
 // errorCodeSet 返回 response 中登记了 code/status 的 wire 错误。
 func errorCodeSet(root string) map[string]bool {
 	out := map[string]bool{}
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/protocol/http/response.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/plug/protocol/http/response.yaml"))
 	if err != nil {
 		return out
 	}
@@ -2060,16 +2060,16 @@ func refsFromCountMap(counts map[string]int) []i18nusage.Ref {
 }
 
 // pageOperationConsumers 返回 flow operation → 引用它的页面 action step 集合。
-// 页面目录优先取 feature.pages targets；测试夹具没有 _meta 时回退到规范路径。
+// 页面目录优先取 view.pages targets；测试夹具没有 _meta 时回退到规范路径。
 func pageOperationConsumers(root string) map[string][]string {
 	out := map[string][]string{}
 	var files []string
-	if targets, err := featureTargets(root); err == nil {
+	if targets, err := viewTargets(root); err == nil {
 		for _, target := range targets {
 			files = append(files, glob(root, filepath.Join(target.dir, target.glob))...)
 		}
 	} else {
-		files = glob(root, "contracts/features/pages/*.yaml")
+		files = glob(root, "contracts/view/pages/*.yaml")
 	}
 	for _, file := range files {
 		doc, err := loadYAML(file)
@@ -2102,7 +2102,7 @@ func pageOperationConsumers(root string) map[string][]string {
 	}
 	// Cross-flow operation calls are operation consumers too (used_by includes both
 	// container action steps and caller flow operation steps).
-	if flowTarget, err := resolveTarget(root, "feature.flows"); err == nil {
+	if flowTarget, err := resolveTarget(root, "view.flows"); err == nil {
 		for _, file := range glob(root, filepath.Join(flowTarget.dir, flowTarget.glob)) {
 			doc, err := loadYAML(file)
 			if err != nil {

@@ -11,11 +11,11 @@ func TestRenderWritesAllWidgetsAndFullPaths(t *testing.T) {
 		Widgets: []widgetDef{{Name: "button", Variants: []string{"default"}}, {Name: "toggle"}},
 	}}
 	used := map[string]*usage{
-		"action.button.default": {paths: map[string]bool{"feature.pages.account_list.ui.body.actions": true}},
+		"action.button.default": {paths: map[string]bool{"view.pages.account_list.ui.body.actions": true}},
 	}
 	body := string(render(groups, used))
 	for _, want := range []string{
-		"widgets:\n  action:\n    button:\n      default:\n        - feature.pages.account_list.ui.body.actions",
+		"widgets:\n  action:\n    button:\n      default:\n        - view.pages.account_list.ui.body.actions",
 		"toggle: { }",
 	} {
 		if !strings.Contains(body, want) {

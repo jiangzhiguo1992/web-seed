@@ -1,4 +1,4 @@
-// lifecycles.go 校验 cap.lifecycles 的状态维度与转换。
+// lifecycles.go 校验 biz.lifecycles 的状态维度与转换。
 package check
 
 import (

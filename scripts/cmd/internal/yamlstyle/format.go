@@ -119,9 +119,9 @@ func isStructuralFlowOpen(prev byte) bool {
 	return false
 }
 
-// FeatureSectionSpacing 恢复 feature 契约的区块空行：顶层 info/ui/sources/actions/
+// ViewSectionSpacing 恢复 view 契约的区块空行：顶层 info/ui/sources/actions/
 // operations/rules 前留空行，actions 的具名动作之间留空行，flow operations 之间留空行。
-func FeatureSectionSpacing(src []byte) []byte {
+func ViewSectionSpacing(src []byte) []byte {
 	lines := strings.Split(string(src), "\n")
 	out := make([]string, 0, len(lines)+16)
 	section := ""
@@ -163,7 +163,7 @@ func FeatureSectionSpacing(src []byte) []byte {
 	return []byte(res)
 }
 
-// FeatureDocument 将 yaml 编码结果规范为 feature 契约的既有版式。
-func FeatureDocument(src []byte) []byte {
-	return FeatureSectionSpacing(SpaceFlowCollections(src))
+// ViewDocument 将 yaml 编码结果规范为 view 契约的既有版式。
+func ViewDocument(src []byte) []byte {
+	return ViewSectionSpacing(SpaceFlowCollections(src))
 }

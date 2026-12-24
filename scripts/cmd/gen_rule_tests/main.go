@@ -64,7 +64,7 @@ func main() {
 			fail(err)
 		}
 		for _, r := range rows {
-			if r.Type == "feature.flows" {
+			if r.Type == "view.flows" {
 				continue
 			}
 			if r.Asserted == 0 && r.Dynamic == 0 {
@@ -96,7 +96,7 @@ func build(root string) ([]byte, error) {
 	}
 	var buf bytes.Buffer
 	buf.WriteString("# 规则 → 测试映射\n\n")
-	buf.WriteString("> 自动生成；运行 `make gen-rule-tests`。`asserted` 是测试里对 rule ID 的字面断言次数；`dynamic` 是表驱动测试文件中的动态断言引用（每文件计 1）；两者都为 0 表示没有可追溯覆盖。feature.flows 规则是软约束索引，`links` 列是引用它的 operation；其他规则的 `links` 列是 checker rule ID。feature.flows 不参与零覆盖门禁。\n\n")
+	buf.WriteString("> 自动生成；运行 `make gen-rule-tests`。`asserted` 是测试里对 rule ID 的字面断言次数；`dynamic` 是表驱动测试文件中的动态断言引用（每文件计 1）；两者都为 0 表示没有可追溯覆盖。view.flows 规则是软约束索引，`links` 列是引用它的 operation；其他规则的 `links` 列是 checker rule ID。view.flows 不参与零覆盖门禁。\n\n")
 	buf.WriteString("| type | rule | links | asserted | dynamic |\n")
 	buf.WriteString("|---|---|---|---|---|\n")
 	for _, r := range rows {
@@ -167,7 +167,7 @@ func loadRows(root string, testRefs map[string]ruletests.Ref) ([]row, error) {
 			})
 		}
 	}
-	flowFiles, err := filepath.Glob(filepath.Join(root, "contracts/features/flows/*.yaml"))
+	flowFiles, err := filepath.Glob(filepath.Join(root, "contracts/view/flows/*.yaml"))
 	if err != nil {
 		return nil, err
 	}
@@ -191,7 +191,7 @@ func loadRows(root string, testRefs map[string]ruletests.Ref) ([]row, error) {
 			id := contractid.FlowRuleID(stem, r.ID)
 			tr := testRefs[id]
 			rows = append(rows, row{
-				Type:          "feature.flows",
+				Type:          "view.flows",
 				Rule:          id,
 				ImplementedBy: strings.Join(r.UsedBy, ", "),
 				Asserted:      tr.Asserted,
@@ -214,7 +214,7 @@ func loadKnownRuleIDs(root string) []string {
 	for _, m := range re.FindAllStringSubmatch(string(b), -1) {
 		ids = append(ids, m[1])
 	}
-	flowFiles, _ := filepath.Glob(filepath.Join(root, "contracts/features/flows/*.yaml"))
+	flowFiles, _ := filepath.Glob(filepath.Join(root, "contracts/view/flows/*.yaml"))
 	for _, file := range flowFiles {
 		fb, err := os.ReadFile(file)
 		if err != nil {

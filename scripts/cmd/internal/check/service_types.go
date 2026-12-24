@@ -150,7 +150,7 @@ func (c *Checker) resolveSchemaField(schema map[string]any, name string, seen ma
 			}
 		}
 	}
-	// cap.services 的受限 schema DSL 用 properties 列表（每项 name + schema）。
+	// biz.services 的受限 schema DSL 用 properties 列表（每项 name + schema）。
 	if props, ok := asList2(schema["properties"]); ok {
 		for _, raw := range props {
 			prop, _ := asMap(raw)
@@ -641,7 +641,7 @@ func (c *Checker) paramPathSchema(doc map[string]any, field string) (map[string]
 	return node, true
 }
 
-// typeNode 把类型名解析为 schema 节点；只处理 cap.services 本地 schema。
+// typeNode 把类型名解析为 schema 节点；只处理 biz.services 本地 schema。
 func (c *Checker) typeNode(typ string) (map[string]any, bool) {
 	typ = strings.TrimPrefix(strings.TrimSpace(typ), "*")
 	if resolved, ok := resolveTypeRef(typ); ok {
@@ -676,7 +676,7 @@ func (c *Checker) schemaFieldNode(node map[string]any, name string) (map[string]
 
 // arrayItemNode 取 array 的 items 节点；ref 先解析。
 func (c *Checker) arrayItemNode(node map[string]any) (map[string]any, bool) {
-	if ref, _ := node["type"].(string); strings.HasPrefix(ref, "data.") || strings.HasPrefix(ref, "cap.services.") {
+	if ref, _ := node["type"].(string); strings.HasPrefix(ref, "data.") || strings.HasPrefix(ref, "biz.services.") {
 		resolved, ok := c.typeNode(ref)
 		if !ok {
 			return nil, false
@@ -692,7 +692,7 @@ func (c *Checker) arrayItemNode(node map[string]any) (map[string]any, bool) {
 	if !ok {
 		return nil, false
 	}
-	if ref, _ := item["type"].(string); strings.HasPrefix(ref, "data.") || strings.HasPrefix(ref, "cap.services.") {
+	if ref, _ := item["type"].(string); strings.HasPrefix(ref, "data.") || strings.HasPrefix(ref, "biz.services.") {
 		return c.typeNode(ref)
 	}
 	return item, true

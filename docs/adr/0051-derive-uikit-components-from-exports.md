@@ -1,14 +1,14 @@
-# ADR 0051：删除 platform.components，由 ui-kit 导出自动推导组件
-> 2026-12-16 后续变更：[ADR 0052](0052-platform-architecture-tree-contract.md) 将架构契约合并为单例 `platform.architecture`（全量 tree + relations + dependencies）；本文涉及的旧 layout/dependencies 路径与字段仅作历史记录。
+# ADR 0051：删除 plug.components，由 ui-kit 导出自动推导组件
+> 2026-12-16 后续变更：[ADR 0052](0052-plug-architecture-tree-contract.md) 将架构契约合并为单例 `plug.architecture`（全量 tree + relations + dependencies）；本文涉及的旧 layout/dependencies 路径与字段仅作历史记录。
 
 
-- 状态：已采纳（取代 [ADR 0048](0048-architecture-contract-consolidation.md) 中 `platform.components` 归 platform 的决定，以及 [ADR 0022](0022-widget-usage-registry.md) 第 8 节的手工组件清单约束）
+- 状态：已采纳（取代 [ADR 0048](0048-architecture-contract-consolidation.md) 中 `plug.components` 归 plug 的决定，以及 [ADR 0022](0022-widget-usage-registry.md) 第 8 节的手工组件清单约束）
 - 日期：2026-12-16
 - 关联：`contracts/_meta/_widgets.yaml`、`apps/web/packages/ui-kit/src/index.ts`、`scripts/cmd/internal/uikit/`、`scripts/cmd/internal/check/widget_renderers.go`、`scripts/cmd/gen_widgets/main.go`
 
 ## 背景
 
-`contracts/platform/components.yaml` 手工列出 ui-kit 的每个组件：
+`contracts/plug/components.yaml` 手工列出 ui-kit 的每个组件：
 
 ```yaml
 - { name: Button, kind: sfc, path: apps/web/packages/ui-kit/src/Button.vue }
@@ -17,13 +17,13 @@
 
 这些条目没有独立于实现的事实：`name` 是 ui-kit 的公开导出名，`kind` 由源文件类型决定，`path` 由公开导出指向的源模块决定。checker 的 `component-registry` 规则又把这些条目逐项与实际文件、导出比对；也就是说，契约不是约束的真相源，而是 ui-kit 源码的手抄投影。新增/删除组件时必须改代码和契约两处，忘记同步就产生纯机械漂移。
 
-同时，`contracts/platform/architecture/` 的 `layout.yaml` 约束仓库边界、固定路径、目录增长与派生关系，`dependencies.yaml` 约束源码分层、层间依赖与库白名单；组件清单既不约束目录归属，也不约束依赖方向，放入 architecture 只会把“实际文件清单”混入结构约束。
+同时，`contracts/plug/architecture/` 的 `layout.yaml` 约束仓库边界、固定路径、目录增长与派生关系，`dependencies.yaml` 约束源码分层、层间依赖与库白名单；组件清单既不约束目录归属，也不约束依赖方向，放入 architecture 只会把“实际文件清单”混入结构约束。
 
 ## 决策
 
 ### 1. 删除组件清单契约，不兼容旧 ID
 
-删除 `contracts/platform/components.yaml`、`contracts/_meta/platform.components.yaml`、`platform.components` 在 `contracts/index.yaml` 的登记与 `component-registry` 规则、checker 文件与测试；不保留旧 ID、别名或兼容解析。
+删除 `contracts/plug/components.yaml`、`contracts/_meta/plug.components.yaml`、`plug.components` 在 `contracts/index.yaml` 的登记与 `component-registry` 规则、checker 文件与测试；不保留旧 ID、别名或兼容解析。
 
 ### 2. 从 ui-kit 公开索引导出 name → kind/path
 

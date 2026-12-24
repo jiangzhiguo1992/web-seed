@@ -218,7 +218,7 @@ func Load(s Sources) (*Model, error) {
 			errs := map[string]bool{}
 			for _, rawErr := range asList(op["errors"]) {
 				e, _ := asMap(rawErr)
-				if code := stringValue(e["platform_error"]); code != "" {
+				if code := stringValue(e["plug_error"]); code != "" {
 					errs[code] = true
 				}
 			}
@@ -236,7 +236,7 @@ func Load(s Sources) (*Model, error) {
 			if id == "" {
 				continue
 			}
-			qid := "cap.queues.queues." + id
+			qid := "biz.queues.queues." + id
 			for _, rawConsumer := range asList(item["consumers"]) {
 				consumer, _ := asMap(rawConsumer)
 				if service := stringValue(consumer["service"]); service != "" {
@@ -254,7 +254,7 @@ func Load(s Sources) (*Model, error) {
 			item, _ := asMap(raw)
 			id := stringValue(item["id"])
 			if id != "" {
-				m.cronService["cap.crons.crons."+id] = stringValue(item["service"])
+				m.cronService["biz.crons.crons."+id] = stringValue(item["service"])
 			}
 		}
 	}

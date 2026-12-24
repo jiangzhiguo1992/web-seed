@@ -14,9 +14,9 @@ required=(
   "contracts/README.md"
   "contracts/index.yaml"
   "contracts/data/README.md"
-  "contracts/platform/architecture.yaml"
-  "contracts/_meta/platform.architecture.yaml"
-  "contracts/platform/versions.yaml"
+  "contracts/plug/architecture.yaml"
+  "contracts/_meta/plug.architecture.yaml"
+  "contracts/plug/versions.yaml"
   "lefthook.yml"
   "apps/web/.nvmrc"
   "apps/api/go.mod"
@@ -51,7 +51,7 @@ fi
 
 # _types 引用必须带命名空间：basics / structures / schemas。
 if hits=$(grep -rnE '_types\.[a-z]' docs contracts --include=*.md --include=*.yaml 2>/dev/null \
-  | grep -vE '_types\.(basics|structures|schemas)\.|_types\.customs\b|_types\.yaml|_types\.\*|_types\.<|docs/contracts/generated/|^contracts/platform/architecture\.yaml:' || true); [[ -n "$hits" ]]; then
+  | grep -vE '_types\.(basics|structures|schemas)\.|_types\.customs\b|_types\.yaml|_types\.\*|_types\.<|docs/contracts/generated/|^contracts/plug/architecture\.yaml:' || true); [[ -n "$hits" ]]; then
   echo "check-docs: unqualified _types reference (use _types.basics|customs|structures|schemas.<name>):"
   echo "$hits"
   missing=1

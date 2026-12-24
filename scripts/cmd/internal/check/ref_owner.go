@@ -1,4 +1,4 @@
-// ref_owner.go 校验契约中 platform.errors / platform.i18n 引用的 owner_module 归属。
+// ref_owner.go 校验契约中 plug.errors / plug.i18n 引用的 owner_module 归属。
 // 业务模块只能引用自身、base、system；描述性文本也要检查，YAML 注释天然不参与。
 package check
 
@@ -57,7 +57,7 @@ func (c *Checker) checkReferenceOwners() {
 	}
 	protocolModules := map[string]map[string]bool{}
 	for id, doc := range docs {
-		if !strings.HasPrefix(id, "cap.protocols.") {
+		if !strings.HasPrefix(id, "biz.protocols.") {
 			continue
 		}
 		if owner, _ := doc["owner_module"].(string); owner != "" {
@@ -68,14 +68,14 @@ func (c *Checker) checkReferenceOwners() {
 	}
 	flowModules := map[string]map[string]bool{}
 	for id, doc := range docs {
-		if strings.HasPrefix(id, "feature.flows.") {
+		if strings.HasPrefix(id, "view.flows.") {
 			flowModules[id] = modulesForFlow(doc, protocolModules)
 		}
 	}
 	pageActionOps := map[string]map[string]map[string]bool{}
 	pageActionCalls := map[string]map[string][]pageActionRef{}
 	for id, doc := range docs {
-		if featureFamilyOfID(id) != "" {
+		if viewFamilyOfID(id) != "" {
 			ops, calls := pageActionRefs(doc)
 			pageActionOps[id] = ops
 			pageActionCalls[id] = calls
@@ -114,7 +114,7 @@ func (c *Checker) checkReferenceOwners() {
 		if mods, ok := flowModules[fileID]; ok {
 			return mods
 		}
-		if featureFamilyOfID(fileID) != "" {
+		if viewFamilyOfID(fileID) != "" {
 			return resolvePage(fileID)
 		}
 		doc := docs[fileID]
@@ -129,7 +129,7 @@ func (c *Checker) checkReferenceOwners() {
 		return nil
 	}
 	globalErrorRefs := map[string]bool{}
-	if doc := docs["platform.protocol.http.response"]; doc != nil {
+	if doc := docs["plug.protocol.http.response"]; doc != nil {
 		for full := range asMapValue(doc["errors"]) {
 			globalErrorRefs[full] = true
 		}
@@ -153,7 +153,7 @@ func (c *Checker) checkReferenceOwners() {
 	for _, file := range refs[0] {
 		modules := fileModules(file.FileID)
 		for ref := range file.Counts {
-			if file.FileID == "platform.protocol.http.response" && globalErrorRefs[ref] {
+			if file.FileID == "plug.protocol.http.response" && globalErrorRefs[ref] {
 				continue
 			}
 			module, _, ok := contractid.SplitError(ref)
@@ -167,7 +167,7 @@ func (c *Checker) checkReferenceOwners() {
 		modules := fileModules(file.FileID)
 		for ref := range file.Counts {
 			parts := strings.Split(ref, ".")
-			if len(parts) < 4 || parts[0] != "platform" || parts[1] != "i18n" {
+			if len(parts) < 4 || parts[0] != "plug" || parts[1] != "i18n" {
 				continue
 			}
 			module := parts[2]
@@ -223,7 +223,7 @@ func pageActionRefs(doc map[string]any) (map[string]map[string]bool, map[string]
 				ops[actionID][op] = true
 			}
 			if target, _ := step["action"].(string); target != "" {
-				if idx := strings.LastIndex(target, ".actions."); idx > 0 && featureFamilyOfID(target[:idx]) != "" {
+				if idx := strings.LastIndex(target, ".actions."); idx > 0 && viewFamilyOfID(target[:idx]) != "" {
 					calls[actionID] = append(calls[actionID], pageActionRef{Page: target[:idx], Action: target[idx+len(".actions."):]})
 				}
 			}

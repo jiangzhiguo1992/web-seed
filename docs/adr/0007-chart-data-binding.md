@@ -2,11 +2,11 @@
 
 - 状态：已采纳
 - 日期：2026-11-27
-- 关联：`contracts/_meta/feature.pages.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/_meta/_styles.yaml`、`apps/web/packages/ui-kit/src/Chart.vue`
+- 关联：`contracts/_meta/view.pages.yaml`、`contracts/_meta/_widgets.yaml`、`contracts/_meta/_styles.yaml`、`apps/web/packages/ui-kit/src/Chart.vue`
 
 ## 背景
 
-`feature.pages` 的数据消费者最初只有 `table`、`detail`、`pagination`：它们用 `data` 指向页面数据源，用 `fields` 声明同一数据源中的字段。图表无法复用 `fields`：
+`view.pages` 的数据消费者最初只有 `table`、`detail`、`pagination`：它们用 `data` 指向页面数据源，用 `fields` 声明同一数据源中的字段。图表无法复用 `fields`：
 
 1. `fields` 是无序集合，不能表达“哪个字段是 x 轴/分类、哪些字段是数值系列”。
 2. 让第一个字段隐式为 x、其余为 series，会把顺序语义藏在列表位置里，checker 只能校验字段存在，无法校验角色。

@@ -7,7 +7,7 @@ targets: [opencode, claude, cursor]
 # 修改设计样式
 
 > 适用：颜色、字体、间距、尺寸、圆角、边框、阴影、动效、断点、宽高比、层级、品牌配色、主题、组件配方、对比度。
-> 不适用：页面结构（改 `feature.pages` 的 `page`/`ui` 五槽位）、业务文案（改 `pages.ui.copy`）、像素级布局（不属于契约）。
+> 不适用：页面结构（改 `view.pages` 的 `page`/`ui` 五槽位）、业务文案（改 `pages.ui.copy`）、像素级布局（不属于契约）。
 
 ## 术语
 
@@ -72,7 +72,7 @@ targets: [opencode, claude, cursor]
 
 新增品牌的顺序：在 `brands` 下补 primary/secondary/accent 三组 50-950 档位；`on` 自动计算；主题的 `brand_stops` 决定每个明暗模式使用哪一档；`make contract-check` 会按全部主题×品牌重算对比度。
 
-> 页面不是独立 widget：`feature.pages.page` 声明名称、参数与页面状态；挂载形态由调用方决定；`ui` 是页面骨架，槽位固定为 header/footer/nav/aside/body，widget 直接内联在槽位中。页面 widget 条目用 `props`/`triggers` 声明实例白名单；页面不声明样式，只选择 widget 与 variant。
+> 页面不是独立 widget：`view.pages.page` 声明名称、参数与页面状态；挂载形态由调用方决定；`ui` 是页面骨架，槽位固定为 header/footer/nav/aside/body，widget 直接内联在槽位中。页面 widget 条目用 `props`/`triggers` 声明实例白名单；页面不声明样式，只选择 widget 与 variant。
 
 多轴变体：`_widgets.variants[].axis` 声明变体所属轴，省略按 `style`；`default` 所在轴是该 widget 的主轴。页面实例用 `variant` 选主轴，用 `variants` 选其余轴，同一轴只能选一个值：
 
@@ -99,12 +99,12 @@ targets: [opencode, claude, cursor]
 - `_widgets` 的一级分组顺序必须固定为 page/layout/navigation/input/display/feedback/action；`semantics.typography` 与 `_widgets.input`/`_widgets.display` 的字段条目顺序由顺序稳定性测试锁定。
 - `_styles` 的 `parts.selector` 对已实现组件必须使用 `[data-part=...]`，ui-kit 组件输出对应 `data-part`，由 `TestStylePartsBindDOM` 校验。
 - `_widgets` 条目字段按使用面分节：page 条目支持 `base`/`focus`/`disabled`/`loading`/`sizes`/`responsive`/`parts`/`variants`；`renders` 支持 `component`/`tag`/`attrs`/`props`/`slots`/`variants`；`field_control` 条目支持 `base`/`focus`/`disabled`/`states`/`parts`/`applies_to`；`field_render` 条目只支持 `base`；`checker` 会拒绝生成器不消费的字段，`focus`/`disabled`/`loading` 在没有 variant 时也会被拒绝。
-- 页面骨架由 `feature.pages.ui` 的五个槽位表达；槽位固定、body 非空、widget ID 全页唯一，不参与样式生成。
+- 页面骨架由 `view.pages.ui` 的五个槽位表达；槽位固定、body 非空、widget ID 全页唯一，不参与样式生成。
 - `_widgets` 不声明槽位；页面 widget 是五个槽位的顶层实例，`container: {scroll, overflow, stretch, items: [{id, layout}]}` + `children` 可以嵌套子 widget（items 与 children 一一对应），其余 widget 不得嵌套。ui-kit 组件的 variant/size 联合类型与 `_widgets` 的变体/recipe sizes 由 `TestUIKitVariantUnionsMatchContract` 对账。
 - 多轴 widget 的 `variant` 只选主轴，其余轴写在 `variants`；主轴由 `default` 变体所在 `axis` 决定。`checkWidgetVariantSelection` 拒绝轴错位。
 - `field_styles`/`commons` 已移除；字段控件在 `_widgets.input.*`，用 `placements: [field_control]` + `applies_to` 表达映射，`hidden` 不进入映射；字段展示在 `_widgets.display.*`，用 `placements: [field_render]`。
 - 不含 `page` placement 的条目不是页面 widget：`page-widget-shape` 拒绝把它们放进 `ui` 槽位。
-- `design-system.json` 的公共面是 `semantics` / `typography` / `widgets` / `fields` / `themes`；`widgets` 只导出样式数据，`feature.pages.ui` 槽位、variant 的 `axis`/`effect` 与 behavior 变体属于结构，不进入导出；`primitives` / `brands` 在 `$internal`，外部不得消费。`themes` 只输出 `color_scheme` 与 `brand_stops`，消费端按 `$meta.resolution` 用 `$internal` + `semantics_overrides` + `brand_stops` 解析，不在生成物里预展开每个主题×品牌的完整取值。
+- `design-system.json` 的公共面是 `semantics` / `typography` / `widgets` / `fields` / `themes`；`widgets` 只导出样式数据，`view.pages.ui` 槽位、variant 的 `axis`/`effect` 与 behavior 变体属于结构，不进入导出；`primitives` / `brands` 在 `$internal`，外部不得消费。`themes` 只输出 `color_scheme` 与 `brand_stops`，消费端按 `$meta.resolution` 用 `$internal` + `semantics_overrides` + `brand_stops` 解析，不在生成物里预展开每个主题×品牌的完整取值。
 
 ## 4. 校验
 
@@ -135,7 +135,7 @@ make check-docs           # 文档链接
 - [ ] `make lint-web-styles` 通过（无裸色值、无任意 Tailwind 值、无未登记 `ui-*` 类、无裸布局方向/列数）
 - [ ] 每个 `_widgets.yaml` widget 只属于一个一级分组，分组名在固定集合内，且 `page` 属于 `page` 组
 - [ ] 每个 `_widgets.yaml` widget 条目有 `$description`/`renders`/`base`；renders.component 是 Vue 组件名并由 ui-kit 导出（GenericWidget 共享）；variant 的 effect/axis 合法，behavior 变体不声明 properties/states
-- [ ] `contracts/features/widgets.yaml` 按 `_widgets` 全量列出 `group.widget → 完整 widget 路径 list`，不重复 `_widgets` 定义；路径与页面 `ui` 精确一致，未使用为空列表
+- [ ] `contracts/view/widgets.yaml` 按 `_widgets` 全量列出 `group.widget → 完整 widget 路径 list`，不重复 `_widgets` 定义；路径与页面 `ui` 精确一致，未使用为空列表
 - [ ] 每个 variant 都有 `properties` 映射；非 default 的 style 变体至少有一个属性/状态；behavior 变体已显式标注
 - [ ] `apps/web` 中没有未登记的 `ui-*` 变体/尺寸类，也没有裸 `flex-col`/`grid-cols-2/3/4` 绕过 `flex`/`grid` 变体
 - [ ] 每个 part 有 `selector`，且 selector 不逃逸成全局选择器

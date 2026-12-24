@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/yourorg/web-seed/apps/api/internal/modules/account"
-	"github.com/yourorg/web-seed/apps/api/internal/platform/config"
+	"github.com/yourorg/web-seed/apps/api/internal/plug/config"
 )
 
 func TestNewWiresAccountNotifier(t *testing.T) {

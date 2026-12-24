@@ -54,7 +54,7 @@ caches:
 		t.Fatal(err)
 	}
 	generated := string(out)
-	if !strings.Contains(generated, "  services:\n    - cap.services.x.services.get.steps.load\n") {
+	if !strings.Contains(generated, "  services:\n    - biz.services.x.services.get.steps.load\n") {
 		t.Fatalf("crud.services not generated:\n%s", generated)
 	}
 	if !strings.Contains(generated, "indexes.uq_a_code, columns: [ code ] }") {
@@ -207,7 +207,7 @@ func TestSyncQueryUsedByInsertsAfterIndexRef(t *testing.T) {
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	usedBy := [][]string{{"cap.services.x.services.get.steps.load"}}
+	usedBy := [][]string{{"biz.services.x.services.get.steps.load"}}
 	changed, err := syncQueryUsedByFile(path, usedBy)
 	if err != nil {
 		t.Fatal(err)
@@ -220,7 +220,7 @@ func TestSyncQueryUsedByInsertsAfterIndexRef(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(got)
-	if !strings.Contains(text, "    index_ref:\n      - { index: data.tables.a.indexes.uq_a_code, columns: [ code ] }\n    used_by:\n      - cap.services.x.services.get.steps.load\n") {
+	if !strings.Contains(text, "    index_ref:\n      - { index: data.tables.a.indexes.uq_a_code, columns: [ code ] }\n    used_by:\n      - biz.services.x.services.get.steps.load\n") {
 		t.Fatalf("used_by was not inserted after index_ref:\n%s", text)
 	}
 	changed, err = syncQueryUsedByFile(path, usedBy)

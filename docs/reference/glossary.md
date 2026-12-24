@@ -30,9 +30,9 @@
 | 密码哈希 | password_hash | argon2id 结果；禁止新用 MD5 | password、pwd、secret |
 | 权限点 | permission | 形如 `account_read` 的最小授权单元 | scope、role（role 是权限集合） |
 | 角色 | role | 权限点的集合 | group、team |
-| 能力 | capability | 可调用单元（HTTP / 异步 / service） | API、endpoint（仅指 HTTP 时可用） |
-| 功能 | feature | 用户可见的功能单元 | module、function |
-| 业务规格 | rules / lifecycles / queues / crons | 规则、生命周期、消息队列与周期任务；rules 在 features，其余在 capabilities | business、logic、core |
+| 能力 | biz | 可调用单元（HTTP / 异步 / service） | API、endpoint（仅指 HTTP 时可用） |
+| 功能 | view | 用户可见的功能单元 | module、function |
+| 业务规格 | rules / lifecycles / queues / crons | 规则、生命周期、消息队列与周期任务；rules 在 view，其余在 biz | business、logic、core |
 | 血缘 | lineage | 契约之间的引用链路 | dependency graph |
 
 ## 命名约定

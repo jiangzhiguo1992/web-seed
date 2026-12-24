@@ -1,6 +1,6 @@
 // Package check 实现契约校验：结构、ID、引用、写归属与生成字段一致性。
 //
-// 覆盖 data.*、capabilities.*、features.* 的字段规范、索引登记与交叉引用；
+// 覆盖 data.*、biz.*、view.* 的字段规范、索引登记与交叉引用；
 // 不覆盖 OpenAPI 结构、SQL 语义与生成物 diff（分别由 gen_openapi、sqlc、make gen-check 负责）。
 package check
 
@@ -38,8 +38,8 @@ type Checker struct {
 	yamlCache             map[string]map[string]any
 	typeExprCache         map[string]typeExprCacheEntry
 	rawFlowOpsCache       map[string]*rawFlowOp
-	featureFlowsCache     map[string]map[string]any
-	featureFlowDocsCache  []*featureFlowDoc
+	viewFlowsCache        map[string]map[string]any
+	viewFlowDocsCache     []*viewFlowDoc
 	routeCodeEntries      map[string]map[string]any
 	operationClosureCache map[string]map[string]bool
 	operationSourcesCache map[string]map[string]map[string]bool
@@ -88,7 +88,7 @@ type Checker struct {
 	backendErrSet             map[string]bool
 	backendErrFull            map[string]bool
 	internalWireTarget        map[string]string
-	platformInternalTarget    map[string]string
+	plugInternalTarget        map[string]string
 	errorStatus               map[string]int
 	errorBizCode              map[string]int
 	constraintViolationErrors map[string]string
@@ -195,9 +195,9 @@ type Checker struct {
 	stepQueryPattern          string
 	stepServicePattern        string
 	lifecycleColumns          map[string]map[string]bool
-	featureDocs               map[string]*featureContainerDoc
-	featureDocsLoaded         bool
-	featureDocOrder           []string
+	viewDocs                  map[string]*viewContainerDoc
+	viewDocsLoaded            bool
+	viewDocOrder              []string
 }
 
 // Options 控制只在契约夹具中使用的校验豁免；生产 contract-check 使用零值。
@@ -234,8 +234,8 @@ func (c *Checker) run() {
 	c.topicRegistry = nil
 	c.operationClosureCache = nil
 	c.operationSourcesCache = nil
-	c.featureFlowsCache = nil
-	c.featureFlowDocsCache = nil
+	c.viewFlowsCache = nil
+	c.viewFlowDocsCache = nil
 	c.flowRuleIDsCache = nil
 	c.schemaIndex = nil
 	c.yamlCache = map[string]map[string]any{}
@@ -254,7 +254,7 @@ func (c *Checker) run() {
 	c.checkModuleInventory()
 	c.checkClientInventory()
 	c.checkProjectApps()
-	c.checkPlatformContracts()
+	c.checkPlugContracts()
 	c.checkRbac()
 	tableSchema, err := c.loadSchemaByType("data.tables")
 	if err != nil {
@@ -318,28 +318,28 @@ func (c *Checker) run() {
 	c.checkRules(entitySchema)
 	c.checkRules(querySchema)
 	c.checkRules(storageSchema)
-	c.checkCapabilities()
-	c.checkFeatureRoutes()
+	c.checkBiz()
+	c.checkViewRoutes()
 	c.checkQuality()
 	c.checkLogFields()
 	c.checkArchitecture()
 	c.checkI18n()
 	c.checkVersions()
-	c.checkFeaturePages()
+	c.checkViewPages()
 	c.checkRbacRequirements()
-	c.checkFeatureWidgets()
-	c.checkFeatureTopics()
+	c.checkViewWidgets()
+	c.checkViewTopics()
 	c.checkStyles()
-	c.checkFeatureFlows()
+	c.checkViewFlows()
 	c.checkFlowOperationCalls()
-	c.checkPlatformInits()
+	c.checkPlugInits()
 	c.checkErrorUsedBy()
 	c.checkReferenceOwners()
 	c.checkClientBindings()
-	c.checkFeatureDataBoundary()
+	c.checkViewDataBoundary()
 	c.checkUndeclaredRuleIDs()
 	c.checkEnumRefs(tableIDs, cols, enumValues)
-	c.checkCapabilityWrites(tableIDs)
+	c.checkBizWrites(tableIDs)
 	c.checkEntities(entitySchema)
 	c.checkValidationRefs()
 	c.checkConstraintRefs()
@@ -441,7 +441,7 @@ func (c *Checker) checkProseQuotes(n *yaml.Node, rel string) {
 			c.checkProseQuotes(child, rel)
 		}
 	case yaml.MappingNode:
-		versionsContract := filepath.ToSlash(rel) == "contracts/platform/versions.yaml"
+		versionsContract := filepath.ToSlash(rel) == "contracts/plug/versions.yaml"
 		for i := 0; i+1 < len(n.Content); i += 2 {
 			k, v := n.Content[i], n.Content[i+1]
 			if proseScalarFields[k.Value] {
@@ -454,7 +454,7 @@ func (c *Checker) checkProseQuotes(n *yaml.Node, rel string) {
 					c.rulef("schema.quote", "%s: %s must be a double-quoted string", rel, k.Value)
 				}
 			}
-			if proseListFields[k.Value] && v.Kind == yaml.SequenceNode && !(filepath.ToSlash(rel) == "contracts/features/widgets.yaml" && k.Value == "forbidden") {
+			if proseListFields[k.Value] && v.Kind == yaml.SequenceNode && !(filepath.ToSlash(rel) == "contracts/view/widgets.yaml" && k.Value == "forbidden") {
 				for _, item := range v.Content {
 					if item.Kind == yaml.ScalarNode && item.Style != yaml.DoubleQuotedStyle {
 						c.rulef("schema.quote", "%s: %s list items must be double-quoted", rel, k.Value)

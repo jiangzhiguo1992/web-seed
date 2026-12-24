@@ -1,4 +1,4 @@
-// http_wire.go 校验 platform.protocol.http.response 与分页约定。
+// http_wire.go 校验 plug.protocol.http.response 与分页约定。
 package check
 
 import (
@@ -163,11 +163,11 @@ func (c *Checker) checkPageSchema(rel, method, path, typeID string, target servi
 	}
 }
 
-// checkHTTPCodeMappingPolicy 校验 response.yaml 的码表与 platform.errors 的双向覆盖。
+// checkHTTPCodeMappingPolicy 校验 response.yaml 的码表与 plug.errors 的双向覆盖。
 // 在 checkErrorFiles 之后调用，c.wireErrSet / c.backendErrFull 已就绪。
 func (c *Checker) checkHTTPCodeMappingPolicy(rel string, policy openapispec.HTTPPolicy) {
 	if c.wireErrSet == nil || c.backendErrFull == nil {
-		return // 局部夹具未加载 platform.errors
+		return // 局部夹具未加载 plug.errors
 	}
 	modules, err := loadModuleNames(c.root)
 	if err != nil {
@@ -351,10 +351,10 @@ func sortedCodeModules(codes map[string][]openapispec.ModuleCode) []string {
 	return out
 }
 
-// errorModuleOf 从 platform.errors.<module>.errors.<CODE> 取模块段。
+// errorModuleOf 从 plug.errors.<module>.errors.<CODE> 取模块段。
 func errorModuleOf(full string) string {
 	parts := strings.Split(full, ".")
-	if len(parts) != 5 || parts[0] != "platform" || parts[1] != "errors" || parts[3] != "errors" {
+	if len(parts) != 5 || parts[0] != "plug" || parts[1] != "errors" || parts[3] != "errors" {
 		return ""
 	}
 	return parts[2]

@@ -1,6 +1,6 @@
 # web-seed 架构设计与实施方案
 
-> **版本** v3.5 · **状态** P0/P1 完成；契约层已重构为四组（capabilities 内含 services/lifecycles/queues/crons/protocols，flows 在 features）；P2 进行中 · **更新** 2026-12-18
+> **版本** v3.5 · **状态** P0/P1 完成；契约层已重构为四组（biz 内含 services/lifecycles/queues/crons/protocols，flows 在 view）；P2 进行中 · **更新** 2026-12-18
 > **已定决策**：目录形态 `1A`（`apps/api` + `apps/web`）· UI `2A`（Tailwind + shadcn-vue）· 能力档 `3C`（全家桶，默认关闭）
 >
 > 本文是模板种子工程自身的架构设计与实施计划，不是派生项目的业务文档。
@@ -26,7 +26,7 @@
 | P0 | 技术验证（Spike） | 5 项假设全部有实测结论 | `[x]` 见 0.4 |
 | P1 | 仓库骨架 | `make help`/`build`/`lint`/`doctor` 全通过 | `[x]` |
 | P2 | 契约生成链 | `make gen` 幂等、CI diff 通过 | `[~]` 契约校验与 DDL/OpenAPI 生成已落地；sqlc/TS 投影待 P4 |
-| P3 | 后端地基 | platform 六件套可用 | `[ ]` |
+| P3 | 后端地基 | plug 六件套可用 | `[ ]` |
 | P4 | 最小纵切 | account 全链路跑通（DB→API→页面） | `[ ]` |
 | P5 | 一致性闸门 | 七道闸门全部生效 | `[~]` 闸门 1–3 原型已验证 |
 | P6 | 可选模块 | account/rbac/stats 可摘除地接入 | `[ ]` |
@@ -50,7 +50,7 @@
 |---|---|---|
 | S1 | 可行 | `strict-server` 让响应类型由契约封闭；`NewStrictHandlerWithOptions` 可统一输出错误信封；**strict 只 decode 不校验**，必须额外挂 `OapiRequestValidatorWithOptions` |
 | S2 | 可行有边界 | `sqlc.narg` 可用；PG 的 timestamptz/uuid 生成 `pgtype.*` 而不是 `database/sql.Null*` → repo 需适配层；动态 ORDER BY 只能用 `CASE WHEN` 枚举，且绕过索引 |
-| S3 | 可行 | 必须**每个业务模块独立 component**，单一 `modules` 组件无法表达"模块间禁止"；`cmd` 需允许依赖 `platform`；违规报错带文件:行号 |
+| S3 | 可行 | 必须**每个业务模块独立 component**，单一 `modules` 组件无法表达"模块间禁止"；`cmd` 需允许依赖 `plug`；违规报错带文件:行号 |
 | S4 | 可行 | `workspace:*` + `vue-tsc` 跨包类型检查通过；**pnpm 12 配置键是 `allowBuilds`**（v11 起 `onlyBuiltDependencies` 已移除） |
 | S5 | 可行有硬配置 | Tailwind v4 **不自动扫描 workspace 共享包**，每个 app 的 CSS 必须 `@source` 每个共享包；`@theme` 变量默认只输出被使用的；包名 `@import` 可解析 |
 
@@ -86,8 +86,8 @@
 - [x] 根文件：`Makefile` `lefthook.yml` `.gitattributes` `.gitignore`；前端 workspace 的 `.nvmrc` 与包管理文件在 `apps/web`
 - [x] `docs/{index.md,adr/,playbooks/,guides/,reference/}`
 - [x] `contracts/` 五组目录 + `index.yaml` + `project.yaml` + `README.md`
-- [x] `apps/api` 骨架（`cmd/` `internal/{platform,modules,composition,generated}`、`composition/<app>/handlers/`、`migrations/` `queries/`）
-- [x] `apps/web/admin` 骨架（`src/{app,pages,features,shared}`）
+- [x] `apps/api` 骨架（`cmd/` `internal/{plug,modules,composition,generated}`、`composition/<app>/handlers/`、`migrations/` `queries/`）
+- [x] `apps/web/admin` 骨架（`src/{app,pages,view,shared}`）
 - [x] `apps/web/packages/{api-client,ui-kit,design-system,tsconfig,eslint-config}`
 - [x] `deploys/compose.yaml`（profiles: core/data/mail/object/observability）
 - [x] `scripts/{derive,doctor,check-docs,gen-env}.sh` + `make help`
@@ -95,7 +95,7 @@
 
 #### P2 契约生成链
 
-- [x] `capabilities/protocols/http/*.yaml` + `platform.protocol.http.response` 派生组件 → 合并为 `apps/build/contracts/openapi/admin.yaml`
+- [x] `biz/protocols/http/*.yaml` + `plug.protocol.http.response` 派生组件 → 合并为 `apps/build/contracts/openapi/admin.yaml`
 - [ ] 合并 spec → Go server 类型（`oapi-codegen strict-server`）
 - [ ] 合并 spec → TS 类型（`openapi-typescript` + `openapi-fetch`）
 - [x] `data/tables/*.yaml` → PostgreSQL `schema.sql` + `migrations/0001_baseline.sql`（增量 diff 仍 P5）
@@ -103,15 +103,15 @@
 - [x] 契约元规范：`_meta/<type>.yaml` 覆盖全部契约类型 + `make contract-new` + `make contract-check`（结构 / ID / 约束 / 索引 / 引用 / 数据流 / 类型级规则）
 - [ ] `data/queries/*.yaml` → `queries/*.sql` → sqlc 代码
 - [ ] `data/enums/<module>.yaml` → Go 常量 + TS union + entity 整数映射
-- [ ] `platform/errors/*.yaml` + `platform/rbac.yaml` → 两端常量
-- [x] `platform/configs.yaml` → `apps/build/contracts/env.example`（`make gen-env`，gitignored）+ Go 默认值投影 `config_gen.go`（`make gen-config`）
+- [ ] `plug/errors/*.yaml` + `plug/rbac.yaml` → 两端常量
+- [x] `plug/configs.yaml` → `apps/build/contracts/env.example`（`make gen-env`，gitignored）+ Go 默认值投影 `config_gen.go`（`make gen-config`）
 - [x] `_meta/_styles.yaml` → CSS variables / design-system.json / 样式指南 / 预览（`make gen-styles`）
-- [ ] `capabilities/{lifecycles,queues,crons}` + `features/flows/**` → 生命周期常量 / 状态常量 + 断言 + 测试骨架
-- [ ] `features/**` → 路由表 + 页面骨架 + 类型
-- [ ] 结构化依赖 → 按需生成 graph；`lineage.md` → `docs/contracts/generated/lineage.md`（已生成 `platform.configs` 参数 `applies_to` 应用关系，其余契约族待补）
+- [ ] `biz/{lifecycles,queues,crons}` + `view/flows/**` → 生命周期常量 / 状态常量 + 断言 + 测试骨架
+- [ ] `view/**` → 路由表 + 页面骨架 + 类型
+- [ ] 结构化依赖 → 按需生成 graph；`lineage.md` → `docs/contracts/generated/lineage.md`（已生成 `plug.configs` 参数 `applies_to` 应用关系，其余契约族待补）
 - [x] `make gen` 幂等：连续两次生成结果一致
 
-#### P3 后端地基（`internal/platform`）
+#### P3 后端地基（`internal/plug`）
 
 - [ ] `config`：env 加载 + fail-fast + 测试断言 key 集合与 schema 一致
 - [ ] `httpserver`：中间件链（request-id / recover / logging / CORS / 安全头 / 超时 / 体积限制 / 请求校验）
@@ -129,7 +129,7 @@
 - [ ] `internal/modules/account`（service + repo，不含 HTTP）
 - [ ] `internal/composition/adminapi/handlers`（实现 StrictServerInterface）
 - [ ] `routes_test.go`：路由集合 == 契约集合 + 响应 schema 校验
-- [ ] 由 `features/**` 生成路由与页面骨架，补齐四态
+- [ ] 由 `view/**` 生成路由与页面骨架，补齐四态
 
 #### P5 一致性闸门（详见附录 A）
 
@@ -160,7 +160,7 @@
 - [ ] `scripts/check-docs.sh`：文档内路径/链接有效性
 - [ ] CI：api / web / e2e / docs / self 五路并行，目标 < 5 分钟
 - [ ] ADR 六篇（见第 9 节）
-- [ ] playbooks：`contract-change` `add-app` `add-endpoint` `add-table` `add-feature` `rename-project`
+- [ ] playbooks：`contract-change` `add-app` `add-endpoint` `add-table` `add-view` `rename-project`
 - [ ] `AGENTS.md`（根 + `apps/api` + `apps/web`）
 
 ---
@@ -182,7 +182,7 @@
    可选能力在任何地方都不被引用，只通过一处显式注册表接入。删除 = 删目录 + 删一行注册。
 
 3. **薄校验优先，生成器克制**
-   能用测试/脚本比对的，不写代码生成器。生成器上限 **6 个**：openapi、db、capabilities、features、platform、graph。超过则维护成本压过收益。
+   能用测试/脚本比对的，不写代码生成器。生成器上限 **6 个**：openapi、db、biz、view、plug、graph。超过则维护成本压过收益。
 
 ### 1.3 四防目标
 
@@ -212,9 +212,9 @@
 | 组 | 职责 | 真相源 |
 |---|---|---|
 | `data/` | 物理表（含 `_base` 基类）、逻辑实体、查询、存储约束、冗余关系、逻辑外键、迁移规则（不感知业务） | `data/tables/*.yaml`（migrations 由此生成）+ `data/storage.yaml` |
-| `capabilities/` | 能力层：`services` 服务、`lifecycles` 状态机、`queues/crons` 消息与周期任务、`protocols` 协议绑定 | `capabilities/**` |
-| `features/` | 功能定义：路由、页面（info/ui/datas/actions）、流程（operations/rules/steps） | `features/**` |
-| `platform/` | 横切：环境、版本、错误、枚举、HTTP 约定、质量、配置、架构、设计、观测、埋点、安全 | `platform/**` |
+| `biz/` | 能力层：`services` 服务、`lifecycles` 状态机、`queues/crons` 消息与周期任务、`protocols` 协议绑定 | `biz/**` |
+| `view/` | 功能定义：路由、页面（info/ui/datas/actions）、流程（operations/rules/steps） | `view/**` |
+| `plug/` | 横切：环境、版本、错误、枚举、HTTP 约定、质量、配置、架构、设计、观测、埋点、安全 | `plug/**` |
 
 `index.yaml` 是契约地图，`apps/build/contracts/` 是契约投影物（gitignored）。详见 [`contracts/README.md`](../../contracts/README.md)。
 
@@ -223,18 +223,18 @@
 ```
 data/tables/*.yaml ──> gen-db ──> PostgreSQL schema.sql + migrations/*.sql
 
-capabilities/protocols/http/*.yaml + platform/protocol/http/response.yaml ──> gen-openapi ──> apps/build/contracts/openapi/admin.yaml
+biz/protocols/http/*.yaml + plug/protocol/http/response.yaml ──> gen-openapi ──> apps/build/contracts/openapi/admin.yaml
 
-platform/errors/*.yaml + platform/protocol/http/response.yaml#codes + platform/i18n/*.yaml ──> gen-errors ──> Go catalog / Web map / docs/contracts/generated/errors.md
+plug/errors/*.yaml + plug/protocol/http/response.yaml#codes + plug/i18n/*.yaml ──> gen-errors ──> Go catalog / Web map / docs/contracts/generated/errors.md
 
-capabilities/services/*.yaml ──> (P2) Go interface / usecase / handler
-capabilities/queues.yaml ──> (P2) 队列常量 / payload 类型 / worker 注册表
+biz/services/*.yaml ──> (P2) Go interface / usecase / handler
+biz/queues.yaml ──> (P2) 队列常量 / payload 类型 / worker 注册表
 data/queries/*.yaml ──> (P2) queries/*.sql ──> sqlc
-capabilities/{lifecycles,queues,crons} + features/flows/** ──> (P2) 生命周期 / 流程 / 常量 / 测试骨架；invariant.assert 与 policy.decision.when 已由 rulesdsl 执行
-features/routes.yaml + features/pages/*.yaml ──> (P2) 前端路由/页面骨架（暂不生成 apps 代码）
-features/flows/*.yaml invariant.assert 与 policy.decision.when ──> rulesdsl（checker 解析 + 测试执行）
-features/** ──> (P2) 业务 operation / 页面元素 / 类型 / 校验函数
-platform/** ──> (P2) 配置校验 / 常量 / CSS 变量
+biz/{lifecycles,queues,crons} + view/flows/** ──> (P2) 生命周期 / 流程 / 常量 / 测试骨架；invariant.assert 与 policy.decision.when 已由 rulesdsl 执行
+view/routes.yaml + view/pages/*.yaml ──> (P2) 前端路由/页面骨架（暂不生成 apps 代码）
+view/flows/*.yaml invariant.assert 与 policy.decision.when ──> rulesdsl（checker 解析 + 测试执行）
+view/** ──> (P2) 业务 operation / 页面元素 / 类型 / 校验函数
+plug/** ──> (P2) 配置校验 / 常量 / CSS 变量
 
 结构化依赖 ──> 按需 graph + docs/contracts/generated/lineage.md
 ```
@@ -245,14 +245,14 @@ platform/** ──> (P2) 配置校验 / 常量 / CSS 变量
 
 - ID 规范：`<group>.<type>.<scope>.<name>[.<item>]`
 - 跨文件引用写 ID，不写路径
-- **唯一顺序**：`feature → capabilities → data`（单向链，无反向）
-- **锚点只在上游写**：`feature --capability--> capabilities`，`capabilities --implemented_by--> capabilities`，
-  `capabilities --persists_via--> data`
-- **capabilities 内部按业务主体组织**：`services` 的 steps 引用 `feature.flows` / `cap.lifecycles` / `cap.queues`；`implemented_by` / `emitted_by` 是反向锚点，不重复声明
-- 图校验禁止任何 `cap.*` → `business.*`（business 层已移除）；`services → lifecycles/rules/queues` 是允许的同组边
+- **唯一顺序**：`view → biz → data`（单向链，无反向）
+- **锚点只在上游写**：`view --biz--> biz`，`biz --implemented_by--> biz`，
+  `biz --persists_via--> data`
+- **biz 内部按业务主体组织**：`services` 的 steps 引用 `view.flows` / `biz.lifecycles` / `biz.queues`；`implemented_by` / `emitted_by` 是反向锚点，不重复声明
+- 图校验禁止任何 `biz.*` → `business.*`（business 层已移除）；`services → lifecycles/rules/queues` 是允许的同组边
 - 影响面：手工检索（P2 目标）
 
-**引用必须写在结构化字段里**（`ref` / `refs` / `capability` / `use` / `emits` / `page` / `route` / `x-*`）。
+**引用必须写在结构化字段里**（`ref` / `refs` / `biz` / `use` / `emits` / `page` / `route` / `x-*`）。
 写在注释或 `description` 里的 ID 不参与校验——那不是引用，只是文字。
 这条规则决定了图校验能否真正生效。
 
@@ -274,9 +274,9 @@ web-seed/
 │   ├── index.yaml                    #   契约地图（AI 入口）
 │   ├── project.yaml                  #   项目元信息（derive 输入）
 │   ├── data/                         #   tables(_base) / entities / queries / storage
-│   ├── capabilities/                 #   services / lifecycles / queues / crons / protocols
-│   ├── features/                     #   routes / pages / flows
-│   └── platform/                     #   环境/版本矩阵/错误/HTTP/质量/配置/架构（architecture.yaml）
+│   ├── biz/                 #   services / lifecycles / queues / crons / protocols
+│   ├── view/                     #   routes / pages / flows
+│   └── plug/                     #   环境/版本矩阵/错误/HTTP/质量/配置/架构（architecture.yaml）
 ├── docs/
 │   ├── index.md                      # 唯一地图（AI 入口）
 │   ├── adr/                          # 决策记录（含 Rejected alternatives）
@@ -290,7 +290,7 @@ web-seed/
 │   │   ├── AGENTS.md
 │   │   ├── cmd/adminapi/main.go
 │   │   ├── internal/
-│   │   │   ├── platform/{config,httpserver,database,observability,security,storage}
+│   │   │   ├── plug/{config,httpserver,database,observability,security,storage}
 │   │   │   ├── modules/{account,common,system,stats,notice}   # registry 模块；rbac/upload 等为未来可选能力
 │   │   │   │   └── registry.go       # 唯一注册表
 │   │   │   ├── composition/adminapi/  # app.go / routes.go / routes_test.go
@@ -301,7 +301,7 @@ web-seed/
 │   └── web/
 │       ├── admin/                    [C] 模板默认端
 │       │   ├── AGENTS.md  vite.config.ts
-│       │   └── src/{app,pages,features,shared}
+│       │   └── src/{app,pages,view,shared}
 │       │   # user 端为派生时按需新增（非模板默认）
 │       └── packages/{api-client,ui-kit,design-system,tsconfig,eslint-config}
 │
@@ -324,7 +324,7 @@ cmd/<app>/main.go              只做启动：解析配置 → 构造 → 运行
 internal/composition/<app>/           装配：选模块、挂路由、配中间件、聚合 handler
 internal/composition/<app>/handlers/  HTTP 适配器：参数转换 → 调 service → 映射响应（禁止业务逻辑）
 internal/modules/<biz>/        业务能力：service + repo，不依赖 HTTP 契约
-internal/platform/             与业务无关的基础设施
+internal/plug/             与业务无关的基础设施
 ```
 
 ### 4.2 硬边界（机器校验）
@@ -351,7 +351,7 @@ internal/platform/             与业务无关的基础设施
 apps:
   admin:
     kind: api
-    includes: [cap.protocols.http.auth, cap.protocols.http.account]
+    includes: [biz.protocols.http.auth, biz.protocols.http.account]
     generated: { spec: openapi/admin.yaml }
 ```
 
@@ -392,7 +392,7 @@ apps:
 ### 5.2 错误处理
 
 - HTTP 层统一信封：成功 `{code: 0, msg: "ok", data: <resource>}`，错误 `{code: <biz_code>, msg, data: null}`；HTTP status 保留 4xx/5xx
-- `code` 取 `platform.protocol.http.response.errors` 的整数 `code`；成功码固定 0
+- `code` 取 `plug.protocol.http.response.errors` 的整数 `code`；成功码固定 0
 - HTTP writer 只接受错误 code；wire 错误直接取 `status/biz_code/message`，backend 错误按协议转换表（`wire_mappings`）输出为 wire 并记录后端 code + cause；frontend 错误为前端自产生、不进入 HTTP 协议；表约束产生的 `INFRA_DB_CONSTRAINT_VIOLATED` 由平台映射到 `COMMON_INTERNAL`
 - 认证使用 JWT：access/refresh 都通过响应体下发，客户端用 `Authorization: Bearer` 携带 access token；服务端不保存认证状态；token 表只存 JWT 哈希用于吊销/轮换/审计
 - 浏览器 JWT 存储：access JWT 只放内存；refresh JWT 放 `localStorage["web-seed.auth.refresh"]`（明确取舍，靠 CSP 降低 XSS）；登出时清空两者
@@ -413,7 +413,7 @@ apps:
 - 软删默认过滤（`deleted_at IS NULL`），必须在 repo 层统一，禁止每处手写
 - 迁移只前进；零停机三步：加可空列 → 回填 → 加约束
 - 存储拓扑：`data.storage.tables.<engine>.<database>.<table>` 增加 database 层（当前 `postgres.webseed`）；`data.storage.objects.<engine>.<bucket>.<object>` 增加 bucket 层（当前 `huawei_obs.webseed.attachment` 与 `huawei_obs.webseed-staging.attachment`），对象契约 ID 同时作为 key 前缀，不再有独立 `key_prefix` 字段。`objects` 的 `table` 绑定 `data.tables.attachment`，所有对象类别共用固定元数据列映射（`object_key`/`original_name`/`content_type`/`size_bytes`/`sha256`/`visibility`），并声明必填 `max_bytes`、`allowed_types` 与可选 `url_ttl_min`（分钟，省略不设上限）、`obj_expire_days`（省略不设过期限制），以及 `storage_class`、`encryption` 通用策略；SHA-256 摘要与分片上传策略由实现固定；对象字节由客户端预签名直传，数据库不存 URL 与字节
-- 出站外部协议统一放在 `contracts/capabilities/protocols/external/`（`cap.protocols.external`，原 `internal` 目录已改名），用于登记外部微服务 RPC 与三方云服务 API 的传输、鉴权、字段、错误码与对接限制，由 service step 的 `kind: protocol` 引用；它不进入 `cap.routes`。当前 `cap.protocols.external.huawei_sms` 定义华为云短信发送协议（`POST /sms/batchSendSms/v1`、X-WSSE 鉴权、PasswordDigest 签名、表单请求字段与结果码）。service step 的 `kind: protocol` 引用 operation 时，输入/输出按 wire name 的 snake_case 归一与 operation request/response 字段一一校验，required 请求字段必须覆盖；`cap.services.verification.send` 的 `send_sms` 步骤已按此契约调用华为云短信发送验证码
+- 出站外部协议统一放在 `contracts/biz/protocols/external/`（`biz.protocols.external`，原 `internal` 目录已改名），用于登记外部微服务 RPC 与三方云服务 API 的传输、鉴权、字段、错误码与对接限制，由 service step 的 `kind: protocol` 引用；它不进入 `biz.routes`。当前 `biz.protocols.external.huawei_sms` 定义华为云短信发送协议（`POST /sms/batchSendSms/v1`、X-WSSE 鉴权、PasswordDigest 签名、表单请求字段与结果码）。service step 的 `kind: protocol` 引用 operation 时，输入/输出按 wire name 的 snake_case 归一与 operation request/response 字段一一校验，required 请求字段必须覆盖；`biz.services.verification.send` 的 `send_sms` 步骤已按此契约调用华为云短信发送验证码
 
 ### 5.5 请求治理
 
@@ -437,24 +437,24 @@ apps:
 src/
 ├── app/        router(守卫/权限/懒加载) providers(query/错误边界/i18n) layouts styles
 ├── pages/      路由级视图
-├── features/   用户动作，可独立删
+├── view/   用户动作，可独立删
 └── shared/
     ├── ui/          primitives + 四态组件（loading/empty/error/forbidden）
     ├── api/         api-client 封装、拦截器、错误码→文案映射
     ├── lib/         datetime / money / id / storage
     ├── composables/ usePermission / useQueryState
     ├── config/      运行时配置（zod 校验）
-    └── locales/     i18n 投影（源在 platform.i18n）
+    └── locales/     i18n 投影（源在 plug.i18n）
 ```
 
 ### 6.2 约定
 
 - 类型只能来自 `apps/web/packages/api-client`，禁止手写 API 类型
-- 页面只能通过 `capability` 引用接口，禁止直接写 URL，更禁止引用 `data.*`
+- 页面只能通过 `biz` 引用接口，禁止直接写 URL，更禁止引用 `data.*`
 - 禁止绕过 client 直连 `fetch`
 - 时间统一 UTC 传输、本地展示；金额整数分 + 币种
 - 四态（loading/empty/error/forbidden）使用共享组件，禁止各页自造
-- 路由与页面骨架由 `features/**` 契约生成，禁止手写路由表
+- 路由与页面骨架由 `view/**` 契约生成，禁止手写路由表
 - 运行时配置由 `public/config.js` 注入，前端启动时 zod 校验 → 同一镜像多环境
 - 主题走 CSS 变量，暗色模式为 token 的第二组值
 - **Tailwind v4 不自动扫描 workspace 共享包**：由 `apps/web/packages/ui-kit` 自备 `styles.css`（内含 `@source "./src"`），app 只 `@import "@webseed/ui-kit/styles.css"`，避免路径耦合；`@theme` 变量默认只输出被使用的
@@ -464,7 +464,7 @@ src/
 | 层 | 载体 | 默认 |
 |---|---|---|
 
-| 后端指标 | `contracts/platform/monitoring/`（占位，暂未实现） | — |
+| 后端指标 | `contracts/plug/monitoring/`（占位，暂未实现） | — |
 | 审计 | `stats` 模块（含审计） | 开启 |
 
 规则：事件名 `<domain>.<past_tense>`；属性 snake_case；`pii: true` 字段生成时剔除；未登记事件编译失败。
@@ -508,16 +508,16 @@ self:     doctor（模板自身健康）
 
 ### 7.4 版本锁定
 
-`contracts/platform/versions.yaml`（`platform.versions`）是全仓外部版本唯一真相源，按外部依赖的消费方式分为六类：`toolchains`（语言运行时/包管理器 go/node/pnpm，与 go.mod 的 go 指令、`.nvmrc`、package.json engines/packageManager 双向对账）、`tools`（宿主/容器化工具最低版本：docker 24.0、docker_compose 2.20.0、nginx 1.27；`scripts/check-deploys.sh` 通过 `versions-report -check-tools` 校验未声明 `dockers` 的本机 CLI，声明 `dockers` 的容器化工具不要求本机安装）、`services`（自建或可部署的外部运行时引擎语义版本 `postgres 17`、`redis 8`，与 `data.storage.supported_tables` / `supported_caches` 双向对账，且与 dockers 镜像 tag 的主版本一致）、`third_parties`（托管第三方服务集成，与 `services` 分离：`huawei_sms` 华为云短信发送、`sentry` 错误与性能监控、`huawei_obs` 华为云对象存储 OBS（与 `data.storage.supported_objects` 双向对账））、`specs`（契约输出规范版本，当前 openapi 3.1.0，由生成器直接从本契约读取）与 `libraries`（只约束 `apps/` 下的依赖版本，按 manifest 前两段目录分组为 `apps.api` / `apps.web` 等，组内写 `id`/`description`/`source`/`version`/`manifests`/`forbidden`，与 apps go.mod require、apps package.json 非 workspace 依赖逐条对账，跨组共享依赖在各组分别登记；`scripts/cmd` 等非 apps 清单不在矩阵内）。顶层 `images` 已移除：容器镜像通过 `toolchains`/`tools`/`services`/`third_parties` 条目的可选 `dockers` 映射（镜像标识 → tag，可多个，不使用时省略）登记；Dockerfile FROM、compose 与 CI 的 `image:` 必须与 `dockers` 双向对账（含 `golang`/distroless、`node`、`nginx`、`postgres:17-alpine`、`redis:8-alpine`）。
+`contracts/plug/versions.yaml`（`plug.versions`）是全仓外部版本唯一真相源，按外部依赖的消费方式分为六类：`toolchains`（语言运行时/包管理器 go/node/pnpm，与 go.mod 的 go 指令、`.nvmrc`、package.json engines/packageManager 双向对账）、`tools`（宿主/容器化工具最低版本：docker 24.0、docker_compose 2.20.0、nginx 1.27；`scripts/check-deploys.sh` 通过 `versions-report -check-tools` 校验未声明 `dockers` 的本机 CLI，声明 `dockers` 的容器化工具不要求本机安装）、`services`（自建或可部署的外部运行时引擎语义版本 `postgres 17`、`redis 8`，与 `data.storage.supported_tables` / `supported_caches` 双向对账，且与 dockers 镜像 tag 的主版本一致）、`third_parties`（托管第三方服务集成，与 `services` 分离：`huawei_sms` 华为云短信发送、`sentry` 错误与性能监控、`huawei_obs` 华为云对象存储 OBS（与 `data.storage.supported_objects` 双向对账））、`specs`（契约输出规范版本，当前 openapi 3.1.0，由生成器直接从本契约读取）与 `libraries`（只约束 `apps/` 下的依赖版本，按 manifest 前两段目录分组为 `apps.api` / `apps.web` 等，组内写 `id`/`description`/`source`/`version`/`manifests`/`forbidden`，与 apps go.mod require、apps package.json 非 workspace 依赖逐条对账，跨组共享依赖在各组分别登记；`scripts/cmd` 等非 apps 清单不在矩阵内）。顶层 `images` 已移除：容器镜像通过 `toolchains`/`tools`/`services`/`third_parties` 条目的可选 `dockers` 映射（镜像标识 → tag，可多个，不使用时省略）登记；Dockerfile FROM、compose 与 CI 的 `image:` 必须与 `dockers` 双向对账（含 `golang`/distroless、`node`、`nginx`、`postgres:17-alpine`、`redis:8-alpine`）。
 `ecosystem` 由 manifest 文件名推导不再声明。条目标识为 `id`、用途 `description` 不超过 20 字符；不登记项目自有版本（project.version、HTTP API vN、契约 schema_version）、锁文件负责的传递依赖、尚未选定供应商的托管端点（如 OTLP）以及未在仓库声明的宿主工具。
 条目保持单行 flow mapping 展示，`description`、`source` 与 `forbidden[].reason` 使用双引号，`manifests` 列表项无引号，其余普通值无引号（仅 YAML 语法必需时保留双引号，例如 `toolchains[node].version` 的 `"26"`、`services[].version` 的 `"17"`、`third_parties[].version` 的 `"7"`、`tools[].version` 的 `"24.0"`）。
 `contract-check` 将矩阵与 `go.mod`、`apps/web/.nvmrc`、`apps/web/package.json`、Dockerfile 的 FROM、`deploys/compose.yaml`、`.github/workflows` 的 `image:` 声明、`data.storage` 的引擎集合双向对账；`third_parties` 的每个 manifest 必须存在且提到集成 id，`data.storage.supported_objects` 必须在 `third_parties` 中有同 id 登记，托管第三方集成不得同时登记进 `services`；未登记或版本漂移直接失败。`go.sum` / `pnpm-lock.yaml` 仍负责精确传递依赖锁定。
-版本矩阵属平台契约（`platform/versions.yaml`），不属于 `platform/architecture.yaml`。
-`platform.architecture` 只负责 `apps/` 目录下的约束：tree 唯一根节点是 `apps`，只显式定义地基性特殊节点，范式化文件与子目录分别由所在目录的 `file_naming`/`file_formats` 与 `dir_naming`/`dir_file_formats` 规则隐式覆盖；目录节点可在 kind 后声明 `derived`，要求该目录直属真实条目与对应契约集合一一对应（显式 children 为例外），防止缺失、多余或悬空；`.gitkeep` 不进入 tree、不参与任何校验；dependencies 与 relations 同样只允许 `apps/` 内路径（relations 支持字面文件对与 `{name}` 通配文件路径模板，目录不是合法端点，mapped 必须单行 flow 列表）。`apps/` 之外（contracts、docs、scripts 等）不属于 architecture，写入即报错；`make contract-check` 校验 tree 存在性/声明完整性、规则语法与 relations 双向级联，`make audit-architecture` 只读巡检 apps tree 与 relations 差异。
+版本矩阵属平台契约（`plug/versions.yaml`），不属于 `plug/architecture.yaml`。
+`plug.architecture` 只负责 `apps/` 目录下的约束：tree 唯一根节点是 `apps`，只显式定义地基性特殊节点，范式化文件与子目录分别由所在目录的 `file_naming`/`file_formats` 与 `dir_naming`/`dir_file_formats` 规则隐式覆盖；目录节点可在 kind 后声明 `derived`，要求该目录直属真实条目与对应契约集合一一对应（显式 children 为例外），防止缺失、多余或悬空；`.gitkeep` 不进入 tree、不参与任何校验；dependencies 与 relations 同样只允许 `apps/` 内路径（relations 支持字面文件对与 `{name}` 通配文件路径模板，目录不是合法端点，mapped 必须单行 flow 列表）。`apps/` 之外（contracts、docs、scripts 等）不属于 architecture，写入即报错；`make contract-check` 校验 tree 存在性/声明完整性、规则语法与 relations 双向级联，`make audit-architecture` 只读巡检 apps tree 与 relations 差异。
 
 升级提示：升级 Go/Node/pnpm、依赖、镜像、服务引擎、第三方服务集成或 Docker 工具最低版本后运行 `make versions-report`；它打印矩阵摘要（工具链/工具/镜像/服务引擎/第三方服务/契约规范/各分组依赖数），并对漂移给出 `source`/`version`/manifest 与必填字段提示（`versions-*` 规则同样出现在 `make contract-check` 输出）。`lefthook` 的 `pre-commit` 脚本按暂存路径触发 `contract-check`、`lint-tools` 与文档检查；完整 `gen-check` 与构建放在 `pre-push`，全量工具测试由 CI tools job 与 `make test-tools` 执行。
 
-部署校验：`make deploy-check` 运行 `deploy_check` 静态解析 Dockerfile 的构建上下文与 `COPY` 源路径，通过 `versions_report -check-tools` 校验未声明 `dockers` 的本机工具（Docker / Docker Compose）版本不低于 `platform.versions.tools[].version`，声明 `dockers` 的容器化工具（nginx）仅做镜像登记对账，并执行 `docker compose --profile core -f deploys/compose.yaml config -q`；CI `deploys` job 执行这一步。`make deploy-build`（`scripts/check-deploys.sh --build`）额外执行真实 `docker build`，需要 Docker daemon 与镜像仓库网络，作为手动/发布前验证。
+部署校验：`make deploy-check` 运行 `deploy_check` 静态解析 Dockerfile 的构建上下文与 `COPY` 源路径，通过 `versions_report -check-tools` 校验未声明 `dockers` 的本机工具（Docker / Docker Compose）版本不低于 `plug.versions.tools[].version`，声明 `dockers` 的容器化工具（nginx）仅做镜像登记对账，并执行 `docker compose --profile core -f deploys/compose.yaml config -q`；CI `deploys` job 执行这一步。`make deploy-build`（`scripts/check-deploys.sh --build`）额外执行真实 `docker build`，需要 Docker daemon 与镜像仓库网络，作为手动/发布前验证。
 
 ---
 
@@ -535,7 +535,7 @@ self:     doctor（模板自身健康）
 |---|---|
 | 0001 | 采用 ADR 记录架构决策（含 Rejected alternatives） |
 | 0002 | **契约层为唯一真相源**：migrations / queries / 类型 / 路由均由契约生成 |
-| 0003 | 四组契约模型：`data / capabilities / features / platform`（capabilities 内含 services/lifecycles/queues/crons/protocols） |
+| 0003 | 四组契约模型：`data / biz / view / plug`（biz 内含 services/lifecycles/queues/crons/protocols） |
 | 0004 | 锚点机制：全局 ID + 结构化引用 + 分层约束 + 图校验 |
 | 0005 | 模块化单体 + 多应用装配层 + 每应用契约组合 |
 | 0006 | copy-on-derive，不承诺上游同步 |
@@ -708,7 +708,7 @@ description: 新增 API 端点的完整流程
 1. **改行为前先改契约**，禁止"先写代码后补契约"
 2. **禁止手改 `generated/` 与 `migrations/`**，只允许 `make gen` 重建
 3. **禁止在 handler 里直接读 `r.URL.Query()` / `r.Header.Get()`**，只能用生成的参数结构体
-4. **禁止在页面契约里引用 `data.*`**，必须走 capability
+4. **禁止在页面契约里引用 `data.*`**，必须走 biz
 5. **禁止凭记忆写契约 ID 或字段**，必须读 `index.yaml` 与目标文件
 6. **新增依赖必须说明**"标准库/现有依赖为何不够"，记入 `docs/reference/dependencies.md`
 7. **任何契约改动必须走 `contract-change` playbook**：改契约 → gen → 修编译 → 图校验 → 影响面报告

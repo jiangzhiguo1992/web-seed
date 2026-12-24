@@ -1288,7 +1288,7 @@ func (c *Checker) checkEntityValidation(e *entityInfo) {
 			} else if errs := c.errorCodes(); len(errs) > 0 && !c.errorDeclaredAny(code) {
 				c.rulef("entity-validation", "%s: unknown error code %s", where, code)
 			} else if c.errorOwnerMismatch(code, e.OwnerModule) {
-				c.rulef("entity-error-owner", "%s: error %s must belong to %s or platform.errors.base/system", where, code, e.OwnerModule)
+				c.rulef("entity-error-owner", "%s: error %s must belong to %s or plug.errors.base/system", where, code, e.OwnerModule)
 			}
 		}
 		c.checkEntityValidationUsedBy(e, m, where, name)
@@ -1305,15 +1305,15 @@ func (c *Checker) checkEntityValidationUsedBy(e *entityInfo, m map[string]any, w
 	}
 	bad := false
 	for stepID := range declared {
-		if strings.HasPrefix(stepID, "feature.flows.") {
+		if strings.HasPrefix(stepID, "view.flows.") {
 			if c.flowStepIDs != nil && !c.flowStepIDs[stepID] {
 				c.rulef("entity-validation-used-by", "%s: unknown flow step %s", where, stepID)
 				bad = true
 			}
 			continue
 		}
-		if !strings.HasPrefix(stepID, "cap.services.") || !strings.Contains(stepID, ".steps.") {
-			c.rulef("entity-validation-used-by", "%s: used_by must be cap.services.* or feature.flows.* step IDs, got %s", where, stepID)
+		if !strings.HasPrefix(stepID, "biz.services.") || !strings.Contains(stepID, ".steps.") {
+			c.rulef("entity-validation-used-by", "%s: used_by must be biz.services.* or view.flows.* step IDs, got %s", where, stepID)
 			bad = true
 			continue
 		}
@@ -1344,7 +1344,7 @@ func (c *Checker) checkEntityValidationUsedBy(e *entityInfo, m map[string]any, w
 	}
 }
 
-// serviceForStep 返回 step 所属 service 项；优先用 checkCapabilities 建立的索引。
+// serviceForStep 返回 step 所属 service 项；优先用 checkBiz 建立的索引。
 func (c *Checker) serviceForStep(stepID string) string {
 	if c.stepService != nil {
 		if sid := c.stepService[stepID]; sid != "" {
@@ -1376,7 +1376,7 @@ func (c *Checker) checkValidationRefs() {
 			continue
 		}
 		for stepID := range steps {
-			if strings.HasPrefix(stepID, "feature.flows.") {
+			if strings.HasPrefix(stepID, "view.flows.") {
 				if c.flowStepIDs != nil && !c.flowStepIDs[stepID] {
 					c.rulef("entity-validation-ref", "%s: unknown flow step %s", vid, stepID)
 				}
@@ -1511,13 +1511,13 @@ func entityRef(s string) (string, bool) {
 	return "", false
 }
 
-// errorCodes 汇总 contracts/platform/errors/*.yaml 的错误码；文件缺失时返回空。
+// errorCodes 汇总 contracts/plug/errors/*.yaml 的错误码；文件缺失时返回空。
 func (c *Checker) errorCodes() map[string]bool {
 	if c.errCodeSet != nil {
 		return c.errCodeSet
 	}
 	c.errCodeSet = map[string]bool{}
-	for _, file := range glob(c.root, "contracts/platform/errors/*.yaml") {
+	for _, file := range glob(c.root, "contracts/plug/errors/*.yaml") {
 		doc, err := c.loadYAML(file)
 		if err != nil {
 			continue

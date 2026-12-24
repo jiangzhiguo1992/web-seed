@@ -9,7 +9,7 @@ import (
 )
 
 func (c *Checker) checkQuality() {
-	path := filepath.Join(c.root, "contracts/platform/quality.yaml")
+	path := filepath.Join(c.root, "contracts/plug/quality.yaml")
 	doc, err := c.loadYAML(path)
 	if err != nil {
 		return
@@ -23,7 +23,7 @@ func (c *Checker) checkQuality() {
 	for _, kind := range []string{"api", "web"} {
 		if part, ok := asMap(coverage[kind]); ok && part != nil {
 			if _, exists := c.configParamByPath("backend.operations.quality.coverage_" + kind + "_line"); !exists {
-				c.rulef("quality-refs", "%s: coverage.%s requires backend.operations.quality.coverage_%s_line in platform.configs", rel, kind, kind)
+				c.rulef("quality-refs", "%s: coverage.%s requires backend.operations.quality.coverage_%s_line in plug.configs", rel, kind, kind)
 			}
 		}
 	}

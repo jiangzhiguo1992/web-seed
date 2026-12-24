@@ -1,4 +1,4 @@
-// Package serviceplan 分析 cap.services 的执行链：事务开启/继承/关闭与生成型 mount。
+// Package serviceplan 分析 biz.services 的执行链：事务开启/继承/关闭与生成型 mount。
 // checker 与 gen-graph 共用这份纯分析，避免两边各自推导产生漂移。
 package serviceplan
 
@@ -36,14 +36,14 @@ func IsReadOnlyTx(tx string) bool {
 	return tx == TxRead || tx == TxReadShared
 }
 
-// Document 是一份 cap.services.<file> 契约。
+// Document 是一份 biz.services.<file> 契约。
 type Document struct {
 	FileID string
 	Rel    string
 	Doc    map[string]any
 }
 
-// Mount 是 cap.services 文件顶部的生成型挂载摘要。
+// Mount 是 biz.services 文件顶部的生成型挂载摘要。
 type Mount struct {
 	Name         string
 	Handlers     []string

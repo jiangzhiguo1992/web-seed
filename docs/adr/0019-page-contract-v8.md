@@ -26,7 +26,7 @@ v7 的页面契约仍有三类问题：
 sources:
   list:
     actions:
-      - { action: feature.pages.account_list.actions._loadList, from: returns, field: page }
+      - { action: view.pages.account_list.actions._loadList, from: returns, field: page }
     widgets: [account_table, pager]
 ```
 
@@ -47,7 +47,7 @@ sources:
       fields:
         - { name: nickname, type: _types.customs.AccountNickname, nullable: false, edit: true, widget: string }
   triggers:
-    - { on: submit, action: feature.pages.account_detail.actions._edit, summary: "保存" }
+    - { on: submit, action: view.pages.account_detail.actions._edit, summary: "保存" }
 ```
 
 - `binds` 改名 `props`，是 list；每条要么 `bind + type + fields`，要么 `values`（替代 `items`）。
@@ -66,8 +66,8 @@ actions:
     params: [ { id: nickname, type: _types.customs.AccountNickname, required: true, description: "昵称" } ]
     returns: []
     steps:
-      - { id: call, kind: operations, summary: "调用接口", operation: feature.flows.account.operations.update, input: [ { id: nickname, value: form.nickname } ], goto: navigate }
-      - { id: navigate, kind: views, summary: "返回列表", views: { kind: navigate, target: feature.routes.routes.account_list }, goto: $end }
+      - { id: call, kind: operations, summary: "调用接口", operation: view.flows.account.operations.update, input: [ { id: nickname, value: form.nickname } ], goto: navigate }
+      - { id: navigate, kind: views, summary: "返回列表", views: { kind: navigate, target: view.routes.routes.account_list }, goto: $end }
 ```
 
 - 动作新增 `params` / `returns`，与 flow operation 的签名对齐。
@@ -92,6 +92,6 @@ actions:
 
 ## 影响
 
-- 页面 YAML、`_meta/feature.pages.yaml`、`_meta/_widgets.yaml`、checker、`gen_pages`、`gen_graph`、`gen_scenarios`、`contractspec` 脚手架、`PageShell`、17 个页面实例与生成物同步升级。
+- 页面 YAML、`_meta/view.pages.yaml`、`_meta/_widgets.yaml`、checker、`gen_pages`、`gen_graph`、`gen_test`、`contractspec` 脚手架、`PageShell`、17 个页面实例与生成物同步升级。
 - `PageShell` 的 source 加载改为“执行 source 绑定的动作 → 用 step.output 写回 source”，弹窗关闭成功时刷新宿主全部 sources，取消/遮罩关闭不刷新。
 - 生成物 `page-types.ts`、`pageMeta.sources`、`actions.steps.views` 形状同步变更。

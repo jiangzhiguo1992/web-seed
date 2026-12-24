@@ -1,4 +1,4 @@
-// openapi_route.go 读取 cap.routes.http，为 OpenAPI 生成提供当前版本与认证策略。
+// openapi_route.go 读取 biz.routes.http，为 OpenAPI 生成提供当前版本与认证策略。
 package openapibuild
 
 import (
@@ -16,13 +16,13 @@ func loadHTTPRouteIndex(root string) (string, map[string]string, error) {
 	if err != nil {
 		return "", nil, err
 	}
-	path := filepath.Join(root, "contracts/capabilities/routes.yaml")
+	path := filepath.Join(root, "contracts/biz/routes.yaml")
 	doc, err := loadYAML(path)
 	if os.IsNotExist(err) {
 		return current, nil, nil
 	}
 	if err != nil {
-		return "", nil, fmt.Errorf("cap.routes: %w", err)
+		return "", nil, fmt.Errorf("biz.routes: %w", err)
 	}
 	routes := map[string]string{}
 	paths := asMap(doc["http"])

@@ -17,16 +17,16 @@ func auditRecordPathErrors(t *testing.T, rel, old, new string) []string {
 		if !strings.Contains(body, old) {
 			t.Fatalf("mutation anchor not found in %s: %q", rel, old)
 		}
-		writeCapFile(t, root, rel, strings.Replace(body, old, new, 1))
+		writeFixtureFile(t, root, rel, strings.Replace(body, old, new, 1))
 	}
 	c := &Checker{root: root}
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/access.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/plug/access.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	storage, _ := asMap(doc["records"])
-	records := c.parseAccessRecords("contracts/platform/access.yaml", storage)
-	c.checkAccessRecordWiring("contracts/platform/access.yaml", records)
+	records := c.parseAccessRecords("contracts/plug/access.yaml", storage)
+	c.checkAccessRecordWiring("contracts/plug/access.yaml", records)
 	return c.errs
 }
 
@@ -46,14 +46,14 @@ func TestAuditRecordWiringRejectsBrokenFieldPath(t *testing.T) {
 	}{
 		{
 			name: "missing schema property",
-			rel:  "contracts/capabilities/services/audit.yaml",
+			rel:  "contracts/biz/services/audit.yaml",
 			old: `      - { id: trace_id, schema: { type: _types.basics.string }, required: true, description: "调用链 trace ID" }
 `,
-			want: "records.fields.backend field trace_id is not declared in cap.services.audit.schemas.AuditEvent",
+			want: "records.fields.backend field trace_id is not declared in biz.services.audit.schemas.AuditEvent",
 		},
 		{
 			name: "missing service step assignment",
-			rel:  "contracts/capabilities/services/audit.yaml",
+			rel:  "contracts/biz/services/audit.yaml",
 			old: `          - { id: traceID, value: params.record.trace_id, description: "调用链 trace ID" }
 `,
 			want: "audit write step input has no assignment for records.fields.backend field trace_id",
@@ -67,10 +67,10 @@ func TestAuditRecordWiringRejectsBrokenFieldPath(t *testing.T) {
 		},
 		{
 			name: "wrong schema required flag",
-			rel:  "contracts/capabilities/services/audit.yaml",
+			rel:  "contracts/biz/services/audit.yaml",
 			old:  `      - { id: trace_id, schema: { type: _types.basics.string }, required: true, description: "调用链 trace ID" }`,
 			new:  `      - { id: trace_id, schema: { type: _types.basics.string }, nullable: true, description: "调用链 trace ID" }`,
-			want: "records.fields.backend.required field trace_id must be required in cap.services.audit.schemas.AuditEvent",
+			want: "records.fields.backend.required field trace_id must be required in biz.services.audit.schemas.AuditEvent",
 		},
 	}
 	for _, tc := range cases {
@@ -87,12 +87,12 @@ func TestAuditRecordWiringRejectsBrokenFieldPath(t *testing.T) {
 func TestAuditRecordFieldsProjectedToGeneratedModelAndSQL(t *testing.T) {
 	root := repoRoot(t)
 	c := &Checker{root: root}
-	doc, err := loadYAML(filepath.Join(root, "contracts/platform/access.yaml"))
+	doc, err := loadYAML(filepath.Join(root, "contracts/plug/access.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	storage, _ := asMap(doc["records"])
-	records := c.parseAccessRecords("contracts/platform/access.yaml", storage)
+	records := c.parseAccessRecords("contracts/plug/access.yaml", storage)
 	model := string(mustRead(t, filepath.Join(root, "apps/api/internal/generated/model/model_gen.go")))
 	sqlFiles := []string{"apps/api/schema.sql", "apps/api/migrations/0001_baseline.sql"}
 	for _, side := range accessRecordSideOrder {

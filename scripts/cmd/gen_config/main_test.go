@@ -48,7 +48,7 @@ func TestRenderConfigGen(t *testing.T) {
 
 func TestGenerateReadsContract(t *testing.T) {
 	root := t.TempDir()
-	path := filepath.Join(root, "contracts/platform/configs.yaml")
+	path := filepath.Join(root, "contracts/plug/configs.yaml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}

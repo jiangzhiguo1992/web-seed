@@ -302,7 +302,7 @@ func successResponse(responses map[string]response, all map[string]schema) strin
 
 func operationNames(root string) (map[string]string, error) {
 	out := map[string]string{}
-	files, err := filepath.Glob(filepath.Join(root, "contracts/capabilities/protocols/http/*.yaml"))
+	files, err := filepath.Glob(filepath.Join(root, "contracts/biz/protocols/http/*.yaml"))
 	if err != nil {
 		return nil, err
 	}
