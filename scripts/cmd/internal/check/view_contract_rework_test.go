@@ -223,6 +223,10 @@ func TestFlowWhenAcceptsMultipleInputs(t *testing.T) {
         when:
           - { inputs: [ a, b ], description: "a 与 b 同时成立时结束", goto: $end }
         goto: $end`)
+	flow = mustReplace(t, flow, "    params: []\n", `    params:
+      - { id: a, type: _types.basics.string, description: "a", validation: "非空字符串" }
+      - { id: b, type: _types.basics.string, description: "b", validation: "非空字符串" }
+`)
 	c := newFlowModelChecker(t, flow)
 	if len(c.errs) != 0 {
 		t.Fatalf("multi-input flow when rejected: %v", c.errs)

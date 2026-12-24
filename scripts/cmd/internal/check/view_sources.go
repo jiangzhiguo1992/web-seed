@@ -3,6 +3,7 @@
 package check
 
 import (
+	"fmt"
 	"strings"
 )
 
@@ -319,6 +320,11 @@ func (c *Checker) checkViewSource(fd *viewContainerDoc, key string, source map[s
 			}
 			if nullable && !boolValue(item["nullable"]) {
 				c.rulef("page-widget-binds", "%s: source %s field %s is nullable at %s but non-nullable in source", fd.Rel, key, id, value)
+			}
+			if def, has := item["default"]; has {
+				where := fmt.Sprintf("%s.sources.%s.schemas.%s.fields.%s", fd.Rel, key, schemaID, id)
+				c.checkDefaultNullable(where, def, boolValue(item["nullable"]))
+				c.checkDefaultType(where, def, declaredType)
 			}
 			if boolValue(item["edit"]) {
 				validation := stringValue(item["validation"])

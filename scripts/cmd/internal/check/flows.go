@@ -66,7 +66,7 @@ func (c *Checker) serviceInputFieldNullable(serviceID, field string) (bool, bool
 		}
 		for _, raw := range asList(def["properties"]) {
 			prop, _ := asMap(raw)
-			if stringValue(prop["id"]) != field {
+			if contractspec.LowerCamel(stringValue(prop["id"])) != field {
 				continue
 			}
 			return boolValue(prop["nullable"]), true
@@ -103,7 +103,7 @@ func (c *Checker) serviceInputFieldRequired(serviceID, field string) (bool, bool
 		}
 		for _, raw := range asList(def["properties"]) {
 			prop, _ := asMap(raw)
-			if stringValue(prop["id"]) != field {
+			if contractspec.LowerCamel(stringValue(prop["id"])) != field {
 				continue
 			}
 			required, _ := prop["required"].(bool)
@@ -504,9 +504,9 @@ func (c *Checker) missingRequiredFlowInputs(service string, have map[string]bool
 		}
 		covered := true
 		for _, field := range fields {
-			if !have[field] {
+			if !have[contractspec.LowerCamel(field)] {
 				covered = false
-				missing = append(missing, field)
+				missing = append(missing, contractspec.LowerCamel(field))
 			}
 		}
 		if covered {
@@ -514,6 +514,35 @@ func (c *Checker) missingRequiredFlowInputs(service string, have map[string]bool
 		}
 	}
 	return missing
+}
+
+// serviceParamFieldTypes 把 service 顶层参数及其对象字段（lowerCamel）合成 flow 步骤可寻址的类型表。
+// flow 步骤按 lowerCamel 名称引用 service 入参或入参对象字段（如 auth_type → authType）。
+func (c *Checker) serviceParamFieldTypes(paramDecls map[string]string) map[string]string {
+	fields := map[string]string{}
+	for _, name := range sortedTypeKeys(paramDecls) {
+		typ := paramDecls[name]
+		fields[name] = typ
+		def := c.methodTypeDefs[strings.TrimPrefix(normalizeContractType(typ), "*")]
+		if def == nil {
+			continue
+		}
+		for _, raw := range asList(def["properties"]) {
+			prop, _ := asMap(raw)
+			propID := stringValue(prop["id"])
+			if propID == "" {
+				continue
+			}
+			field := contractspec.LowerCamel(propID)
+			if _, exists := fields[field]; exists {
+				continue
+			}
+			if fieldType, ok := c.resolveTypeField(typ, propID); ok {
+				fields[field] = fieldType
+			}
+		}
+	}
+	return fields
 }
 
 // flowPathType 解析 input/step 值中的嵌套字段类型；支持 field[0] 下标。
@@ -782,6 +811,57 @@ func (c *Checker) checkFlowOperationIO(where string, operation map[string]any, c
 		if declared := stringValue(item["type"]); declared != "" && typ != "" && !c.pageTypeCompatible(declared, typ) {
 			c.rulef("flow-operation-io", "%s: return %s type %s does not match service type %s", where, name, declared, typ)
 		}
+	}
+}
+
+// checkFlowOperationDataChain 恢复 operation 级双向数据链校验：
+// 入参沿 step.input 流到 protocol/service，产出沿 step.output/returns 回到调用方；
+// 同时核对 operation 声明的 params/returns 类型必来自调用链上的 service。
+func (c *Checker) checkFlowOperationDataChain(where string, operation *viewFlowOp) {
+	paramTypes := map[string]string{}
+	paramRequired := map[string]bool{}
+	paramNullable := map[string]bool{}
+	for _, raw := range asList(operation.Doc["params"]) {
+		param, _ := asMap(raw)
+		name := stringValue(param["id"])
+		if name == "" {
+			continue
+		}
+		paramTypes[name] = stringValue(param["type"])
+		paramRequired[name] = viewParamRequired(param)
+		paramNullable[name] = boolValue(param["nullable"])
+		if def, has := param["default"]; has {
+			paramWhere := where + ".params." + name
+			c.checkDefaultNullable(paramWhere, def, paramNullable[name])
+			c.checkDefaultType(paramWhere, def, paramTypes[name])
+		}
+	}
+	steps := make([]flowStep, 0, len(operation.Steps))
+	for _, step := range operation.Steps {
+		fs := flowStep{
+			ID: step.ID, Kind: step.Kind, Operation: step.Operation,
+			Protocol: step.Protocol, Goto: step.Goto, Rules: stringList(step.Raw["rules"]),
+		}
+		for _, raw := range asList(step.Raw["input"]) {
+			in, _ := asMap(raw)
+			fs.Input = append(fs.Input, flowStepInput{ID: stringValue(in["id"]), Value: stringValue(in["value"]), Default: in["default"]})
+		}
+		for _, raw := range asList(step.Raw["output"]) {
+			out, _ := asMap(raw)
+			fs.Output = append(fs.Output, flowStepOutput{ID: stringValue(out["id"]), Type: stringValue(out["type"]), Nullable: boolValue(out["nullable"])})
+		}
+		steps = append(steps, fs)
+	}
+	protocols := map[string]bool{}
+	for _, step := range operation.Steps {
+		if step.Protocol != "" {
+			protocols[step.Protocol] = true
+		}
+	}
+	closure := c.serviceClosure(protocols)
+	c.checkFlowStepIO(where, operation.Doc, paramTypes, paramRequired, paramNullable, steps, closure)
+	if len(closure) > 0 {
+		c.checkFlowOperationIO(where, operation.Doc, closure)
 	}
 }
 

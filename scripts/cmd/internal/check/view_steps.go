@@ -160,8 +160,6 @@ func (c *Checker) checkViewOperationCall(fd *viewContainerDoc, action map[string
 		if param == nil {
 			continue
 		}
-		var srcType string
-		nullable, known := false, false
 		if strings.HasPrefix(value, "params.") {
 			root := strings.TrimPrefix(value, "params.")
 			if i := strings.IndexAny(root, ".["); i >= 0 {
@@ -174,15 +172,19 @@ func (c *Checker) checkViewOperationCall(fd *viewContainerDoc, action map[string
 				}
 				continue
 			}
-			srcType = stringValue(src["type"])
-			nullable, known = boolValue(src["nullable"]), true
-		} else if strings.HasPrefix(value, "view.") {
-			srcType, nullable, known = c.viewViewInputSource(fd, action, actionName, prior, value)
-			if !known {
-				c.rulef("page-action-steps", "%s: input %s value %s is not a resolvable view source", where, id, value)
-				continue
+		}
+		srcType, nullable, known := c.viewInputSource(fd, action, actionName, prior, value)
+		if !known {
+			if strings.HasPrefix(value, "params.") {
+				root := strings.TrimPrefix(value, "params.")
+				if i := strings.IndexAny(root, ".["); i >= 0 {
+					root = root[:i]
+				}
+				if root == "access_token" {
+					continue
+				}
 			}
-		} else {
+			c.rulef("page-action-steps", "%s: input %s value %s is not a resolvable view source", where, id, value)
 			continue
 		}
 		dstType := stringValue(param["type"])
@@ -257,10 +259,9 @@ func (c *Checker) viewViewInputSource(fd *viewContainerDoc, action map[string]an
 			}
 			typ := stringValue(out["type"])
 			if path != "" {
-				resolved, err := c.flowPathType(typ, path)
-				if err != nil {
-					// 嵌套/数组路径不在通用 flow 类型解析器支持范围时，不臆造类型错误。
-					return "", boolValue(out["nullable"]), true
+				resolved, ok := c.viewStepPathType(typ, path)
+				if !ok {
+					return "", boolValue(out["nullable"]), false
 				}
 				typ = resolved
 			}
@@ -327,6 +328,7 @@ func (c *Checker) checkViewContainerActionCall(fd *viewContainerDoc, action map[
 		}
 		srcType, nullable, known := c.viewInputSource(fd, action, actionName, prior, value)
 		if !known {
+			c.rulef("page-action-steps", "%s: input %s value %s is not a resolvable view source", where, id, value)
 			continue
 		}
 		dstType := stringValue(param["type"])
@@ -360,20 +362,139 @@ func (c *Checker) checkViewContainerActionCall(fd *viewContainerDoc, action map[
 // viewInputSource 统一解析 step.input.value 的来源类型与 nullable。
 func (c *Checker) viewInputSource(fd *viewContainerDoc, action map[string]any, actionName string, prior []*viewStep, value string) (string, bool, bool) {
 	if strings.HasPrefix(value, "params.") {
-		root := strings.TrimPrefix(value, "params.")
-		if i := strings.IndexAny(root, ".["); i >= 0 {
-			root = root[:i]
+		path := strings.TrimPrefix(value, "params.")
+		root, rest := path, ""
+		if i := strings.IndexAny(path, ".["); i >= 0 {
+			root = path[:i]
+			if path[i] == '.' {
+				rest = path[i+1:]
+			} else {
+				rest = path[i:]
+			}
 		}
 		src := viewFieldByName(viewParamList(action, "params"), root)
 		if src == nil {
 			return "", false, false
 		}
-		return stringValue(src["type"]), boolValue(src["nullable"]), true
+		typ := stringValue(src["type"])
+		if rest != "" {
+			resolved, ok := c.viewStepPathType(typ, rest)
+			if !ok {
+				return "", false, false
+			}
+			typ = resolved
+		}
+		return typ, boolValue(src["nullable"]), true
 	}
 	if strings.HasPrefix(value, "view.") {
 		return c.viewViewInputSource(fd, action, actionName, prior, value)
 	}
 	return "", false, false
+}
+
+// viewStepPathType 解析页面 step.input 的嵌套字段路径。
+// 与 flow 路径不同，页面列表字段可以直接用 items.id 投影到元素字段（无需显式索引），
+// 也允许 schema pattern 约束的 items[0].id 下标写法。
+func (c *Checker) viewStepPathType(rootType, path string) (string, bool) {
+	current := strings.TrimSpace(rootType)
+	for _, raw := range strings.Split(path, ".") {
+		if raw == "" {
+			return "", false
+		}
+		segment := raw
+		brackets := ""
+		if i := strings.IndexByte(raw, '['); i >= 0 {
+			if !strings.HasSuffix(raw, "]") {
+				return "", false
+			}
+			segment, brackets = raw[:i], raw[i:]
+			if segment == "" {
+				inner, ok := viewListElement(current)
+				if !ok {
+					return "", false
+				}
+				current = inner
+				continue
+			}
+		}
+		current = strings.TrimPrefix(strings.TrimSpace(current), "*")
+		if inner, isList := viewListElement(current); isList {
+			current = inner
+		}
+		current = strings.TrimPrefix(strings.TrimSpace(current), "*")
+		next, ok := c.resolveTypeField(current, segment)
+		if !ok {
+			return "", false
+		}
+		current = next
+		if brackets != "" {
+			inner, ok := viewListElement(current)
+			if !ok {
+				return "", false
+			}
+			current = inner
+		}
+	}
+	return current, true
+}
+
+func viewListElement(typ string) (string, bool) {
+	typ = strings.TrimPrefix(strings.TrimSpace(typ), "*")
+	typ = normalizeContractType(typ)
+	if strings.HasPrefix(typ, "List<") && strings.HasSuffix(typ, ">") {
+		return strings.TrimSpace(typ[len("List<") : len(typ)-1]), true
+	}
+	return "", false
+}
+
+// viewStepInputsCoveredByCall 标记其 input.value 已由具体调用类型检查覆盖的步骤。
+// operations/actions 与 views 的 *_in 分支会按目标签名逐项校验并报告来源错误。
+func viewStepInputsCoveredByCall(step *viewStep) bool {
+	switch step.Kind {
+	case "operations", "actions":
+		return true
+	case "views":
+		if step.Views != nil {
+			switch step.Views.Kind {
+			case "page_in", "iframe_in", "popup_in":
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// checkViewStepInputRefs 校验 when/providers/broadcasts 与非 *_in views 步骤的 input.value。
+// 这些步骤没有目标签名可比对，但仍必须落在当前动作 params 或前序 step 输出上。
+func (c *Checker) checkViewStepInputRefs(fd *viewContainerDoc, action map[string]any, actionName string, step *viewStep, prior []*viewStep, where string) {
+	actionParams := viewParamList(action, "params")
+	for _, raw := range asList(step.Raw["input"]) {
+		in, _ := asMap(raw)
+		id := stringValue(in["id"])
+		value := stringValue(in["value"])
+		if value == "" {
+			continue
+		}
+		if strings.HasPrefix(value, "params.") {
+			root := strings.TrimPrefix(value, "params.")
+			if i := strings.IndexAny(root, ".["); i >= 0 {
+				root = root[:i]
+			}
+			if viewFieldByName(actionParams, root) == nil {
+				c.rulef("page-action-steps", "%s: input %s references unknown action param %s", where, id, root)
+				continue
+			}
+			if _, _, ok := c.viewInputSource(fd, action, actionName, prior, value); !ok {
+				c.rulef("page-action-steps", "%s: input %s value %s is not a resolvable view source", where, id, value)
+			}
+			continue
+		}
+		if strings.HasPrefix(value, "view.") {
+			if _, _, ok := c.viewInputSource(fd, action, actionName, prior, value); !ok {
+				c.rulef("page-action-steps", "%s: input %s value %s is not a resolvable view source", where, id, value)
+			}
+		}
+	}
 }
 
 // viewActionCallReachable 判断 from 是否能沿 kind=actions 调用链到达 target。

@@ -246,6 +246,7 @@ func (c *Checker) checkBiz() {
 	c.serviceRequiredParams = map[string]map[string]bool{}
 	c.serviceParamNullable = map[string]map[string]bool{}
 	c.serviceParamDecls = map[string]map[string]string{}
+	c.pageParamTypes = map[string]map[string]string{}
 	c.serviceQueries = map[string]map[string]bool{}
 	for _, file := range serviceFiles {
 		doc, err := c.loadYAML(file)
@@ -377,6 +378,7 @@ func (c *Checker) checkBiz() {
 			c.serviceRequiredParams[id] = requiredParams
 			c.serviceParamNullable[id] = paramNullable
 			c.serviceParamDecls[id] = paramDecls
+			c.pageParamTypes[id] = c.serviceParamFieldTypes(paramDecls)
 			c.serviceKind[id] = kind
 			serviceMetaByID[id] = serviceMeta{id: id, fileID: fileID, module: module, kind: kind, params: params, requiredParams: requiredParams, paramTypes: paramTypes, paramDecls: paramDecls, paramNullable: paramNullable, typeSchemas: typeSchemas, errors: errs, returns: returns}
 			stepQueries := map[string]bool{}

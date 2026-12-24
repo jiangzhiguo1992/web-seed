@@ -390,6 +390,7 @@ func (c *Checker) checkFlowOperation(f *viewFlowDoc, op *viewFlowOp, allOps map[
 		c.checkFlowStepErrors(f, op, s, allOps)
 	}
 	c.checkFlowReachability(where, op.Steps, index)
+	c.checkFlowOperationDataChain(where, op)
 	_ = exp
 }
 

@@ -119,11 +119,21 @@ func (c *Checker) checkViewActions(fd *viewContainerDoc) {
 	var flowOps map[string]*rawFlowOp
 	for name, rawAction := range fd.Actions {
 		action, _ := asMap(rawAction)
+		for _, rawParam := range viewParamList(action, "params") {
+			param, _ := asMap(rawParam)
+			paramID := stringValue(param["id"])
+			if def, has := param["default"]; has {
+				where := fmt.Sprintf("%s.actions.%s.params.%s", fd.Rel, name, paramID)
+				c.checkDefaultNullable(where, def, boolValue(param["nullable"]))
+				c.checkDefaultType(where, def, stringValue(param["type"]))
+			}
+		}
 		steps := c.viewStepList(fd, rawAction)
 		if len(steps) == 0 {
 			c.rulef("page-action-steps", "%s: actions.%s.steps must not be empty", fd.Rel, name)
 			continue
 		}
+		c.checkViewActionReturns(fd, name, action, steps)
 		index := map[string]int{}
 		stepByID := map[string]*viewStep{}
 		for i, s := range steps {
@@ -150,6 +160,9 @@ func (c *Checker) checkViewActions(fd *viewContainerDoc) {
 			}
 			if s.Kind == "views" {
 				c.checkViewView(fd, action, name, where, s, steps[:i])
+			}
+			if !viewStepInputsCoveredByCall(s) {
+				c.checkViewStepInputRefs(fd, action, name, s, steps[:i], where)
 			}
 			if s.Kind == "providers" {
 				if strings.TrimSpace(s.Provider) == "" {
@@ -363,6 +376,40 @@ func (c *Checker) checkViewActions(fd *viewContainerDoc) {
 		}
 		c.checkViewStepReachability(fd.Rel+".actions."+name, steps, index)
 		_ = action
+	}
+}
+
+// checkViewActionReturns 校验动作出参 value 指向本动作前序 step 输出，且类型与 nullable 对账。
+// 这是 view 反向上游链（step 输出 → action returns → source by_returns）的闭合点。
+func (c *Checker) checkViewActionReturns(fd *viewContainerDoc, name string, action map[string]any, steps []*viewStep) {
+	for _, ret := range viewParamList(action, "returns") {
+		retID := stringValue(ret["id"])
+		where := fmt.Sprintf("%s.actions.%s.returns.%s", fd.Rel, name, retID)
+		value := stringValue(ret["value"])
+		if retID == "" {
+			c.rulef("page-returns", "%s: return id is required", where)
+			continue
+		}
+		if value == "" {
+			c.rulef("page-returns", "%s: return %s requires value", where, retID)
+			continue
+		}
+		containerID, actionName, _, _, _, ok := splitViewStepOutput(value)
+		if !ok || containerID != fd.ID || actionName != name {
+			c.rulef("page-returns", "%s: return %s value %s must be a full path to an earlier step output of this action", where, retID, value)
+			continue
+		}
+		srcType, srcNullable, known := c.viewViewInputSource(fd, action, name, steps, value)
+		if !known {
+			c.rulef("page-returns", "%s: return %s value %s must reference an existing earlier step output", where, retID, value)
+			continue
+		}
+		if declared := stringValue(ret["type"]); declared != "" && srcType != "" && !c.pageTypeCompatible(declared, srcType) {
+			c.rulef("page-returns", "%s: return %s type %s does not match value %s type %s", where, retID, declared, value, srcType)
+		}
+		if srcNullable && !boolValue(ret["nullable"]) {
+			c.rulef("page-returns", "%s: return %s is not nullable but step output is nullable on the success path", where, retID)
+		}
 	}
 }
 

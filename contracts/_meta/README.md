@@ -229,6 +229,17 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
   `generated` 字段的 `min_items` 与手写字段一样生效；只有 `contract-new` 的骨架在生成阶段放宽（`relaxGeneratedFields`），入库实例不再豁免。`stability` 只表示定型状态，不豁免任何校验。
   新增 `constraints[]` / `validation[]` / `indexes[]` 项时必须先写 `used_by: []`（`contract-new` 骨架已带）；`gen-graph` 只写值、不补字段，字段完全缺失会先报 `schema.required`。
 
+### 4.1 双向数据链的闭环校验
+
+数据链分两个方向，逐段都必须有契约事实和 checker 对账，禁止只画血缘图或靠类型近似：
+
+- **正向（页面输入 → 存储）**：容器 `sources.<key>.schemas[].fields[]`（`edit: true` 的字段，`value` 锁定 service schema 字段）→ `actions.<action>.params` → `actions.steps[].input.value`（`params.*`）→ `view.flows.operations[].params` → flow `steps[].input` → HTTP protocol request（`type` 与 `to`）→ `biz.services...params`（含对象字段）→ service `steps[].input` → `data.queries...params` → query `tables[].{kind,columns}`／`crud` → `data.tables.*.columns` 与 `data.entities.fields[].source.column`。
+- **反向（存储 → 页面展示）**：`data.tables.*.columns` → `data.entities.fields[].source.column` → query `returns`（entity 或 columns）→ service step `output`／`returns[].value` → HTTP response `data.from` → flow step `output`／operation `returns[].value` → 容器 `actions.<action>.returns[].value` → `sources.<key>.schemas[].fields[]` → `widget.bind`。
+
+各段的强制规则（均为 checker 实际发射的 rule ID，不只是文案）：`page-widget-binds`（来源 schema/字段路径/类型）、`page-field-binding`／`page-field-refs`（页面入参和可编辑字段被消费）、`page-action-steps`／`page-params`／`page-protocol`／`page-action-call`（页面步骤的 input.value 可解析、类型与必填对账）、`page-returns`（action returns.value 必须落到本动作前序 step 输出并类型兼容）、`flow-step-io`（flow 步骤 input/output/value 引用存在、类型兼容、所有 operation 入参和 step 输出被消费）、`flow-step-protocol`／`flow-operation-io`（flow 与 service／protocol 双向无漂移）、`http-service-params`／`http-service-type`／`http-service-return`（协议参数与服务的 `to`／`from` 类型与必填）、`service-input-name`／`service-input-required`／`service-input-type`／`service-input-nullable`、`service-output`／`service-output-type`／`service-output-nullable`、`query-params`／`query-returns`／`query-return-columns`、`entity-field-column`／`entity-field-type`、`query-table-kind`／`query-table-derived`。
+
+数据链的边界：`data.queries` 不写 SQL，只声明 `params`、`returns`、`tables[].{kind,columns}`、`index_ref`、约束覆盖等可机验形状；SQL 中某个 `params` 实际过滤哪一列不在契约机器可判范围内，禁止为了“看起来闭环”在契约里再复制一份 SQL 或伪造列映射。`view` 层不得直接引用 `data.*`（`flow-data-boundary`），跨层只经 `biz.services.*.schemas.*`、`data.entities.*`、`data.enums.*` 传递类型。页面步骤 input 的嵌套路径支持列表投影写法（如 `page.items.id`）与下标写法（`items[0].id`），`sources` 字段路径仍使用 `items[].id` 写法；无论哪种写法，路径每一段必须真实存在且叶子类型与目标兼容。
+
 ---
 
 ## 5. 字段节点怎么读
