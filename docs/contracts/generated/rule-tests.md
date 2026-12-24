@@ -250,12 +250,13 @@
 | plug.architecture | architecture-relation | architecture-relation | 2 | 0 |
 | plug.architecture | architecture-dependency | architecture-dependency | 2 | 0 |
 | plug.architecture | architecture-boundary | architecture-boundary | 3 | 0 |
-| plug.configs | config-unique | config-unique | 1 | 0 |
+| plug.configs | config-unique | config-unique | 2 | 0 |
 | plug.configs | config-single-source | config-single-source | 1 | 0 |
 | plug.configs | config-secret | config-secret | 3 | 0 |
 | plug.configs | config-cross | config-cross | 4 | 1 |
 | plug.configs | config-value | config-value | 1 | 0 |
 | plug.configs | config-env-enums | config-env-enums | 2 | 0 |
+| plug.configs | config-remote | config-remote | 10 | 0 |
 | plug.configs | config-refs | config-refs | 1 | 0 |
 | plug.env | environment-shape | environment-shape | 1 | 0 |
 | plug.errors | error-file-placement | error-file-placement | 2 | 0 |

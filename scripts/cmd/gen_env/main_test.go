@@ -19,6 +19,9 @@ func TestGenerateEnvExample(t *testing.T) {
     - { id: jwt_secret, description: "签名密钥", env: JWT_SECRET, kind: string, persist: encrypted, applies_to: [ plug.protocol.http.middleware ] }
   protocols.http.limits:
     - { id: body_bytes, description: "请求体上限", kind: bytes, default: 1048576, persist: public, applies_to: [ plug.protocol.http.middleware ] }
+remote:
+  runtime:
+    - { id: maintenance_enabled, description: "维护开关", env: MAINTENANCE_ENABLED, kind: boolean, default: false, persist: public, applies_to: [ plug.protocol.http.middleware ] }
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
@@ -33,6 +36,8 @@ func TestGenerateEnvExample(t *testing.T) {
 		"JWT_SECRET=\n",
 		"# persist: encrypted\n",
 		"# persist: public\n",
+		"# remote.runtime.maintenance_enabled: 维护开关\n",
+		"MAINTENANCE_ENABLED=false\n",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)

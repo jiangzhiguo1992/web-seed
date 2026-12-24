@@ -77,11 +77,37 @@ fields:
       - { name: persist, type: _types.basics.string, required: true, enum: [ public, sensitive, encrypted ], description: "存储与敏感等级：public=明文入库；sensitive=敏感且被 gitignore；encrypted=敏感且加密后上传" }
       - { name: applies_to, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "该参数将要应用到的前端契约文件 ID 或实现位置；目标无需已登记或已实现，不做存在性校验" }
 
+  - name: remote
+    type: _types.structures.map<_types.basics.string, _types.structures.list<_types.structures.object>>
+    required: true
+    unique_key: id
+    key_patterns: [ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$' ]
+    description: "远程配置中心参数：功能分组 → 参数列表；由 provider 指定的配置中心按 key 下发；环境相关的中心地址、凭据与证书在 plug.env.backend[].remote 声明"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$', description: "参数 id；单位进名字（_bytes/_seconds/_days），全路径 = remote.组名.id" }
+      - { name: description, type: _types.basics.string, required: true, description: "参数含义与消费语义" }
+      - { name: env, type: _types.basics.string, required: false, pattern: '^[A-Z][A-Z0-9_]*$', description: "可选环境变量名；显式设置时覆盖远端值；全局唯一" }
+      - { name: kind, type: _types.basics.string, required: true, enum: [ string, integer, number, boolean, duration, bytes, list ], description: "值类型；duration 只允许正时长，bytes 只允许正整数" }
+      - { name: default, type: _types.basics.any, required: false, description: "远端缺失且未通过 env 覆盖、required=false 时的默认值；persist 为 sensitive/encrypted 或 required=true 时禁止声明" }
+      - { name: values, type: _types.structures.list<_types.basics.any>, required: false, min_items: 1, description: "枚举值域；default 必须在其中" }
+      - { name: min, type: _types.basics.float.64, required: false, description: "数值下界；只允许 integer/number/bytes" }
+      - { name: max, type: _types.basics.float.64, required: false, description: "数值上界；只允许 integer/number/bytes" }
+      - { name: pattern, type: _types.basics.string, required: false, description: "字符串值域正则；必须整体锚定，只允许 string" }
+      - { name: persist, type: _types.basics.string, required: true, enum: [ public, sensitive, encrypted ], description: "存储与敏感等级：public=明文入库；sensitive=敏感且被 gitignore；encrypted=敏感且加密后上传" }
+      - { name: applies_to, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, description: "该参数将要应用到的后端契约文件 ID 或实现位置；目标无需已登记或已实现，不做存在性校验" }
+      - { name: provider, type: _types.basics.string, required: true, enum: [ etcd, consul, nacos, apollo ], description: "远程配置中心类型；同一 provider 下的 key 全局唯一；每个环境必须在 plug.env.backend[].remote 声明该 provider 的连接" }
+      - { name: key, type: _types.basics.string, required: true, pattern: '^[A-Za-z0-9][A-Za-z0-9_.:/-]*$', description: "远端 key/路径；相对当前环境该 provider 连接的 namespace 解析，不得以 / 开头" }
+      - { name: format, type: _types.basics.string, required: true, enum: [ string, json, yaml, toml ], description: "远端值编码：string 为按 kind 解析的原始标量文本，json/yaml/toml 先解析文档再按 kind 校验" }
+      - { name: reload, type: _types.basics.string, required: true, enum: [ watch, poll, none ], description: "配置变更生效方式：watch=订阅远端变更，poll=按 poll_interval 轮询，none=仅启动时读取一次" }
+      - { name: poll_interval, type: _types.basics.string, required: false, pattern: '^[1-9][0-9]*(ns|us|µs|ms|s|m|h|d)$', description: "轮询间隔；仅 reload=poll 时必填且为合法正时长，其他 reload 模式禁止声明" }
+      - { name: required, type: _types.basics.boolean, required: true, description: "远端 key 是否必须存在：true 时远端缺失即启动失败（显式 env 覆盖除外）且不得声明 default；false 时远端缺失可按 default 兜底" }
+
 rules:
-  - { id: config-unique, text: "backend/frontend 每组参数 id 由 schema.unique_key 校验唯一；env 全局唯一且只能属于一个参数由本规则校验", implemented_by: [ config-unique ] }
+  - { id: config-unique, text: "backend/frontend/remote 每组参数 id 由 schema.unique_key 校验唯一；env 全局唯一且只能属于一个参数由本规则校验", implemented_by: [ config-unique ] }
   - { id: config-single-source, text: "plug.env.backend / plug.env.frontend 中声明的环境配置字段不得在对应域 plug.configs 中重复登记为同名参数；环境切换配置只在 plug.env 定义，plug.configs 只登记与部署环境无关的参数", implemented_by: [ config-single-source ] }
   - { id: config-secret, text: "persist 为 sensitive 或 encrypted 时必须声明 env、禁止 default；persist 为 public 时无此要求", implemented_by: [ config-secret ] }
   - { id: config-cross, text: "plug.configs.backend.security.auth.access_ttl 必须小于 plug.configs.backend.security.auth.refresh_ttl；plug.configs.backend.security.session.idle_timeout 必须小于 plug.configs.backend.security.session.absolute_timeout；四个参数必须存在且声明可解析的 duration default；plug.configs.backend.runtime.database_max_idle_conns 不得大于 plug.configs.backend.runtime.database_max_conns，两个参数必须存在且声明数值 default", implemented_by: [ config-cross ] }
   - { id: config-value, text: "kind 与 default/values/min/max/pattern 必须兼容：pattern 只允许 string 且整体锚定可编译；min/max 只允许 integer/number/bytes 且 min 不得大于 max；list 不允许 values；values 去重且元素符合 kind；default 必须在 values 中；duration 只允许正时长（ns/us/µs/ms/s/m/h/d）；bytes 只允许正整数", implemented_by: [ config-value ] }
   - { id: config-env-enums, text: "backend 的 runtime 分组中 app_env、http_addr、log_level 必须存在；app_env.values 必须等于 plug.env.backend[].id；log_level.values 必须等于 plug.logs 的 level 枚举", implemented_by: [ config-env-enums ] }
-  - { id: config-refs, text: "契约文本中出现的 plug.configs.<backend|frontend>.* 路径必须命中已声明参数全路径或其分组前缀（通配符与 <...> 占位符按前缀校验）", implemented_by: [ config-refs ] }
+  - { id: config-remote, text: "remote 参数必须声明 provider/key/format/reload/required；provider+key 全局唯一；kind=list 时 format 不得为 string；poll_interval 仅 reload=poll 时必填且必须是合法正时长，其他 reload 模式禁止声明；required=true 时不得声明 default；remote 参数使用的 provider 必须在每个 plug.env.backend[].remote 中恰好配置一项，且 plug.env 中声明的 remote provider 必须被至少一个 remote 参数使用", implemented_by: [ config-remote ] }
+  - { id: config-refs, text: "契约文本中出现的 plug.configs.<backend|frontend|remote>.* 路径必须命中已声明参数全路径或其分组前缀（通配符与 <...> 占位符按前缀校验）", implemented_by: [ config-refs ] }

@@ -34,7 +34,7 @@ func loadConfigLineage(root string) (map[string]ConfigParamLineage, error) {
 		return nil, err
 	}
 	out := map[string]ConfigParamLineage{}
-	for _, domain := range []string{"backend", "frontend"} {
+	for _, domain := range []string{"backend", "frontend", "remote"} {
 		groups, _ := asMap(doc[domain])
 		for group, raw := range groups {
 			for _, itemRaw := range asList(raw) {

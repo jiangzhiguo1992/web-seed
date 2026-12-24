@@ -120,7 +120,7 @@ contracts/
 │
 ├── plug/                 # ⑤ 平台契约（工程约束）
 │   ├── inits.yaml            #   系统启动编排：后端初始化方法 + 前端 client 方法 map
-│   ├── env.yaml              #   环境清单与部署配置（域名、连接串、密钥占位、安全开关）
+│   ├── env.yaml              #   环境清单与部署配置（域名、连接串、密钥占位、安全开关、远程配置中心接入）
 │   ├── logs.yaml             #   实现层日志字段切面（queries / services / protocols / flows / actions）
 │   ├── monitoring/           #   占位（.gitkeep）：监控契约待实现
 │   ├── access.yaml           #   入口限流与审计策略
@@ -128,7 +128,7 @@ contracts/
 │   ├── quality.yaml          #   测试策略与门槛
 │   ├── protocol/http/{request,response,middleware}.yaml
 │   ├── registry.yaml         #   终端与模块注册表
-│   ├── configs.yaml          #   平台配置参数注册表（backend / frontend）
+│   ├── configs.yaml          #   平台配置参数注册表（backend / frontend / remote）
 │   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: frontend|wire|backend
 │   ├── versions.yaml        #   全仓外部版本矩阵（工具链 / 工具 / 镜像 / 服务引擎 / 规范 / 直接依赖）
 │   ├── architecture.yaml      #   架构约束：只负责 apps 目录（规则优先目录树 + apps 内映射 + 目录级单向依赖树）

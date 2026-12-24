@@ -758,3 +758,23 @@ func TestRenderPagePresetRejectsUnknown(t *testing.T) {
 		t.Fatalf("unknown preset must fail, got %v", err)
 	}
 }
+
+func TestRenderConfigsIncludesRemote(t *testing.T) {
+	s := loadSchemaByType(t, "plug.configs")
+	b, err := RenderConfigs(s, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatalf("generated YAML invalid: %v\n%s", err, b)
+	}
+	for _, domain := range []string{"backend", "frontend", "remote"} {
+		if _, ok := doc[domain]; !ok {
+			t.Fatalf("scaffold missing %s domain:\n%s", domain, b)
+		}
+	}
+	if summary, _ := doc["summary"].(string); !strings.Contains(summary, "remote") {
+		t.Fatalf("scaffold summary should mention remote: %q", summary)
+	}
+}

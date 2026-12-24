@@ -18,6 +18,11 @@ func TestRenderConfigGen(t *testing.T) {
 		"protocols.http.cors": {
 			{Name: "allowed_methods", Default: []any{"GET", "POST"}},
 		},
+	}, Remote: map[string][]configParam{
+		"runtime": {
+			{Name: "maintenance_enabled", Default: false},
+			{Name: "required_remote"},
+		},
 	}}
 	defaults, err := collectDefaults(doc)
 	if err != nil {
@@ -36,6 +41,7 @@ func TestRenderConfigGen(t *testing.T) {
 		`"backend.runtime.app_env": {Value: "dev"}`,
 		`"backend.runtime.database_max_conns": {Value: "20", Min: "1", Max: "200"}`,
 		`"backend.protocols.http.cors.allowed_methods": {Value: "[\"GET\",\"POST\"]"}`,
+		`"remote.runtime.maintenance_enabled": {Value: "false"}`,
 	} {
 		if !strings.Contains(flat, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
@@ -43,6 +49,9 @@ func TestRenderConfigGen(t *testing.T) {
 	}
 	if strings.Index(got, "account_notify_timeout") > strings.Index(got, "app_env") {
 		t.Fatalf("keys must be sorted:\n%s", got)
+	}
+	if strings.Contains(got, "required_remote") {
+		t.Fatalf("required remote param without default must be excluded:\n%s", got)
 	}
 }
 
@@ -52,7 +61,7 @@ func TestGenerateReadsContract(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := "backend:\n  runtime:\n    - { id: app_env, default: dev }\n"
+	body := "backend:\n  runtime:\n    - { id: app_env, default: dev }\nremote:\n  runtime:\n    - { id: maintenance_enabled, default: false }\n"
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +69,11 @@ func TestGenerateReadsContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(out), `"backend.runtime.app_env": {Value: "dev"}`) {
+	flat := strings.Join(strings.Fields(string(out)), " ")
+	if !strings.Contains(flat, `"backend.runtime.app_env": {Value: "dev"}`) {
 		t.Fatalf("generated output missing param:\n%s", out)
+	}
+	if !strings.Contains(flat, `"remote.runtime.maintenance_enabled": {Value: "false"}`) {
+		t.Fatalf("generated output missing remote param:\n%s", out)
 	}
 }

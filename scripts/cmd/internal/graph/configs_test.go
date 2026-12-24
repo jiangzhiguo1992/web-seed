@@ -15,20 +15,24 @@ func TestConfigLineage(t *testing.T) {
 frontend:
   security.token:
     - { id: access_storage, description: "x", kind: string, default: memory, persist: public, applies_to: [ plug.protocol.http.middleware ] }
+remote:
+  runtime:
+    - { id: maintenance_enabled, description: "x", kind: boolean, default: false, persist: public, applies_to: [ plug.protocol.http.middleware ] }
 `)
 	snap, err := Compute(root)
 	if err != nil {
 		t.Fatalf("Compute: %v", err)
 	}
-	if len(snap.ConfigParams) != 2 {
-		t.Fatalf("ConfigParams = %d, want 2", len(snap.ConfigParams))
+	if len(snap.ConfigParams) != 3 {
+		t.Fatalf("ConfigParams = %d, want 3", len(snap.ConfigParams))
 	}
 	md := string(snap.configLineageMarkdown())
 	for _, want := range []string{
 		"| `plug.configs.backend.runtime.app_env` | string | public | `plug.env`, `plug.protocol.http.middleware` |",
 		"| `plug.configs.frontend.security.token.access_storage` | string | public | `plug.protocol.http.middleware` |",
+		"| `plug.configs.remote.runtime.maintenance_enabled` | boolean | public | `plug.protocol.http.middleware` |",
 		"| `plug.env` | `plug.configs.backend.runtime.app_env` |",
-		"| `plug.protocol.http.middleware` | `plug.configs.backend.runtime.app_env`, `plug.configs.frontend.security.token.access_storage` |",
+		"| `plug.protocol.http.middleware` | `plug.configs.backend.runtime.app_env`, `plug.configs.frontend.security.token.access_storage`, `plug.configs.remote.runtime.maintenance_enabled` |",
 	} {
 		if !strings.Contains(md, want) {
 			t.Fatalf("lineage missing %q:\n%s", want, md)

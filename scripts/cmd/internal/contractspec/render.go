@@ -1596,19 +1596,20 @@ type configsScaffold struct {
 	DoNot         []string                         `yaml:"do_not"`
 	Backend       map[string][]configParamScaffold `yaml:"backend"`
 	Frontend      map[string][]configParamScaffold `yaml:"frontend"`
+	Remote        map[string][]configParamScaffold `yaml:"remote"`
 }
 
-// RenderConfigs 生成 plug.configs 的最小双域骨架。
+// RenderConfigs 生成 plug.configs 的最小三域骨架。
 func RenderConfigs(s *Schema, summary string) ([]byte, error) {
 	if s == nil || s.Contract != "plug.configs" {
 		return nil, fmt.Errorf("RenderConfigs: want plug.configs schema")
 	}
 	if strings.TrimSpace(summary) == "" {
-		summary = "平台配置参数注册表（backend / frontend）"
+		summary = "平台配置参数注册表（backend / frontend / remote）"
 	}
 	if err := requireSupported(s.Fields, map[string]bool{
 		"id": true, "summary": true, "schema_version": true,
-		"stability": true, "do_not": true, "backend": true, "frontend": true,
+		"stability": true, "do_not": true, "backend": true, "frontend": true, "remote": true,
 	}, "plug.configs"); err != nil {
 		return nil, err
 	}
@@ -1625,6 +1626,7 @@ func RenderConfigs(s *Schema, summary string) ([]byte, error) {
 			}},
 		},
 		Frontend: map[string][]configParamScaffold{},
+		Remote:   map[string][]configParamScaffold{},
 	}
 	b, err := marshal2(doc)
 	if err != nil {

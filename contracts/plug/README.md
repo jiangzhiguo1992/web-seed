@@ -15,10 +15,10 @@
 plug/
 ├── protocol/
 │   └── http/                  # request / response / middleware
-├── configs.yaml                # 平台配置参数注册表：backend / frontend → 功能分组 → 参数
+├── configs.yaml                # 平台配置参数注册表：backend / frontend / remote → 功能分组 → 参数
 ├── inits.yaml                  # 系统启动编排：后端初始化方法 + 前端 client 方法 map
 ├── registry.yaml               # 终端与模块注册表：clients + modules
-├── env.yaml                    # 环境清单与部署配置（域名、连接串、密钥占位、安全开关）
+├── env.yaml                    # 环境清单与部署配置（域名、连接串、密钥占位、安全开关、远程配置中心接入）
 ├── logs.yaml                   # 实现层日志字段切面（queries / services / protocols / flows / actions）
 ├── monitoring/                 # 占位（.gitkeep）：指标 / SLO / 告警待实现
 ├── access.yaml                 # 入口访问策略：协议入口限流与审计
@@ -40,8 +40,8 @@ plug/
 | `protocol/http/middleware.yaml` | 中间件链：`id` 唯一且为 lowerCamelCase，`description` 为职责摘要，`rules` 按执行步骤声明每个中间件的规则（authentication=JWT 验签、authorization=用户认证与授权主体、permission=权限验证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS） | tested |
 | `inits.yaml` | 系统启动编排：backend 初始化方法、frontend client 方法 map | generated+tested（`inits-structure` / `inits-refs` / `inits-client`） |
 | `registry.yaml` | 终端与模块注册表：clients + modules；`owner_module` / `owner_client` 唯一来源；只记录身份与归属，不记录生命周期进度 | tested（`client-module-binding` / `client-binding` / `client-inventory` / `module-inventory` / `owner-client` / `schema.ref`） |
-| `configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数；`persist`（`public`/`sensitive`/`encrypted`）标注敏感与存储等级；`applies_to` 指向参数将要应用到的契约或位置（至少一项；目标无需已登记或已实现，不做存在性校验）；生成 Go 默认值投影、`apps/build/contracts/env.example` 与 `lineage.md` 应用关系 | generated+tested（`make gen-config` / `make gen-env` / `make gen-graph` + `config-unique` / `config-single-source` / `config-secret` / `config-value` / `config-cross` / `config-env-enums` / `config-refs`） |
-| `env.yaml` | 环境清单与部署配置：`backend[]` 按环境声明服务端域名、连接串、密钥占位、日志与安全开关；`frontend[]` 以同 `id` 环境声明前端 `api_base_url`/`web_base_url`/`debug`；随部署环境切换的配置只在此声明 | tested（schema + environment-shape） |
+| `configs.yaml` | 平台配置参数注册表：`backend` / `frontend` / `remote` → 功能分组 → 参数；`persist`（`public`/`sensitive`/`encrypted`）标注敏感与存储等级；`applies_to` 指向参数将要应用到的契约或位置（至少一项；目标无需已登记或已实现，不做存在性校验）；`remote` 参数额外声明 `provider`/`key`/`format`/`reload`/`poll_interval`/`required`；生成 Go 默认值投影、`apps/build/contracts/env.example` 与 `lineage.md` 应用关系 | generated+tested（`make gen-config` / `make gen-env` / `make gen-graph` + `config-unique` / `config-single-source` / `config-secret` / `config-value` / `config-cross` / `config-env-enums` / `config-remote` / `config-refs`） |
+| `env.yaml` | 环境清单与部署配置：`backend[]` 按环境声明服务端域名、连接串、密钥占位、日志与安全开关，以及 `remote` 远程配置中心接入（`provider`/`endpoints`/`namespace`/`username`/`password`/`token`/`ca_cert`/`client_cert`/`client_key`）；`frontend[]` 以同 `id` 环境声明前端 `api_base_url`/`web_base_url`/`debug`；随部署环境切换的配置只在此声明 | tested（schema + environment-shape） |
 | `errors/` | 错误码：`errors[].kind` 区分 wire / backend / frontend；wire 必须在 `protocol/http/response.yaml` 有 code；code 映射在 `protocol/http/response.yaml` | generated+tested |
 | `rbac.yaml` | RBAC：`permissions` 权限点目录（权限类型 create/read/update/delete；`permissions[].used_count` 是按 requirements 引用统计并由 gen-graph 写回的次数）；`requirements.flows` / `requirements.protocols` / `requirements.services` 三组对权限载体做双向全量索引，分别对应 `view.flows` operations.steps 中声明 permissions 的 step、`biz.routes.http` 的 route_policy.permissions、`biz.services` 中声明 permissions 的任意 kind step | tested（`permission-code-shape` / `permission-catalog` / `permission-used-count` / `permission-requirement-sync`） |
 | `access.yaml` | API 级审计：`audits.backend` 以 `protocol` 绑定具体非 GET HTTP operation、`event` 指向 `biz.queues.queues.AuditEvent` 审计 sink；`audits.frontend` 以 topic 与单值 `action`（具体到 step 的 `view.pages.<page>.actions.<action>.steps.<step>`，必须是广播该 topic 的 broadcasts step）绑定；每条审计项按 `id`/`table`/`record`/`event` 顺序声明，`table` 使用 `data.storage.tables.<engine>.<database>.<table>` 全路径引用（当前为 `data.storage.tables.postgres.webseed.audit_backend_log` 或 `data.storage.tables.postgres.webseed.audit_frontend_log`），`record` 必须引用 `records.fields` 的同端字段规则项；`audits` HTTP 中间件位于 `authentication` 之后、`permission` 之前，对 2xx 成功与非 2xx 失败统一构造 `AuditEvent` 并投递 `audit_event`；`limits` 以 `id`/`kind`/`count`/`window_seconds`/`protocols`（具体 HTTP operation ID 数组，kind 取 global/ip/account/device）声明入口限流；`auths` 显式声明 `http` 字段，`auths.http` 以具体 HTTP operation ID 列表声明需要用户认证的入口（items 必须匹配 `biz.protocols.http.` 前缀的具体 operation pattern），与 `biz.routes.http` 中 `auth=Bearer` 的操作集合双向精确一致；`records.fields.backend` / `records.fields.frontend` 分别按端定制 `required` / `optional` / `forbidden` 并与各自审计表列精确对账，`records.tables` ↔ `audits.id` 双向引用（`records.tables[].used_by` 由 gen-graph 按 audits 写回）；`limits[].count`/`window_seconds` 只要求整数、不设 min；`access-coverage` 要求除 audit report service 的 POST operation 外的所有非 GET 写 operation 被 backend protocol 覆盖，`access-audit-policy` 校验 audits 中间件与质量必测项；权限要求与 `plug.rbac.requirements.protocols` 双向对账；保留天数在 `plug.configs.backend.security.audit.retention_days` | tested（`access-audit` / `access-coverage` / `access-audit-policy` / `access-audit-storage` / `audit-policy` / `access-limit` / `access-auth` / `access-rate-limit-policy`） |
@@ -78,16 +78,18 @@ ui-kit 组件清单不是契约：`name → kind/path` 由脚本从 `apps/web/pa
 
 ### 配置参数模型
 
-`plug/configs.yaml` 是平台配置参数的唯一注册表：顶层固定 `backend` / `frontend` 两个域，其下按功能分组（如 `protocols.http.server`、`security.audit`）→ 参数列表。参数全路径 = `plug.configs.<域>.<组名>.<id>`，其他契约只引用该路径，不重复写值。 HTTP 中间件的超时、体积上限、CORS 数值/TLS/HSTS/弃用窗口等数值参数统一归 `plug.configs`；协议入口限流的 `id`、`kind`、`count`、`window_seconds`、`protocols`（具体 operation ID 数组）归 `plug.access.limits`；HTTP 状态码、错误码及 `Retry-After` 等协议状态语义归 `plug.protocol.http.response`；`plug.protocol.http.middleware` 只描述执行语义并引用两者，不重复写数值。审计表结构、插入查询、审计中间件与 writer/上报服务由 `data.tables.audit_backend_log`、`data.tables.audit_frontend_log`、`data.queries.audit`、`plug.access.audits`、`plug.protocol.http.middleware`、`biz.services.audit`、`biz.protocols.http.audit` 承载。
+`plug/configs.yaml` 是平台配置参数的唯一注册表：顶层固定 `backend` / `frontend` / `remote` 三个域，其下按功能分组（如 `protocols.http.server`、`security.audit`）→ 参数列表。参数全路径 = `plug.configs.<域>.<组名>.<id>`，其他契约只引用该路径，不重复写值。 HTTP 中间件的超时、体积上限、CORS 数值/TLS/HSTS/弃用窗口等数值参数统一归 `plug.configs`；协议入口限流的 `id`、`kind`、`count`、`window_seconds`、`protocols`（具体 operation ID 数组）归 `plug.access.limits`；HTTP 状态码、错误码及 `Retry-After` 等协议状态语义归 `plug.protocol.http.response`；`plug.protocol.http.middleware` 只描述执行语义并引用两者，不重复写数值。审计表结构、插入查询、审计中间件与 writer/上报服务由 `data.tables.audit_backend_log`、`data.tables.audit_frontend_log`、`data.queries.audit`、`plug.access.audits`、`plug.protocol.http.middleware`、`biz.services.audit`、`biz.protocols.http.audit` 承载。
 
 - `applies_to` 是参数将要应用到的契约或位置的索引，至少一项；只要求非空字符串，不做存在性校验，目标可以是尚未登记/尚未实现的契约或位置，也不要求目标反向声明。
 - 代码侧运行时配置（含认证/会话/追踪/备份/前端 token 存储等无契约直接引用的参数）统一在此登记；后续实现不得另起配置名或硬编码默认值。
 - `env` 非空表示该参数可由环境变量覆盖。
 - `persist` 是唯一敏感等级：`public`=明文入库；`sensitive`=敏感且被 gitignore；`encrypted`=敏感且加密后上传。`sensitive`/`encrypted` 必须声明 `env`、禁止 `default`。
-- 契约文本中引用 `plug.configs.<backend|frontend>.*` 的路径必须命中参数全路径或分组前缀，由 `config-refs` 校验；`make gen-graph` 把参数与 `applies_to` 应用位置写入 `docs/contracts/generated/lineage.md`。
+- `remote` 是服务端远程配置中心参数域：每个参数在公共字段外必须声明 `provider`（`etcd`/`consul`/`nacos`/`apollo`）、`key`（相对当前环境该 provider 连接 `namespace` 的远端 key/路径）、`format`（`string`/`json`/`yaml`/`toml`）、`reload`（`watch`/`poll`/`none`）与 `required`（远端缺失是否阻断启动）；`kind=list` 时 `format` 不得为 `string`；`reload=poll` 时必填正时长 `poll_interval`，其他模式不得声明；`required=true` 时不得声明 `default`；同一 `provider` 下 `key` 全局唯一。以上由 `config-remote` 校验。
+- 远程配置中心的环境接入信息（`provider`/`endpoints`/`namespace`/`username`/`password`/`token`/`ca_cert`/`client_cert`/`client_key`）只写 `plug.env.backend[].remote`；每个环境的 provider 不得重复，必须与 `plug.configs.remote` 使用的 provider 集合一致，由 `config-remote` 双向对账。`endpoints`、凭据与证书不得写进 `plug.configs.remote`。
+- 契约文本中引用 `plug.configs.<backend|frontend|remote>.*` 的路径必须命中参数全路径或分组前缀，由 `config-refs` 校验；`make gen-graph` 把三个域的参数与 `applies_to` 应用位置写入 `docs/contracts/generated/lineage.md`。
 - 跨参数关系（`access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout`、`database_max_idle_conns <= database_max_conns`）由 `config-cross` 校验。
 - 随部署环境切换的配置（`postgres_url`、`redis_url`、密钥、对象存储端点、外部通知/追踪端点、CORS 来源等）只在 `plug.env.backend[]` 中按环境声明；前端环境差异只在 `plug.env.frontend[]` 声明。`plug.configs` 只保留环境无关的参数默认值与边界，不得重复登记同域环境配置，重名由 `config-single-source` 拒绝。参数全路径中的最后一段使用参数 `id`。
-- `make gen-config` 把 backend 默认值与边界投影为 `apps/api/internal/generated/config_gen.go`，由 `config.Load()` 使用；`make gen-env` 把带 `env` 的参数投影为 `apps/build/contracts/env.example`（gitignored，`sensitive`/`encrypted` 只输出空值）。两个生成物都由 `make gen-check` 校验是否最新。
+- `make gen-config` 把 backend 与 remote 的默认值与边界投影为 `apps/api/internal/generated/config_gen.go`，由 `config.Load()` 使用（remote 参数的默认值只用于远端缺失时 `required=false` 的兜底）；`make gen-env` 把带 `env` 的后端与远程参数投影为 `apps/build/contracts/env.example`（gitignored，`sensitive`/`encrypted` 只输出空值）。两个生成物都由 `make gen-check` 校验是否最新。
 
 ## 2. 错误码模型
 

@@ -32,6 +32,7 @@ var knownRuleIDs = map[string]bool{
 	"config-cross":                true,
 	"config-env-enums":            true,
 	"config-refs":                 true,
+	"config-remote":               true,
 	"config-secret":               true,
 	"config-single-source":        true,
 	"config-unique":               true,

@@ -1,5 +1,5 @@
 // plug_configs.go 校验 plug.configs：参数唯一性、applies_to 形状、
-// 敏感等级与值域、跨参数关系、环境枚举与 env 单一配置源。
+// 敏感等级与值域、跨参数关系、环境枚举、env 单一配置源与 remote 配置中心元数据。
 package check
 
 import (
@@ -14,20 +14,26 @@ import (
 )
 
 type configParam struct {
-	Domain    string
-	Group     string
-	Name      string
-	Path      string
-	ID        string
-	Kind      string
-	Env       string
-	Persist   string
-	AppliesTo []string
-	Default   any
-	Values    []any
-	Min       *float64
-	Max       *float64
-	Pattern   string
+	Domain       string
+	Group        string
+	Name         string
+	Path         string
+	ID           string
+	Kind         string
+	Env          string
+	Persist      string
+	AppliesTo    []string
+	Default      any
+	Values       []any
+	Min          *float64
+	Max          *float64
+	Pattern      string
+	Provider     string
+	Key          string
+	Format       string
+	Reload       string
+	PollInterval string
+	Required     *bool
 }
 
 var configDurationRe = regexp.MustCompile(`^[1-9][0-9]*(ns|us|µs|ms|s|m|h|d)$`)
@@ -63,6 +69,14 @@ func newConfigParam(domain, group string, m map[string]any) configParam {
 	p.Kind, _ = m["kind"].(string)
 	p.Env, _ = m["env"].(string)
 	p.Persist, _ = m["persist"].(string)
+	p.Provider, _ = m["provider"].(string)
+	p.Key, _ = m["key"].(string)
+	p.Format, _ = m["format"].(string)
+	p.Reload, _ = m["reload"].(string)
+	p.PollInterval, _ = m["poll_interval"].(string)
+	if required, ok := m["required"].(bool); ok {
+		p.Required = &required
+	}
 	p.Default = m["default"]
 	p.Pattern, _ = m["pattern"].(string)
 	for _, raw := range asList(m["applies_to"]) {
@@ -86,7 +100,7 @@ func newConfigParam(domain, group string, m map[string]any) configParam {
 
 // eachConfigParam 按排序后的域名/组名遍历参数，保证错误输出稳定。
 func eachConfigParam(doc map[string]any, fn func(configParam)) {
-	for _, domain := range []string{"backend", "frontend"} {
+	for _, domain := range []string{"backend", "frontend", "remote"} {
 		groups, _ := asMap(doc[domain])
 		names := make([]string, 0, len(groups))
 		for group := range groups {
@@ -159,6 +173,7 @@ func (c *Checker) checkPlugConfigs(rel string, doc map[string]any) {
 	c.checkConfigCross(rel, params)
 	c.checkConfigEnvEnums(rel, params)
 	c.checkConfigSingleSource(rel, params)
+	c.checkConfigRemote(rel, params)
 	c.checkConfigRefs(params)
 }
 
@@ -198,7 +213,7 @@ func (c *Checker) checkConfigSingleSource(rel string, params map[string]configPa
 	}
 }
 
-var configPathRefRe = regexp.MustCompile(`plug\.configs\.(?:backend|frontend)(?:\.[a-z0-9_]+)+`)
+var configPathRefRe = regexp.MustCompile(`plug\.configs\.(?:backend|frontend|remote)(?:\.[a-z0-9_]+)+`)
 
 // checkConfigRefs 校验契约文本中出现的 plug.configs.* 路径命中已声明参数或分组前缀。
 func (c *Checker) checkConfigRefs(params map[string]configParam) {
@@ -366,6 +381,94 @@ func (c *Checker) checkConfigParamSecret(where string, p configParam) {
 	}
 	if p.Default != nil {
 		c.rulef("config-secret", "%s: %s param must not declare default", where, p.Persist)
+	}
+}
+
+var (
+	configRemoteProviders = map[string]bool{"etcd": true, "consul": true, "nacos": true, "apollo": true}
+	configRemoteFormats   = map[string]bool{"string": true, "json": true, "yaml": true, "toml": true}
+	configRemoteReloads   = map[string]bool{"watch": true, "poll": true, "none": true}
+)
+
+// checkConfigRemote 校验 remote 参数的远程配置中心元数据，
+// 并与 plug.env.backend[].remote 中的环境连接声明双向对账。
+func (c *Checker) checkConfigRemote(rel string, params map[string]configParam) {
+	usedProviders := map[string]bool{}
+	seenKeys := map[string]string{}
+	for _, path := range sortedKeysOf(params) {
+		p := params[path]
+		if p.Domain != "remote" {
+			continue
+		}
+		where := fmt.Sprintf("%s.%s", rel, path)
+		if !configRemoteProviders[p.Provider] {
+			c.rulef("config-remote", "%s: unknown or missing provider %q", where, p.Provider)
+		} else {
+			usedProviders[p.Provider] = true
+		}
+		if strings.TrimSpace(p.Key) == "" {
+			c.rulef("config-remote", "%s: remote param must declare key", where)
+		} else if p.Provider != "" {
+			key := p.Provider + "\x00" + p.Key
+			if prev, ok := seenKeys[key]; ok {
+				c.rulef("config-remote", "%s: remote key %s is already used by %s", where, p.Key, prev)
+			} else {
+				seenKeys[key] = path
+			}
+		}
+		if !configRemoteFormats[p.Format] {
+			c.rulef("config-remote", "%s: unknown or missing format %q", where, p.Format)
+		} else if p.Format == "string" && p.Kind == "list" {
+			c.rulef("config-remote", "%s: kind=list requires format json/yaml/toml", where)
+		}
+		if !configRemoteReloads[p.Reload] {
+			c.rulef("config-remote", "%s: unknown or missing reload %q", where, p.Reload)
+		}
+		if p.Reload == "poll" {
+			if p.PollInterval == "" {
+				c.rulef("config-remote", "%s: reload=poll requires poll_interval", where)
+			} else if _, ok := parseConfigDuration(p.PollInterval); !ok {
+				c.rulef("config-remote", "%s: poll_interval must be a positive duration (ns/us/µs/ms/s/m/h/d)", where)
+			}
+		} else if p.PollInterval != "" {
+			c.rulef("config-remote", "%s: poll_interval is only allowed when reload=poll", where)
+		}
+		if p.Required == nil {
+			c.rulef("config-remote", "%s: required must be declared", where)
+		} else if *p.Required && p.Default != nil {
+			c.rulef("config-remote", "%s: required=true remote param must not declare default", where)
+		}
+	}
+
+	env, err := c.loadYAML(filepath.Join(c.root, "contracts/plug/env.yaml"))
+	if err != nil {
+		return
+	}
+	for _, raw := range asList(env["backend"]) {
+		item, _ := asMap(raw)
+		envID, _ := item["id"].(string)
+		envProviders := map[string]bool{}
+		for _, rawCenter := range asList(item["remote"]) {
+			center, _ := asMap(rawCenter)
+			provider, _ := center["provider"].(string)
+			if provider == "" {
+				continue
+			}
+			if envProviders[provider] {
+				c.rulef("config-remote", "%s: environment %s declares provider %s more than once", rel, envID, provider)
+			}
+			envProviders[provider] = true
+		}
+		for _, provider := range sortedKeys(usedProviders) {
+			if !envProviders[provider] {
+				c.rulef("config-remote", "%s: environment %s is missing remote center for provider %s", rel, envID, provider)
+			}
+		}
+		for _, provider := range sortedKeys(envProviders) {
+			if !usedProviders[provider] {
+				c.rulef("config-remote", "%s: environment %s declares remote center provider %s but no remote param uses it", rel, envID, provider)
+			}
+		}
 	}
 }
 

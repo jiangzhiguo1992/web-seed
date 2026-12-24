@@ -9,7 +9,10 @@ import (
 )
 
 func configsFixture() string {
-	return `backend:
+	return `remote:
+  runtime:
+    - { id: maintenance_enabled, env: MAINTENANCE_ENABLED, kind: boolean, default: false, description: "维护开关", applies_to: [ plug.protocol.http.middleware ], persist: public, provider: etcd, key: runtime/maintenance_enabled, format: string, reload: watch, required: false }
+backend:
   runtime:
     - { id: app_env, env: APP_ENV, kind: string, default: dev, values: [ dev, prod ], description: "环境", applies_to: [ plug.env ], persist: public }
     - { id: http_addr, env: HTTP_ADDR, kind: string, default: ":8080", description: "监听地址", applies_to: [ plug.protocol.http.middleware ], persist: public }
@@ -41,7 +44,7 @@ func configsFixtureRoot(t *testing.T) string {
   - { id: plug.logs }
   - { id: plug.rbac }
 `)
-	writeFixtureFile(t, root, "contracts/plug/env.yaml", "backend: [ { id: dev }, { id: prod } ]\nfrontend: [ { id: dev }, { id: prod } ]\n")
+	writeFixtureFile(t, root, "contracts/plug/env.yaml", "backend: [ { id: dev, remote: [ { provider: etcd, endpoints: [ http://localhost:2379 ] } ] }, { id: prod, remote: [ { provider: etcd, endpoints: [ http://localhost:2379 ] } ] } ]\nfrontend: [ { id: dev }, { id: prod } ]\n")
 	writeFixtureFile(t, root, "contracts/plug/logs.yaml", "required: [ { id: level, enum: [ info ] } ]\n")
 	writeFixtureFile(t, root, "apps/api/internal/plug/config/config.go", "package config\nfunc load() { getenv(\"APP_ENV\", \"\"); getenv(\"HTTP_ADDR\", \"\") }\n")
 	return root
@@ -112,7 +115,7 @@ func TestPlugConfigsAppliesToMeta(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, domain := range []string{"backend", "frontend"} {
+	for _, domain := range []string{"backend", "frontend", "remote"} {
 		field, ok := contractspec.FindField(schema.Fields, domain)
 		if !ok {
 			t.Fatalf("%s field missing", domain)
@@ -142,6 +145,17 @@ func TestPlugConfigsAppliesToMeta(t *testing.T) {
 		c.validateValue([]any{"future.target"}, appliesTo, domain+".applies_to")
 		if len(c.errs) != 0 {
 			t.Fatalf("%s.applies_to rejected an unregistered target: %v", domain, c.errs)
+		}
+		if domain == "remote" {
+			for _, name := range []string{"provider", "key", "format", "reload", "required"} {
+				extra, ok := contractspec.FindField(field.ItemFields, name)
+				if !ok {
+					t.Fatalf("remote item is missing %s", name)
+				}
+				if !extra.Required {
+					t.Fatalf("remote.%s must be required", name)
+				}
+			}
 		}
 	}
 }
@@ -218,6 +232,7 @@ func TestPlugConfigsRefs(t *testing.T) {
 summary: "x"
 do_not:
   - "超时取 plug.configs.backend.runtime.http_addr 与 plug.configs.backend.security.session.idle_timeout"
+  - "远程开关取 plug.configs.remote.runtime.maintenance_enabled"
   - "占位写法 plug.configs.backend.runtime.<name>.*"
 `)
 	if errs := runPlugConfigs(t, root); len(errs) != 0 {
@@ -228,10 +243,11 @@ summary: "x"
 do_not:
   - "错误路径 plug.configs.backend.security.session.missing"
   - "错误分组 plug.configs.frontend.layout.ghost"
+  - "未知远程参数 plug.configs.remote.runtime.missing"
 `)
 	errs := runPlugConfigs(t, root)
 	got := strings.Join(errs, "\n")
-	for _, want := range []string{"plug.configs.backend.security.session.missing", "plug.configs.frontend.layout.ghost"} {
+	for _, want := range []string{"plug.configs.backend.security.session.missing", "plug.configs.frontend.layout.ghost", "plug.configs.remote.runtime.missing"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
 		}
@@ -312,4 +328,208 @@ func TestPlugConfigsCORSFromHeaders(t *testing.T) {
 		t.Fatalf("cors config duplication not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "http-headers")
+}
+
+// withRemoteParam 把一个完整的 remote 参数条目插入 configsFixture 的 remote 分组，
+// 避免追加到夹具末尾时落到最后一个 domain（frontend）。
+func withRemoteParam(fixture, entry string) string {
+	return strings.Replace(fixture, "\nbackend:\n", "\n"+entry+"\nbackend:\n", 1)
+}
+
+func TestPlugConfigsRemotePollInterval(t *testing.T) {
+	root := configsFixtureRoot(t)
+	writeFixtureFile(t, root, "contracts/plug/configs.yaml", withRemoteParam(configsFixture(),
+		`    - { id: refreshable, description: "轮询参数", kind: string, default: x, persist: public, applies_to: [ plug.env ], provider: etcd, key: runtime/refreshable, format: string, reload: poll, poll_interval: "30s", required: false }`))
+	if errs := runPlugConfigs(t, root); len(errs) != 0 {
+		t.Fatalf("valid poll remote param rejected: %v", errs)
+	}
+
+	root = configsFixtureRoot(t)
+	writeFixtureFile(t, root, "contracts/plug/configs.yaml", withRemoteParam(configsFixture(),
+		`    - { id: refreshable, description: "缺少轮询间隔", kind: string, default: x, persist: public, applies_to: [ plug.env ], provider: etcd, key: runtime/refreshable, format: string, reload: poll, required: false }`))
+	errs := runPlugConfigs(t, root)
+	if !strings.Contains(strings.Join(errs, "\n"), "reload=poll requires poll_interval") {
+		t.Fatalf("missing poll_interval not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "config-remote")
+
+	root = configsFixtureRoot(t)
+	writeFixtureFile(t, root, "contracts/plug/configs.yaml", withRemoteParam(configsFixture(),
+		`    - { id: watched, description: "非法轮询间隔", kind: string, default: x, persist: public, applies_to: [ plug.env ], provider: etcd, key: runtime/watched, format: string, reload: watch, poll_interval: "30s", required: false }`))
+	errs = runPlugConfigs(t, root)
+	got := strings.Join(errs, "\n")
+	if !strings.Contains(got, "poll_interval is only allowed when reload=poll") {
+		t.Fatalf("poll_interval on watch not reported: %v", errs)
+	}
+
+	root = configsFixtureRoot(t)
+	writeFixtureFile(t, root, "contracts/plug/configs.yaml", withRemoteParam(configsFixture(),
+		`    - { id: refreshable, description: "非法轮询间隔", kind: string, default: x, persist: public, applies_to: [ plug.env ], provider: etcd, key: runtime/refreshable, format: string, reload: poll, poll_interval: "0s", required: false }`))
+	errs = runPlugConfigs(t, root)
+	if !strings.Contains(strings.Join(errs, "\n"), "poll_interval must be a positive duration") {
+		t.Fatalf("invalid poll_interval not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "config-remote")
+}
+
+func TestPlugConfigsRemoteKeyUnique(t *testing.T) {
+	root := configsFixtureRoot(t)
+	writeFixtureFile(t, root, "contracts/plug/configs.yaml", withRemoteParam(configsFixture(),
+		`    - { id: duplicate_key, description: "重复 key", kind: string, default: x, persist: public, applies_to: [ plug.env ], provider: etcd, key: runtime/maintenance_enabled, format: string, reload: none, required: false }`))
+	errs := runPlugConfigs(t, root)
+	if !strings.Contains(strings.Join(errs, "\n"), "remote key runtime/maintenance_enabled is already used by remote.runtime.duplicate_key") {
+		t.Fatalf("duplicate provider+key not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "config-remote")
+}
+
+func TestPlugConfigsRemoteEnvUniqueAcrossDomains(t *testing.T) {
+	root := configsFixtureRoot(t)
+	writeFixtureFile(t, root, "contracts/plug/configs.yaml", withRemoteParam(configsFixture(),
+		`    - { id: duplicate_env, env: APP_ENV, kind: string, default: dev, description: "跨域重复 env", applies_to: [ plug.env ], persist: public, provider: etcd, key: runtime/duplicate_env, format: string, reload: none, required: false }`))
+	errs := runPlugConfigs(t, root)
+	if !strings.Contains(strings.Join(errs, "\n"), "env APP_ENV is used by more than one config param") {
+		t.Fatalf("remote env duplicated with backend not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "config-unique")
+}
+
+func TestPlugConfigsRemoteRequiredDefault(t *testing.T) {
+	root := configsFixtureRoot(t)
+	writeFixtureFile(t, root, "contracts/plug/configs.yaml", withRemoteParam(configsFixture(),
+		`    - { id: mandatory_with_default, description: "必填却写了默认值", kind: string, default: x, persist: public, applies_to: [ plug.env ], provider: etcd, key: runtime/mandatory_with_default, format: string, reload: none, required: true }`))
+	errs := runPlugConfigs(t, root)
+	if !strings.Contains(strings.Join(errs, "\n"), "required=true remote param must not declare default") {
+		t.Fatalf("required remote param with default not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "config-remote")
+
+	root = configsFixtureRoot(t)
+	writeFixtureFile(t, root, "contracts/plug/configs.yaml", withRemoteParam(configsFixture(),
+		`    - { id: mandatory, description: "必填远端参数", kind: string, persist: public, applies_to: [ plug.env ], provider: etcd, key: runtime/mandatory, format: json, reload: none, required: true }`))
+	if errs := runPlugConfigs(t, root); len(errs) != 0 {
+		t.Fatalf("valid required remote param rejected: %v", errs)
+	}
+}
+
+func TestPlugConfigsRemoteMetadataValues(t *testing.T) {
+	root := configsFixtureRoot(t)
+	fixture := strings.Replace(configsFixture(),
+		"provider: etcd, key: runtime/maintenance_enabled, format: string, reload: watch",
+		"provider: zookeeper, key: runtime/maintenance_enabled, format: xml, reload: auto", 1)
+	writeFixtureFile(t, root, "contracts/plug/configs.yaml", fixture)
+	errs := runPlugConfigs(t, root)
+	got := strings.Join(errs, "\n")
+	for _, want := range []string{"unknown or missing provider", "unknown or missing format", "unknown or missing reload"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+	mustContainRule(t, errs, "config-remote")
+
+	root = configsFixtureRoot(t)
+	writeFixtureFile(t, root, "contracts/plug/configs.yaml", withRemoteParam(configsFixture(),
+		`    - { id: remote_list, description: "列表参数", kind: list, default: [ a ], persist: public, applies_to: [ plug.env ], provider: etcd, key: runtime/remote_list, format: string, reload: none, required: false }`))
+	errs = runPlugConfigs(t, root)
+	if !strings.Contains(strings.Join(errs, "\n"), "kind=list requires format json/yaml/toml") {
+		t.Fatalf("list with string format not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "config-remote")
+}
+
+func TestPlugConfigsRemoteEnvProviders(t *testing.T) {
+	root := configsFixtureRoot(t)
+	writeFixtureFile(t, root, "contracts/plug/configs.yaml", withRemoteParam(configsFixture(),
+		`    - { id: from_consul, description: "consul 参数", kind: string, default: x, persist: public, applies_to: [ plug.env ], provider: consul, key: runtime/from_consul, format: string, reload: none, required: false }`))
+	errs := runPlugConfigs(t, root)
+	got := strings.Join(errs, "\n")
+	if !strings.Contains(got, "environment dev is missing remote center for provider consul") {
+		t.Fatalf("missing env remote center not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "config-remote")
+
+	root = configsFixtureRoot(t)
+	writeFixtureFile(t, root, "contracts/plug/env.yaml", "backend: [ { id: dev, remote: [ { provider: etcd, endpoints: [ http://localhost:2379 ] }, { provider: consul, endpoints: [ http://localhost:8500 ] } ] }, { id: prod, remote: [ { provider: etcd, endpoints: [ http://localhost:2379 ] } ] } ]\nfrontend: [ { id: dev }, { id: prod } ]\n")
+	errs = runPlugConfigs(t, root)
+	got = strings.Join(errs, "\n")
+	if !strings.Contains(got, "environment dev declares remote center provider consul but no remote param uses it") {
+		t.Fatalf("unused env remote provider not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "config-remote")
+
+	root = configsFixtureRoot(t)
+	writeFixtureFile(t, root, "contracts/plug/env.yaml", "backend: [ { id: dev, remote: [ { provider: etcd, endpoints: [ http://localhost:2379 ] }, { provider: etcd, endpoints: [ http://localhost:2380 ] } ] }, { id: prod, remote: [ { provider: etcd, endpoints: [ http://localhost:2379 ] } ] } ]\nfrontend: [ { id: dev }, { id: prod } ]\n")
+	errs = runPlugConfigs(t, root)
+	got = strings.Join(errs, "\n")
+	if !strings.Contains(got, "environment dev declares provider etcd more than once") {
+		t.Fatalf("duplicate env remote provider not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "config-remote")
+
+	root = configsFixtureRoot(t)
+	writeFixtureFile(t, root, "contracts/plug/env.yaml", "backend: [ { id: dev }, { id: prod } ]\nfrontend: [ { id: dev }, { id: prod } ]\n")
+	errs = runPlugConfigs(t, root)
+	if !strings.Contains(strings.Join(errs, "\n"), "environment dev is missing remote center for provider etcd") {
+		t.Fatalf("missing remote declaration for every env not reported: %v", errs)
+	}
+	mustContainRule(t, errs, "config-remote")
+}
+
+func TestPlugEnvRemoteMeta(t *testing.T) {
+	root := repoRoot(t)
+	schema, _, err := contractspec.LoadSchemaByType(root, "plug.env")
+	if err != nil {
+		t.Fatal(err)
+	}
+	backend, ok := contractspec.FindField(schema.Fields, "backend")
+	if !ok {
+		t.Fatal("plug.env backend field missing")
+	}
+	remote, ok := contractspec.FindField(backend.ItemFields, "remote")
+	if !ok {
+		t.Fatal("plug.env.backend.remote field missing")
+	}
+	if remote.Required {
+		t.Fatal("plug.env.backend.remote must stay optional when no remote center is used")
+	}
+	if remote.UniqueKey != "provider" {
+		t.Fatalf("plug.env.backend.remote unique_key = %q, want provider", remote.UniqueKey)
+	}
+	for _, name := range []string{"provider", "endpoints", "namespace"} {
+		f, ok := contractspec.FindField(remote.ItemFields, name)
+		if !ok || !f.Required {
+			t.Fatalf("plug.env.backend.remote.%s must be required", name)
+		}
+	}
+	for _, name := range []string{"username", "password", "token", "ca_cert", "client_cert", "client_key"} {
+		if _, ok := contractspec.FindField(remote.ItemFields, name); !ok {
+			t.Fatalf("plug.env.backend.remote.%s field missing", name)
+		}
+	}
+	frontend, ok := contractspec.FindField(schema.Fields, "frontend")
+	if !ok {
+		t.Fatal("plug.env frontend field missing")
+	}
+	if _, ok := contractspec.FindField(frontend.ItemFields, "remote"); ok {
+		t.Fatal("plug.env.frontend.remote must not exist: frontend cannot connect to etcd directly")
+	}
+
+	doc, err := loadYAML(filepath.Join(root, "contracts/plug/env.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, raw := range asList(doc["backend"]) {
+		item, _ := asMap(raw)
+		centers := asList(item["remote"])
+		if len(centers) != 1 {
+			t.Fatalf("backend env %v must declare exactly one remote center in the sample", item["id"])
+		}
+		center, _ := asMap(centers[0])
+		if center["provider"] != "etcd" {
+			t.Fatalf("backend env %v remote provider = %v, want etcd", item["id"], center["provider"])
+		}
+		if namespace, _ := center["namespace"].(string); namespace == "" {
+			t.Fatalf("backend env %v remote center must declare namespace", item["id"])
+		}
+	}
 }

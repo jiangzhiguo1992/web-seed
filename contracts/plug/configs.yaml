@@ -1,8 +1,8 @@
 # 平台配置参数注册表：只登记参数定义、默认值与敏感等级，不登记敏感值。
-# 参数引用写法：plug.configs.<backend|frontend>.<组名>.<id>。
+# 参数引用写法：plug.configs.<backend|frontend|remote>.<组名>.<id>。
 
 id: plug.configs
-summary: "平台配置参数注册表（backend / frontend）"
+summary: "平台配置参数注册表（backend / frontend / remote）"
 schema_version: 1
 stability: draft
 do_not:
@@ -10,7 +10,9 @@ do_not:
   - "applies_to 指向该参数将要应用到的契约或位置；目标无需已登记或已实现，不做存在性校验；至少写一项"
   - "persist 为 sensitive/encrypted 的参数必须声明 env、不得写默认值"
   - "参数名必须与组名拼接为全路径后唯一；env 只能属于一个参数"
-  - "backend 与 frontend 互不复制参数；前端参数只登记前端将要应用的参数"
+  - "backend / frontend / remote 互不复制参数；前端参数只登记前端将要应用的参数"
+  - "remote 参数只声明远程配置中心的参数元数据；配置中心地址、凭据、证书按环境写在 plug.env.backend[].remote，不写进本文件"
+  - "remote 参数 required=true 时不得写 default；远端缺失时由启动流程报错，而不是静默回退"
 
 backend:
   runtime:
@@ -106,3 +108,7 @@ frontend:
   security.token:
     - { id: access_storage, description: "access JWT 只存内存，不落 localStorage 或 URL", kind: string, default: memory, values: [ memory ], persist: public, applies_to: [ view.flows.auth, view.pages.login ] }
     - { id: refresh_storage, description: "refresh JWT 由 auth 层存储：浏览器 localStorage / 移动端 Keychain", kind: string, default: local_storage, values: [ local_storage, keychain ], persist: public, applies_to: [ view.flows.auth, view.pages.login ] }
+
+remote:
+  runtime:
+    - { id: maintenance_enabled, description: "维护模式开关；为 true 时暂停非运维入口流量", env: MAINTENANCE_ENABLED, kind: boolean, default: false, persist: public, applies_to: [ plug.protocol.http.middleware ], provider: etcd, key: runtime/maintenance_enabled, format: string, reload: watch, required: false }

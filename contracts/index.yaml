@@ -203,7 +203,7 @@ entries:
   - { id: plug.errors.notice, path: plug/errors/notice.yaml, summary: "通知错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
   - { id: plug.registry, path: plug/registry.yaml, summary: "终端与模块注册表", consumers: [ api, web/admin, worker, tools ], enforcement: tested, stability: draft }
   - { id: plug.quality, path: plug/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
-  - { id: plug.configs, path: plug/configs.yaml, summary: "平台配置参数注册表（backend / frontend）", consumers: [ api, web/admin, ops ], enforcement: generated+tested, stability: draft }
+  - { id: plug.configs, path: plug/configs.yaml, summary: "平台配置参数注册表（backend / frontend / remote）", consumers: [ api, web/admin, ops ], enforcement: generated+tested, stability: draft }
   - { id: plug.architecture, path: plug/architecture.yaml, summary: "架构约束：只负责 apps 目录（规则优先目录树、apps 内映射与目录级单向依赖）", consumers: [ tools ], enforcement: tested, stability: draft }
   - { id: plug.versions, path: plug/versions.yaml, summary: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、第三方服务、规范与直接依赖版本", consumers: [ tools, ops ], enforcement: tested, stability: draft }
   - { id: plug.logs, path: plug/logs.yaml, summary: "实现层日志字段切面", consumers: [ api, ops ], enforcement: tested, stability: draft }
