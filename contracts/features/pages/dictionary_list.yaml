@@ -8,13 +8,10 @@ do_not:
 
 info:
   name: DictionaryListPage
-  params:
-    default: [ ]
-  returns: { }
   routes:
     entry:
-      - { action: feature.pages.account_list.actions.openDictionary.steps.navigate, value: default }
-      - { action: feature.pages.dictionary_detail.actions.delete.steps.navigate, value: default }
+      - { action: feature.pages.account_list.actions.openDictionary.steps.navigate }
+      - { action: feature.pages.dictionary_detail.actions.delete.steps.navigate }
     exit:
       - { action: feature.pages.dictionary_list.actions.backHome.steps.close }
     pages:
@@ -75,7 +72,8 @@ ui:
 sources:
   list:
     schemas:
-      - type: cap.services.dictionary.schemas.DictionaryPage
+      - id: dictionaryPage
+        type: cap.services.dictionary.schemas.DictionaryPage
         fields:
           - id: items
             description: "当前页字典节点"
@@ -89,7 +87,7 @@ sources:
               - { id: sort, description: "同级字典节点排序值", value: "cap.services.dictionary.schemas.DictionaryPage.items[].sort", type: _types.basics.integer.32, nullable: true }
               - { id: createdAt, description: "字典节点创建时间", value: "cap.services.dictionary.schemas.DictionaryPage.items[].created_at", type: _types.basics.timestamp.long, nullable: true }
     actions:
-      - { kind: by_returns, action: feature.pages.dictionary_list.actions.loadList }
+      - { kind: by_returns, action: feature.pages.dictionary_list.actions.loadList, values: [ sources.list.schemas.dictionaryPage ] }
     widgets: [ ui.footer.pager, ui.body.dictionaryTable ]
 
 actions:

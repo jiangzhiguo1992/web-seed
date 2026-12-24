@@ -66,6 +66,8 @@ func (c *Checker) checkFeatureActionUsedBy(fd *featureContainerDoc) {
 		for _, ref := range stringList(action["used_by"]) {
 			got[ref] = true
 		}
+		// expected 由 widget triggers/lifecycle、inits 与 topic 订阅正向构造，
+		// 与声明的 used_by 做集合相等对账，天然覆盖缺失与多余两个方向。
 		if !sameSet(got, expected[name]) {
 			c.rulef("page-widget-binding", "%s: action %s used_by %v must equal trigger/lifecycle/inits/topic refs %v", fd.Rel, name, sortedSetKeys(got), sortedSetKeys(expected[name]))
 		}

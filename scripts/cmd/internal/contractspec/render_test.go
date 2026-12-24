@@ -559,11 +559,11 @@ func TestRenderPage(t *testing.T) {
 	if _, ok := refs["exit"].([]any); !ok {
 		t.Fatalf("info.routes.exit missing: %#v", info["refs"])
 	}
-	if params, ok := info["params"].(map[string]any); !ok || len(params) != 1 {
-		t.Fatalf("info.params must declare the default empty signature: %#v", info["params"])
+	if _, ok := info["params"]; ok {
+		t.Fatalf("info.params must be omitted when empty: %#v", info["params"])
 	}
-	if returns, ok := info["returns"].(map[string]any); !ok || len(returns) != 0 {
-		t.Fatalf("info.returns must be an empty map: %#v", info["returns"])
+	if _, ok := info["returns"]; ok {
+		t.Fatalf("info.returns must be omitted when empty: %#v", info["returns"])
 	}
 	if inits, ok := info["inits"].([]any); !ok || len(inits) != 0 {
 		t.Fatalf("info.inits must be an empty list: %#v", info["inits"])
@@ -581,7 +581,7 @@ func TestRenderPage(t *testing.T) {
 	found := false
 	for _, raw := range body {
 		widget, _ := raw.(map[string]any)
-		if widget["widget"] == "_widgets.display.text.variants.body" {
+		if widget["widget"] == "_widgets.feedback.empty_state.variants.default" {
 			found = true
 		}
 		if widget["widget"] == "copy" {
@@ -589,7 +589,7 @@ func TestRenderPage(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Fatalf("empty scaffold must include a text widget in body")
+		t.Fatalf("empty scaffold must include a non-data feedback widget in body")
 	}
 	if _, ok := info["view_states"]; ok {
 		t.Fatalf("scaffold must not emit view_states: %#v", info)
@@ -621,10 +621,13 @@ func TestRenderPagePresetList(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{"_widgets.display.table.variants.default", "_widgets.action.button.variants.primary", "_widgets.navigation.pagination.variants.default", "_widgets.display.text.variants.body"} {
+	for _, want := range []string{"_widgets.display.table.variants.default", "_widgets.action.button.variants.primary", "_widgets.navigation.pagination.variants.default"} {
 		if !found[want] {
 			t.Errorf("list scaffold missing widget %s: %#v", want, found)
 		}
+	}
+	if found["_widgets.display.text.variants.body"] {
+		t.Errorf("list scaffold must not emit a data-less display widget: %#v", found)
 	}
 }
 
@@ -656,9 +659,48 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 			if _, ok := info["summary"]; ok {
 				t.Fatalf("preset %s: info.summary must not be emitted", preset)
 			}
-			for _, key := range []string{"params", "returns", "routes", "topics", "flows", "inits"} {
+			for _, key := range []string{"routes", "topics", "flows", "inits"} {
 				if _, ok := info[key]; !ok {
 					t.Fatalf("preset %s: info.%s missing: %#v", preset, key, info)
+				}
+			}
+			for _, key := range []string{"params", "returns"} {
+				if _, ok := info[key]; ok {
+					t.Fatalf("preset %s: empty info.%s must be omitted: %#v", preset, key, info)
+				}
+			}
+			sources, _ := doc["sources"].(map[string]any)
+			for sourceKey, rawSource := range sources {
+				source, _ := rawSource.(map[string]any)
+				schemas, _ := source["schemas"].([]any)
+				if len(schemas) == 0 {
+					t.Fatalf("preset %s: source %s schemas missing", preset, sourceKey)
+				}
+				schemaIDs := map[string]bool{}
+				for _, rawSchema := range schemas {
+					schema, _ := rawSchema.(map[string]any)
+					id, _ := schema["id"].(string)
+					if id == "" {
+						t.Fatalf("preset %s: source %s schema id missing: %#v", preset, sourceKey, schema)
+					}
+					schemaIDs[id] = true
+				}
+				sourceActions, _ := source["actions"].([]any)
+				for _, rawBinding := range sourceActions {
+					binding, _ := rawBinding.(map[string]any)
+					values, _ := binding["values"].([]any)
+					if len(values) == 0 {
+						t.Fatalf("preset %s: source %s binding values missing: %#v", preset, sourceKey, binding)
+					}
+					for _, rawValue := range values {
+						value, _ := rawValue.(string)
+						if !strings.HasPrefix(value, "sources."+sourceKey+".schemas.") {
+							t.Fatalf("preset %s: source %s bad value path %q", preset, sourceKey, value)
+						}
+						if !schemaIDs[strings.TrimPrefix(value, "sources."+sourceKey+".schemas.")] {
+							t.Fatalf("preset %s: source %s value %q references missing schema", preset, sourceKey, value)
+						}
+					}
 				}
 			}
 			ui, _ := doc["ui"].(map[string]any)

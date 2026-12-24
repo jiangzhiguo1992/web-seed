@@ -8,15 +8,13 @@ do_not:
 
 info:
   name: DictionaryCreatePage
-  params:
-    default: [ ]
   returns:
     default:
       - { id: id, type: _types.customs.Id, required: true, description: "新建字典节点 ID" }
       - { id: code, type: _types.basics.string, required: true, description: "新建字典编码" }
   routes:
     entry:
-      - { action: feature.pages.dictionary_list.actions.openCreate.steps.open, value: default }
+      - { action: feature.pages.dictionary_list.actions.openCreate.steps.open }
     exit:
       - { action: feature.pages.dictionary_create.actions.submit.steps.close, value: default }
     pages: [ ]
@@ -46,7 +44,8 @@ ui:
 sources:
   form:
     schemas:
-      - type: cap.services.dictionary.schemas.CreateDictionaryInput
+      - id: createDictionaryInput
+        type: cap.services.dictionary.schemas.CreateDictionaryInput
         fields:
           - { id: parentID, description: "父节点 ID", value: cap.services.dictionary.schemas.CreateDictionaryInput.parent_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
           - { id: code, description: "字典编码", value: cap.services.dictionary.schemas.CreateDictionaryInput.code, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
@@ -56,7 +55,7 @@ sources:
           - { id: remark, description: "备注", value: cap.services.dictionary.schemas.CreateDictionaryInput.remark, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
           - { id: extra, description: "扩展元数据", value: cap.services.dictionary.schemas.CreateDictionaryInput.extra, type: _types.basics.json, nullable: true, edit: true, validation: "可空；填写时必须为合法 JSON 值。" }
     actions:
-      - { kind: to_params, action: feature.pages.dictionary_create.actions.submit }
+      - { kind: to_params, action: feature.pages.dictionary_create.actions.submit, values: [ sources.form.schemas.createDictionaryInput ] }
     widgets: [ ui.body.createForm ]
 
 actions:

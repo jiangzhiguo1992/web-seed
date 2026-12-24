@@ -12,7 +12,6 @@ info:
   params:
     default:
       - { id: id, type: _types.customs.Id, required: true, description: "账号 ID" }
-  returns: { }
   routes:
     entry:
       - { action: feature.pages.account_create.actions.submit.steps.navigate, value: default }
@@ -116,7 +115,8 @@ ui:
 sources:
   detail:
     schemas:
-      - type: data.entities.account
+      - id: account
+        type: data.entities.account
         fields:
           - { id: number, description: "账号的永久业务编号，用于检索与审计", value: data.entities.account.number, type: _types.customs.AccountNumber, nullable: true }
           - { id: status, description: "账号当前生命周期状态：待激活、正常、封禁或已删除", value: data.entities.account.status, type: data.enums.account.enums.AccountStatus, nullable: true }
@@ -125,15 +125,16 @@ sources:
           - { id: createdAt, description: "账号创建时间", value: data.entities.account.created_at, type: _types.basics.timestamp.long, nullable: true }
           - { id: updatedAt, description: "账号资料最近更新时间", value: data.entities.account.updated_at, type: _types.basics.timestamp.long, nullable: true }
     actions:
-      - { kind: by_returns, action: feature.pages.account_detail.actions.loadDetail }
+      - { kind: by_returns, action: feature.pages.account_detail.actions.loadDetail, values: [ sources.detail.schemas.account ] }
     widgets: [ ui.header.numberTitle, ui.header.statusBadge, ui.body.detailFields, ui.body.editForm ]
   form:
     schemas:
-      - type: cap.services.account.schemas.SuspendAccountInput
+      - id: suspendAccountInput
+        type: cap.services.account.schemas.SuspendAccountInput
         fields:
           - { id: reason, description: "封禁账号的业务原因，便于审计追溯", value: cap.services.account.schemas.SuspendAccountInput.reason, type: _types.customs.AccountSuspendReason, nullable: false, edit: true, validation: "不得为空；必须填写明确的账号封禁原因。" }
     actions:
-      - { kind: to_params, action: feature.pages.account_detail.actions.suspend }
+      - { kind: to_params, action: feature.pages.account_detail.actions.suspend, values: [ sources.form.schemas.suspendAccountInput ] }
     widgets: [ ui.body.suspendForm ]
 
 actions:

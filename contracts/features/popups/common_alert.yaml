@@ -13,8 +13,6 @@ info:
     default:
       - { id: message, type: _types.basics.string, required: true, description: "要展示的提示文案" }
       - { id: tone, type: _types.basics.string, required: true, description: "提示语气：default、success、warning 或 error" }
-  returns:
-    default: [ ]
   routes:
     entry:
       - { action: feature.pages.account_detail.actions.activate.steps.call }
@@ -42,7 +40,7 @@ info:
       - { action: feature.pages.login.actions.sendCode.steps.call }
       - { action: feature.popups.account_delete_confirm.actions.confirm.steps.call }
     exit:
-      - { action: feature.popups.common_alert.actions.close.steps.close, value: default }
+      - { action: feature.popups.common_alert.actions.close.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -68,12 +66,13 @@ ui:
 sources:
   alert:
     schemas:
-      - type: _types.structures.object
+      - id: alert
+        type: _types.structures.object
         fields:
           - { id: message, description: "要展示的提示文案", value: _types.structures.object.message, type: _types.basics.string, nullable: false }
           - { id: tone, description: "提示语气：default、success、warning 或 error", value: _types.structures.object.tone, type: _types.basics.string, nullable: false }
     actions:
-      - { kind: to_params, action: feature.popups.common_alert.actions.present }
+      - { kind: to_params, action: feature.popups.common_alert.actions.present, values: [ sources.alert.schemas.alert ] }
     widgets: [ ui.messageCopy ]
 
 actions:

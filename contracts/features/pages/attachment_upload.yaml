@@ -8,15 +8,11 @@ do_not:
 
 info:
   name: AttachmentUploadPage
-  params:
-    default: [ ]
-  returns:
-    default: [ ]
   routes:
     entry:
-      - { action: feature.pages.attachment_list.actions.openUpload.steps.open, value: default }
+      - { action: feature.pages.attachment_list.actions.openUpload.steps.open }
     exit:
-      - { action: feature.pages.attachment_upload.actions.submit.steps.close, value: default }
+      - { action: feature.pages.attachment_upload.actions.submit.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -44,7 +40,8 @@ ui:
 sources:
   form:
     schemas:
-      - type: cap.services.attachment.schemas.CreateUploadInput
+      - id: createUploadInput
+        type: cap.services.attachment.schemas.CreateUploadInput
         fields:
           - { id: ownerTableName, description: "所有者表名", value: cap.services.attachment.schemas.CreateUploadInput.owner_table_name, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
           - { id: ownerID, description: "所有者 ID", value: cap.services.attachment.schemas.CreateUploadInput.owner_id, type: _types.customs.Id, nullable: false, edit: true, validation: "不得为空；必须为正整数标识，并确保对应记录存在。" }
@@ -57,7 +54,7 @@ sources:
           - { id: visibility, description: "访问级别", value: cap.services.attachment.schemas.CreateUploadInput.visibility, type: data.enums.common.enums.AttachmentVisibility, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
           - { id: replacesID, description: "替换附件 ID", value: cap.services.attachment.schemas.CreateUploadInput.replaces_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
     actions:
-      - { kind: to_params, action: feature.pages.attachment_upload.actions.submit }
+      - { kind: to_params, action: feature.pages.attachment_upload.actions.submit, values: [ sources.form.schemas.createUploadInput ] }
     widgets: [ ui.body.uploadForm ]
 
 actions:

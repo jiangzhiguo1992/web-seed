@@ -11,7 +11,6 @@ info:
   params:
     default:
       - { id: id, type: _types.customs.Id, required: true, description: "字典节点 ID" }
-  returns: { }
   routes:
     entry:
       - { action: feature.pages.dictionary_list.actions.openDetail.steps.navigate, value: default }
@@ -61,17 +60,20 @@ ui:
   aside: [ ]
   body:
     - id: detailWidget
-      summary: "字典节点详情"
-      kind: display
-      widget: _widgets.display.detail.variants.default
-      bind: [ sources.detail ]
-      on_refreshed: feature.pages.dictionary_detail.actions.loadDetail
+      summary: "字典节点详情与操作布局"
+      kind: layout
+      widget: _widgets.layout.flex.variants.column
       container:
-        layout: _widgets.layout.flex.variants.column
         scroll: vertical
         overflow: clip
         stretch: true
       children:
+        - id: detailFields
+          summary: "字典节点详情字段"
+          kind: display
+          widget: _widgets.display.detail.variants.default
+          bind: [ sources.detail ]
+          on_refreshed: feature.pages.dictionary_detail.actions.loadDetail
         - id: childrenTable
           summary: "子字典节点表格"
           kind: display
@@ -103,7 +105,8 @@ ui:
 sources:
   detail:
     schemas:
-      - type: data.entities.dictionary
+      - id: dictionary
+        type: data.entities.dictionary
         fields:
           - { id: code, description: "字典节点唯一编码", value: data.entities.dictionary.code, type: _types.basics.string, nullable: true }
           - { id: name, description: "字典节点展示名称", value: data.entities.dictionary.name, type: _types.basics.string, nullable: false, edit: true, validation: "不得为空；必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
@@ -113,18 +116,20 @@ sources:
           - { id: remark, description: "字典节点业务备注", value: data.entities.dictionary.remark, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
           - { id: parentID, description: "父节点标识，空表示根节点", value: data.entities.dictionary.parent_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
           - { id: createdAt, description: "字典节点创建时间", value: data.entities.dictionary.created_at, type: _types.basics.timestamp.long, nullable: true }
-      - type: cap.services.dictionary.schemas.UpdateDictionaryInput
+      - id: updateDictionaryInput
+        type: cap.services.dictionary.schemas.UpdateDictionaryInput
         fields:
           - { id: extra, description: "扩展元数据", value: cap.services.dictionary.schemas.UpdateDictionaryInput.extra, type: _types.basics.json, nullable: true, edit: true, validation: "可空；填写时必须为合法 JSON 值。" }
     actions:
-      - { kind: by_returns, action: feature.pages.dictionary_detail.actions.loadDetail }
-      - { kind: to_params, action: feature.pages.dictionary_detail.actions.update }
-      - { kind: to_params, action: feature.pages.dictionary_detail.actions.move }
-      - { kind: to_params, action: feature.pages.dictionary_detail.actions.setStatus }
-    widgets: [ ui.body.detailWidget, ui.body.detailWidget.children.updateForm, ui.body.detailWidget.children.moveForm, ui.body.detailWidget.children.statusForm ]
+      - { kind: by_returns, action: feature.pages.dictionary_detail.actions.loadDetail, values: [ sources.detail.schemas.dictionary ] }
+      - { kind: to_params, action: feature.pages.dictionary_detail.actions.update, values: [ sources.detail.schemas.dictionary, sources.detail.schemas.updateDictionaryInput ] }
+      - { kind: to_params, action: feature.pages.dictionary_detail.actions.move, values: [ sources.detail.schemas.dictionary ] }
+      - { kind: to_params, action: feature.pages.dictionary_detail.actions.setStatus, values: [ sources.detail.schemas.dictionary ] }
+    widgets: [ ui.body.detailWidget.children.detailFields, ui.body.detailWidget.children.updateForm, ui.body.detailWidget.children.moveForm, ui.body.detailWidget.children.statusForm ]
   children:
     schemas:
-      - type: cap.services.dictionary.schemas.DictionaryPage
+      - id: dictionaryPage
+        type: cap.services.dictionary.schemas.DictionaryPage
         fields:
           - id: items
             description: "当前页子节点"
@@ -137,7 +142,7 @@ sources:
               - { id: status, description: "字典节点启停状态", value: "cap.services.dictionary.schemas.DictionaryPage.items[].status", type: data.enums.common.enums.DictionaryStatus, nullable: true }
               - { id: sort, description: "同级字典节点排序值", value: "cap.services.dictionary.schemas.DictionaryPage.items[].sort", type: _types.basics.integer.32, nullable: true }
     actions:
-      - { kind: by_returns, action: feature.pages.dictionary_detail.actions.loadChildren }
+      - { kind: by_returns, action: feature.pages.dictionary_detail.actions.loadChildren, values: [ sources.children.schemas.dictionaryPage ] }
     widgets: [ ui.footer.childrenPager, ui.body.detailWidget.children.childrenTable ]
 
 actions:
@@ -165,7 +170,7 @@ actions:
         goto: $end
     used_by:
       - feature.pages.dictionary_detail.info.inits.loadDetail
-      - feature.pages.dictionary_detail.ui.body.detailWidget
+      - feature.pages.dictionary_detail.ui.body.detailWidget.children.detailFields
 
   loadChildren:
     summary: "加载子节点"
@@ -237,7 +242,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: feature.pages.dictionary_detail.ui.body.detailWidget }
+        views: { kind: refresh, target: feature.pages.dictionary_detail.ui.body.detailWidget.children.detailFields }
         goto: refreshChildren
       - id: refreshChildren
         kind: views
@@ -284,7 +289,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: feature.pages.dictionary_detail.ui.body.detailWidget }
+        views: { kind: refresh, target: feature.pages.dictionary_detail.ui.body.detailWidget.children.detailFields }
         goto: refreshChildren
       - id: refreshChildren
         kind: views
@@ -331,7 +336,7 @@ actions:
         input: [ ]
         output: [ ]
         errors: [ ]
-        views: { kind: refresh, target: feature.pages.dictionary_detail.ui.body.detailWidget }
+        views: { kind: refresh, target: feature.pages.dictionary_detail.ui.body.detailWidget.children.detailFields }
         goto: refreshChildren
       - id: refreshChildren
         kind: views

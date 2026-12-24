@@ -8,13 +8,10 @@ do_not:
 
 info:
   name: LoginPage
-  params:
-    default: [ ]
-  returns: { }
   routes:
     entry:
-      - { action: feature.pages.current_account.actions.backToLogin.steps.navigate, value: default }
-      - { action: feature.pages.current_account.actions.logout.steps.navigate, value: default }
+      - { action: feature.pages.current_account.actions.backToLogin.steps.navigate }
+      - { action: feature.pages.current_account.actions.logout.steps.navigate }
     exit:
       - { action: feature.pages.login.actions.back.steps.close }
     pages:
@@ -66,17 +63,19 @@ ui:
 sources:
   form:
     schemas:
-      - type: cap.services.auth.schemas.LoginInput
+      - id: loginInput
+        type: cap.services.auth.schemas.LoginInput
         fields:
           - { id: authType, description: "认证方式", value: cap.services.auth.schemas.LoginInput.auth_type, type: data.enums.account.enums.AuthType, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
           - { id: identifier, description: "账号标识", value: cap.services.auth.schemas.LoginInput.identifier, type: _types.customs.AuthIdentifier, nullable: false, edit: true, validation: "不得为空；必须为合法登录标识且满足格式要求。", autocomplete: username }
           - { id: password, description: "密码", value: cap.services.auth.schemas.LoginInput.password, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。", autocomplete: current-password, secret: true }
     actions:
-      - { kind: to_params, action: feature.pages.login.actions.submit }
+      - { kind: to_params, action: feature.pages.login.actions.submit, values: [ sources.form.schemas.loginInput ] }
     widgets: [ ui.body.passwordForm ]
   verify_code_form:
     schemas:
-      - type: cap.services.verification.schemas.VerifyCodeInput
+      - id: verifyCodeInput
+        type: cap.services.verification.schemas.VerifyCodeInput
         fields:
           - { id: authType, description: "认证方式", value: cap.services.verification.schemas.VerifyCodeInput.auth_type, type: data.enums.account.enums.AuthType, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
           - { id: identifier, description: "账号标识", value: cap.services.verification.schemas.VerifyCodeInput.target, type: _types.customs.VerificationTarget, nullable: false, edit: true, validation: "不得为空；必须为合法的验证码接收目标。", autocomplete: username }
@@ -84,7 +83,7 @@ sources:
           - { id: accountID, description: "账号 ID", value: cap.services.verification.schemas.VerifyCodeInput.account_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
           - { id: code, description: "验证码", value: cap.services.verification.schemas.VerifyCodeInput.code, type: _types.customs.VerificationCode, nullable: false, edit: true, validation: "不得为空；必须为合法验证码。", autocomplete: one-time-code, secret: true }
     actions:
-      - { kind: to_params, action: feature.pages.login.actions.verifyCode }
+      - { kind: to_params, action: feature.pages.login.actions.verifyCode, values: [ sources.verify_code_form.schemas.verifyCodeInput ] }
     widgets: [ ui.body.codeForm ]
 
 actions:

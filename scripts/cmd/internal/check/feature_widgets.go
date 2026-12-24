@@ -8,24 +8,23 @@ import (
 )
 
 type featureWidgetInfo struct {
-	ID              string
-	Path            string
-	Summary         string
-	Kind            string
-	Ref             string
-	Group           string
-	Widget          string
-	Bind            []string
-	Triggers        []map[string]any
-	Enable          string
-	Visible         string
-	OnShowed        string
-	OnHided         string
-	OnRefreshed     string
-	HasContainer    bool
-	ContainerLayout string
-	Children        []*featureWidgetInfo
-	ChildIDs        []string
+	ID           string
+	Path         string
+	Summary      string
+	Kind         string
+	Ref          string
+	Group        string
+	Widget       string
+	Bind         []string
+	Triggers     []map[string]any
+	Enable       string
+	Visible      string
+	OnShowed     string
+	OnHided      string
+	OnRefreshed  string
+	HasContainer bool
+	Children     []*featureWidgetInfo
+	ChildIDs     []string
 }
 
 func parseFeatureWidgets(fd *featureContainerDoc) {
@@ -62,11 +61,8 @@ func parseFeatureWidgets(fd *featureContainerDoc) {
 					w.Triggers = append(w.Triggers, trigger)
 				}
 			}
-			container, hasContainer := asMap(m["container"])
+			_, hasContainer := asMap(m["container"])
 			w.HasContainer = hasContainer
-			if hasContainer {
-				w.ContainerLayout = stringValue(container["layout"])
-			}
 			for _, rawChild := range asList(m["children"]) {
 				child, _ := asMap(rawChild)
 				if child != nil {

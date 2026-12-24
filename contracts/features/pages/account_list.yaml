@@ -9,14 +9,11 @@ do_not:
 
 info:
   name: AccountListPage
-  params:
-    default: [ ]
-  returns: { }
   routes:
     entry:
-      - { action: feature.pages.account_detail.actions.delete.steps.navigate, value: default }
-      - { action: feature.pages.login.actions.submit.steps.navigate, value: default }
-      - { action: feature.pages.not_found.actions.backHome.steps.navigate, value: default }
+      - { action: feature.pages.account_detail.actions.delete.steps.navigate }
+      - { action: feature.pages.login.actions.submit.steps.navigate }
+      - { action: feature.pages.not_found.actions.backHome.steps.navigate }
       - { action: index }
     exit:
       - { action: index }
@@ -91,15 +88,17 @@ ui:
 sources:
   filters:
     schemas:
-      - type: data.entities.account
+      - id: account
+        type: data.entities.account
         fields:
           - { id: status, description: "按账号生命周期状态筛选", value: data.entities.account.status, type: data.enums.account.enums.AccountStatus, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。" }
     actions:
-      - { kind: to_params, action: feature.pages.account_list.actions.loadList }
+      - { kind: to_params, action: feature.pages.account_list.actions.loadList, values: [ sources.filters.schemas.account ] }
     widgets: [ ui.header.filters ]
   list:
     schemas:
-      - type: cap.services.account.schemas.AccountPage
+      - id: accountPage
+        type: cap.services.account.schemas.AccountPage
         fields:
           - id: items
             description: "当前页账号记录"
@@ -112,7 +111,7 @@ sources:
               - { id: status, description: "账号当前状态", value: "cap.services.account.schemas.AccountPage.items[].status", type: data.enums.account.enums.AccountStatus, nullable: true }
               - { id: createdAt, description: "账号创建时间", value: "cap.services.account.schemas.AccountPage.items[].created_at", type: _types.basics.timestamp.long, nullable: true }
     actions:
-      - { kind: by_returns, action: feature.pages.account_list.actions.loadList }
+      - { kind: by_returns, action: feature.pages.account_list.actions.loadList, values: [ sources.list.schemas.accountPage ] }
     widgets: [ ui.footer.pager, ui.body.accountTable ]
 
 actions:

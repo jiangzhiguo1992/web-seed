@@ -14,6 +14,7 @@ import (
 )
 
 var pageWidgetKinds = map[string]bool{
+	"layout":     true,
 	"navigation": true,
 	"input":      true,
 	"display":    true,
@@ -199,31 +200,38 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 		if !pageWidgetKinds[w.Kind] {
 			c.rulef("page-widget-ref", "%s: widget %s has unsupported kind %q", fd.Rel, w.Path, w.Kind)
 		}
-		if _, _, _, ok := splitWidgetRef(w.Ref); !ok {
-			c.rulef("page-widget-ref", "%s: widget %s has invalid widget reference %q", fd.Rel, w.Path, w.Ref)
-		} else if _, _, _, ok := c.resolveWidgetSelection(w.Ref); !ok {
-			c.rulef("page-widget-ref", "%s: widget %s references unknown widget/variant %s", fd.Rel, w.Path, w.Ref)
-		} else if w.Group != w.Kind {
-			c.rulef("page-widget-ref", "%s: widget %s group %s must equal kind %s", fd.Rel, w.Path, w.Group, w.Kind)
-		}
-		if w.Widget == "toast" {
-			c.rulef("page-widget-ref", "%s: widget %s must not render toast directly; open feature.popups.common_toast instead", fd.Rel, w.Path)
-		}
-		if w.Widget == "alert" {
-			c.rulef("page-widget-ref", "%s: widget %s must not render alert directly; declare errors.show kind=alert target feature.popups.common_alert instead", fd.Rel, w.Path)
-		}
-		hasChildren := len(w.ChildIDs) > 0
-		if w.HasContainer != hasChildren {
-			c.featureStructuref(fd.Family, "%s: widget %s container and children must be declared together", fd.Rel, w.Path)
-		}
-		if w.HasContainer && hasChildren {
-			if _, _, _, ok := splitWidgetRef(w.ContainerLayout); !ok {
-				c.rulef("page-widget-ref", "%s: widget %s container.layout must be a full layout widget reference, got %q", fd.Rel, w.Path, w.ContainerLayout)
-			} else if _, _, _, ok := c.resolveWidgetSelection(w.ContainerLayout); !ok {
-				c.rulef("page-widget-ref", "%s: widget %s container.layout references unknown layout widget or variant %s", fd.Rel, w.Path, w.ContainerLayout)
-			} else if group, _, _, _ := splitWidgetRef(w.ContainerLayout); group != "layout" {
-				c.rulef("page-widget-ref", "%s: widget %s container.layout must reference the layout group, got %s", fd.Rel, w.Path, group)
+		if strings.HasPrefix(w.Ref, "feature.iframes.") {
+			target := c.loadFeatureDocs()[w.Ref]
+			if target == nil || target.Family != "iframes" {
+				c.rulef("page-widget-ref", "%s: widget %s references unknown iframe %s", fd.Rel, w.Path, w.Ref)
 			}
+			if w.Kind == "layout" {
+				c.rulef("page-widget-ref", "%s: widget %s kind=layout must reference _widgets.layout, not iframe %s", fd.Rel, w.Path, w.Ref)
+			}
+		} else {
+			if _, _, _, ok := splitWidgetRef(w.Ref); !ok {
+				c.rulef("page-widget-ref", "%s: widget %s has invalid widget reference %q", fd.Rel, w.Path, w.Ref)
+			} else if _, _, _, ok := c.resolveWidgetSelection(w.Ref); !ok {
+				c.rulef("page-widget-ref", "%s: widget %s references unknown widget/variant %s", fd.Rel, w.Path, w.Ref)
+			} else if w.Group != w.Kind {
+				c.rulef("page-widget-ref", "%s: widget %s group %s must equal kind %s", fd.Rel, w.Path, w.Group, w.Kind)
+			}
+			if w.Widget == "toast" {
+				c.rulef("page-widget-ref", "%s: widget %s must not render toast directly; open feature.popups.common_toast instead", fd.Rel, w.Path)
+			}
+			if w.Widget == "alert" {
+				c.rulef("page-widget-ref", "%s: widget %s must not render alert directly; declare errors.show kind=alert target feature.popups.common_alert instead", fd.Rel, w.Path)
+			}
+		}
+		if w.Kind == "layout" {
+			if !w.HasContainer {
+				c.rulef("page-widget-ref", "%s: layout widget %s must declare container", fd.Rel, w.Path)
+			}
+			if len(w.ChildIDs) == 0 {
+				c.rulef("page-widget-ref", "%s: layout widget %s children must contain at least one item", fd.Rel, w.Path)
+			}
+		} else if w.HasContainer || len(w.ChildIDs) > 0 {
+			c.rulef("page-widget-ref", "%s: widget %s may declare container or children only when kind=layout", fd.Rel, w.Path)
 		}
 		for _, tr := range w.Triggers {
 			ref := stringValue(tr["action"])
@@ -271,6 +279,16 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 				}
 			} else if !featureBindInfoSignature(fd, bind) {
 				c.rulef("page-widget-binds", "%s: widget %s bind %s must be sources.<sourceKey> or info.params|returns.<signature>", fd.Rel, w.Path, bind)
+			}
+		}
+		if w.Kind == "display" {
+			if len(w.Bind) == 0 {
+				c.rulef("page-widget-binds", "%s: display widget %s must declare bind to sources", fd.Rel, w.Path)
+			}
+			for _, bind := range w.Bind {
+				if _, ok := featureBindSource(bind); !ok {
+					c.rulef("page-widget-binds", "%s: display widget %s bind %s must reference sources.<sourceKey>", fd.Rel, w.Path, bind)
+				}
 			}
 		}
 	}
@@ -325,6 +343,27 @@ func invalidNaturalLanguageDescription(v string) bool {
 
 func (c *Checker) checkFeatureInfoSignatures(fd *featureContainerDoc) {
 	info := fd.Info
+	for _, direction := range []string{"params", "returns"} {
+		raw, exists := info[direction]
+		if !exists {
+			continue
+		}
+		signatures, ok := asMap(raw)
+		if !ok || len(signatures) == 0 {
+			c.rulef("page-structure", "%s: info.%s must be omitted when empty, not an empty map or signature list", fd.Rel, direction)
+			continue
+		}
+		names := make([]string, 0, len(signatures))
+		for name := range signatures {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			if len(asList(signatures[name])) == 0 {
+				c.rulef("page-structure", "%s: info.%s.%s must not be an empty signature; omit info.%s when it has no items", fd.Rel, direction, name, direction)
+			}
+		}
+	}
 	for _, raw := range asList(info["inits"]) {
 		ref := stringValue(raw)
 		if !strings.HasPrefix(ref, fd.ID+".actions.") || c.featureAction(fd, ref) == nil {
@@ -649,6 +688,30 @@ func (c *Checker) checkFeatureInfoRoutes() {
 			}
 			if notFound := stringValue(routes["not_found"]); notFound != "" {
 				add(notFound, "entry", "*", "")
+			}
+		}
+	}
+	// 通过 page_widget.widget 嵌入的 iframe 与宿主一起打开/关闭：
+	// 其 entry/exit 继承宿主（可传递）的 entry/exit；若另有 iframe_in/out
+	// 独立打开关闭，前面的扫描已把自身 action 引用加入并集。
+	for changed := true; changed; {
+		changed = false
+		for parentID, parent := range docs {
+			for _, w := range parent.Widgets {
+				childID := w.Ref
+				if !strings.HasPrefix(childID, "feature.iframes.") || childID == parentID || docs[childID] == nil {
+					continue
+				}
+				for _, key := range []string{"entry", "exit"} {
+					before := len(rows[childID][key])
+					inherited := append([]featureRefRow(nil), rows[parentID][key]...)
+					for _, row := range inherited {
+						add(childID, key, row.A, row.B)
+					}
+					if len(rows[childID][key]) != before {
+						changed = true
+					}
+				}
 			}
 		}
 	}

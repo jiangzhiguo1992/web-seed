@@ -156,16 +156,15 @@ func TestContractTemplateReworkConstraints(t *testing.T) {
 		}
 
 		input := requireField(t, schema.Nodes["page_widget"], "kind")
-		if !input.Required || fmt.Sprint(input.Enum) != "[navigation input display action feedback]" {
+		if !input.Required || fmt.Sprint(input.Enum) != "[layout navigation input display action feedback]" {
 			t.Fatalf("%s page_widget.kind must be required enum: %+v", typ, input)
 		}
 		requireOrder(t, schema.Nodes["page_widget"], "id", "summary", "kind", "widget")
 		container := requireField(t, schema.Nodes["page_widget"], "container")
-		layout := requireField(t, container.Fields, "layout")
-		if !layout.Required {
-			t.Fatalf("%s container.layout must be required: %+v", typ, layout)
+		if _, ok := contractspec.FindField(container.Fields, "layout"); ok {
+			t.Fatalf("%s container.layout must be removed: %+v", typ, container)
 		}
-		requireOrder(t, container.Fields, "layout", "scroll")
+		requireOrder(t, container.Fields, "scroll", "overflow", "stretch")
 	}
 	pages, _, err := contractspec.LoadSchemaByType(root, "feature.pages")
 	if err != nil {

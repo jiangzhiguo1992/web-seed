@@ -8,15 +8,11 @@ do_not:
 
 info:
   name: DictionaryImportPage
-  params:
-    default: [ ]
-  returns:
-    default: [ ]
   routes:
     entry:
-      - { action: feature.pages.dictionary_list.actions.openImport.steps.open, value: default }
+      - { action: feature.pages.dictionary_list.actions.openImport.steps.open }
     exit:
-      - { action: feature.pages.dictionary_import.actions.submit.steps.close, value: default }
+      - { action: feature.pages.dictionary_import.actions.submit.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -44,11 +40,12 @@ ui:
 sources:
   form:
     schemas:
-      - type: _types.structures.object
+      - id: importInput
+        type: _types.structures.object
         fields:
           - { id: input, description: "导入内容", value: _types.structures.object.input, type: cap.services.dictionary.schemas.DictionaryImportInput, nullable: false, edit: true, validation: "不得为空；必须满足字段说明对应的类型与格式要求。" }
     actions:
-      - { kind: to_params, action: feature.pages.dictionary_import.actions.submit }
+      - { kind: to_params, action: feature.pages.dictionary_import.actions.submit, values: [ sources.form.schemas.importInput ] }
     widgets: [ ui.body.importForm ]
 
 actions:

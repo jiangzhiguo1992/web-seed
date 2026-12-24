@@ -81,7 +81,7 @@ func (c *Checker) checkFeatureFieldSensitivity(fd *featureContainerDoc) {
 			if stringValue(binding["kind"]) != "by_returns" {
 				continue
 			}
-			action := c.featureSourceAction(fd, stringValue(binding["action"]))
+			action := c.featureAction(fd, stringValue(binding["action"]))
 			if action == nil {
 				continue
 			}
@@ -192,17 +192,18 @@ func featureSourcePathSegment(segment string) (string, int, bool) {
 }
 
 // featureSourceFieldType 解析 schemas[].type 下的字段或嵌套字段路径，例如 items[].id。
-func featureSourceFieldType(c *Checker, fd *featureContainerDoc, source map[string]any, typ, path string) (string, bool, bool) {
+func featureSourceFieldType(c *Checker, fd *featureContainerDoc, key, schemaID string, source map[string]any, typ, path string) (string, bool, bool) {
 	if typ == "_types.structures.object" {
 		if strings.ContainsAny(path, ".[]") {
 			return "", false, false
 		}
+		valuePath := featureSourceSchemaValue(key, schemaID)
 		for _, raw := range asList(source["actions"]) {
 			binding, _ := asMap(raw)
-			if stringValue(binding["kind"]) != "to_params" {
+			if stringValue(binding["kind"]) != "to_params" || !containsString(stringList(binding["values"]), valuePath) {
 				continue
 			}
-			action := c.featureSourceAction(fd, stringValue(binding["action"]))
+			action := c.featureAction(fd, stringValue(binding["action"]))
 			if action == nil {
 				continue
 			}
@@ -251,7 +252,26 @@ func featureSourceStructuredType(typ string) bool {
 	return strings.HasPrefix(t, "List<") || strings.HasPrefix(t, "Map<") || strings.HasPrefix(t, "_types.structures.") || strings.HasPrefix(t, "data.entities.") || strings.HasPrefix(t, "cap.services.")
 }
 
-// checkFeatureSource 校验 sources.<key>：字段树对账 schema 类型、嵌套字段、动作 params/returns 与 sources.actions.kind。
+type featureSourceSchemaInfo struct {
+	ID        string
+	Type      string
+	TopFields map[string]map[string]any
+}
+
+func featureSourceSchemaValue(sourceKey, schemaID string) string {
+	return "sources." + sourceKey + ".schemas." + schemaID
+}
+
+func parseFeatureSourceSchemaValue(value string) (string, string, bool) {
+	parts := strings.Split(value, ".")
+	if len(parts) != 4 || parts[0] != "sources" || parts[2] != "schemas" || parts[1] == "" || parts[3] == "" {
+		return "", "", false
+	}
+	return parts[1], parts[3], true
+}
+
+// checkFeatureSource 校验 sources.<key>：字段树对账 schema 类型与嵌套字段，
+// actions.values 显式引用本来源 schema，并与动作 params/returns 双向对账。
 func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source map[string]any) {
 	schemas := asList(source["schemas"])
 	if len(schemas) == 0 {
@@ -259,10 +279,9 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 		return
 	}
 	seenField := map[string]bool{}
-	schemaTypes := []string{}
-	topByID := map[string]map[string]any{}
-	var walkFields func(schemaType string, fields []any)
-	walkFields = func(schemaType string, fields []any) {
+	schemaByID := map[string]featureSourceSchemaInfo{}
+	var walkFields func(schemaID, schemaType string, fields []any)
+	walkFields = func(schemaID, schemaType string, fields []any) {
 		for _, rawField := range fields {
 			item, _ := asMap(rawField)
 			if item == nil {
@@ -272,7 +291,7 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 			value := stringValue(item["value"])
 			declaredType := stringValue(item["type"])
 			if id == "" || value == "" {
-				c.rulef("page-widget-binds", "%s: source %s schemas.%s fields require id and value", fd.Rel, key, schemaType)
+				c.rulef("page-widget-binds", "%s: source %s schemas.%s fields require id and value", fd.Rel, key, schemaID)
 				continue
 			}
 			if seenField[id] {
@@ -290,7 +309,7 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 				c.rulef("page-widget-binds", "%s: source %s field %s value %s must be %s followed by a field path", fd.Rel, key, id, value, prefix)
 				continue
 			}
-			actualType, nullable, ok := featureSourceFieldType(c, fd, source, schemaType, sourceName)
+			actualType, nullable, ok := featureSourceFieldType(c, fd, key, schemaID, source, schemaType, sourceName)
 			if !ok {
 				c.rulef("page-widget-binds", "%s: source %s field %s value %s must reference a field that exists in %s", fd.Rel, key, id, value, schemaType)
 				continue
@@ -314,88 +333,146 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 				if !featureSourceStructuredType(actualType) {
 					c.rulef("page-widget-binds", "%s: source %s field %s type %s is not structured and cannot declare nested fields", fd.Rel, key, id, actualType)
 				}
-				walkFields(schemaType, nested)
+				walkFields(schemaID, schemaType, nested)
 			}
 		}
 	}
 	for _, rawSchema := range schemas {
 		schema, _ := asMap(rawSchema)
+		schemaID := stringValue(schema["id"])
 		typ := stringValue(schema["type"])
 		fields := asList(schema["fields"])
-		if typ == "" || len(fields) == 0 {
-			c.rulef("page-widget-binds", "%s: source %s schema requires type and fields", fd.Rel, key)
+		if schemaID == "" || typ == "" || len(fields) == 0 {
+			c.rulef("page-widget-binds", "%s: source %s schema requires id, type and fields", fd.Rel, key)
 			continue
 		}
-		schemaTypes = append(schemaTypes, typ)
+		if _, duplicate := schemaByID[schemaID]; duplicate {
+			continue
+		}
+		top := map[string]map[string]any{}
 		for _, rawField := range fields {
 			field, _ := asMap(rawField)
 			if id := stringValue(field["id"]); id != "" {
-				if _, exists := topByID[id]; !exists {
-					topByID[id] = field
+				if _, exists := top[id]; !exists {
+					top[id] = field
 				}
 			}
 		}
-		walkFields(typ, fields)
+		schemaByID[schemaID] = featureSourceSchemaInfo{ID: schemaID, Type: typ, TopFields: top}
+		walkFields(schemaID, typ, fields)
 	}
+	c.checkFeatureSourceBindings(fd, key, source, schemaByID)
+}
 
+func (c *Checker) checkFeatureSourceBindings(fd *featureContainerDoc, key string, source map[string]any, schemaByID map[string]featureSourceSchemaInfo) {
+	referenced := map[string]bool{}
 	for _, raw := range asList(source["actions"]) {
 		binding, _ := asMap(raw)
 		if binding == nil {
 			continue
 		}
 		actionRef := stringValue(binding["action"])
-		action := c.featureSourceAction(fd, actionRef)
+		kind := stringValue(binding["kind"])
+		if kind != "to_params" && kind != "by_returns" {
+			c.rulef("page-widget-binds", "%s: source %s action binding kind %q must be to_params or by_returns", fd.Rel, key, kind)
+		}
+		action := c.featureAction(fd, actionRef)
 		if action == nil {
-			// sources.actions 只做参数方向的数据链校验，不校验 action 引用本身。
+			c.rulef("page-widget-binds", "%s: source %s action binding references unknown local action %s", fd.Rel, key, actionRef)
+		}
+		selected := []featureSourceSchemaInfo{}
+		seenValue := map[string]bool{}
+		for _, value := range stringList(binding["values"]) {
+			valueKey, schemaID, ok := parseFeatureSourceSchemaValue(value)
+			if !ok {
+				c.rulef("page-widget-binds", "%s: source %s action %s values entry %s must be a full sources.<sourceKey>.schemas.<id> path", fd.Rel, key, actionRef, value)
+				continue
+			}
+			if valueKey != key {
+				c.rulef("page-widget-binds", "%s: source %s action %s values entry %s must stay within source %s", fd.Rel, key, actionRef, value, key)
+				continue
+			}
+			schema, exists := schemaByID[schemaID]
+			if !exists {
+				c.rulef("page-widget-binds", "%s: source %s action %s values entry %s references unknown schema %s", fd.Rel, key, actionRef, value, schemaID)
+				continue
+			}
+			referenced[schemaID] = true
+			if !seenValue[value] {
+				seenValue[value] = true
+				selected = append(selected, schema)
+			}
+		}
+		if action == nil || (kind != "to_params" && kind != "by_returns") {
 			continue
 		}
-		actionReturns := featureParamList(action, "returns")
-		switch stringValue(binding["kind"]) {
+		switch kind {
 		case "to_params":
+			matchedParam := map[string]bool{}
+			for _, schema := range selected {
+				matchedSchema := false
+				for _, param := range featureParamList(action, "params") {
+					paramID := stringValue(param["id"])
+					if paramID == "" {
+						continue
+					}
+					field, exists := schema.TopFields[paramID]
+					if !exists {
+						continue
+					}
+					matchedParam[paramID] = true
+					matchedSchema = true
+					fieldType := stringValue(field["type"])
+					paramType := stringValue(param["type"])
+					if fieldType != "" && paramType != "" && !featureTypesCompatible(c, fieldType, paramType) {
+						c.rulef("page-widget-binds", "%s: source %s field %s type %s does not match action %s param %s type %s", fd.Rel, key, paramID, fieldType, actionRef, paramID, paramType)
+					}
+				}
+				if !matchedSchema {
+					c.rulef("page-widget-binds", "%s: source %s schema %s in values does not provide any param of action %s", fd.Rel, key, schema.ID, actionRef)
+				}
+			}
 			for _, param := range featureParamList(action, "params") {
 				paramID := stringValue(param["id"])
-				if paramID == "" {
-					continue
-				}
-				field, exists := topByID[paramID]
-				if !exists {
-					if featureParamRequired(param) {
-						c.rulef("page-widget-binds", "%s: source %s schemas are missing required action param %s", fd.Rel, key, paramID)
-					}
-					continue
-				}
-				fieldType := stringValue(field["type"])
-				paramType := stringValue(param["type"])
-				if fieldType != "" && paramType != "" && !featureTypesCompatible(c, fieldType, paramType) {
-					c.rulef("page-widget-binds", "%s: source %s field %s type %s does not match action %s param %s type %s", fd.Rel, key, paramID, fieldType, actionRef, paramID, paramType)
+				if paramID != "" && featureParamRequired(param) && !matchedParam[paramID] {
+					c.rulef("page-widget-binds", "%s: source %s schemas are missing required action param %s for %s", fd.Rel, key, paramID, actionRef)
 				}
 			}
 		case "by_returns":
-			for _, ret := range actionReturns {
-				retType := strings.TrimSpace(stringValue(ret["type"]))
-				if retType == "" {
-					continue
-				}
-				matched := false
-				for _, schemaType := range schemaTypes {
-					if featureTypesCompatible(c, retType, schemaType) {
-						matched = true
-						break
+			matchedReturn := map[string]bool{}
+			returns := featureParamList(action, "returns")
+			for _, schema := range selected {
+				matchedSchema := false
+				for _, ret := range returns {
+					retID := stringValue(ret["id"])
+					retType := strings.TrimSpace(stringValue(ret["type"]))
+					if retType == "" || retID == "" {
+						continue
+					}
+					if featureTypesCompatible(c, retType, schema.Type) {
+						matchedReturn[retID] = true
+						matchedSchema = true
 					}
 				}
-				if !matched {
-					c.rulef("page-widget-binds", "%s: source %s action %s return %s type %s has no corresponding schemas item", fd.Rel, key, actionRef, stringValue(ret["id"]), retType)
+				if !matchedSchema {
+					c.rulef("page-widget-binds", "%s: source %s schema %s type %s in values has no corresponding return in action %s", fd.Rel, key, schema.ID, schema.Type, actionRef)
 				}
 			}
-		default:
-			c.rulef("page-widget-binds", "%s: source %s action binding kind %q must be to_params or by_returns", fd.Rel, key, stringValue(binding["kind"]))
+			for _, ret := range returns {
+				retID := stringValue(ret["id"])
+				retType := strings.TrimSpace(stringValue(ret["type"]))
+				if retID == "" || retType == "" {
+					continue
+				}
+				if !matchedReturn[retID] {
+					c.rulef("page-widget-binds", "%s: source %s action %s return %s type %s has no corresponding schemas item in values", fd.Rel, key, actionRef, retID, retType)
+				}
+			}
 		}
 	}
-}
-
-func (c *Checker) featureSourceAction(fd *featureContainerDoc, ref string) map[string]any {
-	if action := c.featureAction(fd, ref); action != nil {
-		return action
+	for schemaID := range schemaByID {
+		if !referenced[schemaID] {
+			c.rulef("page-widget-binds", "%s: source %s schema %s is not referenced by any sources.actions.values", fd.Rel, key, schemaID)
+		}
 	}
-	return c.featureActionByFullID(ref)
 }

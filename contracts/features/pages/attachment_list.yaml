@@ -11,7 +11,6 @@ info:
   params:
     default:
       - { id: id, type: _types.customs.Id, required: true, description: "所属账号 ID" }
-  returns: { }
   routes:
     entry:
       - { action: feature.pages.account_detail.actions.openAttachments.steps.navigate, value: default }
@@ -70,7 +69,8 @@ ui:
 sources:
   list:
     schemas:
-      - type: cap.services.attachment.schemas.AttachmentPage
+      - id: attachmentPage
+        type: cap.services.attachment.schemas.AttachmentPage
         fields:
           - id: items
             description: "当前页附件记录"
@@ -85,7 +85,7 @@ sources:
               - { id: visibility, description: "附件访问级别：私有或公开", value: "cap.services.attachment.schemas.AttachmentPage.items[].visibility", type: data.enums.common.enums.AttachmentVisibility, nullable: true }
               - { id: createdAt, description: "附件创建时间", value: "cap.services.attachment.schemas.AttachmentPage.items[].created_at", type: _types.basics.timestamp.long, nullable: true }
     actions:
-      - { kind: by_returns, action: feature.pages.attachment_list.actions.loadList }
+      - { kind: by_returns, action: feature.pages.attachment_list.actions.loadList, values: [ sources.list.schemas.attachmentPage ] }
     widgets: [ ui.footer.pager, ui.body.attachmentTable ]
 
 actions:

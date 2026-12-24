@@ -253,13 +253,13 @@
 | feature.flows | flow-refs | flow-refs | 0 | 0 |
 | feature.flows | flow-data-boundary | flow-data-boundary | 0 | 0 |
 | feature.iframes | iframe-structure | iframe-structure | 1 | 0 |
-| feature.pages | page-structure | page-structure, schema.unique, schema.range | 1 | 1 |
+| feature.pages | page-structure | page-structure, schema.unique, schema.range | 2 | 2 |
 | feature.pages | page-copy | page-copy | 0 | 1 |
 | feature.pages | page-widget-registry | page-widget-registry | 1 | 0 |
 | feature.pages | page-widget-renderer | page-widget-renderer | 1 | 0 |
 | feature.pages | widget-render-interface | widget-render-interface | 3 | 0 |
-| feature.pages | page-widget-ref | page-widget-ref | 0 | 1 |
-| feature.pages | page-widget-binds | page-widget-binds | 6 | 1 |
+| feature.pages | page-widget-ref | page-widget-ref | 2 | 1 |
+| feature.pages | page-widget-binds | page-widget-binds | 7 | 1 |
 | feature.pages | page-widget-binding | page-widget-binding | 1 | 0 |
 | feature.pages | page-field-binding | page-field-binding | 0 | 1 |
 | feature.pages | page-action-steps | page-action-steps | 2 | 0 |

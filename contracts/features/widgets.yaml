@@ -56,7 +56,8 @@ widgets:
     flex:
       default: [ ]
       row: [ ]
-      column: [ ]
+      column:
+        - feature.pages.dictionary_detail.ui.body.detailWidget
       col: [ ]
       wrap: [ ]
       between: [ ]
@@ -177,7 +178,7 @@ widgets:
         - feature.pages.attachment_detail.ui.body.downloadWidget
         - feature.pages.current_account.ui.body.accountInfo
         - feature.pages.dictionary_code_detail.ui.body.detailWidget
-        - feature.pages.dictionary_detail.ui.body.detailWidget
+        - feature.pages.dictionary_detail.ui.body.detailWidget.children.detailFields
       card: [ ]
       stat: [ ]
     chart:
@@ -196,12 +197,7 @@ widgets:
       default: [ ]
     text:
       default: [ ]
-      body:
-        - feature.iframes.attachment_guide.ui.guideText
-        - feature.pages.not_found.ui.body.titleCopy
-        - feature.popups.account_delete_confirm.ui.descriptionCopy
-        - feature.popups.account_delete_confirm.ui.titleCopy
-        - feature.popups.account_filter_drawer.ui.titleCopy
+      body: [ ]
       body_muted: [ ]
     badge:
       default: [ ]
@@ -241,8 +237,11 @@ widgets:
       detail: [ ]
       button: [ ]
     empty_state:
-      default: [ ]
-      not_found: [ ]
+      default:
+        - feature.iframes.attachment_guide.ui.guideCopy
+        - feature.popups.account_delete_confirm.ui.deleteWarning
+      not_found:
+        - feature.pages.not_found.ui.body.notFoundState
       success: [ ]
       error: [ ]
       forbidden: [ ]
@@ -275,7 +274,6 @@ widgets:
         - feature.popups.account_filter_drawer.ui.applyBtn
         - feature.popups.common_alert.ui.closeBtn
       secondary:
-        - feature.iframes.attachment_guide.ui.closeBtn
         - feature.pages.account_create.ui.footer.backBtn
         - feature.pages.account_detail.ui.footer.activateBtn
         - feature.pages.account_detail.ui.header.attachmentsBtn
@@ -285,7 +283,6 @@ widgets:
         - feature.pages.account_list.ui.nav.currentAccountNav
         - feature.pages.account_list.ui.nav.dictionaryNav
         - feature.pages.account_security.ui.footer.backBtn
-        - feature.pages.attachment_detail.ui.body.guideBtn
         - feature.pages.attachment_detail.ui.footer.backBtn
         - feature.pages.attachment_detail.ui.footer.failBtn
         - feature.pages.attachment_list.ui.header.backBtn

@@ -12,14 +12,12 @@ info:
   params:
     default:
       - { id: id, type: _types.customs.Id, required: true, description: "账号 ID" }
-  returns:
-    default: [ ]
   routes:
     entry:
       - { action: feature.pages.account_detail.actions.openDeleteConfirm.steps.open, value: default }
     exit:
-      - { action: feature.popups.account_delete_confirm.actions.cancel.steps.close, value: default }
-      - { action: feature.popups.account_delete_confirm.actions.confirm.steps.close, value: default }
+      - { action: feature.popups.account_delete_confirm.actions.cancel.steps.close }
+      - { action: feature.popups.account_delete_confirm.actions.confirm.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -46,14 +44,10 @@ ui:
       - event: click
         action: feature.popups.account_delete_confirm.actions.confirm
         summary: "确认删除"
-  - id: titleCopy
-    summary: "删除确认标题"
-    kind: display
-    widget: _widgets.display.text.variants.body
-  - id: descriptionCopy
-    summary: "删除确认说明"
-    kind: display
-    widget: _widgets.display.text.variants.body
+  - id: deleteWarning
+    summary: "删除账号不可恢复的确认提示"
+    kind: feedback
+    widget: _widgets.feedback.empty_state.variants.default
 
 sources: { }
 

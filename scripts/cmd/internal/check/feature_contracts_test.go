@@ -59,11 +59,11 @@ func TestFeatureContractHardGates(t *testing.T) {
 		{"contracts/features/flows/account.yaml", "platform.rbac.permissions.accountUpdate", "platform.rbac.permissions.accountDelete"},
 		{"contracts/features/flows/account.yaml", "code: 60007", "code: 99999"},
 		{"contracts/features/pages/account_create.yaml", "- feature.pages.account_create.ui.body.createForm", "- feature.pages.nope.ui.body.createForm"},
-		{"contracts/features/pages/login.yaml", "      - type: cap.services.auth.schemas.LoginInput", "      - type: _types.basics.string"},
+		{"contracts/features/pages/login.yaml", "        type: cap.services.auth.schemas.LoginInput", "        type: _types.basics.string"},
 		{"contracts/features/pages/login.yaml", "        goto: call\n      - id: call", "        async: {open: true, goto: read_device}\n        goto: call\n      - id: call"},
 		{"contracts/features/pages/login.yaml", "        kind: providers", "        kind: perm"},
 		{"contracts/features/pages/not_found.yaml", "  header: [ ]\n", "  header:\n    - id: backBtn\n      summary: \"重复的页脚按钮 ID\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, action: feature.pages.not_found.actions.back, summary: \"返回上一页\" }\n"},
-		{"contracts/features/pages/attachment_detail.yaml", "views: {kind: iframe_in, target: feature.iframes.attachment_guide}", "views: {kind: iframe_in, target: feature.pages.account_list}"},
+		{"contracts/features/pages/attachment_detail.yaml", "views: { kind: page_in, target: feature.pages.attachment_list }", "views: { kind: page_in, target: feature.pages.nope }"},
 		{"contracts/features/popups/account_filter_drawer.yaml", "owner_client: platform.registry.clients.admin", "owner_client: platform.registry.clients.ghost"},
 		{"contracts/features/topics.yaml", "- feature.popups.account_delete_confirm.actions.confirm.steps.notify", "- feature.pages.not_found.actions.backHome.steps.nope"},
 		{"contracts/features/widgets.yaml", "feature.pages.account_detail.ui.body.detailFields", "feature.pages.nope.ui.body.unknown"},
@@ -274,8 +274,8 @@ func TestFeaturePageSchemaReworkEnforcement(t *testing.T) {
 		},
 		{
 			"contracts/features/pages/not_found.yaml",
-			"    - id: titleCopy\n      summary: \"404 提示标题\"\n      kind: display\n      widget: _widgets.display.text.variants.body\n",
-			"    - id: titleCopy\n      summary: \"404 提示标题\"\n      kind: display\n      widget: _widgets.display.text.variants.body\n      container:\n        layout: _widgets.page.page.variants.default\n        scroll: none\n        overflow: clip\n        stretch: false\n      children:\n        - id: extraCopy\n          summary: \"附加提示\"\n          kind: display\n          widget: _widgets.display.text.variants.body\n          bind: [ info.params.default ]\n",
+			"    - id: notFoundState\n      summary: \"页面不存在时的空态提示\"\n      kind: feedback\n      widget: _widgets.feedback.empty_state.variants.not_found\n",
+			"    - id: notFoundState\n      summary: \"页面不存在时的空态提示\"\n      kind: feedback\n      widget: _widgets.feedback.empty_state.variants.not_found\n      container:\n        scroll: none\n        overflow: clip\n        stretch: false\n      children:\n        - id: extraCopy\n          summary: \"附加提示\"\n          kind: feedback\n          widget: _widgets.feedback.empty_state.variants.default\n",
 		},
 	}
 	errs := mutateFeatureRepo(t, mutations)
@@ -287,7 +287,7 @@ func TestFeaturePageSchemaReworkEnforcement(t *testing.T) {
 		"when inputs contains ghost which is not declared in step.input",
 		"providers step provider must be a natural-language step description",
 		"providers step requires non-empty provider description",
-		"container.layout must reference the layout group",
+		"widget ui.body.notFoundState may declare container or children only when kind=layout",
 		"must not render toast directly; open feature.popups.common_toast instead",
 	} {
 		if !strings.Contains(joined, want) {

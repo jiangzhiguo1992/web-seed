@@ -181,12 +181,60 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 	if notFound, _ := routes["not_found"].(string); notFound != "" && docs[notFound] != nil {
 		addKV(get(notFound).entry, "*", "")
 	}
+	// 内联页面通过 page_widget.widget 嵌入宿主：与宿主一起打开/关闭时，
+	// entry/exit 继承宿主的路由（可传递）；iframe_in/out 独立打开关闭的引用已在上面并入。
+	for changed := true; changed; {
+		changed = false
+		for parentID, parent := range docs {
+			for childID := range embeddedIframeRefs(parent.doc["ui"]) {
+				if childID == parentID || docs[childID] == nil {
+					continue
+				}
+				for _, edge := range []struct {
+					from, to map[string]bool
+				}{
+					{get(parentID).entry, get(childID).entry},
+					{get(parentID).exit, get(childID).exit},
+				} {
+					before := len(edge.to)
+					for key := range edge.from {
+						edge.to[key] = true
+					}
+					if len(edge.to) != before {
+						changed = true
+					}
+				}
+			}
+		}
+	}
 	out := map[string]PageRefs{}
 	for id := range docs {
 		s := get(id)
 		out[id] = PageRefs{Entry: pageRefsFromSet(s.entry), Exit: pageRefsFromSet(s.exit), Pages: pageRefsFromSet(s.pages), Iframes: pageRefsFromSet(s.iframes), Popups: pageRefsFromSet(s.popups)}
 	}
 	return out, files, nil
+}
+
+func embeddedIframeRefs(raw any) map[string]bool {
+	out := map[string]bool{}
+	var walk func(any)
+	walk = func(value any) {
+		switch typed := value.(type) {
+		case map[string]any:
+			if ref, _ := typed["widget"].(string); strings.HasPrefix(ref, "feature.iframes.") {
+				out[ref] = true
+			}
+			for _, child := range typed {
+				walk(child)
+			}
+		case []any:
+			for _, child := range typed {
+				walk(child)
+			}
+		}
+	}
+	walk(raw)
+	return out
 }
 
 func indexPageID(root string, routes map[string]any) string {

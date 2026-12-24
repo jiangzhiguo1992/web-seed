@@ -454,9 +454,6 @@ stability: draft
 do_not: ["page"]
 info:
   name: ScaffoldPage
-  params:
-    default: []
-  returns: {}
   routes:
     entry: []
     exit: []
@@ -489,10 +486,10 @@ ui:
   nav: []
   aside: []
   body:
-    - id: titleCopy
-      summary: "标题"
-      kind: display
-      widget: _widgets.display.text.variants.body
+    - id: emptyState
+      summary: "页面空态提示"
+      kind: feedback
+      widget: _widgets.feedback.empty_state.variants.default
 sources: {}
 actions:
   load:
@@ -778,9 +775,6 @@ stability: draft
 do_not: ["page"]
 info:
   name: ScaffoldPage
-  params:
-    default: []
-  returns: {}
   routes:
     entry: []
     exit: []
@@ -813,10 +807,10 @@ ui:
   nav: []
   aside: []
   body:
-    - id: titleCopy
-      summary: "标题"
-      kind: display
-      widget: _widgets.display.text.variants.body
+    - id: emptyState
+      summary: "页面空态提示"
+      kind: feedback
+      widget: _widgets.feedback.empty_state.variants.default
 sources: {}
 actions:
   load:

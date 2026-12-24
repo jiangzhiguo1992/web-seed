@@ -29,8 +29,8 @@ func TestFeatureContractRewriteTemplateShape(t *testing.T) {
 		requireOrder(t, topics.ItemFields, "topic", "consumer")
 		params := requireField(t, info.Fields, "params")
 		returns := requireField(t, info.Fields, "returns")
-		if !params.Required || !returns.Required {
-			t.Fatalf("%s info.params/info.returns must be required: %+v %+v", typ, params, returns)
+		if params.Required || returns.Required {
+			t.Fatalf("%s info.params/info.returns must be optional so empty signatures are omitted: %+v %+v", typ, params, returns)
 		}
 
 		node := schema.Nodes["page_widget"]
@@ -53,10 +53,30 @@ func TestFeatureContractRewriteTemplateShape(t *testing.T) {
 		if _, ok := contractspec.FindField(container.Fields, "items"); ok {
 			t.Fatalf("%s container.items must be removed", typ)
 		}
+		if _, ok := contractspec.FindField(container.Fields, "layout"); ok {
+			t.Fatalf("%s container.layout must move to page_widget.kind=layout", typ)
+		}
+		widget := requireField(t, node, "widget")
+		if !strings.Contains(widget.Pattern, "feature\\.iframes") || !strings.Contains(widget.Pattern, "layout") {
+			t.Fatalf("%s page_widget.widget must accept _widgets.layout and feature.iframes refs: %+v", typ, widget)
+		}
 
 		sources := requireField(t, schema.Fields, "sources")
+		schemas := requireField(t, sources.ItemFields, "schemas")
+		schemaID := requireField(t, schemas.ItemFields, "id")
+		if !schemaID.Required || schemaID.Pattern != "^[a-z][a-zA-Z0-9]*$" {
+			t.Fatalf("%s source schema id must be required lowerCamelCase: %+v", typ, schemaID)
+		}
+		requireOrder(t, schemas.ItemFields, "id", "type", "fields")
 		sourceActions := requireField(t, sources.ItemFields, "actions")
-		requireOrder(t, sourceActions.ItemFields, "kind", "action")
+		requireOrder(t, sourceActions.ItemFields, "kind", "action", "values")
+		values := requireField(t, sourceActions.ItemFields, "values")
+		if !values.Required || !values.Unique || values.MinItems == nil || fmt.Sprint(values.MinItems) != "1" {
+			t.Fatalf("%s sources.actions.values must be a required unique non-empty list: %+v", typ, values)
+		}
+		if values.Pattern != "^sources\\.[a-z][a-z0-9_]*\\.schemas\\.[a-z][a-zA-Z0-9]*$" {
+			t.Fatalf("%s sources.actions.values must use full source-to-schema paths: %q", typ, values.Pattern)
+		}
 		if _, ok := contractspec.FindField(sourceActions.ItemFields, "field"); ok {
 			t.Fatalf("%s sources.actions.field must be removed", typ)
 		}
@@ -281,28 +301,69 @@ func TestFeatureTopicTruthAndDataChain(t *testing.T) {
 }
 
 func TestFeatureSourceDataChainBoundaries(t *testing.T) {
-	t.Run("sources.actions does not validate action reference", func(t *testing.T) {
+	t.Run("sources.actions must reference a local action", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/pages/account_detail.yaml", "      - { kind: by_returns, action: feature.pages.account_detail.actions.loadDetail }", "      - { kind: by_returns, action: feature.pages.account_detail.actions.ghost }"},
+			{"contracts/features/pages/account_detail.yaml", "      - { kind: by_returns, action: feature.pages.account_detail.actions.loadDetail, values: [ sources.detail.schemas.account ] }", "      - { kind: by_returns, action: feature.pages.account_detail.actions.ghost, values: [ sources.detail.schemas.account ] }"},
 		})
-		if len(errs) != 0 {
-			t.Fatalf("sources.actions must only validate parameters, got:\n%s", strings.Join(errs, "\n"))
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "[page-widget-binds]") || !strings.Contains(joined, "unknown local action feature.pages.account_detail.actions.ghost") {
+			t.Fatalf("unknown local action must be rejected, got:\n%s", joined)
 		}
 	})
-	t.Run("by_returns allows schema items beyond action returns", func(t *testing.T) {
+	t.Run("sources.actions.values must resolve to an existing schema", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/pages/account_detail.yaml", "          - { id: updatedAt, description: \"账号资料最近更新时间\", value: data.entities.account.updated_at, type: _types.basics.timestamp.long, nullable: true }\n", "          - { id: updatedAt, description: \"账号资料最近更新时间\", value: data.entities.account.updated_at, type: _types.basics.timestamp.long, nullable: true }\n      - type: cap.services.account.schemas.AccountPage\n        fields:\n          - { id: pageLimit, description: \"当前分页大小\", value: cap.services.account.schemas.AccountPage.limit, type: _types.customs.PageLimit, nullable: false }\n"},
+			{"contracts/features/pages/account_detail.yaml", "values: [ sources.detail.schemas.account ]", "values: [ sources.detail.schemas.ghost ]"},
 		})
-		if len(errs) != 0 {
-			t.Fatalf("extra source schema item must be allowed, got:\n%s", strings.Join(errs, "\n"))
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "references unknown schema ghost") {
+			t.Fatalf("dangling schema value must be rejected, got:\n%s", joined)
+		}
+	})
+	t.Run("sources.actions.values cannot cross source keys", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/account_detail.yaml", "values: [ sources.detail.schemas.account ]", "values: [ sources.form.schemas.suspendAccountInput ]"},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "must stay within source detail") {
+			t.Fatalf("cross-source value must be rejected, got:\n%s", joined)
+		}
+	})
+	t.Run("every source schema must be referenced by values", func(t *testing.T) {
+		old := "    actions:\n      - { kind: by_returns, action: feature.pages.account_detail.actions.loadDetail, values: [ sources.detail.schemas.account ] }"
+		extra := "      - id: unusedAccount\n        type: data.entities.account\n        fields:\n          - { id: unusedNickname, description: \"未被引用的账号昵称\", value: data.entities.account.nickname, type: _types.customs.AccountNickname, nullable: false }\n"
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/account_detail.yaml", old, extra + old},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "schema unusedAccount is not referenced by any sources.actions.values") {
+			t.Fatalf("unreferenced schema must be rejected, got:\n%s", joined)
+		}
+	})
+	t.Run("by_returns selected schema type must match action returns", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/account_detail.yaml", "      - { kind: to_params, action: feature.pages.account_detail.actions.suspend, values: [ sources.form.schemas.suspendAccountInput ] }", "      - { kind: by_returns, action: feature.pages.account_detail.actions.suspend, values: [ sources.form.schemas.suspendAccountInput ] }"},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "has no corresponding return in action feature.pages.account_detail.actions.suspend") {
+			t.Fatalf("by_returns schema/return mismatch must be rejected, got:\n%s", joined)
+		}
+	})
+	t.Run("to_params selected schema must provide an action param", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/account_create.yaml", "      - { kind: to_params, action: feature.pages.account_create.actions.submit, values: [ sources.form.schemas.createAccountInput ] }", "      - { kind: to_params, action: feature.pages.account_create.actions.back, values: [ sources.form.schemas.createAccountInput ] }"},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "schema createAccountInput in values does not provide any param of action feature.pages.account_create.actions.back") {
+			t.Fatalf("unrelated to_params schema must be rejected, got:\n%s", joined)
 		}
 	})
 	t.Run("multiple by_returns actions may share one source", func(t *testing.T) {
+		old := "      - { kind: by_returns, action: feature.pages.account_detail.actions.loadDetail, values: [ sources.detail.schemas.account ] }"
 		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/pages/account_detail.yaml", "      - { kind: by_returns, action: feature.pages.account_detail.actions.loadDetail }\n    widgets: [ ui.header.numberTitle, ui.header.statusBadge, ui.body.detailFields, ui.body.editForm ]\n", "      - { kind: by_returns, action: feature.pages.account_detail.actions.loadDetail }\n      - { kind: by_returns, action: feature.pages.account_detail.actions.edit }\n    widgets: [ ui.header.numberTitle, ui.header.statusBadge, ui.body.detailFields, ui.body.editForm ]\n"},
+			{"contracts/features/pages/account_detail.yaml", old, old + "\n      - { kind: by_returns, action: feature.pages.account_detail.actions.edit, values: [ sources.detail.schemas.account ] }"},
 		})
 		if len(errs) != 0 {
-			t.Fatalf("multiple by_returns actions sharing a source must be allowed, got:\n%s", strings.Join(errs, "\n"))
+			t.Fatalf("multiple by_returns actions sharing one schema must be allowed, got:\n%s", strings.Join(errs, "\n"))
 		}
 	})
 	t.Run("one source may feed multiple to_params actions", func(t *testing.T) {
@@ -321,13 +382,116 @@ func TestFeatureSourceDataChainBoundaries(t *testing.T) {
 			t.Fatalf("empty source.widgets must be owned by the schema constraint, got:\n%s", joined)
 		}
 	})
-	t.Run("access_token is not a hidden to_params exception", func(t *testing.T) {
+}
+
+func TestFeatureDisplayBindRequiresSources(t *testing.T) {
+	t.Parallel()
+	oldBlock := "    - id: detailFields\n      summary: \"账号资料详情\"\n      kind: display\n      widget: _widgets.display.detail.variants.default\n      bind: [ sources.detail ]\n"
+	t.Run("display bind is required", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/pages/login.yaml", "      - { id: password, type: _types.basics.string, nullable: false, description: \"表单字段 password\" }", "      - { id: password, type: _types.basics.string, nullable: false, description: \"表单字段 password\" }\n      - { id: access_token, type: _types.basics.string, nullable: false, description: \"令牌\" }"},
+			{"contracts/features/pages/account_detail.yaml", oldBlock, strings.TrimSuffix(oldBlock, "      bind: [ sources.detail ]\n")},
 		})
 		joined := strings.Join(errs, "\n")
-		if !strings.Contains(joined, "source form schemas are missing required action param access_token") {
-			t.Fatalf("access_token must be validated like any other required param, got:\n%s", joined)
+		if !strings.Contains(joined, "display widget ui.body.detailFields must declare bind to sources") {
+			t.Fatalf("missing display bind must be rejected, got:\n%s", joined)
 		}
 	})
+	t.Run("display bind must only use sources", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/account_detail.yaml", oldBlock, strings.Replace(oldBlock, "bind: [ sources.detail ]", "bind: [ info.params.default ]", 1)},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "display widget ui.body.detailFields bind info.params.default must reference sources.<sourceKey>") {
+			t.Fatalf("display bind to info signature must be rejected, got:\n%s", joined)
+		}
+	})
+}
+
+func TestFeatureLayoutWidgetRules(t *testing.T) {
+	t.Parallel()
+	t.Run("layout requires container", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/dictionary_detail.yaml", "      container:\n        scroll: vertical\n        overflow: clip\n        stretch: true\n", ""},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "[page-widget-ref]") || !strings.Contains(joined, "layout widget ui.body.detailWidget must declare container") {
+			t.Fatalf("layout without container must be rejected, got:\n%s", joined)
+		}
+	})
+	t.Run("non-layout rejects container and children", func(t *testing.T) {
+		old := "      widget: _widgets.feedback.empty_state.variants.not_found\n"
+		new := old + "      container:\n        scroll: none\n        overflow: clip\n        stretch: false\n"
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/not_found.yaml", old, new},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "widget ui.body.notFoundState may declare container or children only when kind=layout") {
+			t.Fatalf("non-layout container must be rejected, got:\n%s", joined)
+		}
+	})
+	t.Run("layout cannot reference iframe", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/dictionary_detail.yaml", "      widget: _widgets.layout.flex.variants.column", "      widget: feature.iframes.attachment_guide"},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "kind=layout must reference _widgets.layout, not iframe feature.iframes.attachment_guide") {
+			t.Fatalf("layout iframe reference must be rejected, got:\n%s", joined)
+		}
+	})
+}
+
+func TestFeatureTriggerUsedByBidirectionalChecks(t *testing.T) {
+	t.Parallel()
+	t.Run("used_by widget needs trigger or lifecycle binding", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/account_detail.yaml", "      triggers:\n        - { event: click, action: feature.pages.account_detail.actions.openSecurity, summary: \"账号安全\" }\n", ""},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "action openSecurity used_by") || !strings.Contains(joined, "must equal trigger/lifecycle/inits/topic refs []") {
+			t.Fatalf("used_by drift after trigger removal must be rejected, got:\n%s", joined)
+		}
+	})
+	t.Run("trigger requires matching used_by widget", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/account_detail.yaml", "    used_by:\n      - feature.pages.account_detail.ui.header.securityBtn\n", "    used_by:\n      - feature.pages.account_detail.info.inits.securityBtn\n"},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "must equal trigger/lifecycle/inits/topic refs [feature.pages.account_detail.ui.header.securityBtn]") {
+			t.Fatalf("trigger without used_by widget must be rejected, got:\n%s", joined)
+		}
+	})
+}
+
+func TestFeatureIframeWidgetEmbeddingRules(t *testing.T) {
+	t.Parallel()
+	t.Run("iframe widget target must exist", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/attachment_detail.yaml", "      widget: feature.iframes.attachment_guide", "      widget: feature.iframes.missing_guide"},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "[page-widget-ref]") || !strings.Contains(joined, "references unknown iframe feature.iframes.missing_guide") {
+			t.Fatalf("missing embedded iframe must be rejected, got:\n%s", joined)
+		}
+	})
+	t.Run("embedded iframe inherits host routes", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/attachment_detail.yaml", "      widget: feature.iframes.attachment_guide", "      widget: _widgets.feedback.empty_state.variants.default"},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "contracts/features/iframes/attachment_guide.yaml: info.routes.entry is stale") ||
+			!strings.Contains(joined, "contracts/features/iframes/attachment_guide.yaml: info.routes.exit is stale") {
+			t.Fatalf("embedded iframe route inheritance must be reflected in checker, got:\n%s", joined)
+		}
+	})
+}
+
+func TestFeatureEmptyInfoSignatureIsRejected(t *testing.T) {
+	t.Parallel()
+	errs := mutateFeatureRepo(t, []featureMutation{
+		{"contracts/features/pages/account_create.yaml", "info:\n  name: AccountCreatePage\n", "info:\n  name: AccountCreatePage\n  params:\n    default: [ ]\n"},
+	})
+	joined := strings.Join(errs, "\n")
+	if !strings.Contains(joined, "[page-structure]") || !strings.Contains(joined, "info.params.default must not be an empty signature") {
+		t.Fatalf("empty info signature must be rejected, got:\n%s", joined)
+	}
 }

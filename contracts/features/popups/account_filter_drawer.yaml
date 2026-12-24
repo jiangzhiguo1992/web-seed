@@ -8,16 +8,12 @@ do_not:
 
 info:
   name: AccountFilterDrawerPage
-  params:
-    default: [ ]
-  returns:
-    default: [ ]
   routes:
     entry:
-      - { action: feature.pages.account_list.actions.openFiltersDrawer.steps.open, value: default }
+      - { action: feature.pages.account_list.actions.openFiltersDrawer.steps.open }
     exit:
-      - { action: feature.popups.account_filter_drawer.actions.apply.steps.close, value: default }
-      - { action: feature.popups.account_filter_drawer.actions.cancel.steps.close, value: default }
+      - { action: feature.popups.account_filter_drawer.actions.apply.steps.close }
+      - { action: feature.popups.account_filter_drawer.actions.cancel.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -43,10 +39,6 @@ ui:
       - event: click
         action: feature.popups.account_filter_drawer.actions.apply
         summary: "应用筛选"
-  - id: titleCopy
-    summary: "筛选抽屉标题"
-    kind: display
-    widget: _widgets.display.text.variants.body
 
 sources: { }
 

@@ -8,12 +8,9 @@ do_not:
 
 info:
   name: CurrentAccountPage
-  params:
-    default: [ ]
-  returns: { }
   routes:
     entry:
-      - { action: feature.pages.account_list.actions.openCurrentAccount.steps.navigate, value: default }
+      - { action: feature.pages.account_list.actions.openCurrentAccount.steps.navigate }
     exit:
       - { action: feature.pages.current_account.actions.back.steps.close }
     pages:
@@ -76,13 +73,14 @@ ui:
 sources:
   current:
     schemas:
-      - type: data.entities.account
+      - id: account
+        type: data.entities.account
         fields:
           - { id: number, description: "当前账号的永久编号", value: data.entities.account.number, type: _types.customs.AccountNumber, nullable: true }
           - { id: status, description: "当前账号生命周期状态", value: data.entities.account.status, type: data.enums.account.enums.AccountStatus, nullable: true }
           - { id: createdAt, description: "当前账号创建时间", value: data.entities.account.created_at, type: _types.basics.timestamp.long, nullable: true }
     actions:
-      - { kind: by_returns, action: feature.pages.current_account.actions.loadCurrent }
+      - { kind: by_returns, action: feature.pages.current_account.actions.loadCurrent, values: [ sources.current.schemas.account ] }
     widgets: [ ui.body.accountInfo, ui.body.accountSince ]
 
 actions:

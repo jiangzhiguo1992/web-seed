@@ -4,18 +4,15 @@ owner_client: platform.registry.clients.admin
 schema_version: 1
 stability: draft
 do_not:
-  - "iframe 仅展示只读规范，不承载上传动作或敏感数据"
+  - "内联页面仅提供可复用说明，不独立弹框、不承载上传动作或敏感数据"
 
 info:
   name: AttachmentGuidePage
-  params:
-    default: [ ]
-  returns: { }
   routes:
     entry:
-      - { action: feature.pages.attachment_detail.actions.openGuide.steps.open, value: default }
+      - { action: feature.pages.attachment_list.actions.openDetail.steps.navigate, value: default }
     exit:
-      - { action: feature.iframes.attachment_guide.actions.close.steps.close }
+      - { action: feature.pages.attachment_detail.actions.back.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -25,32 +22,11 @@ info:
   inits: [ ]
 
 ui:
-  - id: guideText
+  - id: guideCopy
     summary: "附件上传规范正文"
-    kind: display
-    widget: _widgets.display.text.variants.body
-  - id: closeBtn
-    summary: "关闭上传规范"
-    kind: action
-    widget: _widgets.action.button.variants.secondary
-    triggers:
-      - { event: click, action: feature.iframes.attachment_guide.actions.close, summary: "关闭" }
+    kind: feedback
+    widget: _widgets.feedback.empty_state.variants.default
 
 sources: { }
 
-actions:
-  close:
-    summary: "关闭上传规范"
-    params: [ ]
-    returns: [ ]
-    steps:
-      - id: close
-        kind: views
-        summary: "关闭上传规范 iframe"
-        input: [ ]
-        output: [ ]
-        errors: [ ]
-        views: { kind: iframe_out, target: feature.iframes.attachment_guide }
-        goto: $end
-    used_by:
-      - feature.iframes.attachment_guide.ui.closeBtn
+actions: { }

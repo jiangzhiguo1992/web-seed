@@ -12,7 +12,6 @@ info:
   params:
     default:
       - { id: id, type: _types.customs.Id, required: true, description: "账号 ID" }
-  returns: { }
   routes:
     entry:
       - { action: feature.pages.account_detail.actions.openSecurity.steps.navigate, value: default }
@@ -74,42 +73,46 @@ ui:
 sources:
   account:
     schemas:
-      - type: data.entities.account
+      - id: account
+        type: data.entities.account
         fields:
           - { id: number, description: "账号永久编号", value: data.entities.account.number, type: _types.customs.AccountNumber, nullable: true }
           - { id: status, description: "账号当前生命周期状态", value: data.entities.account.status, type: data.enums.account.enums.AccountStatus, nullable: true }
     actions:
-      - { kind: by_returns, action: feature.pages.account_security.actions.loadAccount }
+      - { kind: by_returns, action: feature.pages.account_security.actions.loadAccount, values: [ sources.account.schemas.account ] }
     widgets: [ ui.header.accountInfo ]
   form:
     schemas:
-      - type: cap.services.auth.schemas.BindPasswordInput
+      - id: bindPasswordInput
+        type: cap.services.auth.schemas.BindPasswordInput
         fields:
           - { id: action, description: "密码认证操作类型：创建、修改、启用或停用", value: cap.services.auth.schemas.BindPasswordInput.action, type: data.enums.account.enums.AuthPasswordAction, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
           - { id: username, description: "登录用户名", value: cap.services.auth.schemas.BindPasswordInput.username, type: _types.customs.AuthUsername, nullable: true, edit: true, validation: "可空；填写时必须为合法用户名。" }
           - { id: password, description: "新的登录密码", value: cap.services.auth.schemas.BindPasswordInput.password, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。", autocomplete: new-password, secret: true }
     actions:
-      - { kind: to_params, action: feature.pages.account_security.actions.bindPassword }
+      - { kind: to_params, action: feature.pages.account_security.actions.bindPassword, values: [ sources.form.schemas.bindPasswordInput ] }
     widgets: [ ui.body.passwordForm ]
   bind_phone_form:
     schemas:
-      - type: cap.services.auth.schemas.BindPhoneInput
+      - id: bindPhoneInput
+        type: cap.services.auth.schemas.BindPhoneInput
         fields:
           - { id: action, description: "密码认证操作类型：创建、修改、启用或停用", value: cap.services.auth.schemas.BindPhoneInput.action, type: data.enums.account.enums.AuthBindAction, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
           - { id: code, description: "收到的短信验证码", value: cap.services.auth.schemas.BindPhoneInput.code, type: _types.customs.PhoneCode, nullable: true, edit: true, validation: "可空；填写时必须为合法短信验证码。", autocomplete: one-time-code }
           - { id: phone, description: "待绑定的手机号", value: cap.services.auth.schemas.BindPhoneInput.number, type: _types.customs.PhoneNumber, nullable: true, edit: true, validation: "可空；填写时必须为合法手机号，只允许数字。" }
     actions:
-      - { kind: to_params, action: feature.pages.account_security.actions.bindPhone }
+      - { kind: to_params, action: feature.pages.account_security.actions.bindPhone, values: [ sources.bind_phone_form.schemas.bindPhoneInput ] }
     widgets: [ ui.body.phoneForm ]
   bind_email_form:
     schemas:
-      - type: cap.services.auth.schemas.BindEmailInput
+      - id: bindEmailInput
+        type: cap.services.auth.schemas.BindEmailInput
         fields:
           - { id: action, description: "密码认证操作类型：创建、修改、启用或停用", value: cap.services.auth.schemas.BindEmailInput.action, type: data.enums.account.enums.AuthBindAction, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
           - { id: username, description: "登录用户名", value: cap.services.auth.schemas.BindEmailInput.username, type: _types.customs.EmailUsername, nullable: true, edit: true, validation: "可空；填写时必须为合法邮箱用户名。" }
           - { id: email, description: "待绑定的邮箱地址", value: cap.services.auth.schemas.BindEmailInput.domain, type: _types.customs.EmailDomain, nullable: true, edit: true, validation: "可空；填写时必须为合法邮箱域名。" }
     actions:
-      - { kind: to_params, action: feature.pages.account_security.actions.bindEmail }
+      - { kind: to_params, action: feature.pages.account_security.actions.bindEmail, values: [ sources.bind_email_form.schemas.bindEmailInput ] }
     widgets: [ ui.body.emailForm ]
 
 actions:

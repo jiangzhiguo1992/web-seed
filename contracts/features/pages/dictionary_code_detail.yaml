@@ -11,7 +11,6 @@ info:
   params:
     default:
       - { id: code, type: _types.basics.string, required: true, description: "字典编码" }
-  returns: { }
   routes:
     entry:
       - { action: feature.pages.dictionary_list.actions.openCode.steps.navigate, value: default }
@@ -49,7 +48,8 @@ ui:
 sources:
   detail:
     schemas:
-      - type: data.entities.dictionary
+      - id: dictionary
+        type: data.entities.dictionary
         fields:
           - { id: code, description: "字典项唯一编码", value: data.entities.dictionary.code, type: _types.basics.string, nullable: true }
           - { id: name, description: "字典项展示名称", value: data.entities.dictionary.name, type: _types.basics.string, nullable: true }
@@ -59,7 +59,7 @@ sources:
           - { id: remark, description: "字典项业务备注", value: data.entities.dictionary.remark, type: _types.basics.string, nullable: true }
           - { id: createdAt, description: "字典项创建时间", value: data.entities.dictionary.created_at, type: _types.basics.timestamp.long, nullable: true }
     actions:
-      - { kind: by_returns, action: feature.pages.dictionary_code_detail.actions.loadDetail }
+      - { kind: by_returns, action: feature.pages.dictionary_code_detail.actions.loadDetail, values: [ sources.detail.schemas.dictionary ] }
     widgets: [ ui.body.detailWidget ]
 
 actions:

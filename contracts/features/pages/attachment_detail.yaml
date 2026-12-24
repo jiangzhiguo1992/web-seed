@@ -11,7 +11,6 @@ info:
   params:
     default:
       - { id: id, type: _types.customs.Id, required: true, description: "附件 ID" }
-  returns: { }
   routes:
     entry:
       - { action: feature.pages.attachment_list.actions.openDetail.steps.navigate, value: default }
@@ -19,8 +18,7 @@ info:
       - { action: feature.pages.attachment_detail.actions.back.steps.close }
     pages:
       - { target: feature.pages.attachment_list, action: feature.pages.attachment_detail.actions.delete.steps.navigate }
-    iframes:
-      - { target: feature.iframes.attachment_guide, action: feature.pages.attachment_detail.actions.openGuide.steps.open }
+    iframes: [ ]
     popups: [ ]
   topics: [ ]
   flows:
@@ -77,19 +75,16 @@ ui:
       widget: _widgets.display.detail.variants.default
       bind: [ sources.download ]
       on_refreshed: feature.pages.attachment_detail.actions.loadDownload
-    - id: guideBtn
-      summary: "查看上传规范"
-      kind: action
-      widget: _widgets.action.button.variants.secondary
-      triggers:
-        - event: click
-          action: feature.pages.attachment_detail.actions.openGuide
-          summary: "查看上传规范"
+    - id: guidePanel
+      summary: "附件上传规范内联说明"
+      kind: feedback
+      widget: feature.iframes.attachment_guide
 
 sources:
   detail:
     schemas:
-      - type: data.entities.attachment
+      - id: attachment
+        type: data.entities.attachment
         fields:
           - { id: originalName, description: "上传时的原始文件名", value: data.entities.attachment.original_name, type: _types.basics.string, nullable: true }
           - { id: contentType, description: "浏览器上报的 MIME 类型", value: data.entities.attachment.content_type, type: _types.basics.string, nullable: true }
@@ -101,16 +96,17 @@ sources:
           - { id: createdAt, description: "附件创建时间", value: data.entities.attachment.created_at, type: _types.basics.timestamp.long, nullable: true }
           - { id: replacedOriginalName, description: "被替换的旧附件原始文件名，用于追溯替换关系", value: data.entities.attachment.replaces.original_name, type: _types.basics.string, nullable: true }
     actions:
-      - { kind: by_returns, action: feature.pages.attachment_detail.actions.loadDetail }
+      - { kind: by_returns, action: feature.pages.attachment_detail.actions.loadDetail, values: [ sources.detail.schemas.attachment ] }
     widgets: [ ui.body.detailWidget ]
   download:
     schemas:
-      - type: cap.services.attachment.schemas.SignedURL
+      - id: signedURL
+        type: cap.services.attachment.schemas.SignedURL
         fields:
           - { id: url, description: "带签名的临时下载地址", value: cap.services.attachment.schemas.SignedURL.url, type: _types.basics.string, nullable: true }
           - { id: expiresAt, description: "下载地址失效时间", value: cap.services.attachment.schemas.SignedURL.expires_at, type: _types.basics.timestamp.long, nullable: true }
     actions:
-      - { kind: by_returns, action: feature.pages.attachment_detail.actions.loadDownload }
+      - { kind: by_returns, action: feature.pages.attachment_detail.actions.loadDownload, values: [ sources.download.schemas.signedURL ] }
     widgets: [ ui.body.downloadWidget ]
 
 actions:
@@ -318,19 +314,3 @@ actions:
         goto: $end
     used_by:
       - feature.pages.attachment_detail.ui.footer.backBtn
-
-  openGuide:
-    summary: "查看上传规范"
-    params: [ ]
-    returns: [ ]
-    steps:
-      - id: open
-        kind: views
-        summary: "打开上传规范 iframe"
-        input: [ ]
-        output: [ ]
-        errors: [ ]
-        views: { kind: iframe_in, target: feature.iframes.attachment_guide }
-        goto: $end
-    used_by:
-      - feature.pages.attachment_detail.ui.body.guideBtn

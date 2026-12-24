@@ -368,7 +368,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 		}, {
 			name:     "page mechanical summary copy",
 			file:     "contracts/features/pages/not_found.yaml",
-			old:      "      summary: \"404 提示标题\"\n",
+			old:      "      summary: \"页面不存在时的空态提示\"\n",
 			new:      "      summary: \"字段展示：标题\"\n",
 			wantRule: "page-copy",
 			wantText: "summary must be business copy",

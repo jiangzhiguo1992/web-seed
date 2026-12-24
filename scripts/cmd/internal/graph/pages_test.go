@@ -331,3 +331,91 @@ ui:
 		t.Fatalf("new routes entry missing:\n%s", text)
 	}
 }
+
+func TestPageRefsInheritFromEmbeddingHostAndOmitEmptyValues(t *testing.T) {
+	root := filepath.Join("..", "..", "..", "..")
+	refs, _, err := computePageRefs(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	host := refs["feature.pages.attachment_detail"]
+	guide := refs["feature.iframes.attachment_guide"]
+	if len(host.Entry) == 0 || len(host.Exit) == 0 {
+		t.Fatalf("host routes missing: entry=%v exit=%v", formatPageRefs(host.Entry), formatPageRefs(host.Exit))
+	}
+	if !samePageRefs(guide.Entry, host.Entry) || !samePageRefs(guide.Exit, host.Exit) {
+		t.Fatalf("embedded iframe routes must inherit host: host=(%v,%v) guide=(%v,%v)",
+			formatPageRefs(host.Entry), formatPageRefs(host.Exit), formatPageRefs(guide.Entry), formatPageRefs(guide.Exit))
+	}
+	created := refs["feature.pages.account_create"]
+	if len(created.Entry) == 0 {
+		t.Fatal("account_create entry missing")
+	}
+	for _, ref := range created.Entry {
+		if ref.Value != "" {
+			t.Fatalf("entry without a params signature must omit value, got %q", ref.Value)
+		}
+	}
+	rendered := strings.Join(renderPageRefsBlock(created), "\n")
+	if strings.Contains(rendered, "value: default") {
+		t.Fatalf("routes without signature must not render value: default:\n%s", rendered)
+	}
+}
+
+func TestComputePageRefsKeepsIndependentIframeRoutes(t *testing.T) {
+	root := t.TempDir()
+	writeFixture(t, root, "contracts/_meta/feature.pages.yaml", `id: meta.feature.pages
+targets:
+  dir: contracts/features/pages
+  glob: "*.yaml"
+  id: feature.pages.<file>
+`)
+	writeFixture(t, root, "contracts/_meta/feature.iframes.yaml", `id: meta.feature.iframes
+targets:
+  dir: contracts/features/iframes
+  glob: "*.yaml"
+  id: feature.iframes.<file>
+`)
+	writeFixture(t, root, "contracts/features/routes.yaml", `id: feature.routes
+admin:
+  index: []
+  pages: []
+  iframes: []
+  popups: []
+`)
+	writeFixture(t, root, "contracts/features/pages/host.yaml", `id: feature.pages.host
+info:
+  name: HostPage
+  routes: { entry: [], exit: [], pages: [], iframes: [], popups: [] }
+ui:
+  body:
+    - { id: guide, summary: "嵌入说明", kind: feedback, widget: feature.iframes.embedded }
+actions:
+  openFrame:
+    summary: "打开内联页面"
+    steps:
+      - { id: open, kind: views, views: { kind: iframe_in, target: feature.iframes.embedded }, input: [], output: [], errors: [], goto: $end }
+`)
+	writeFixture(t, root, "contracts/features/iframes/embedded.yaml", `id: feature.iframes.embedded
+info:
+  name: EmbeddedPage
+  routes: { entry: [], exit: [], pages: [], iframes: [], popups: [] }
+ui: []
+actions:
+  close:
+    summary: "关闭内联页面"
+    steps:
+      - { id: close, kind: views, views: { kind: iframe_out, target: feature.iframes.embedded }, input: [], output: [], errors: [], goto: $end }
+`)
+	refs, _, err := computePageRefs(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	embedded := refs["feature.iframes.embedded"]
+	if !samePageRefs(embedded.Entry, []PageRef{{Target: "feature.pages.host.actions.openFrame.steps.open", Value: ""}}) {
+		t.Fatalf("standalone iframe entry = %v", formatPageRefs(embedded.Entry))
+	}
+	if !samePageRefs(embedded.Exit, []PageRef{{Target: "feature.iframes.embedded.actions.close.steps.close", Value: ""}}) {
+		t.Fatalf("standalone iframe exit = %v", formatPageRefs(embedded.Exit))
+	}
+}

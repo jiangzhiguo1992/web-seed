@@ -9,12 +9,9 @@ do_not:
 
 info:
   name: AccountCreatePage
-  params:
-    default: [ ]
-  returns: { }
   routes:
     entry:
-      - { action: feature.pages.account_list.actions.create.steps.navigate, value: default }
+      - { action: feature.pages.account_list.actions.create.steps.navigate }
     exit:
       - { action: feature.pages.account_create.actions.back.steps.close }
     pages:
@@ -51,13 +48,14 @@ ui:
 sources:
   form:
     schemas:
-      - type: cap.services.account.schemas.CreateAccountInput
+      - id: createAccountInput
+        type: cap.services.account.schemas.CreateAccountInput
         fields:
           - { id: number, description: "账号编号", value: cap.services.account.schemas.CreateAccountInput.number, type: _types.customs.AccountNumber, nullable: false, edit: true, validation: "不得为空；必须为合法账号编号，满足格式与唯一性要求。" }
           - { id: nickname, description: "昵称", value: cap.services.account.schemas.CreateAccountInput.nickname, type: _types.customs.AccountNickname, nullable: false, edit: true, validation: "不得为空；必须为 1 到 100 个字符的账号昵称。" }
           - { id: userID, description: "关联用户", value: cap.services.account.schemas.CreateAccountInput.user_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
     actions:
-      - { kind: to_params, action: feature.pages.account_create.actions.submit }
+      - { kind: to_params, action: feature.pages.account_create.actions.submit, values: [ sources.form.schemas.createAccountInput ] }
     widgets: [ ui.body.createForm ]
 
 actions:

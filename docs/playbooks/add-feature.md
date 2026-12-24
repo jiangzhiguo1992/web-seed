@@ -39,8 +39,6 @@ stability: draft
 do_not: ["x"]
 info:
   name: AccountListPage
-  params: {}
-  returns: {}
   routes: { entry: [], exit: [], pages: [], iframes: [], popups: [] }
   topics: []
   exports: []
@@ -56,27 +54,26 @@ ui:
       summary: "账号列表"
       kind: display
       widget: _widgets.display.table.variants.default
-      bind: [list]
+      bind: [ sources.list ]
 sources:
   list:
     schemas:
-      - type: data.entities.account
+      - id: accountPage
+        type: cap.services.account.schemas.AccountPage
         fields:
-          - { description: "账号编号", id: number, value: data.entities.account.number, type: _types.customs.AccountNumber, nullable: false, edit: false }
+          - { id: items, description: "当前页账号记录", value: cap.services.account.schemas.AccountPage.items, type: _types.structures.list<data.entities.account>, nullable: true }
     actions:
-      - action: feature.pages.account_list.actions._loadList
-        from: returns
-        field: page
-    widgets: [ui.body.dataTable]
+      - { kind: by_returns, action: feature.pages.account_list.actions.loadList, values: [ sources.list.schemas.accountPage ] }
+    widgets: [ ui.body.dataTable ]
 actions:
-  _loadList:
-    summary: "加载列表"
+  loadList:
+    summary: "加载账号列表"
     params: []
     returns: []
     steps:
       - id: load
         kind: operations
-        summary: "读取列表"
+        summary: "读取账号列表"
         input: []
         output: []
         errors: []
@@ -84,11 +81,11 @@ actions:
         goto: $end
 ```
 
-- `feature.pages` 的 `ui` 先声明必填 `page`（引用 `_widgets.page`），再声明固定五槽位；`feature.iframes` / `feature.popups` 的 `ui` 是 widget 列表。page_widget 必须声明 `kind`（`navigation|input|display|action|feedback`），`widget` 的一级分组必须与 kind 一致；`container` 必须声明 `layout`（引用 `_widgets.layout`），`container` 与 `children` 成对出现。
+- `feature.pages` 的 `ui` 先声明必填 `page`（引用 `_widgets.page`），再声明固定五槽位；`feature.iframes` / `feature.popups` 的 `ui` 是 widget 列表。page_widget 的 `kind` 为 `layout|navigation|input|display|action|feedback`；`widget` 可引用 `_widgets.<kind>...` 或 `feature.iframes.<id>` 内联页面。`kind=display` 必须有非空 bind 且只引用 `sources.<key>`；`kind=layout` 必须引用 `_widgets.layout` 并声明 `container` 与非空 `children`，其他 kind 不得声明 container/children。
 - `routes.yaml` 按 client 分组，每组都有 `index`、`pages`、`iframes`、`popups` 四类；目标字段分别是 `page`/`iframe`/`popup`。路由 ID 为 `feature.routes.<client>.<category>.<id>`。
-- `info.routes` 是 gen-graph 生成字段：`entry[{action,value}]`、`exit[{action,value}]`、`pages/iframes/popups[{action,target}]`，不要手写。
-- `widget.bind` 只引用本容器 `sources` key 或 `info`；`sources.widgets` 与 `widget.bind` 必须双向一致。
-- `sources.<key>.schemas` 是 `list<object>`，每项为 `{type, fields}`；字段含 `description/id/value/type/nullable/default?/edit?/validation?/autocomplete?/secret?`。`id` 为 lowerCamelCase 标识，`value` 必须是由所属 `schemas.type` 加 `.` 再拼该类型真实字段路径构成的全路径，支持 `items[].id` 形式，数组段 `[]` 只能跟在列表字段后；`edit: true` 时必须声明自然语言 `validation`（非表达式、非伪代码）；字段类型/nullable 由 checker 与 `value` 指向字段对齐。
+- `info.params/info.returns` 无内容时必须省略整个字段，不写空签名或 `default` 空列表；`info.routes` 是 gen-graph 生成字段：`entry[{action,value?}]`、`exit[{action,value?}]`、`pages/iframes/popups[{target,action}]`，没有命中签名时省略 value；嵌入宿主的 iframe 继承宿主 entry/exit，单独 `iframe_in/out` 打开关闭时另含自身 action 引用。均不要手写。
+- `widget.bind` 每个 `display` 必须非空且只能引用本容器 `sources.<key>`；其他 kind 按需引用 `sources.<key>` 或 `info.params/returns.<signature>`；`sources.widgets` 与绑定 `sources.<key>` 的 widget 完整路径双向一致。`widget.triggers` 与 `actions.used_by` 双向对账，不能单边悬空。
+- `sources.<key>.schemas` 是 `list<object>`，每项为 `{id, type, fields}`，`id` 是来源内唯一的 lowerCamelCase 代码变量名；`sources.<key>.actions` 每项为 `{kind, action, values}`，`action` 必须是本容器动作，`values` 必填且逐项是 `sources.<当前sourceKey>.schemas.<id>` 完整路径，与动作 params/returns 双向对账，每个 schema 至少被一个 values 引用。字段含 `description/id/value/type/nullable/default?/edit?/validation?/autocomplete?/secret?`；字段 `value` 必须由 `schemas.type` 加点再拼真实字段路径构成（支持 `items[].id`），`edit: true` 时必须有自然语言 `validation`。
 - `actions.steps[].kind` 只能是 `operations | actions | broadcasts | providers | views | when`；每步声明 `input/output/errors/goto`。providers 必须声明自然语言 `provider` 步骤描述，其他 kind 不得声明；页面 `when` 分支使用 `inputs: list<string>`。
 - toast 类展示统一通过 `feature.popups.common_toast` 弹框，不得在页面内直接使用 toast widget。
 - `views.kind` 只能是 `page_in | page_out | iframe_in | iframe_out | popup_in | popup_out | refresh | animation`；`*_in` 的 target 是对应容器 ID；`*_out` 的 target 必须是当前容器；`refresh/animation` 指向本容器 widget 全路径。
