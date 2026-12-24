@@ -51,7 +51,7 @@ func TestArchDerivedAllKindsResolveFromContracts(t *testing.T) {
 	cases := map[string]string{
 		"storage": "postgres", "table": "account", "enum": "account", "entity": "account",
 		"query": "account", "lifecycle": "account", "http": "account", "external": "huawei_sms",
-		"flow": "account", "page": "login", "widget": "button", "module": "account", "client": "admin",
+		"flow": "account", "widget": "button", "module": "account", "client": "admin",
 	}
 	for kind, id := range cases {
 		got, err := c.archDerivedExpected(kind)
@@ -108,36 +108,10 @@ func TestArchDerivedModuleBijectionAndExplicitException(t *testing.T) {
 	}
 }
 
-func TestArchDerivedPageNormalizationAndDuplicates(t *testing.T) {
-	root := t.TempDir()
-	writeCapFile(t, root, "contracts/features/pages/account_list.yaml", "id: feature.pages.account_list\n")
-	writeCapFile(t, root, "apps/src/AccountListPage.generated.ts", "export {}\n")
-	doc := archDerivedDoc("page")
-	if errs := checkArchDerivedFixture(t, root, doc); len(errs) != 0 {
-		t.Fatalf("generated page renderer rejected: %v", errs)
-	}
-
-	writeCapFile(t, root, "apps/src/AccountList.vue", "<template />\n")
-	errs := checkArchDerivedFixture(t, root, doc)
-	if !strings.Contains(strings.Join(errs, "\n"), "duplicate entries for account_list") {
-		t.Fatalf("duplicate normalized page entry not reported: %v", errs)
-	}
-	mustContainRule(t, errs, "architecture-derived")
-
-	if err := os.Remove(filepath.Join(root, "apps/src/AccountList.vue")); err != nil {
-		t.Fatal(err)
-	}
-	writeCapFile(t, root, "apps/src/WidgetHarness.vue", "<template />\n")
-	doc = archDerivedDoc("page", archTestNode("WidgetHarness.vue", "file"))
-	if errs := checkArchDerivedFixture(t, root, doc); len(errs) != 0 {
-		t.Fatalf("explicit page exception rejected: %v", errs)
-	}
-}
-
 func TestArchDerivedShapeValidation(t *testing.T) {
 	root := t.TempDir()
 	file := archTestNode("x", "file")
-	archProps(file)["derived"] = "page"
+	archProps(file)["derived"] = "flow"
 	errs := checkArchDerivedFixture(t, root, archDoc(archAppsTree(file), nil, nil))
 	if !strings.Contains(strings.Join(errs, "\n"), "only allowed on kind=dir") {
 		t.Fatalf("derived on file not rejected: %v", errs)
@@ -159,10 +133,6 @@ func TestArchDerivedEntryID(t *testing.T) {
 		want  string
 		ok    bool
 	}{
-		{"page", "AccountListPage.generated.ts", false, "account_list", true},
-		{"page", "account_list.vue", false, "account_list", true},
-		{"page", "account_list", true, "account_list", true},
-		{"page", "Page.vue", false, "page", true},
 		{"module", "account", true, "account", true},
 		{"client", "web-admin", true, "web-admin", true},
 		{"table", "account.go", false, "account", true},

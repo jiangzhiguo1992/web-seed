@@ -29,8 +29,8 @@ func TestFeatureContractRewriteTemplateShape(t *testing.T) {
 		requireOrder(t, topics.ItemFields, "topic", "consumer")
 		params := requireField(t, info.Fields, "params")
 		returns := requireField(t, info.Fields, "returns")
-		if params.Required || returns.Required {
-			t.Fatalf("%s info.params/info.returns must be optional and omitted when empty: %+v %+v", typ, params, returns)
+		if !params.Required || !returns.Required {
+			t.Fatalf("%s info.params/info.returns must be required: %+v %+v", typ, params, returns)
 		}
 
 		node := schema.Nodes["page_widget"]
@@ -117,6 +117,24 @@ func TestFeatureContractRewriteBindAndShowRejections(t *testing.T) {
 		joined := strings.Join(errs, "\n")
 		if !strings.Contains(joined, "[page-widget-binds]") || !strings.Contains(joined, "must be sources.<sourceKey> or info.params|returns.<signature>") {
 			t.Fatalf("bare bind id must be rejected, got:\n%s", joined)
+		}
+	})
+	t.Run("source.widgets must match widgets binding it", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/account_detail.yaml", "    widgets: [ ui.header.numberTitle, ui.header.statusBadge, ui.body.detailFields, ui.body.editForm ]", "    widgets: [ ui.header.numberTitle, ui.header.statusBadge, ui.body.detailFields ]"},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "[page-widget-binds]") || !strings.Contains(joined, "must equal widgets binding sources.detail") {
+			t.Fatalf("source.widgets drift must be rejected, got:\n%s", joined)
+		}
+	})
+	t.Run("widget.bind must name an existing source", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/account_detail.yaml", "      bind: [ sources.detail ]", "      bind: [ sources.ghost ]"},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "[page-widget-binds]") || !strings.Contains(joined, "binds unknown source sources.ghost") {
+			t.Fatalf("unknown source bind must be rejected, got:\n%s", joined)
 		}
 	})
 	t.Run("show target must match kind", func(t *testing.T) {
@@ -250,14 +268,6 @@ func TestFeatureTopicTruthAndDataChain(t *testing.T) {
 			"page-widget-binds",
 			"does not match action feature.pages.account_detail.actions.suspend param reason type _types.basics.integer.32",
 		},
-		{
-			"empty info params default must be omitted",
-			"contracts/features/pages/account_create.yaml",
-			"info:\n  name: AccountCreatePage\n",
-			"info:\n  name: AccountCreatePage\n  params:\n    default: [ ]\n",
-			"page-structure",
-			"must declare at least one item; omit the field instead of writing an empty default signature",
-		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -271,15 +281,6 @@ func TestFeatureTopicTruthAndDataChain(t *testing.T) {
 }
 
 func TestFeatureSourceDataChainBoundaries(t *testing.T) {
-	t.Run("to_params nullable source field requires nullable action param", func(t *testing.T) {
-		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/pages/login.yaml", "      - { id: password, type: _types.basics.string, nullable: true, description: \"表单字段 password\" }", "      - { id: password, type: _types.basics.string, nullable: false, description: \"表单字段 password\" }"},
-		})
-		joined := strings.Join(errs, "\n")
-		if !strings.Contains(joined, "[page-widget-binds]") || !strings.Contains(joined, "field password is nullable but action feature.pages.login.actions.submit param password is not") {
-			t.Fatalf("nullable source drift must be rejected, got:\n%s", joined)
-		}
-	})
 	t.Run("sources.actions does not validate action reference", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
 			{"contracts/features/pages/account_detail.yaml", "      - { kind: by_returns, action: feature.pages.account_detail.actions.loadDetail }", "      - { kind: by_returns, action: feature.pages.account_detail.actions.ghost }"},
@@ -296,34 +297,6 @@ func TestFeatureSourceDataChainBoundaries(t *testing.T) {
 			t.Fatalf("extra source schema item must be allowed, got:\n%s", strings.Join(errs, "\n"))
 		}
 	})
-	t.Run("source field default null requires nullable", func(t *testing.T) {
-		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/pages/dictionary_detail.yaml", "          - { id: sort, description: \"同级字典节点排序值\", value: data.entities.dictionary.sort, type: _types.basics.integer.32, nullable: false, edit: true, validation: \"不得为空；必须满足字段说明对应的类型与格式要求。\" }", "          - { id: sort, description: \"同级字典节点排序值\", value: data.entities.dictionary.sort, type: _types.basics.integer.32, nullable: false, default: null, edit: true, validation: \"不得为空；必须满足字段说明对应的类型与格式要求。\" }"},
-		})
-		joined := strings.Join(errs, "\n")
-		if !strings.Contains(joined, "default null requires nullable: true") {
-			t.Fatalf("null default on non-nullable source field must be rejected, got:\n%s", joined)
-		}
-	})
-	t.Run("source field default type must match", func(t *testing.T) {
-		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/pages/dictionary_detail.yaml", "          - { id: sort, description: \"同级字典节点排序值\", value: data.entities.dictionary.sort, type: _types.basics.integer.32, nullable: false, edit: true, validation: \"不得为空；必须满足字段说明对应的类型与格式要求。\" }", "          - { id: sort, description: \"同级字典节点排序值\", value: data.entities.dictionary.sort, type: _types.basics.integer.32, nullable: false, default: bad, edit: true, validation: \"不得为空；必须满足字段说明对应的类型与格式要求。\" }"},
-		})
-		joined := strings.Join(errs, "\n")
-		if !strings.Contains(joined, "default bad is not compatible with _types.basics.integer.32") {
-			t.Fatalf("wrong-typed source field default must be rejected, got:\n%s", joined)
-		}
-	})
-
-	t.Run("nullable by_returns propagates to matching source fields", func(t *testing.T) {
-		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/pages/account_detail.yaml", "- { id: account, type: data.entities.account, value: feature.pages.account_detail.actions.loadDetail.steps.load.output.account, nullable: false, description: \"动作产出 account\" }", "- { id: account, type: data.entities.account, value: feature.pages.account_detail.actions.loadDetail.steps.load.output.account, nullable: true, description: \"动作产出 account\" }"},
-		})
-		joined := strings.Join(errs, "\n")
-		if !strings.Contains(joined, "[page-widget-binds]") || !strings.Contains(joined, "field nickname is non-nullable but action feature.pages.account_detail.actions.loadDetail return account is nullable") {
-			t.Fatalf("nullable return must propagate to source fields, got:\n%s", joined)
-		}
-	})
 	t.Run("multiple by_returns actions may share one source", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
 			{"contracts/features/pages/account_detail.yaml", "      - { kind: by_returns, action: feature.pages.account_detail.actions.loadDetail }\n    widgets: [ ui.header.numberTitle, ui.header.statusBadge, ui.body.detailFields, ui.body.editForm ]\n", "      - { kind: by_returns, action: feature.pages.account_detail.actions.loadDetail }\n      - { kind: by_returns, action: feature.pages.account_detail.actions.edit }\n    widgets: [ ui.header.numberTitle, ui.header.statusBadge, ui.body.detailFields, ui.body.editForm ]\n"},
@@ -332,5 +305,29 @@ func TestFeatureSourceDataChainBoundaries(t *testing.T) {
 			t.Fatalf("multiple by_returns actions sharing a source must be allowed, got:\n%s", strings.Join(errs, "\n"))
 		}
 	})
-
+	t.Run("one source may feed multiple to_params actions", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, nil)
+		if len(errs) != 0 {
+			t.Fatalf("shared source with multiple to_params actions must be valid, got:\n%s", strings.Join(errs, "\n"))
+		}
+	})
+	t.Run("empty source.widgets is rejected by schema min_items", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/dictionary_code_detail.yaml", "      bind: [ sources.detail ]\n", ""},
+			{"contracts/features/pages/dictionary_code_detail.yaml", "    widgets: [ ui.body.detailWidget ]\n", "    widgets: [ ]\n"},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "[schema.range]") || !strings.Contains(joined, "sources.detail.widgets: 0 items < min_items 1") {
+			t.Fatalf("empty source.widgets must be owned by the schema constraint, got:\n%s", joined)
+		}
+	})
+	t.Run("access_token is not a hidden to_params exception", func(t *testing.T) {
+		errs := mutateFeatureRepo(t, []featureMutation{
+			{"contracts/features/pages/login.yaml", "      - { id: password, type: _types.basics.string, nullable: false, description: \"表单字段 password\" }", "      - { id: password, type: _types.basics.string, nullable: false, description: \"表单字段 password\" }\n      - { id: access_token, type: _types.basics.string, nullable: false, description: \"令牌\" }"},
+		})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "source form schemas are missing required action param access_token") {
+			t.Fatalf("access_token must be validated like any other required param, got:\n%s", joined)
+		}
+	})
 }

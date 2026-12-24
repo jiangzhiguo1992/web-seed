@@ -11,9 +11,9 @@ endif
 APP_API := apps/api
 COMPOSE_FILE := deploys/compose.yaml
 
-.PHONY: help build build-api build-web test test-api test-tools test-web test-e2e lint lint-api lint-tools lint-web-styles lint-web-boundaries typecheck versions-report deploy-check deploy-build \
+.PHONY: help build build-api build-web test test-api test-tools test-web test-e2e lint lint-api lint-tools lint-web-styles typecheck versions-report deploy-check deploy-build \
         gen gen-openapi gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-check migrate-generated contract-new contract-check contract-compat contract-compat-staged contract-compat-baseline \
-        gen-config gen-config-check gen-env gen-env-check gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-pages gen-pages-coverage gen-pages-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage gen-i18n-usage-check coverage-api audit-types audit-meta-text audit-architecture dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
+        gen-config gen-config-check gen-env gen-env-check gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage gen-i18n-usage-check coverage-api audit-types audit-meta-text audit-architecture dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -47,7 +47,7 @@ test-web: ## 前端单元测试与组件验收（Playwright，无 DB）
 	pnpm -C apps/web/admin test:unit
 	pnpm -C apps/web/admin test:ui
 
-lint: lint-api lint-tools lint-web-styles lint-web-boundaries typecheck ## 静态检查
+lint: lint-api lint-tools lint-web-styles typecheck ## 静态检查
 
 lint-api: ## Go vet + 格式检查
 	cd $(APP_API) && go vet ./... && test -z "$$(gofmt -l .)"
@@ -57,9 +57,6 @@ lint-tools: ## 契约工具 vet + 格式检查
 
 lint-web-styles: ## 禁止 Vue/TS/CSS 中的裸色值与任意 Tailwind 值
 	cd scripts/cmd && go run ./lint_web_styles -root "$(CURDIR)"
-
-lint-web-boundaries: ## 页面不得绕过生成页面直接使用 ui-kit/class/style/原生结构
-	cd scripts/cmd && go run ./lint_web_boundaries -root "$(CURDIR)"
 
 typecheck: ## 前端类型检查
 	pnpm -C apps/web -r --if-present typecheck
@@ -80,7 +77,7 @@ gen: ## 重新生成契约产物
 	$(MAKE) gen-db SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-api-client SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-styles SKIP_CONTRACT_CHECK=1
-	$(MAKE) gen-pages SKIP_CONTRACT_CHECK=1
+	$(MAKE) SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-widgets SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-rule-ids
 	$(MAKE) gen-rule-tests
@@ -142,8 +139,6 @@ gen-check-core: ## 校验除规则测试映射外的全部生成物与契约（c
 	$(MAKE) gen-db-check
 	$(MAKE) gen-api-client-check
 	$(MAKE) gen-styles-check SKIP_CONTRACT_CHECK=1
-	$(MAKE) gen-pages-check
-	$(MAKE) gen-pages-coverage
 	$(MAKE) gen-widgets-check
 
 gen-db: contract-check ## data/tables/* → PostgreSQL schema + migrations
@@ -197,16 +192,7 @@ gen-styles: contract-check ## _meta/_styles.yaml + _widgets.recipes → theme.cs
 gen-styles-check: contract-check ## 校验样式生成物是否最新
 	cd scripts/cmd && go run ./gen_styles -root "$(CURDIR)" -check
 
-gen-pages: contract-check ## feature.pages → apps/web/admin/src/generated/<Page>Page.generated.ts
-	cd scripts/cmd && go run ./gen_pages -root "$(CURDIR)"
-
-gen-pages-coverage: ## 列出页面契约中尚无 gen_pages renderer 的 widget
-	cd scripts/cmd && go run ./gen_pages -root "$(CURDIR)" -coverage
-
-gen-pages-check: ## 校验页面描述生成物是否最新
-	cd scripts/cmd && go run ./gen_pages -root "$(CURDIR)" -check
-
-gen-widgets: contract-check ## 结构性轴 → 固定组件 + 生成式 computed-style/class 测试
+gen-widgets: contract-check ## 结构性轴 → 固定 ui-kit 组件
 	cd scripts/cmd && go run ./gen_widgets -root "$(CURDIR)"
 
 gen-widgets-check: ## 校验结构性组件生成物是否最新

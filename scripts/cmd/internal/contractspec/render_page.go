@@ -27,8 +27,8 @@ type pageFileScaffold struct {
 
 type pageInfoScaffold struct {
 	Name    string             `yaml:"name"`
-	Params  map[string][]any   `yaml:"params,omitempty"`
-	Returns map[string][]any   `yaml:"returns,omitempty"`
+	Params  map[string][]any   `yaml:"params"`
+	Returns map[string][]any   `yaml:"returns"`
 	Routes  pageRoutesScaffold `yaml:"routes"`
 	Flows   []string           `yaml:"flows"`
 	Topics  []string           `yaml:"topics"`
@@ -272,6 +272,8 @@ func RenderPagePreset(s *Schema, preset, name, summary string, clients ...string
 		DoNot:         []string{fmt.Sprintf("TODO: %s 实例级负向约束", name)},
 		Info: pageInfoScaffold{
 			Name:    upperCamel(name) + "Page",
+			Params:  map[string][]any{"default": {}},
+			Returns: map[string][]any{},
 			Exports: []string{},
 			Topics:  content.Topics,
 			Inits:   content.Inits,

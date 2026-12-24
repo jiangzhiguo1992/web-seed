@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { ref } from 'vue'
 import {
   Avatar,
   Badge,
   Breadcrumb,
   Button,
   Chart,
-  CommandPalette,
   DataGrid,
   DatePicker,
   Dialog,
@@ -22,25 +21,6 @@ import {
   Tooltip,
 } from '@webseed/ui-kit'
 import type { ChartSeries, SelectOption, TabItem, TableColumn, TableRow } from '@webseed/ui-kit'
-import CurrentAccount from './shared/CurrentAccountHost.vue'
-import CommonToastHost from './shared/CommonToastHost.vue'
-import CommonAlertHost from './shared/CommonAlertHost.vue'
-import PageShell from './shared/PageShell.vue'
-import WidgetHarness from './generated/WidgetHarness.vue'
-import { openCommonToast } from './shared/common-toast'
-import { useAccountActions } from './shared/useAccountActions'
-import { createApiClient } from '@webseed/api-client'
-import { pageFromPath, pageRouteFromPath } from './shared/page-route'
-
-const routeMatch = pageRouteFromPath(window.location.pathname)
-const isCurrentAccount = window.location.pathname === '/me'
-const managedPage = isCurrentAccount ? '' : routeMatch?.page ?? pageFromPath(window.location.pathname) ?? ''
-const routeParams = routeMatch?.params
-const transport = createApiClient()
-const pageApi = {
-  call: (operation: string, params: Record<string, unknown>) => transport.call(operation as never, params as never),
-  can: () => true,
-}
 
 const open = ref(false)
 const role = ref('admin')
@@ -53,19 +33,7 @@ const menuItems = [
   { label: '编辑', value: 'edit' },
   { label: '删除', value: 'delete' },
 ]
-const onMenuSelect = (value: string) => openCommonToast(`已选择 ${value}`)
-const commandOpen = ref(false)
 const dateValue = ref('2026-11-27')
-const { commands, onCommand } = useAccountActions()
-
-function onKeydown(event: KeyboardEvent) {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-    event.preventDefault()
-    commandOpen.value = true
-  }
-}
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
 const roles: SelectOption[] = [
   { value: 'admin', label: '管理员' },
@@ -99,9 +67,7 @@ const chartSeries: ChartSeries[] = [
 </script>
 
 <template>
-  <PageShell v-if="managedPage" :page="managedPage" :api="pageApi" :route-params="routeParams" />
-  <CurrentAccount v-else-if="isCurrentAccount" />
-  <main v-else class="ui-page p-8">
+  <main class="ui-page p-8">
     <header class="flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="ui-text-heading-1">web-seed admin</h1>
@@ -170,7 +136,6 @@ const chartSeries: ChartSeries[] = [
           <span class="ui-text-label">角色</span>
           <Select v-model="role" :options="roles" label="角色" class="mt-2" />
         </div>
-        <Button intent="secondary" @click="openCommonToast('已保存', 'success')">显示提示</Button>
       </div>
       <Tabs v-model="tab" :tabs="tabs" label="账号视图" class="mt-6">
         <template #panel-overview>
@@ -205,17 +170,9 @@ const chartSeries: ChartSeries[] = [
         <Avatar alt="管理员" size="md" />
         <Badge variant="success">启用</Badge>
         <Breadcrumb :items="[{ label: '首页', href: '#' }, { label: '账号' }]" />
-        <DropdownMenu :items="menuItems" @select="onMenuSelect" />
+        <DropdownMenu :items="menuItems" />
         <DatePicker v-model="dateValue" label="日期" />
-        <Button intent="secondary" @click="commandOpen = true">命令面板</Button>
-        <CommandPalette v-model:open="commandOpen" :items="commands" @select="onCommand" />
       </div>
-    </section>
-
-    <section class="ui-section ui-section--card mt-6">
-      <h2 class="ui-text-heading-2">生成式结构组件</h2>
-      <p class="ui-text-body-sm text-text-muted mt-2">FlexRow/FlexColumn、Icon/BlockButton、TableList/TableTree、Drawer 侧向由契约生成，页面不再选择结构 variant。</p>
-      <WidgetHarness />
     </section>
 
     <section class="ui-section ui-section--card mt-6">
@@ -225,6 +182,4 @@ const chartSeries: ChartSeries[] = [
     </section>
 
   </main>
-  <CommonToastHost />
-  <CommonAlertHost />
 </template>

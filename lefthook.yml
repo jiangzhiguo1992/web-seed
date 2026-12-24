@@ -16,7 +16,7 @@ pre-commit:
         fi
     web-styles:
       glob: "apps/web/**/*"
-      run: make lint-web-styles lint-web-boundaries
+      run: make lint-web-styles
 
 pre-push:
   parallel: true

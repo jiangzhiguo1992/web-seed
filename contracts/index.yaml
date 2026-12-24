@@ -254,7 +254,7 @@ enforcement_gates:
     data.enums: [ make gen-model, make gen-openapi ]
     cap.services: [ make gen-openapi ]
     cap.protocols.http: [ make gen-openapi, make gen-graph ]
-    cap.routes: [ make gen-openapi, make gen-http-routes, make gen-api-client, make gen-pages ]
+    cap.routes: [ make gen-openapi, make gen-http-routes, make gen-api-client ]
     cap.queues: [ make gen-graph, make gen-openapi ]
     cap.crons: [ make gen-graph ]
     cap.lifecycles: [ make gen-graph ]

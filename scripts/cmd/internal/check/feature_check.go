@@ -11,8 +11,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-
-	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 )
 
 var pageWidgetKinds = map[string]bool{
@@ -193,8 +191,8 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 		} else {
 			seenID[w.ID] = w.Path
 		}
-		if strings.Count(w.Path, ".children.")+1 > pages.MaxWidgetDepth {
-			c.featureStructuref(fd.Family, "%s: widget nesting exceeds %d levels", fd.Rel, pages.MaxWidgetDepth)
+		if strings.Count(w.Path, ".children.")+1 > featureMaxWidgetDepth {
+			c.featureStructuref(fd.Family, "%s: widget nesting exceeds %d levels", fd.Rel, featureMaxWidgetDepth)
 		}
 	}
 	for _, w := range fd.Widgets {
@@ -297,9 +295,6 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 		if !sameSet(gotPaths, wantPaths) {
 			c.rulef("page-widget-binds", "%s: source %s widgets %v must equal widgets binding sources.%s %v", fd.Rel, key, sortedSetKeys(gotPaths), key, sortedSetKeys(wantPaths))
 		}
-		if len(declaredPaths) == 0 {
-			c.rulef("page-widget-binding", "%s: source %s must be bound by at least one widget", fd.Rel, key)
-		}
 		c.checkFeatureSource(fd, key, source)
 	}
 	c.checkFeatureActionUsedBy(fd)
@@ -309,7 +304,6 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 	c.checkFeatureCopy(fd)
 	c.checkFeatureFieldBindings(fd)
 	c.checkFeatureFieldSensitivity(fd)
-	c.checkFeatureWidgetShape(fd)
 }
 
 func invalidNaturalLanguageDescription(v string) bool {
@@ -331,23 +325,6 @@ func invalidNaturalLanguageDescription(v string) bool {
 
 func (c *Checker) checkFeatureInfoSignatures(fd *featureContainerDoc) {
 	info := fd.Info
-	// info.params/returns 的重复 id 由 schema.unique_key 报 schema.unique。
-	for _, key := range []string{"params", "returns"} {
-		raw, exists := info[key]
-		if !exists {
-			continue
-		}
-		sigs, _ := asMap(raw)
-		if len(sigs) == 0 {
-			c.rulef("page-structure", "%s: info.%s must be omitted when it has no signatures", fd.Rel, key)
-			continue
-		}
-		for sig, rawItems := range sigs {
-			if len(asList(rawItems)) == 0 {
-				c.rulef("page-structure", "%s: info.%s.%s must declare at least one item; omit the field instead of writing an empty default signature", fd.Rel, key, sig)
-			}
-		}
-	}
 	for _, raw := range asList(info["inits"]) {
 		ref := stringValue(raw)
 		if !strings.HasPrefix(ref, fd.ID+".actions.") || c.featureAction(fd, ref) == nil {

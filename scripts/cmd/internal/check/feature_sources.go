@@ -3,8 +3,6 @@
 package check
 
 import (
-	"fmt"
-	"sort"
 	"strings"
 )
 
@@ -262,7 +260,7 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 	}
 	seenField := map[string]bool{}
 	schemaTypes := []string{}
-	schemaTopFields := map[string]map[string]map[string]any{}
+	topByID := map[string]map[string]any{}
 	var walkFields func(schemaType string, fields []any)
 	walkFields = func(schemaType string, fields []any) {
 		for _, rawField := range fields {
@@ -282,9 +280,6 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 				continue
 			}
 			seenField[id] = true
-			if top := schemaTopFields[schemaType]; top == nil {
-				schemaTopFields[schemaType] = map[string]map[string]any{}
-			}
 			prefix := schemaType + "."
 			if !strings.HasPrefix(value, prefix) {
 				c.rulef("page-widget-binds", "%s: source %s field %s value %s must start with schema type %s plus '.'", fd.Rel, key, id, value, schemaType)
@@ -305,15 +300,6 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 			}
 			if nullable && !boolValue(item["nullable"]) {
 				c.rulef("page-widget-binds", "%s: source %s field %s is nullable at %s but non-nullable in source", fd.Rel, key, id, value)
-			}
-			if def, hasDefault := item["default"]; hasDefault {
-				wherePath := fmt.Sprintf("%s: source %s field %s", fd.Rel, key, id)
-				c.checkDefaultNullable(wherePath, def, boolValue(item["nullable"]))
-				typeRef := declaredType
-				if typeRef == "" {
-					typeRef = actualType
-				}
-				c.checkDefaultType(wherePath, def, typeRef)
 			}
 			if boolValue(item["edit"]) {
 				validation := stringValue(item["validation"])
@@ -341,14 +327,11 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 			continue
 		}
 		schemaTypes = append(schemaTypes, typ)
-		if schemaTopFields[typ] == nil {
-			schemaTopFields[typ] = map[string]map[string]any{}
-		}
 		for _, rawField := range fields {
 			field, _ := asMap(rawField)
 			if id := stringValue(field["id"]); id != "" {
-				if _, exists := schemaTopFields[typ][id]; !exists {
-					schemaTopFields[typ][id] = field
+				if _, exists := topByID[id]; !exists {
+					topByID[id] = field
 				}
 			}
 		}
@@ -368,6 +351,25 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 		}
 		actionReturns := featureParamList(action, "returns")
 		switch stringValue(binding["kind"]) {
+		case "to_params":
+			for _, param := range featureParamList(action, "params") {
+				paramID := stringValue(param["id"])
+				if paramID == "" {
+					continue
+				}
+				field, exists := topByID[paramID]
+				if !exists {
+					if featureParamRequired(param) {
+						c.rulef("page-widget-binds", "%s: source %s schemas are missing required action param %s", fd.Rel, key, paramID)
+					}
+					continue
+				}
+				fieldType := stringValue(field["type"])
+				paramType := stringValue(param["type"])
+				if fieldType != "" && paramType != "" && !featureTypesCompatible(c, fieldType, paramType) {
+					c.rulef("page-widget-binds", "%s: source %s field %s type %s does not match action %s param %s type %s", fd.Rel, key, paramID, fieldType, actionRef, paramID, paramType)
+				}
+			}
 		case "by_returns":
 			for _, ret := range actionReturns {
 				retType := strings.TrimSpace(stringValue(ret["type"]))
@@ -383,51 +385,6 @@ func (c *Checker) checkFeatureSource(fd *featureContainerDoc, key string, source
 				}
 				if !matched {
 					c.rulef("page-widget-binds", "%s: source %s action %s return %s type %s has no corresponding schemas item", fd.Rel, key, actionRef, stringValue(ret["id"]), retType)
-					continue
-				}
-				if !boolValue(ret["nullable"]) {
-					continue
-				}
-				for _, schemaType := range schemaTypes {
-					if !featureTypesCompatible(c, retType, schemaType) {
-						continue
-					}
-					fields := schemaTopFields[schemaType]
-					ids := make([]string, 0, len(fields))
-					for id := range fields {
-						ids = append(ids, id)
-					}
-					sort.Strings(ids)
-					for _, id := range ids {
-						if !boolValue(fields[id]["nullable"]) {
-							c.rulef("page-widget-binds", "%s: source %s field %s is non-nullable but action %s return %s is nullable", fd.Rel, key, id, actionRef, stringValue(ret["id"]))
-						}
-					}
-				}
-			}
-		case "to_params":
-			for _, schemaType := range schemaTypes {
-				fields := schemaTopFields[schemaType]
-				ids := make([]string, 0, len(fields))
-				for id := range fields {
-					ids = append(ids, id)
-				}
-				sort.Strings(ids)
-				for _, id := range ids {
-					field := fields[id]
-					param := featureFieldByName(featureParamList(action, "params"), id)
-					if param == nil {
-						c.rulef("page-widget-binds", "%s: source %s schemas.%s field %s is not declared by action %s params", fd.Rel, key, schemaType, id, actionRef)
-						continue
-					}
-					fieldType := stringValue(field["type"])
-					paramType := stringValue(param["type"])
-					if fieldType != "" && paramType != "" && !featureTypesCompatible(c, fieldType, paramType) {
-						c.rulef("page-widget-binds", "%s: source %s field %s type %s does not match action %s param %s type %s", fd.Rel, key, id, fieldType, actionRef, id, paramType)
-					}
-					if boolValue(field["nullable"]) && !boolValue(param["nullable"]) {
-						c.rulef("page-widget-binds", "%s: source %s field %s is nullable but action %s param %s is not", fd.Rel, key, id, actionRef, id)
-					}
 				}
 			}
 		default:

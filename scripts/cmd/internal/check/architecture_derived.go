@@ -14,7 +14,7 @@ import (
 var archDerivedKinds = []string{
 	"storage", "table", "enum", "entity", "query", "lifecycle",
 	"http", "grpc", "graphql", "websocket", "socket", "external",
-	"flow", "page", "widget", "module", "client",
+	"flow", "widget", "module", "client",
 }
 
 var archDerivedKindSet = func() map[string]bool {
@@ -112,8 +112,7 @@ func (c *Checker) checkArchDerivedEntries(rel string, n *archNode, expected map[
 }
 
 // archDerivedEntryID 把直属条目名归一为对应契约集合的条目 ID。
-// 文件去掉扩展名（首个 . 之后全部去掉），目录保留目录名；page 条目再去掉末尾
-// Page 词元（AccountListPage.generated.ts → account_list），module/client/storage
+// 文件去掉扩展名（首个 . 之后全部去掉），目录保留目录名；module/client/storage
 // 保持原标识（client 允许 kebab-case），其余统一归一到 snake_case。
 func archDerivedEntryID(kind, name string, isDir bool) (string, bool) {
 	base := name
@@ -131,9 +130,6 @@ func archDerivedEntryID(kind, name string, isDir bool) (string, bool) {
 	words := archWordTokens(base)
 	if len(words) == 0 {
 		return "", false
-	}
-	if kind == "page" && len(words) > 1 && words[len(words)-1] == "page" {
-		words = words[:len(words)-1]
 	}
 	return strings.Join(words, "_"), true
 }
@@ -166,18 +162,6 @@ func (c *Checker) archDerivedExpected(kind string) (map[string]bool, error) {
 		return archDerivedFileStems(c.root, "contracts/capabilities/protocols/"+kind+"/*.yaml")
 	case "flow":
 		return archDerivedFileStems(c.root, "contracts/features/flows/*.yaml")
-	case "page":
-		out := map[string]bool{}
-		for _, family := range []string{"pages", "iframes", "popups"} {
-			ids, err := archDerivedFileStems(c.root, "contracts/features/"+family+"/*.yaml")
-			if err != nil {
-				return nil, err
-			}
-			for id := range ids {
-				out[id] = true
-			}
-		}
-		return out, nil
 	case "widget":
 		return c.archDerivedWidgets()
 	case "module", "client":

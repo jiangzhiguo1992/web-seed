@@ -22,8 +22,8 @@ test('ui-kit table and dialog', async ({ page }) => {
   await expect(trigger).toBeFocused()
 })
 
-// Select / Tabs / Toast：验证 Reka UI 行为与契约视觉的组合。
-test('ui-kit select, tabs and toast', async ({ page }) => {
+// Select / Tabs：验证 Reka UI 行为与契约视觉的组合。
+test('ui-kit select and tabs', async ({ page }) => {
   await page.goto('/e2e/ui.html')
 
   const select = page.getByRole('combobox', { name: '角色' })
@@ -33,13 +33,6 @@ test('ui-kit select, tabs and toast', async ({ page }) => {
 
   await page.getByRole('tab', { name: '成员' }).click()
   await expect(page.getByText('当前视图：members')).toBeVisible()
-
-  await page.getByRole('button', { name: '显示提示' }).click()
-  await expect(page.getByRole('status').filter({ hasText: '已保存' })).toBeVisible()
-  const notice = page.locator('[data-page="common_toast"]')
-  await expect(notice).toContainText('已保存')
-  await notice.getByRole('button', { name: '关闭轻提示' }).click()
-  await expect(notice).toHaveCount(0)
 })
 
 test('ui-kit data grid selection', async ({ page }) => {
@@ -73,20 +66,6 @@ test('ui-kit data grid keyboard and range selection', async ({ page }) => {
 
   await page.keyboard.press('Escape')
   await expect(page.getByText('已选择 0 项')).toBeVisible()
-})
-
-test('ui-kit toast pauses while hovered', async ({ page }) => {
-  await page.goto('/e2e/ui.html')
-  await page.getByRole('button', { name: '显示提示' }).click()
-
-  const status = page.getByRole('status').filter({ hasText: '已保存' })
-  await expect(status).toBeVisible()
-  await status.hover()
-  await page.waitForTimeout(5500)
-  await expect(status).toBeVisible()
-
-  await page.mouse.move(0, 0)
-  await expect(status).toBeHidden({ timeout: 7000 })
 })
 
 // 基础样式组件：Tooltip / Popover / Drawer / Switch / Progress / Spinner。
@@ -127,35 +106,5 @@ test('ui-kit avatar, badge, breadcrumb and dropdown menu', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: '面包屑' }).getByText('账号')).toBeVisible()
 
   await page.getByRole('button', { name: '菜单' }).click()
-  await page.getByRole('menuitem', { name: '编辑' }).click()
-  await expect(page.getByRole('status').filter({ hasText: '已选择 edit' })).toBeVisible()
-})
-
-// 日期选择器与命令面板。
-test('current account page: date picker', async ({ page }) => {
-  await page.goto('/me')
-
-  const dateTrigger = page.getByRole('button', { name: /日期/ })
-  await dateTrigger.click()
-  const calendar = page.getByRole('dialog')
-  await expect(calendar).toBeVisible()
-  await calendar.getByText('15', { exact: true }).click()
-  // 日历默认打开当前月；不要在断言里写死月份，否则跨月后测试会过期。
-  const now = new Date()
-  const expectedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-15`
-  await expect(dateTrigger).toContainText(expectedDate)
-})
-
-test('common toast queues consecutive messages until closed', async ({ page }) => {
-  await page.goto('/e2e/ui.html')
-  const trigger = page.getByRole('button', { name: '显示提示' })
-  await trigger.click()
-  const notice = page.locator('[data-page="common_toast"]')
-  await expect(notice).toContainText('已保存')
-
-  await trigger.evaluate((element: HTMLButtonElement) => element.click())
-  await notice.getByRole('button', { name: '关闭轻提示' }).click()
-  await expect(notice).toContainText('已保存')
-  await notice.getByRole('button', { name: '关闭轻提示' }).click()
-  await expect(notice).toHaveCount(0)
+  await expect(page.getByRole('menuitem', { name: '编辑' })).toBeVisible()
 })

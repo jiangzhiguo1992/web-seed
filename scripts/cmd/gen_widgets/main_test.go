@@ -13,8 +13,8 @@ func TestRenderWidgets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != 7 {
-		t.Fatalf("generated %d files, want 7", len(files))
+	if len(files) != 5 {
+		t.Fatalf("generated %d files, want 5", len(files))
 	}
 	flex := string(files[0].Body)
 	for _, want := range []string{"export type FlexDirection =", "export const FlexRow =", "export const FlexWidget ="} {

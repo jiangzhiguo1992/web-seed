@@ -9,6 +9,9 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
+// featureMaxWidgetDepth 是 page_widget 树允许的最大嵌套层级（契约校验内部约束）。
+const featureMaxWidgetDepth = 100
+
 var pageMechanicalCopy = regexp.MustCompile(`^(字段|字段展示|显示|展示)[：:]`)
 
 // featureRoutesDoc 读取 feature.routes 实例；路径来自 _meta targets，夹具缺 meta 时回退到规范路径。

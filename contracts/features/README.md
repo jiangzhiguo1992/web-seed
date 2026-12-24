@@ -85,7 +85,7 @@ actions:
 
 - `info.name` 是 TS 页面组件名（PascalCase 且以 `Page` 结尾），不再与文件 stem 相同；文件 ID 仍由文件 stem 派生；flow 的 `info.name` 是 PascalCase 业务名（位于 `info.pages` 前，不带统一后缀，跨全部 flow 唯一）。
 - action key 与 flow operation id 一律 lowerCamelCase，不再用 `_` 前缀区分是否 export；`export` 字段单独表达导出语义。`owner_client` 必须是 `platform.registry.clients` 中登记的 client，并与路由挂载 client 一致。
-- `info.params` / `info.returns`：按签名分组的 KV，没有参数 / 返回值时**省略整个字段**（不写空的 `default: []`）。`ui` 的进入/退出签名通过 `views` 的 input/output id 匹配。
+- `info.params` / `info.returns`：按签名分组的 KV，必填；没有参数 / 返回值时写空签名（`params.default: []`、`returns: {}`）。`ui` 的进入/退出签名通过 `views` 的 input/output id 匹配。
 - `info` 字段顺序为 `name → deprecated → params → returns → routes → topics → flows → exports → inits`；`info.topics` 是手写的 `list<{topic,consumer}>`（`topic` 为完整 topic ID，`consumer` 为本容器动作完整 ID），是订阅事实第一真相源；`info.flows` 是引用的 flow step 完整 ID 列表（与 flows.info.exports 对账，由 gen-graph 写回）；`info.inits` 是容器挂载时执行的动作完整 ID。
 - `info.routes` 是五张生成表：`entry[{action,value}]`、`exit[{action,value}]`、`pages/iframes/popups[{target,action}]`（target 在 action 前）。由 `gen-graph` 从全部容器的 `views` 步骤（含 errors.show 的 alert/toast 入口）、根路由与 not_found 计算后写回，禁止手写漂移。
 
@@ -94,12 +94,12 @@ actions:
 - `sources.<key>.schemas` 是 `list<object>`，每项为 `{type, fields}`，用于承载一个来源可以绑定的多个对象与多个类型；`sources.<key>.actions[]` = `{kind, action}`，`kind: by_returns` 整体取动作返回值对账，`kind: to_params` 作为动作入参对账，不再声明 `field`。
 - `schemas[].fields[]` 为 `{id, description, value, type, nullable, default?, edit?, validation?, autocomplete?, secret?, fields?}`（`id` 在 `description` 前）。`value` 必须由所属 `schemas.type` 的值加 `.` 再拼该类型真实存在的字段路径构成，支持逐级字段与数组段（如 `items[].id`）；结构化（object/list/set/array/map）字段可在其 `fields` 下递归列出子字段，子字段 `value` 仍使用同一 schema.type 起算的完整路径。字段 `type`、`nullable` 必须与 `value` 指向的来源字段兼容。
 - `fields[].description` 是业务语义软约束描述；`edit: true` 的字段必须声明非空 `validation`，用自然语言写清校验内容，不能写表达式或伪代码，并且必须被 step 输入以 `params.<id>` 消费。
-- `widget.bind` 是组件要展示的数据路径列表，仅允许 `sources.<sourceKey>` 或 `info.params.<signature>` / `info.returns.<signature>`；`sources.<key>.widgets` 必须与绑定 `sources.<key>` 的 widget 完整路径双向精确一致。`sources.<key>.widgets` 在 YAML 中保持单行 `[]` 展示。`sources.<key>.actions` 只校验数据链参数方向，不校验 action 引用，也不推导 `used_by`：`kind=by_returns` 时 action.returns 的每项必须能在 sources.schemas 找到对应类型（schemas 可以更多）；`kind=to_params` 时 action.params 必须包含 sources.schemas 的全部顶层字段（params 可以更多）。`display.text` 是静态文案，使用 summary 展示，无需 bind。
+- `widget.bind` 是组件要展示的数据路径列表，仅允许 `sources.<sourceKey>` 或 `info.params.<signature>` / `info.returns.<signature>`；`sources.<key>.widgets` 必须与绑定 `sources.<key>` 的 widget 完整路径双向精确一致。`sources.<key>.widgets` 在 YAML 中保持单行 `[]` 展示。`sources.<key>.actions` 只校验数据链参数方向，不校验 action 引用，也不推导 `used_by`：`kind=by_returns` 时 action.returns 的每项必须能在 sources.schemas 找到对应类型（schemas 可以更多）；`kind=to_params` 时 action 的必填参数必须能在 sources.schemas 的顶层字段找到对应（可省略的可选参数可不在来源中，schemas 可以更多；同名参数类型必须兼容）。`bind` 只用于需要展示数据的 widget；不展示数据的 widget（如 `display.text` 静态文案）不写 bind，也不按 kind/trigger 强制要求 bind。
 
 ### 3.3 ui 与 widget
 
 - 页面 `ui` 字段顺序：`page → header → footer → nav → aside → body`；`ui.page` 必填并引用 `_widgets.page.<widget>.variants.<variant>`。iframe/popup 的 `ui` 直接是 widget 列表。
-- page_widget 字段顺序：`id → summary → kind → widget → bind → enable → visible → on_showed → on_hided → on_refreshed → triggers → container → children`。`kind` 必填，枚举为 `navigation | input | display | action | feedback`，`widget` 必须引用对应 kind 分组的 `_widgets.<kind>.<widget>.variants.<variant>`；`layout` 不能作为 page_widget，只能通过 `container.layout` 引用。`kind=input/display/feedback` 必须有非空 bind，`kind=navigation/action` 必须有非空 triggers；bind 与 triggers 不互斥。
+- page_widget 字段顺序：`id → summary → kind → widget → bind → enable → visible → on_showed → on_hided → on_refreshed → triggers → container → children`。`kind` 必填，枚举为 `navigation | input | display | action | feedback`，`widget` 必须引用对应 kind 分组的 `_widgets.<kind>.<widget>.variants.<variant>`；`layout` 不能作为 page_widget，只能通过 `container.layout` 引用。`bind` 是 widget 展示数据的来源；只有需要展示数据的 widget 才写 bind，不展示数据就不要 bind；bind 与 triggers 无关，也不再按 kind/trigger 强制存在。
 - `triggers[]` = `{event, action, summary}`；`event` 由目标 widget 的 `_widgets` 声明；`action` 是本容器动作完整 ID。`enable` 已上移为 page_widget.enable（启用守卫动作，必须声明 boolean enabled return）；`visible` 守卫同理。
 - `container` 与 `children` 成对出现；`container` 只有 `{layout, scroll, overflow, stretch}`，`container.layout` 必填并引用 `_widgets.layout.<widget>.variants.<variant>`。
 
@@ -111,7 +111,7 @@ actions:
 - `async` = `{open: bool, goto?: string}`：`open: true` 时同步流程仍按 `goto` 继续；异步完成转 `async.goto`（省略或 `$end` 表示结束），`async.goto` 必须指向后续 step 或 `$end`。
 - 页面 `when` 分支为 `{inputs: list<string>,description,goto}`，`inputs` 每项都必须在本步 `input` 中声明，可同时判断多个输入值；`description` 是触发条件的业务描述（软约束，不是表达式）；flow 与 cap.services 的 when 同形。
 - 页面动作不再支持 `kind=perm` 或 `permissions`；权限由 flow step 的 `permissions` 与 `platform.rbac.requirements.flows` 双向对齐。
-- `steps[].errors` 为 `{error, code?, show, sources}`；`show` 为 `{kind, title, target}`（title 在 kind 后），`kind` ∈ `page|iframes|alert|field|toast`：page/iframes 指向对应容器 ID，alert 固定指向 `feature.popups.common_alert`，toast 固定指向 `feature.popups.common_toast`，field 指向本容器 widget 全路径；`sources` 必须指向实际产生该错误的 flow step（字符串 stepRef），错误码必须已声明；operations 的错误覆盖 operation 的错误闭包。`feature.routes.codes` 当前登记 10002（未认证）→ 登录页、10006（限流）→ 通用轻提示、10007（服务端错误）→ 通用提示框、60020/60021（令牌无效/过期）→ 登录页；命中这些公共业务码的容器 errors 必须移除，对账错误闭包时自动过滤，运行时由 PageShell 根据 pageMeta.routeCodes 执行统一的 page/alert/toast 视图处理。
+- `steps[].errors` 为 `{error, code?, show, sources}`；`show` 为 `{kind, title, target}`（title 在 kind 后），`kind` ∈ `page|iframes|alert|field|toast`：page/iframes 指向对应容器 ID，alert 固定指向 `feature.popups.common_alert`，toast 固定指向 `feature.popups.common_toast`，field 指向本容器 widget 全路径；`sources` 必须指向实际产生该错误的 flow step（字符串 stepRef），错误码必须已声明；operations 的错误覆盖 operation 的错误闭包。`feature.routes.codes` 当前登记 10002（未认证）→ 登录页、10006（限流）→ 通用轻提示、10007（服务端错误）→ 通用提示框、60020/60021（令牌无效/过期）→ 登录页；命中这些公共业务码的容器 errors 必须移除，对账错误闭包时自动过滤。
 - 每个 action 必须被 trigger、init、topic、生命周期等引用，且 binding 与 `used_by` 由 checker/gen-graph 精确对账。
 - 所有 toast 类展示统一调用 `feature.popups.common_toast`（自动消失、可叠加）；alert 类提示统一引用 `feature.popups.common_alert`（不自动消失，用户主动 close）；页面/iframe/popup 不得直接把 alert/toast 作为 UI widget 渲染，也不得直接渲染 `_widgets.feedback.toast`。
 

@@ -1,13 +1,10 @@
-// feature_widgets.go 解析并校验 page_widget 结构、widget 使用注册与展示绑定形状。
+// feature_widgets.go 解析并校验 page_widget 结构、widget 使用注册与展示文案。
 
 package check
 
 import (
-	"fmt"
 	"path/filepath"
 	"strings"
-
-	"github.com/yourorg/web-seed/scripts/cmd/internal/pages"
 )
 
 type featureWidgetInfo struct {
@@ -82,7 +79,7 @@ func parseFeatureWidgets(fd *featureContainerDoc) {
 			if _, exists := fd.WidgetByID[id]; !exists {
 				fd.WidgetByID[id] = w
 			}
-			if depth >= pages.MaxWidgetDepth {
+			if depth >= featureMaxWidgetDepth {
 				continue
 			}
 			var children []any
@@ -114,87 +111,6 @@ func parseFeatureWidgets(fd *featureContainerDoc) {
 		return
 	}
 	walk(asList(fd.Doc["ui"]), "ui", 0)
-}
-
-// featureWidgetBoundFields 展开 widget.bind 指向的 sources fields 名称（含嵌套）。
-func (c *Checker) featureWidgetBoundFields(fd *featureContainerDoc, w *featureWidgetInfo) []string {
-	var out []string
-	for _, bind := range w.Bind {
-		key, ok := featureBindSource(bind)
-		if !ok {
-			continue
-		}
-		for _, field := range c.featureSourceFields(fd, key) {
-			if id := stringValue(field["id"]); id != "" {
-				out = append(out, id)
-			}
-		}
-	}
-	return out
-}
-
-// checkFeatureWidgetShape 校验当前 bind 模型的 widget 形状约束。
-func (c *Checker) checkFeatureWidgetShape(fd *featureContainerDoc) {
-	paginationCount := 0
-	for _, w := range fd.Widgets {
-		where := fmt.Sprintf("%s.%s", fd.Rel, w.Path)
-		hasTrigger := func(event string) bool {
-			for _, trigger := range w.Triggers {
-				if stringValue(trigger["event"]) == event {
-					return true
-				}
-			}
-			return false
-		}
-		switch w.Kind {
-		case "input", "display", "feedback":
-			// display.text 是静态文案，使用 summary 渲染，不绑定展示数据。
-			if len(w.Bind) == 0 && w.Widget != "text" {
-				c.rulef("page-widget-shape", "%s: kind=%s requires bind", where, w.Kind)
-			}
-		case "navigation", "action":
-			if len(w.Triggers) == 0 {
-				c.rulef("page-widget-shape", "%s: kind=%s requires triggers", where, w.Kind)
-			}
-		}
-		switch w.Widget {
-		case "form":
-			if len(w.Bind) == 0 {
-				c.rulef("page-widget-shape", "%s: form requires bind", where)
-			} else if len(c.featureWidgetBoundFields(fd, w)) == 0 {
-				c.rulef("page-widget-shape", "%s: form bound sources must declare fields", where)
-			}
-			if !hasTrigger("click") {
-				c.rulef("page-widget-shape", "%s: form requires click trigger", where)
-			}
-		case "table", "detail", "timeline":
-			if len(w.Bind) == 0 {
-				c.rulef("page-widget-shape", "%s: %s requires bind source fields", where, w.Widget)
-			} else if len(c.featureWidgetBoundFields(fd, w)) == 0 {
-				c.rulef("page-widget-shape", "%s: %s bound sources must declare fields", where, w.Widget)
-			}
-		case "chart":
-			if len(c.featureWidgetBoundFields(fd, w)) < 2 {
-				c.rulef("page-widget-shape", "%s: chart requires at least two source fields (x then series)", where)
-			}
-		case "pagination":
-			paginationCount++
-			if len(w.Bind) != 1 {
-				c.rulef("page-widget-shape", "%s: pagination requires exactly one bind", where)
-			}
-		case "field":
-			if len(w.Bind) != 1 {
-				c.rulef("page-widget-shape", "%s: field widget requires exactly one bind", where)
-			}
-		case "text":
-			if len(w.Bind) > 1 {
-				c.rulef("page-widget-shape", "%s: text widget accepts at most one bind", where)
-			}
-		}
-	}
-	if paginationCount > 1 {
-		c.rulef("page-widget-shape", "%s: at most one pagination widget is supported, got %d", fd.Rel, paginationCount)
-	}
 }
 
 // checkFeatureCopy 校验 widget 文案与来源字段说明具有业务语义，而不是字段名/类型的机械复述。

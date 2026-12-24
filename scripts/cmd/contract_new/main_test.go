@@ -454,6 +454,9 @@ stability: draft
 do_not: ["page"]
 info:
   name: ScaffoldPage
+  params:
+    default: []
+  returns: {}
   routes:
     entry: []
     exit: []
@@ -775,6 +778,9 @@ stability: draft
 do_not: ["page"]
 info:
   name: ScaffoldPage
+  params:
+    default: []
+  returns: {}
   routes:
     entry: []
     exit: []

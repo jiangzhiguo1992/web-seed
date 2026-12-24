@@ -559,11 +559,11 @@ func TestRenderPage(t *testing.T) {
 	if _, ok := refs["exit"].([]any); !ok {
 		t.Fatalf("info.routes.exit missing: %#v", info["refs"])
 	}
-	if _, ok := info["params"]; ok {
-		t.Fatalf("info.params must be omitted when empty: %#v", info["params"])
+	if params, ok := info["params"].(map[string]any); !ok || len(params) != 1 {
+		t.Fatalf("info.params must declare the default empty signature: %#v", info["params"])
 	}
-	if _, ok := info["returns"]; ok {
-		t.Fatalf("info.returns must be omitted when empty: %#v", info["returns"])
+	if returns, ok := info["returns"].(map[string]any); !ok || len(returns) != 0 {
+		t.Fatalf("info.returns must be an empty map: %#v", info["returns"])
 	}
 	if inits, ok := info["inits"].([]any); !ok || len(inits) != 0 {
 		t.Fatalf("info.inits must be an empty list: %#v", info["inits"])
@@ -656,12 +656,7 @@ func TestRenderPagePresetScaffoldShape(t *testing.T) {
 			if _, ok := info["summary"]; ok {
 				t.Fatalf("preset %s: info.summary must not be emitted", preset)
 			}
-			for _, key := range []string{"params", "returns"} {
-				if _, ok := info[key]; ok {
-					t.Fatalf("preset %s: info.%s must be omitted when empty: %#v", preset, key, info)
-				}
-			}
-			for _, key := range []string{"routes", "topics", "flows", "inits"} {
+			for _, key := range []string{"params", "returns", "routes", "topics", "flows", "inits"} {
 				if _, ok := info[key]; !ok {
 					t.Fatalf("preset %s: info.%s missing: %#v", preset, key, info)
 				}

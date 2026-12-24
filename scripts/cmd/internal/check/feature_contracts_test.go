@@ -86,12 +86,12 @@ func TestFeatureContractHardGates(t *testing.T) {
 
 func TestFeatureReverseDestructiveGuards(t *testing.T) {
 	t.Parallel()
-	t.Run("to_params action must declare every source schema field", func(t *testing.T) {
+	t.Run("to_params required action params must be present in source schema", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/pages/login.yaml", "      - { id: password, type: _types.basics.string, nullable: true, description: \"表单字段 password\" }\n", ""},
+			{"contracts/features/pages/login.yaml", "          - { id: password, description: \"密码\", value: cap.services.auth.schemas.LoginInput.password, type: _types.basics.string, nullable: true, edit: true, validation: \"可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。\", autocomplete: current-password, secret: true }\n", ""},
 		})
 		joined := strings.Join(errs, "\n")
-		want := "field password is not declared by action feature.pages.login.actions.submit params"
+		want := "source form schemas are missing required action param password"
 		if !strings.Contains(joined, want) {
 			t.Fatalf("expected %q, got:\n%s", want, joined)
 		}

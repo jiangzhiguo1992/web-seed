@@ -1375,7 +1375,7 @@ func TestArchitectureContractOnRepo(t *testing.T) {
 			t.Fatalf("non-apps relation %s must not be declared in platform.architecture", id)
 		}
 	}
-	for _, id := range []string{"model-outputs", "db-outputs", "error-outputs", "style-outputs", "page-aggregate-outputs", "widget-outputs"} {
+	for _, id := range []string{"model-outputs", "db-outputs", "error-outputs", "style-outputs", "widget-outputs"} {
 		if relByID[id] == nil {
 			t.Fatalf("apps-internal same-generator relation %s must remain declared", id)
 		}

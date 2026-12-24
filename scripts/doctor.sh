@@ -11,7 +11,6 @@ if [[ ! -f apps/web/packages/design-system/theme.css || ! -f apps/web/packages/d
   exit 1
 fi
 make gen-styles-check SKIP_CONTRACT_CHECK=1
-make gen-pages-coverage
 (cd scripts/cmd && go build ./...)
 
 echo "doctor: ok"

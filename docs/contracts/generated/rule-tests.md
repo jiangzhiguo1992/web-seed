@@ -238,7 +238,7 @@
 | feature.flows | flow-structure | flow-structure, schema.unique, schema.range | 0 | 0 |
 | feature.flows | flow-param-validation | flow-param-validation | 1 | 0 |
 | feature.flows | flow-info | flow-info | 6 | 0 |
-| feature.flows | flow-operation-steps | flow-operation-steps | 0 | 1 |
+| feature.flows | flow-operation-steps | flow-operation-steps | 0 | 0 |
 | feature.flows | flow-step-io | flow-step-io, flow-step-protocol | 0 | 0 |
 | feature.flows | flow-step-protocol | flow-step-protocol | 0 | 1 |
 | feature.flows | flow-step-operation | flow-step-operation | 3 | 0 |
@@ -253,13 +253,12 @@
 | feature.flows | flow-refs | flow-refs | 0 | 0 |
 | feature.flows | flow-data-boundary | flow-data-boundary | 0 | 0 |
 | feature.iframes | iframe-structure | iframe-structure | 1 | 0 |
-| feature.pages | page-structure | page-structure, schema.unique, schema.range | 1 | 2 |
+| feature.pages | page-structure | page-structure, schema.unique, schema.range | 1 | 1 |
 | feature.pages | page-copy | page-copy | 0 | 1 |
 | feature.pages | page-widget-registry | page-widget-registry | 1 | 0 |
 | feature.pages | page-widget-renderer | page-widget-renderer | 1 | 0 |
 | feature.pages | widget-render-interface | widget-render-interface | 3 | 0 |
 | feature.pages | page-widget-ref | page-widget-ref | 0 | 1 |
-| feature.pages | page-widget-shape | page-widget-shape, schema.unique | 0 | 1 |
 | feature.pages | page-widget-binds | page-widget-binds | 6 | 1 |
 | feature.pages | page-widget-binding | page-widget-binding | 1 | 0 |
 | feature.pages | page-field-binding | page-field-binding | 0 | 1 |
@@ -291,7 +290,7 @@
 | platform.architecture | architecture-tree | architecture-tree | 9 | 0 |
 | platform.architecture | architecture-ignore | architecture-ignore | 1 | 0 |
 | platform.architecture | architecture-growth | architecture-growth | 5 | 0 |
-| platform.architecture | architecture-derived | architecture-derived | 3 | 0 |
+| platform.architecture | architecture-derived | architecture-derived | 2 | 0 |
 | platform.architecture | architecture-public | architecture-public | 3 | 0 |
 | platform.architecture | architecture-relation | architecture-relation | 2 | 0 |
 | platform.architecture | architecture-dependency | architecture-dependency | 2 | 0 |

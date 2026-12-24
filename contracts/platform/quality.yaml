@@ -60,7 +60,7 @@ ci:
     - { name: api, commands: [ "go build ./...", "go vet ./...", "gofmt -l .", "go test ./...", "make coverage-api", "make test-race" ], blocking: true }
     - { name: web, commands: [ "pnpm -r build", "pnpm -r --if-present typecheck" ], blocking: true }
     - { name: docs, commands: [ "./scripts/check-docs.sh" ], blocking: true }
-    - { name: tools, commands: [ "go build ./...", "go vet ./...", "gofmt -l .", "go test ./...", "make lint-web-styles", "make lint-web-boundaries" ], blocking: true }
+    - { name: tools, commands: [ "go build ./...", "go vet ./...", "gofmt -l .", "go test ./...", "make lint-web-styles" ], blocking: true }
     - { name: contracts, commands: [ "make audit-types", "make versions-report", "make check-index", "make gen-check" ], blocking: true }
     - { name: derive-smoke, commands: [ "make derive-smoke" ], blocking: true }
     - { name: contract-compat, commands: [ "make contract-compat" ], blocking: true }

@@ -110,22 +110,20 @@ actions:
 
 ```bash
 make contract-check
-make gen              # 按需重新生成页面、graph、OpenAPI、类型等
+make gen              # 按需重新生成契约投影（checker 等基础设施）
 make gen-check        # 校验全部生成物最新
 make test-tools       # scripts/cmd 下 go test ./...
 ```
 
 生成器说明：
 
-- `gen_pages` 扫描 `feature.pages/iframes/popups` 三类容器，生成 `apps/web/admin/src/generated/<Pascal>Page.generated.ts`、`page-registry.ts` 与 `page-types.ts`；`ui.page` 决定页面外壳，body 中的 `bind` 与 `sources.<key>.schemas[].fields` 决定字段类型与表单控件，`container.layout` 决定子项布局。
 - `gen-graph` 写回 `info.routes`、`info.exports`、`info.pages/iframes/popups/protocols`、`used_by`、`publishers/subscribers`、`implemented_by` 等生成字段。
 - `gen-widget-usage` 输出三级 `group.widget.variant → [完整 widget path]` 注册表。
 - 新增/删除规则后运行 `make gen-rule-ids`；最终 `make gen-rule-tests` 与 `make gen-check` 必须通过。
 
-## 5. 运行时与 DoD
+## 5. 契约验收与 DoD
 
-- `PageShell` 消费 `pageMeta.actions[].steps` 的 operations/actions/broadcasts/views/when/providers 与 `async`；`*_in` 通过路由或弹窗进入目标容器，`*_out` 关闭当前容器；`refresh` 执行目标 widget 的 `on_refreshed` 动作（宿主提供 refresh prop 时由宿主接管）；弹窗带 output 时挂起宿主动作并在关闭后恢复。
+- feature 页面代码生成链已移除；当前只维护契约、checker 与契约投影。
 - 新 page/iframe/popup 必须有对应 route 类别挂载（not_found 例外）；新增契约文件要登记 `contracts/index.yaml` 与 registry 的对应 ID 索引。
 - 完成前至少满足：`make contract-check`、`make gen-check`、`cd scripts/cmd && GOCACHE=/tmp/gocache go test ./...` 全通过；不要用跳过测试交付。
-- `apps/web/admin/src/generated/*Page.generated.ts` 是生成物，不能手改；删除容器契约后由 `make gen-pages` 清理陈旧产物。
 - 不在 features 引用 data.tables/queries/storage；不手写任何 generated 字段。

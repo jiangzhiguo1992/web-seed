@@ -80,19 +80,15 @@ tree:
           - id: .nvmrc
             props: { description: "Web 工作区 Node 版本声明（26，与 platform.versions toolchains.node 对账）", kind: file, fixed: true, ignore: none, public: false }
           - id: admin
-            props: { description: "管理端 Vue 应用根目录：Vite 构建入口、页面源码、生成物与 E2E", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+            props: { description: "管理端 Vue 应用根目录：Vite 构建入口、源码、生成物与 E2E", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
             children:
               - id: dist
                 props: { description: "管理端 Vite 构建产物（gitignore 忽略）", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
               - id: e2e
-                props: { description: "管理端 Playwright E2E 测试目录：普通用例按 *.spec.ts 命名规则隐式覆盖，HTML 承载页显式声明，widgets.generated.spec.ts 为生成物", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]spec[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
+                props: { description: "管理端 Playwright E2E 测试目录：普通用例按 *.spec.ts 命名规则隐式覆盖，UI 验收承载页显式声明", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]spec[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
                 children:
-                  - id: pages.html
-                    props: { description: "E2E 页面验收承载页（加载生成的页面实现并挂载测试路由）", kind: file, fixed: false, ignore: none, public: false }
                   - id: ui.html
-                    props: { description: "E2E UI 验收承载页（加载页面五项槽位与 widget 渲染）", kind: file, fixed: false, ignore: none, public: false }
-                  - id: widgets.generated.spec.ts
-                    props: { description: "由 make gen-widgets 生成：widget 结构定义派生 computed-style/class 断言测试，禁止手改", kind: file, fixed: false, ignore: none, public: false }
+                    props: { description: "E2E UI 验收承载页（加载通用 ui-kit 组件与交互）", kind: file, fixed: false, ignore: none, public: false }
               - id: index.html
                 props: { description: "管理端 Vite HTML 入口：挂载 #app 并加载 src/main.ts", kind: file, fixed: false, ignore: none, public: false }
               - id: node_modules
@@ -105,55 +101,31 @@ tree:
                 props: { description: "管理端源码根目录：入口文件、功能目录、生成物与共享层；根级文件与直接子目录均为结构性条目，显式声明", kind: dir, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
                 children:
                   - id: App.vue
-                    props: { description: "管理端根组件：装配全局 Provider、页面壳与当前账号宿主", kind: file, fixed: false, ignore: none, public: false }
+                    props: { description: "管理端根组件：展示 ui-kit 组件与交互的通用工作台", kind: file, fixed: false, ignore: none, public: false }
                   - id: app
                     props: { description: "应用级扩展目录：layouts/providers/router 等子目录按 dir_naming 规则隐式覆盖，子目录内文件仅允许 Web 源码格式", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: true, dir_naming: '^[a-z][a-z0-9-]*$', dir_file_formats: [ .ts, .tsx, .vue, .css, .json ] }
-                  - id: e2e
-                    props: { description: "管理端 E2E 页面承载源码根目录", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
-                    children:
-                      - id: pages
-                        props: { description: "E2E 页面承载实现目录：PageShellHarness 与独立挂载入口（特殊入口文件显式声明）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
-                        children:
-                          - id: PageShellHarness.vue
-                            props: { description: "E2E 页面壳承载组件：把生成的页面实现挂载到 PageShell，供 Playwright 验收复用", kind: file, fixed: false, ignore: none, public: false }
-                          - id: main.ts
-                            props: { description: "E2E 页面承载入口：挂载 PageShellHarness 并建立测试路由", kind: file, fixed: false, ignore: none, public: false }
                   - id: features
                     props: { description: "管理端功能模块目录：功能子目录按 dir_naming 规则隐式覆盖，子目录内仅允许 Web 源码格式", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: true, dir_naming: '^[a-z][a-z0-9-]*$', dir_file_formats: [ .ts, .tsx, .vue, .css, .json ] }
                   - id: generated
-                    props: { description: "契约生成的页面 renderer、页面元数据、错误与 widget 承载产物（禁止手改）：由 derived=page 强制每个 page 恰好一个 *Page.generated.ts，固定名称聚合产物显式列出为例外", kind: dir, derived: page, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[A-Z][A-Za-z0-9]*Page[.]generated[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
+                    props: { description: "契约生成的错误目录（禁止手改）：由 make gen-errors 生成", kind: dir, fixed: false, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
                     children:
-                      - id: WidgetHarness.vue
-                        props: { description: "由 make gen-widgets 生成：widget 结构定义派生 ui-kit 组件生成物与测试承载页", kind: file, fixed: false, ignore: none, public: true }
                       - id: errors.ts
                         props: { description: "由 make gen-errors 生成：错误码、i18n 与 HTTP 码表派生前端错误目录", kind: file, fixed: false, ignore: none, public: true }
-                      - id: page-redirects.ts
-                        props: { description: "由 make gen-pages 生成：页面与路由契约派生页面重定向表", kind: file, fixed: false, ignore: none, public: true }
-                      - id: page-registry.ts
-                        props: { description: "由 make gen-pages 生成：页面与路由契约派生页面加载器与路由注册表", kind: file, fixed: false, ignore: none, public: true }
-                      - id: page-types.ts
-                        props: { description: "由 make gen-pages 生成：页面与路由契约派生页面元数据类型", kind: file, fixed: false, ignore: none, public: true }
                   - id: main.ts
                     props: { description: "管理端应用入口：创建 Vue 应用、挂载路由壳并加载全局样式", kind: file, fixed: false, ignore: none, public: false }
                   - id: pages
                     props: { description: "管理端手写页面组件目录：直接页面组件按 PascalCase Vue 规则隐式覆盖，页面子目录按 dir_naming 规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[A-Z][A-Za-z0-9]*[.]vue$', file_formats: [ .vue ], can_create_dirs: true, dir_naming: '^[a-z][a-z0-9-]*$', dir_file_formats: [ .ts, .tsx, .vue, .css, .json ] }
                   - id: shared
-                    props: { description: "管理端共享视图、路由辅助、错误模型与测试工具：顶层 Vue/TS 模块按命名规则隐式覆盖，测试文件与子域显式声明", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^([A-Z][A-Za-z0-9]*[.]vue|[a-z][A-Za-z0-9-]*[.]ts)$', file_formats: [ .ts, .vue ], can_create_dirs: false }
+                    props: { description: "管理端共享错误模型与目录：顶层 TS 模块按命名规则隐式覆盖，测试文件与子域显式声明", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^([A-Z][A-Za-z0-9]*[.]vue|[a-z][A-Za-z0-9-]*[.]ts)$', file_formats: [ .ts, .vue ], can_create_dirs: false }
                     children:
                       - id: api
                         props: { description: "共享 API 适配目录：TS 适配模块按 snake/kebab 命名规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
                       - id: frontend-error.test.mjs
                         props: { description: "前端错误模型单元测试（node:test）：验证 frontendError 消费生成错误目录", kind: file, fixed: false, ignore: none, public: false }
-                      - id: common-toast.test.mjs
-                        props: { description: "通用轻提示单元测试（node:test）：验证 common_toast 状态与账号动作复用入口", kind: file, fixed: false, ignore: none, public: false }
-                      - id: common-alert.test.mjs
-                        props: { description: "通用提示框单元测试（node:test）：验证 common_alert 可叠加且需用户主动关闭的队列行为", kind: file, fixed: false, ignore: none, public: false }
                       - id: lib
                         props: { description: "共享工具库目录：TS 工具模块按 snake/kebab 命名规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
                       - id: locales
                         props: { description: "前端 i18n 文案投影（JSON，按 locale 分文件；语言标签命名由规则隐式覆盖）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z]{2}(-[A-Z]{2})?[.]json$', file_formats: [ .json ], can_create_dirs: false }
-                      - id: testing
-                        props: { description: "前端测试辅助目录：testid 等测试定位工具，TS 模块按规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
                       - id: ui
                         props: { description: "共享 UI 组件目录：PascalCase Vue 组件按命名规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[A-Z][A-Za-z0-9]*[.]vue$', file_formats: [ .vue ], can_create_dirs: false }
                   - id: style.css
@@ -243,7 +215,7 @@ tree:
                           - id: panels.ts
                             props: { description: "由 make gen-widgets 生成：Drawer/Panel 等面板 widget 组件", kind: file, fixed: false, ignore: none, public: true }
                           - id: renderers.ts
-                            props: { description: "由 make gen-widgets 生成：widget 注册表与页面渲染器", kind: file, fixed: false, ignore: none, public: true }
+                            props: { description: "由 make gen-widgets 生成：widget 注册表与渲染器映射", kind: file, fixed: false, ignore: none, public: true }
                           - id: table.ts
                             props: { description: "由 make gen-widgets 生成：Table/DataGrid widget 组件", kind: file, fixed: false, ignore: none, public: true }
                       - id: lib
@@ -298,8 +270,6 @@ dependencies:
                         description: "管理端源码根目录的入口文件（App.vue/main.ts）依赖约束：可沿祖先链引用各功能子目录与 generated"
           - id: apps/web/admin/e2e
             description: "管理端 E2E 验收脚本的依赖约束：可沿祖先链引用 shared/generated，不引入前端框架"
-          - id: apps/web/admin/src/e2e
-            description: "管理端 E2E 页面承载（src/e2e）的依赖约束：可沿祖先链引用 shared/generated"
   - id: apps/web/packages/ui-kit
     description: "UI Kit 包：依赖树根作用域，不依赖内部应用模块"
   - id: apps/web/packages/api-client
@@ -312,5 +282,4 @@ relations:
   - { id: db-outputs, description: "数据库目标态 DDL 与基线迁移同由 make gen-db 生成：schema.sql 存在则基线迁移必须存在且同源，schema.sql 缺失时跟随清理或重新生成", primary: apps/api/schema.sql, mapped: [ apps/api/migrations/0001_baseline.sql ] }
   - { id: error-outputs, description: "Go 后端错误常量与前端错误目录同由 make gen-errors 生成：errors_gen.go 存在则 errors.ts 必须存在且同源，errors_gen.go 缺失时跟随清理或重新生成", primary: apps/api/internal/generated/errors_gen.go, mapped: [ apps/web/admin/src/generated/errors.ts ] }
   - { id: style-outputs, description: "主题 CSS 与设计系统 JSON 同由 make gen-styles 生成：theme.css 存在则 design-system.json 必须存在且同源，theme.css 缺失时跟随清理或重新生成", primary: apps/web/packages/design-system/theme.css, mapped: [ apps/web/packages/design-system/design-system.json ] }
-  - { id: page-aggregate-outputs, description: "页面路由注册表、重定向表与页面元数据同由 make gen-pages 生成：page-registry.ts 存在则另外两个聚合产物必须存在且同源，page-registry.ts 缺失时跟随清理或重新生成", primary: apps/web/admin/src/generated/page-registry.ts, mapped: [ apps/web/admin/src/generated/page-redirects.ts, apps/web/admin/src/generated/page-types.ts ] }
-  - { id: widget-outputs, description: "widget 渲染器、UI Kit 生成组件、测试承载页与生成断言同由 make gen-widgets 为 _widgets 生成：renderers.ts 存在则其余生成物必须存在且同源，renderers.ts 缺失时跟随清理或重新生成", primary: apps/web/packages/ui-kit/src/generated/renderers.ts, mapped: [ apps/web/packages/ui-kit/src/generated/button.ts, apps/web/packages/ui-kit/src/generated/flex.ts, apps/web/packages/ui-kit/src/generated/panels.ts, apps/web/packages/ui-kit/src/generated/table.ts, apps/web/admin/src/generated/WidgetHarness.vue, apps/web/admin/e2e/widgets.generated.spec.ts ] }
+  - { id: widget-outputs, description: "widget 渲染器与 UI Kit 生成组件同由 make gen-widgets 为 _widgets 生成：renderers.ts 存在则其余生成物必须存在且同源，renderers.ts 缺失时跟随清理或重新生成", primary: apps/web/packages/ui-kit/src/generated/renderers.ts, mapped: [ apps/web/packages/ui-kit/src/generated/button.ts, apps/web/packages/ui-kit/src/generated/flex.ts, apps/web/packages/ui-kit/src/generated/panels.ts, apps/web/packages/ui-kit/src/generated/table.ts ] }
