@@ -1,4 +1,4 @@
-// plug.go 校验无实例增长的单例契约（project + plug.*）的字段规范与字段顺序。
+// plug.go 校验无实例增长的单例契约（plug.*）的字段规范与字段顺序。
 // 这些契约 targets 使用固定文件而不是 <file> 模板；
 // 语义检查仍由 modules/access/errors 等领域文件负责。
 package check
@@ -10,7 +10,6 @@ import (
 )
 
 var plugSingletonTypes = []string{
-	"project",
 	"plug.inits",
 	"plug.env",
 	"plug.registry",

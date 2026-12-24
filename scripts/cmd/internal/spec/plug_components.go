@@ -1,4 +1,4 @@
-// plug_components.go 从 plug.protocol.http.response 派生平台级 OpenAPI 组件。
+// plug_components.go 从 plug.protocol.http.response 派生平台级 HTTP 组件定义。
 //
 // 标准错误组件不再有独立契约：组件集合由 status 决定，
 // 错误信封与安全方案是平台固定协议常量。
@@ -19,7 +19,7 @@ const (
 // retryAfterStatuses 是需要 Retry-After 的锁定/限流/不可用状态。
 var retryAfterStatuses = map[int]bool{423: true, 429: true, 503: true}
 
-// PlugHTTPComponents 返回生成 OpenAPI 所需的平台组件。
+// PlugHTTPComponents 返回平台级 HTTP 组件定义（供契约引用校验与后续投影使用）。
 func PlugHTTPComponents(policy HTTPPolicy) map[string]any {
 	responses := map[string]any{}
 	for status, rule := range policy.ErrorCodes.Status {

@@ -38,8 +38,8 @@ fields:
     - { id: tx, type: _types.basics.string, enum: [ read, write, read_shared, write_exclusive, close, none ], pii: false, note: "当前 query step 声明的事务模型；取自 steps[].query.tx" }
     - { id: attempt, type: _types.basics.integer.32, pii: false, note: "当前执行尝试次数；队列消费重试时递增" }
     - { id: job, type: _types.basics.string, pii: false, note: "后台作业名；由 cron 或队列消费者触发的 service 执行携带" }
-    - { id: app, type: _types.basics.string, pii: false, note: "应用名；取自 project.apps 的 key" }
-    - { id: module, type: _types.basics.string, pii: false, note: "业务模块名；取自 plug.registry.modules 的 key" }
+    - { id: app, type: _types.basics.string, pii: false, note: "应用名；取自 plug.registry.clients 的 name（客户端展示名）" }
+    - { id: module, type: _types.basics.string, pii: false, note: "业务模块名；取自 plug.registry.modules 的 name（模块展示名）" }
     - { id: entity, type: _types.basics.string, pii: false, note: "业务实体名；取自 data.entities.<entity>" }
     - { id: entityId, type: _types.basics.string, pii: false, note: "业务实体 ID" }
     - { id: auditEvent, type: _types.basics.string, pii: false, note: "审计写入失败日志：审计事件 ID（AuditEvent.event_id）" }
@@ -58,8 +58,8 @@ fields:
     - { id: status, type: _types.basics.integer.32, pii: false, note: "HTTP 响应状态码" }
     - { id: durationMs, type: _types.basics.integer.32, pii: false, note: "请求处理耗时（毫秒）" }
     - { id: bytes, type: _types.basics.integer.32, pii: false, note: "响应体字节数" }
-    - { id: app, type: _types.basics.string, pii: false, note: "应用名；取自 project.apps 的 key" }
-    - { id: module, type: _types.basics.string, pii: false, note: "业务模块名；取自 plug.registry.modules 的 key" }
+    - { id: app, type: _types.basics.string, pii: false, note: "应用名；取自 plug.registry.clients 的 name（客户端展示名）" }
+    - { id: module, type: _types.basics.string, pii: false, note: "业务模块名；取自 plug.registry.modules 的 name（模块展示名）" }
     - { id: errorCode, type: _types.basics.string, pii: false, note: "失败时的错误码（plug.errors.<module>.errors.<CODE>）" }
     - { id: userId, type: _types.basics.string, pii: true, note: "已认证主体的内部 ID；不得写邮箱或手机号" }
     - { id: role, type: _types.basics.string, pii: false, note: "已认证主体的 RBAC 角色" }

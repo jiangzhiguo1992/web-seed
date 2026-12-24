@@ -71,7 +71,7 @@ tree:
           - id: schema.sql
             props: { description: "由 make gen-db 生成：当前契约的 PostgreSQL 目标态 DDL（sqlc 输入，禁止手改；与迁移基线同源）", kind: file, fixed: false, ignore: none, public: false }
       - id: build
-        props: { description: "仓库生成物根目录（gitignored）：承载契约投影物（OpenAPI、env.example）与本地构建缓存，不参与源码与契约校验", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
+        props: { description: "仓库生成物根目录（gitignored）：承载契约投影物（env.example 等）与本地构建缓存，不参与源码与契约校验", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
       - id: web
         props: { description: "前端 Web 工作区根目录（pnpm workspace）：管理端应用与共享包", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
         children:
@@ -144,26 +144,22 @@ tree:
             props: { description: "前端 workspace 包根目录：ui-kit、api-client、design-system、eslint-config、tsconfig；包目录全部显式声明", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
             children:
               - id: api-client
-                props: { description: "前端契约 API 客户端 workspace 包（@webseed/api-client）", kind: dir, fixed: true, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+                props: { description: "前端契约模型与错误类型 workspace 包（@webseed/api-client）", kind: dir, fixed: true, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
                 children:
                   - id: package.json
                     props: { description: "API 客户端包配置：导出入口、单元测试与 typecheck 脚本", kind: file, fixed: true, ignore: none, public: false }
                   - id: src
-                    props: { description: "API client 源码、OpenAPI/operation 生成物与测试：TS 模块按命名规则隐式覆盖，单测与生成物目录显式声明", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9.-]*[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
+                    props: { description: "API client 源码与模型生成物：TS 模块按命名规则隐式覆盖，单测与生成物目录显式声明", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9.-]*[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
                     children:
-                      - id: client.test.mjs
-                        props: { description: "API 客户端单元测试（node:test）：覆盖请求封装与错误映射", kind: file, fixed: false, ignore: none, public: false }
+                      - id: error.test.mjs
+                        props: { description: "API 错误类型单元测试（node:test）：覆盖错误字段与默认消息", kind: file, fixed: false, ignore: none, public: false }
                       - id: generated
-                        props: { description: "契约生成的 API 类型与 operation 清单（禁止手改）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
+                        props: { description: "契约生成的 API 模型（禁止手改）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
                         children:
                           - id: model.ts
                             props: { description: "由 make gen-model 生成：实体与枚举契约派生前端 TS 读模型", kind: file, fixed: false, ignore: none, public: true }
-                          - id: openapi.ts
-                            props: { description: "由 make gen-openapi-types 生成：HTTP 协议契约派生前端 OpenAPI 类型", kind: file, fixed: false, ignore: none, public: true }
-                          - id: operations.ts
-                            props: { description: "由 make gen-api-client 生成：HTTP 协议与路由契约派生前端 operation 清单", kind: file, fixed: false, ignore: none, public: true }
                       - id: index.ts
-                        props: { description: "API client 包公开入口：导出生成的类型/openapi/operation 与 fetch client", kind: file, fixed: false, ignore: none, public: false }
+                        props: { description: "API client 包公开入口：导出生成的模型类型与 ApiError", kind: file, fixed: false, ignore: none, public: false }
                   - id: tsconfig.json
                     props: { description: "API 客户端 TypeScript 配置（strict、bundler 解析）", kind: file, fixed: false, ignore: none, public: false }
               - id: design-system

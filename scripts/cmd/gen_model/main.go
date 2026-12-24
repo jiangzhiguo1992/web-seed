@@ -4,7 +4,7 @@
 //   - apps/api/internal/generated/model/model_gen.go（全部实体 + 枚举）
 //   - apps/web/packages/api-client/src/generated/model.ts（public 实体 + 枚举）
 //
-// 只生成标量投影：关系字段（source.join）不进入模型，和 OpenAPI entitySchema 一致；
+// 只生成标量投影：关系字段（source.join）不进入模型；
 // secret 字段只进入 Go 模型，不进入 TS。
 package main
 

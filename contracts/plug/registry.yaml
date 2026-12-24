@@ -5,13 +5,13 @@ summary: "终端与模块注册表"
 schema_version: 1
 stability: draft
 do_not:
-  - "client 名只增不改；重命名必须同步 routes、pages/flows/protocol 的 owner_client 与 project.yaml"
+  - "client 名只增不改；重命名必须同步 routes、pages/flows/protocol 的 owner_client"
   - "模块名只增不改；重命名必须同步所有 owner_module"
-  - "不要在本文件写 project app 映射；应用拓扑由 project.yaml 独立维护"
   - "不要在 pages/routes/protocols 里另写 client 白名单；文件头 owner_client 是唯一归属"
 
 clients:
   admin:
+    name: "管理端"
     summary: "管理端"
     modules: [ system, common, stats, notice, account ]
     pages:
@@ -52,6 +52,7 @@ clients:
         - biz.protocols.http.audit
 
   web:
+    name: "网页端"
     summary: "网页端"
     modules: [ system, common, stats, notice, account ]
     pages: [ ]
@@ -61,6 +62,7 @@ clients:
     protocols: { }
 
   mobile:
+    name: "移动端"
     summary: "移动端"
     modules: [ system, common, stats, notice, account ]
     pages: [ ]
@@ -71,6 +73,7 @@ clients:
 
 modules:
   system:
+    name: "系统"
     summary: "系统级运行时与基础设施"
     clients: [ admin, web, mobile ]
     protocols: { }
@@ -82,6 +85,7 @@ modules:
     enums: [ ]
 
   common:
+    name: "通用"
     summary: "通用业务与协议基线"
     clients: [ admin, web, mobile ]
     protocols:
@@ -112,6 +116,7 @@ modules:
       - data.enums.common
 
   stats:
+    name: "统计"
     summary: "审计与统计"
     clients: [ admin, web, mobile ]
     protocols:
@@ -131,6 +136,7 @@ modules:
     enums: [ ]
 
   notice:
+    name: "通知"
     summary: "通知"
     clients: [ admin, web, mobile ]
     protocols: { }
@@ -142,6 +148,7 @@ modules:
     enums: [ ]
 
   account:
+    name: "账号"
     summary: "账号、认证、令牌与验证码"
     clients: [ admin, web, mobile ]
     protocols:

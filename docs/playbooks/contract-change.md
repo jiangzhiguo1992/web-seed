@@ -9,7 +9,7 @@ targets: [opencode, claude, cursor]
 > 适用：任何对 `contracts/` 的改动。
 > 不适用：只改文档、只改实现（后者本身违规，见文末）。
 >
-> 状态：`make contract-check` 覆盖全部契约类型；`make gen` 已接入 DDL / OpenAPI / 错误文档 / Go/TS 模型。
+> 状态：`make contract-check` 覆盖全部契约类型；`make gen` 已接入 DDL / 错误文档 / Go/TS 模型（OpenAPI 投影暂缓）。
 
 ---
 
@@ -67,7 +67,7 @@ grep -n "<关键词>" contracts/index.yaml
 |---|---|
 | 接口形状 | `contracts/biz/protocols/http/<module>.yaml` |
 | 路径版本 / 认证 / 鉴权 | `contracts/biz/routes.yaml`：client → version → 业务路径 → method；业务路径去掉 client 段且不带前导 /；auth=Bearer 时 protocol 的 request.headers 必须声明 Authorization，auth=None 不得声明 |
-| 应用包含哪些接口 | `contracts/project.yaml` 的 `apps` 段 |
+| 客户端包含哪些接口 | `contracts/plug/registry.yaml` 的 `clients.<client>.protocols.http` |
 | 消息队列 | `contracts/biz/queues.yaml` 的 `queues[].consumers`；retry/max_concurrency/execution_timeout/lease_ttl 是消费者属性，队列级 `timeout` 是消息存活时长；capacity 可选且满时策略为 wait/drop |
 | 定时任务 | `contracts/biz/crons.yaml`；系统自启动写在 `contracts/plug/inits.yaml` 的 backend 方法 |
 | 启动编排 | `contracts/plug/inits.yaml`：backend 直接列 service/cron/rule 方法；frontend 是 client 名 → flow operation/rule 方法列表的 map；rule 为自由文本 |
@@ -129,13 +129,12 @@ make gen
 按需单独执行：
 
 ```bash
-make gen-openapi   # biz/protocols/http/* + apps/* → apps/build/contracts/openapi/<app>.yaml
 make gen-db        # data/tables/* → PostgreSQL schema.sql + migrations
 make gen-graph     # 结构化依赖 → used_by；graph/lineage 按需生成
 make gen-model     # data/entities + data/enums → Go/TS 模型
 ```
 
-> **契约投影物不入库**：`contracts/` 只保留源；OpenAPI 写入 gitignored 的 `apps/build/contracts/`。其他生成物（`apps/api/internal/generated/`、`apps/api/migrations/`、前端 `generated/`）仍入库。**禁止手改任何生成物。**
+> **契约投影物不入库**：`contracts/` 只保留源；当前契约设计阶段不构建 OpenAPI 投影，`apps/build/contracts/` 仅承载 `env.example` 等构建产物。其他生成物（`apps/api/internal/generated/`、`apps/api/migrations/`、前端 `generated/`）仍入库。**禁止手改任何生成物。**
 
 ---
 
@@ -159,14 +158,14 @@ make gen-model     # data/entities + data/enums → Go/TS 模型
 ```bash
 make contract-check          # 结构 / ID / 约束 / 索引 / used_by
 make contract-compat        # enum append-only（默认对比 HEAD^1）
-make gen-check              # 其余入库生成物是否同步；OpenAPI 通过重新生成校验
+make gen-check              # 入库生成物是否同步
 make test-api                # 路由集合比对 + 响应 schema 校验
 make test-web                # Playwright 组件验收（Table / Dialog）；无 chromium 时加 PLAYWRIGHT_CHANNEL=chrome
 ```
 
 任一失败都不允许提交。
 
-> 锚点图/影响面（P2）尚未实现，当前不提供占位命令；`contract-compat` 覆盖枚举 id/value/code 的 append-only；设置 `CONTRACT_BASELINE_REF` 时会读取基线 ref 的旧产物，或在临时 worktree 中重新生成基线 OpenAPI，再跑 oasdiff；当前闸门是 `contract-check` 与 `gen-check`。
+> 锚点图/影响面（P2）尚未实现，当前不提供占位命令；`contract-compat` 覆盖枚举 id/value/code 的 append-only；OpenAPI 兼容对比在投影实现暂缓期间不执行；当前闸门是 `contract-check` 与 `gen-check`。
 
 枚举改名的影响：
 

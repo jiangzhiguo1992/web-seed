@@ -69,29 +69,6 @@ func (c *Checker) checkI18n() {
 		c.rulef("i18n-refs", "%s: fallback %s must equal default_locale %s", baseRel, fallback, defaultLocale)
 	}
 
-	if project, err := c.loadYAML(filepath.Join(c.root, "contracts/project.yaml")); err == nil {
-		defaults, _ := asMap(project["defaults"])
-		if projectLocale, _ := defaults["locale"].(string); projectLocale != "" && defaultLocale != "" && projectLocale != defaultLocale {
-			c.rulef("i18n-refs", "%s: project.defaults.locale %s must equal default_locale %s", baseRel, projectLocale, defaultLocale)
-		}
-		projectLocales := map[string]bool{}
-		for _, raw := range asList(defaults["locales"]) {
-			if name, _ := raw.(string); name != "" {
-				projectLocales[name] = true
-			}
-		}
-		for name := range locales {
-			if !projectLocales[name] {
-				c.rulef("i18n-refs", "%s: locale %s is not in project.defaults.locales", baseRel, name)
-			}
-		}
-		for name := range projectLocales {
-			if !locales[name] {
-				c.rulef("i18n-refs", "%s: project.defaults.locales %s is not in plug.i18n.locales", baseRel, name)
-			}
-		}
-	}
-
 	if c.appTreeExists() {
 		for name := range locales {
 			file := filepath.Join(c.root, "apps/web/admin/src/shared/locales", name+".json")

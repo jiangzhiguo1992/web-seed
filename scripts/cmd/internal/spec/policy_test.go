@@ -74,14 +74,10 @@ body_types:
   json: application/json
   text: text/plain
 `,
-		"registry": "clients: { admin: {}, user: {} }\n",
 	})
 	policy, err := LoadHTTPPolicy(root)
 	if err != nil {
 		t.Fatal(err)
-	}
-	if len(policy.Clients) != 2 || policy.Clients[0] != "admin" {
-		t.Fatalf("clients = %v", policy.Clients)
 	}
 	if len(policy.TransportHeaders) != 3 || policy.TransportHeaders[2] != "Expect" {
 		t.Fatalf("transport_headers = %v", policy.TransportHeaders)
@@ -121,8 +117,8 @@ wire_mappings:
 	if got := policy.ErrorCodes.WireMappings["plug.errors.base.errors.CommonUnavailable"]; len(got) != 1 || got[0] != "plug.errors.system.errors.InfraDbUnavailable" {
 		t.Fatalf("wire mappings = %v", policy.ErrorCodes.WireMappings)
 	}
-	if name, ok := policy.ResponseName(503); !ok || name != "ServiceUnavailable" {
-		t.Fatalf("response name = %q, %v", name, ok)
+	if name := policy.ResponseNames()[503]; name != "ServiceUnavailable" {
+		t.Fatalf("response name = %q", name)
 	}
 	writePolicyFixture(t, root, map[string]string{
 		"response": response(`  plug.errors.base.errors.CommonUnavailable:

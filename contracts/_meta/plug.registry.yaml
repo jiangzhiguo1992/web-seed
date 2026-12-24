@@ -45,6 +45,7 @@ fields:
     min_items: 1
     description: "client 名 → 终端定义；client 全路径 ID 为 plug.registry.clients.<client>，routes 顶层键仍使用 client 名"
     item_fields:
+      - { name: name, type: _types.basics.string, required: true, min_len: 1, description: "终端展示名；跨端展示使用" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: modules, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "本 client 使用的模块名；min_items=1；必须与 modules.<module>.clients 双向一致" }
       - { name: pages, type: _types.structures.list<_types.basics.string>, required: true, unique: true, pattern: '^view\.pages\.[a-z][a-z0-9_]*$', description: "本 client 承载的页面 ID；必须与 view.pages 文件双向一致" }
@@ -60,6 +61,7 @@ fields:
     min_items: 1
     description: "模块名 → 模块定义；owner_module 使用 plug.registry.modules.<name> 全路径 ID；代码落点与目录增长规则见 plug.architecture"
     item_fields:
+      - { name: name, type: _types.basics.string, required: true, min_len: 1, description: "模块展示名；文档与跨模块展示使用" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }
       - { name: clients, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9-]*$', description: "使用该模块的 client 名；min_items=1；必须与 clients.<client>.modules 双向一致" }
       - { name: protocols, type: _types.structures.map<_types.structures.list<_types.basics.string>>, required: true, key_patterns: [ '^[a-z][a-z0-9_]*$' ], pattern: '^biz\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$', description: "协议类型 → 协议契约 ID；value 必须以 biz.protocols. 前缀开头并匹配协议契约 ID 格式；必须与 biz.protocols.<proto> 文件双向一致" }
@@ -73,6 +75,6 @@ fields:
 rules:
   - { id: client-module-binding, text: "clients.*.modules 与 modules.*.clients 使用短名并在两侧双向一致，两侧列表均 min_items=1：每个 client 引用的模块必须存在于 modules 且其 clients 包含该 client；每个 module 引用的 client 必须存在于 clients 且其 modules 包含该 module", implemented_by: [ client-module-binding ] }
   - { id: client-binding, text: "pages 文件头 owner_client 必须是已登记 client 且在 routes 中有同名分组；routes 的每个 client 组必须是已登记 client 且至少被一个页面声明；页面所属路由组的 client 必须等于页面 owner_client", implemented_by: [ client-binding ] }
-  - { id: client-inventory, text: "clients 的 pages/iframes/popups/flows/protocols 必须覆盖全部对应契约且每个 ID 恰好出现一次；列表项必须存在，owner_client 必须等于该 client；protocols 的 value 必须匹配 biz.protocols.<proto>.<file> pattern 且协议键必须等于契约 ID 的协议段", implemented_by: [ client-inventory ] }
+  - { id: client-inventory, text: "clients 的 pages/iframes/popups/flows/protocols 必须覆盖全部对应契约且每个 ID 恰好出现一次（HTTP 契约必须被某个 client 的 protocols.http 收录）；列表项必须存在，owner_client 必须等于该 client；protocols 的 value 必须匹配 biz.protocols.<proto>.<file> pattern 且协议键必须等于契约 ID 的协议段", implemented_by: [ client-inventory ] }
   - { id: module-inventory, text: "modules 的 protocols/services/lifecycles/queries/entities/tables/enums 必须覆盖全部对应契约且每个 ID 恰好出现一次；列表项必须存在，owner_module 必须匹配；protocols 的 value 必须匹配 biz.protocols.<proto>.<file> pattern 且协议键必须等于契约 ID 的协议段；protocols 的 owner_client 必须属于该模块的 clients", implemented_by: [ module-inventory ] }
-  - { id: owner-client, text: "文件头 owner_client 必须是已登记的 plug.registry.clients.<name>；view.pages / view.iframes / view.popups / view.flows / biz.protocols 必填；页面与路由组、flow 与 protocol、app 与 HTTP 文件的一致性分别由 client-binding / route-structure / flow-info / http-client 校验", implemented_by: [ owner-client ] }
+  - { id: owner-client, text: "文件头 owner_client 必须是已登记的 plug.registry.clients.<name>；view.pages / view.iframes / view.popups / view.flows / biz.protocols 必填；页面与路由组、flow 与 protocol 的一致性分别由 client-binding / route-structure / flow-info 校验", implemented_by: [ owner-client ] }

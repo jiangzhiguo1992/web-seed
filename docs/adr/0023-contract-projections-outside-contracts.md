@@ -36,7 +36,7 @@
    - `gen-openapi` 构建并校验 OpenAPI；`contract-check` 不再重复构建；
    - `acceptance_http`、seed 测试、Playwright 读取 `apps/build/contracts/test/`；
    - `contract-compat` 在临时 worktree 中为基线版本重新生成 OpenAPI，再跑 oasdiff。
-6. `contracts/index.yaml` 不再登记投影物；`project.yaml` 的 `generated.spec` 改为 `openapi/<app>.yaml`，相对 `apps/build/contracts/` 解释。
+6. `contracts/index.yaml` 不再登记投影物；OpenAPI 投影物写入 `apps/build/contracts/openapi/`，相对 `apps/build/contracts/` 解释。
 
 ## 为什么不把消费者改成「直接读源契约」
 

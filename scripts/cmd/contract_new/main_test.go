@@ -979,7 +979,6 @@ paths:
 			t.Fatal(err)
 		}
 	}
-	replaceFile("contracts/project.yaml", "      - biz.protocols.http.account", "      - biz.protocols.http.account\n      - biz.protocols.http.scaffold")
 	replaceFile("contracts/plug/access.yaml", "limits:\n", "limits:\n  - { id: scaffoldLimit, kind: global, count: 100, window_seconds: 60, protocols: [ biz.protocols.http.scaffold.paths.admin.v1.scaffold.get ] }\n")
 	replaceFile("contracts/biz/routes.yaml", "  admin:\n    v1:\n", "  admin:\n    v1:\n      scaffold:\n        get: { auth: Bearer }\n")
 	replaceFile("contracts/plug/access.yaml", "auths:\n  http:\n", "auths:\n  http:\n    - biz.protocols.http.scaffold.paths.admin.v1.scaffold.get\n")

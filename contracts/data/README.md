@@ -153,4 +153,4 @@ tables / entities / queries ──type──> types
 
 新建 `tables` / `entities` / `queries` / `enums` 实例用 `make contract-new type=<type> name=<name> ...`；单例文件按 `_meta` 规范维护，不要手抄实例文件当模板。
 
-闸门：`make contract-check` 校验结构、引用与生成字段新鲜度；`make gen-graph` 写回反向索引；`make gen` 生成 DDL / 模型 / OpenAPI。各类型的 enforcement 以 [`contracts/index.yaml`](../index.yaml) 为准；本文件不维护闸门状态表。
+闸门：`make contract-check` 校验结构、引用与生成字段新鲜度；`make gen-graph` 写回反向索引；`make gen` 生成 DDL / 模型 / 错误文档 / 样式。各类型的 enforcement 以 [`contracts/index.yaml`](../index.yaml) 为准；本文件不维护闸门状态表。

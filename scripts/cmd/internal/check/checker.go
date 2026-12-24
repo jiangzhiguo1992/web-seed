@@ -1,7 +1,7 @@
 // Package check 实现契约校验：结构、ID、引用、写归属与生成字段一致性。
 //
 // 覆盖 data.*、biz.*、view.* 的字段规范、索引登记与交叉引用；
-// 不覆盖 OpenAPI 结构、SQL 语义与生成物 diff（分别由 gen_openapi、sqlc、make gen-check 负责）。
+// 不覆盖 SQL 语义与生成物 diff（由 sqlc、make gen-check 负责）；契约设计阶段不构建 OpenAPI 投影。
 package check
 
 import (
@@ -44,8 +44,6 @@ type Checker struct {
 	operationClosureCache map[string]map[string]bool
 	operationSourcesCache map[string]map[string]map[string]bool
 	flowRuleIDsCache      map[string]bool
-	projectNameValue      string
-	projectNameLoaded     bool
 	tableOwners           map[string]string
 	baseID                string
 	inheritedCols         map[string]map[string]bool
@@ -253,7 +251,6 @@ func (c *Checker) run() {
 	c.checkClientModules()
 	c.checkModuleInventory()
 	c.checkClientInventory()
-	c.checkProjectApps()
 	c.checkPlugContracts()
 	c.checkRbac()
 	tableSchema, err := c.loadSchemaByType("data.tables")

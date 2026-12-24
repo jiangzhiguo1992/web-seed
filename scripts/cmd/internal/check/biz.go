@@ -257,7 +257,7 @@ func (c *Checker) checkBiz() {
 		types, _ := asMap(doc["schemas"])
 		for name, raw := range types {
 			if prev, ok := bareTypeOwners[name]; ok && prev != rel {
-				c.rulef("service-schema", "%s: schema name %s already defined in %s; OpenAPI component names are global", rel, name, prev)
+				c.rulef("service-schema", "%s: schema name %s already defined in %s; schema names are global", rel, name, prev)
 			}
 			bareTypeOwners[name] = rel
 			id := fileID + ".schemas." + name

@@ -8,7 +8,7 @@ stability: draft
 do_not:
   - "外部版本只在本文件登记；go.mod / package.json / Dockerfile / compose / 工作流 / 契约不得声明未登记或不同版本"
   - "精确传递依赖由 go.sum 与 pnpm-lock.yaml 锁定，不在本文件逐条重复"
-  - "项目自有版本（project.version、HTTP API vN、契约 schema_version）与尚未选定引擎的外部端点不登记"
+  - "项目自有版本（HTTP API vN、契约 schema_version）与尚未选定引擎的外部端点不登记"
   - "托管第三方服务只在 third_parties 登记，不写成 services；services 只登记自建或可部署的外部运行时引擎"
   - "libraries 只定义 apps/ 下清单的依赖版本约束；scripts/cmd 等非 apps 工具链清单不登记为 libraries 组"
 

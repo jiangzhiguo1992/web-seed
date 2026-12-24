@@ -55,8 +55,7 @@
 按契约类型登记生成目标与测试文件，`contract-check` 校验目标/文件存在，并拒绝声明了
 `generated` / `tested` 却没有 gate 的条目。
 
-`generated` 只给被现有 `make gen-*` 消费并产出受检产物的类型（DDL、OpenAPI、errors、
-HTTP components）；只由 checker 校验、没有生成器消费的契约（queries、lifecycles、
+`generated` 只给被现有 `make gen-*` 消费并产出受检产物的类型（DDL、Go/TS 模型、errors 等）；只由 checker 校验、没有生成器消费的契约（queries、lifecycles、
 pages、plug.rbac）标 `tested`。`tested` gate 对声明了 `_meta.rules` 的类型要求测试文件
 至少断言一条该类型规则；没有 `_meta.rules` 的类型只校验测试文件存在。
 
@@ -91,8 +90,6 @@ contracts/
 │   ├── data.entities.yaml    #   实体字段树 + 值域 + 规则
 │   ├── data.queries.yaml     #   查询字段树 + 值域 + 规则
 │   └── data.enums.yaml       #   枚举字段树 + 值域 + 规则
-├── project.yaml              # 项目元信息 + 应用组合（derive 的唯一输入）
-│
 ├── data/                     # ① 数据契约（模型、边界与取舍见 data/README.md）
 │   ├── tables/<file>.yaml    #   物理表（_base.yaml 为基类，不是物理表）
 │   ├── entities/<file>.yaml  #   业务读模型（_base.yaml 为基类）
@@ -139,7 +136,7 @@ contracts/
 ```
 
 人读视图（`lineage.md` / `data.md` / `errors.md` / `rbac.md`）在 `docs/contracts/generated/`。
-机器投影物（OpenAPI）由 `make gen-openapi` 写入 `apps/build/contracts/`，不入库；见 4.7。
+当前处于契约设计阶段，OpenAPI 等机器投影物暂不构建；`apps/build/contracts/` 仍承载 `env.example` 等构建产物，不入库；见 4.7。
 
 ### 2.1 组 README 索引
 
@@ -439,11 +436,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
 ### 4.7 投影物（`apps/build/contracts/`）
 
-`contracts/` 只保留源。机器投影物写入 `apps/build/contracts/`，该目录 gitignored，禁止手改；人读视图在 `docs/contracts/generated/`。
-
-| 产物 | 来源 | 消费者 | 生成 |
-|---|---|---|---|
-| `openapi/admin.yaml` | `biz/protocols/http/*.yaml` + `plug/protocol/http/{request,response,middleware}.yaml` + services/entities/enums/errors/queues | `gen_openapi_types`（读取 `apps/build/contracts/openapi/admin.yaml`）、`contract-compat`（临时生成）、oapi-codegen、Swagger UI/Scalar | `make gen-openapi` |
+`contracts/` 只保留源。当前处于契约设计阶段，OpenAPI 等机器投影物暂不构建、不入库；`apps/build/contracts/` 仅承载 `env.example` 等构建产物，该目录 gitignored，禁止手改；人读视图在 `docs/contracts/generated/`。
 
 已删除的投影物：
 
@@ -455,7 +448,7 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 `graph.json` 仍按需生成（临时目录 / CI）；`lineage.md` 等人读文档统一进 `docs/contracts/generated/`。
 `db` 产物（`schema.sql`、`migrations/*.sql`）输出到 `apps/api/`，不在 `contracts/`。
 
-`make gen` 是聚合入口；`make gen-check` 对其余入库生成物做 diff 校验，OpenAPI 通过重新生成校验。
+`make gen` 是聚合入口；`make gen-check` 对入库生成物做 diff 校验。
 
 ---
 
@@ -473,7 +466,6 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 | graph | `used_by` 写回；rules/states/queues 锚点；`lineage.md`（当前含 `plug.configs` 的 `applies_to` 应用关系） | ✅ 写回 / ⬜ 全量 lineage |
 | errors | `plug/errors/*.yaml` → 错误码文档 | ✅ |
 | db | DDL / migrations / sqlc 输入 | ✅ `schema.sql` + `0001_baseline.sql`；增量 diff ⬜ P5 |
-| openapi | 合并 spec 并展开 service schemas | ✅ |
 | model | `data.entities` / `data.enums` → Go/TS 模型 | ✅ |
 | web | `view/routes.yaml` + `view/pages/*.yaml` → 前端代码 | ⬜ P2（暂不生成 apps 代码） |
 | view | 流程/规则到校验函数、类型 | ⬜ P2 |
@@ -559,7 +551,7 @@ data/storage.yaml ──> 按引擎分组的表条目 + 表级物理事实
 
 ## 8. 当前阶段
 
-契约与 `contract-check` 已可用；契约产物生成器覆盖 graph/errors/db/openapi/model，apps 代码生成待实现（逐项状态见 §5.1）。OpenAPI 是 `apps/build/contracts/` 下的构建产物，不入库。
+契约与 `contract-check` 已可用；契约产物生成器覆盖 graph/errors/db/model 等，OpenAPI 投影实现已移除（当前只做契约设计）。apps 代码生成待实现（逐项状态见 §5.1）。
 
 `generated` / `tested` 是当前值，不是目标值：没有 gate 的契约只能声明 `review-only`，否则
 `contract-check` 报 `schema.enforcement`。data 层的 enforcement 见 `contracts/index.yaml`，进度见 `docs/guides/architecture.md`；命令入口见 `data/README.md §7`。

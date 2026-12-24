@@ -62,7 +62,6 @@ ci:
     - { name: docs, commands: [ "./scripts/check-docs.sh" ], blocking: true }
     - { name: tools, commands: [ "go build ./...", "go vet ./...", "gofmt -l .", "go test ./...", "make lint-web-styles" ], blocking: true }
     - { name: contracts, commands: [ "make audit-types", "make versions-report", "make check-index", "make gen-check" ], blocking: true }
-    - { name: derive-smoke, commands: [ "make derive-smoke" ], blocking: true }
     - { name: contract-compat, commands: [ "make contract-compat" ], blocking: true }
     - { name: rule-tests, commands: [ "make gen-rule-tests-check" ], blocking: true }
     - { name: deploys, commands: [ "make deploy-check" ], blocking: true }

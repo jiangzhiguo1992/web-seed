@@ -56,7 +56,7 @@ func NewRouter(log *slog.Logger) chi.Router {
 // NewRouterWithOptions 构造路由与中间件链。
 //
 // 中间件顺序即为执行顺序：请求 ID（服务端生成）→ trace ID（服务端生成）→ ProblemWriter → RealIP → 访问日志 → Recoverer → 请求校验。
-// RequestValidator 由 composition 注入生成的 OpenAPI 校验器；为空时跳过。
+// RequestValidator 由 composition 注入请求校验器；为空时跳过。
 func NewRouterWithOptions(opts Options) chi.Router {
 	log := opts.Log
 	if log == nil {

@@ -559,7 +559,7 @@ func TestErrorI18nCatalog(t *testing.T) {
 func TestErrorLocale(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "Makefile", "x:\n\t@true\n")
-	writeFixtureFile(t, root, "contracts/project.yaml", "defaults: { locale: zh-CN }\n")
+	writeFixtureFile(t, root, "contracts/plug/i18n/_base.yaml", "default_locale: zh-CN\nlocales: [ zh-CN ]\n")
 	writeFixtureFile(t, root, "apps/web/admin/src/shared/locales/zh-CN.json", `{"plug.i18n.auth.strings.TokenInvalid":"wrong","plug.i18n.auth.strings.Extra":"y"}`)
 	c := &Checker{root: root}
 	c.checkErrorLocales(map[string]map[string]string{
@@ -589,7 +589,7 @@ func TestErrorLocale(t *testing.T) {
 func TestErrorLocalesMulti(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "Makefile", "x:\n\t@true\n")
-	writeFixtureFile(t, root, "contracts/project.yaml", "defaults: { locale: zh-CN, locales: [zh-CN, en] }\n")
+	writeFixtureFile(t, root, "contracts/plug/i18n/_base.yaml", "default_locale: zh-CN\nlocales: [ zh-CN, en ]\n")
 	writeFixtureFile(t, root, "apps/web/admin/src/shared/locales/zh-CN.json", `{"plug.i18n.auth.strings.TokenInvalid":"x"}`)
 	writeFixtureFile(t, root, "apps/web/admin/src/shared/locales/en.json", `{"plug.i18n.auth.strings.TokenInvalid":"Invalid token"}`)
 	c := &Checker{root: root}

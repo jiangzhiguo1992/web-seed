@@ -20,9 +20,6 @@
 3. **可摘除设计**
    可选模块在任何地方都不被引用，只通过一处显式注册表接入。删除 = 删目录 + 删一行注册。
 
-4. **copy-on-derive**
-   派生后项目独立演化，模板不承诺上游同步，只提供 CHANGELOG 供人工拣选。
-
 ### 四防机制
 
 | 目标 | 机制 |
@@ -50,7 +47,6 @@ web-seed/
 │   ├── README.md                #   契约规范：原则、ID、分层、拆分、工作流
 │   ├── index.yaml               #   契约地图（AI 唯一入口，只放摘要）
 │   ├── _meta/                   #   契约字段规范 + 类型默认值（data.tables / data.enums / _types / _widgets / _styles）
-│   ├── project.yaml             #   项目元信息（derive 唯一输入）
 │   ├── data/                    #   ① 数据：tables（真相源）/ entities / queries
 │   ├── biz/            #   ② 能力层：methods / flows + protocols/http
 │   ├── biz/               #   ③ 服务 / 规则 / 状态机 / 事件 / 协议
@@ -71,7 +67,7 @@ web-seed/
 │   │   │   ├── plug/        #   基础设施：config、httpserver（P3 扩 database/observability/security）
 │   │   │   ├── modules/         [P] 业务模块：service + repo，不依赖 HTTP
 │   │   │   ├── composition/adminapi/ #   应用装配 + handlers/[P] 契约适配器
-│   │   │   └── generated/       [P] 生成物（openapi / db / biz / view / 常量）
+│   │   │   └── generated/       [P] 生成物（db / model / errors / 常量等）
 │   │   ├── migrations/          [P]
 │   │   ├── queries/             [P]
 │   │   └── go.mod  .dockerignore
@@ -84,14 +80,14 @@ web-seed/
 │       │   ├── src/shared/      [P] ui / api / lib
 │       │   └── vite.config.ts  tsconfig.json
 │       └── packages/            [C] 前端共享包
-│           ├── api-client/      [C] 契约生成的客户端（P2 填充）
+│           ├── api-client/      [C] 契约生成的模型类型与错误类型（P2 填充）
 │           ├── ui-kit/          [C] primitives（Button、cn、styles）
 │           ├── design-system/   [C] _meta/_styles.yaml + _meta/_widgets.yaml → theme.css / design-system.json（make gen-styles）
 │           ├── tsconfig/        [C] 共享 TS 配置
 │           └── eslint-config/   [P] ESLint flat config（P7 接入）
 │
 ├── deploys/                     [C] 部署资产：compose.yaml + api/web Dockerfile（构建上下文在 apps 内）
-├── scripts/                     [C] derive / doctor / check-docs / check-deploys / gen-env / derive-smoke / pre-commit / contract / cmd
+├── scripts/                     [C] doctor / check-docs / check-deploys / gen-env / pre-commit / contract / cmd
 └── .github/                     [C] CI（contract/api/web/e2e/docs/self）+ PR 模板
 ```
 
@@ -116,8 +112,7 @@ web-seed/
 |---|---|---|
 | 后端语言 | Go 1.27 | 已用 |
 | HTTP | chi + net/http | 已用 |
-| 契约生成 | 4 个生成器：graph / errors / db / openapi | 已用 |
-| 接口生成 | oapi-codegen（`strict-server`）+ openapi-typescript | ⬜ P2 |
+| 契约生成 | graph / errors / db / model / config / env 等生成器（OpenAPI 投影暂缓） | 已用 |
 | 数据访问 | pgx + sqlc | ⬜ P2 |
 | 迁移 | goose | ✅ 0001_baseline / 增量 P5 |
 | 日志 | slog（JSON） | 已用 |
@@ -177,7 +172,7 @@ make build-web        # apps/web/admin/dist
 | `make test-web` | Playwright 组件验收（Table / Dialog；默认需 chromium，或设 `PLAYWRIGHT_CHANNEL=chrome`） |
 | `make lint-web-styles` | 禁止 Vue/TS/CSS 中的裸色值与任意 Tailwind 值 |
 | `make gen` | 重新生成全部契约产物 |
-| `make gen-openapi` / `gen-db` / `gen-graph` / `gen-client` | 分项生成（P2） |
+| `make gen-db` / `gen-graph` | 分项生成（P2） |
 | `make gen-styles` / `gen-styles-check` | 样式契约 → `theme.css` / `design-system.json` / 样式指南 / 预览；校验生成物 |
 | `make contract-new type=data.tables name=note` | 从 `_meta` 生成契约骨架 |
 | `make contract-check` | 校验契约结构、ID、约束/索引、`used_by`、`owner_module` 写归属、`persistence.queries`（data.tables / data.enums 试点） |
@@ -189,8 +184,6 @@ make build-web        # apps/web/admin/dist
 | `make versions-report` | 打印全仓外部版本矩阵摘要；发现漂移时提示需同步的 `plug.versions` 条目 |
 | `make deploy-check` | 校验 Dockerfile 构建上下文与 `deploys/compose.yaml` 配置 |
 | `make deploy-build` | 实际构建 API / Web 镜像（需要 Docker daemon 与镜像仓库网络） |
-| `make derive` | 派生新项目（读取 `contracts/project.yaml` 的 `derive` 区块） |
-| `make derive-smoke` | 派生烟雾测试（临时目录派生后跑 `gen-check` + 全量工具测试） |
 
 ---
 
@@ -206,7 +199,7 @@ make build-web        # apps/web/admin/dist
 5. make contract-check  # 结构 / ID / 约束 / 索引 / used_by
 6. make gen             # 生成类型 / DDL / 常量 / 图
 7. 修复编译错误（类型由契约生成）
-8. 跑闸门：锚点图 / 路由比对 / 响应校验 / oasdiff
+8. 跑闸门：锚点图 / 路由比对 / 响应校验
 9. 同一个 PR 内提交：契约 + 生成物 + 实现 + 测试
 ```
 
@@ -223,29 +216,7 @@ make build-web        # apps/web/admin/dist
 
 ---
 
-## 7. 派生新项目
-
-派生入口：
-
-```bash
-make derive project=<name> module=<go module> scope=<npm scope> [display=<展示名>] [dry_run=1]
-```
-
-1. 复制仓库，删除 `.git` 后重新 `git init`
-2. 修改 `contracts/project.yaml` 的 `derive.go` / `derive.web` / `derive.replace` / `derive.delete_after_derive`——**唯一输入**
-3. 先预览：`make derive ... dry_run=1`
-4. 执行：`make derive ...`
-   - 替换 `derive.go.module`、`derive.web.package_scope`、项目名与展示名
-   - 追加执行 `derive.replace` 中的额外替换（`<your-module>` / `<your-scope>` / `<your-project>` 占位符会先解析）
-   - 删除 `derive.delete_after_derive` 列出的模板文件
-   - 写 `docs/DERIVED.md`，记录来源模板版本与派生参数
-   - 安全边界：跳过 `.env` / `.env.local` / `.env.*.local`、符号链接、硬链接及超过 16 MiB 的文件，避免改写仓库外文件或无界占用内存
-5. 删除示例契约与实现（未列入 `delete_after_derive`，按需手工清理）：`data/tables/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/entities/{account,token,auth_pwd,auth_phone,auth_email,verification_body,verification_action}.yaml`、`data/queries/{account,auth,token,verification}.yaml`、`biz/protocols/http/{account,auth}.yaml`、`biz/services/{account,auth,token,verification}.yaml`、`biz/lifecycles/{account,auth_contact,auth_pwd,token,verification}.yaml`、`biz/{topics,crons,dispatches}.yaml` 中的示例项、`view/{pages,flows}/account_*.yaml` 及对应代码
-6. 执行 `make gen-env` 生成 `apps/build/contracts/env.example`（gitignored 参考模板），按需配置环境变量（`.env.local` 不会被自动加载，需显式注入）
-
----
-
-## 8. 文档地图
+## 7. 文档地图
 
 | 文档 | 何时读 |
 |---|---|
@@ -273,12 +244,12 @@ make derive project=<name> module=<go module> scope=<npm scope> [display=<展示
 
 ---
 
-## 9. 明确不做
+## 8. 明确不做
 
 多租户 · Outbox · SSR/Nuxt · 微服务 · K8s manifests · CDN · 备份 · 告警平台 · 完整 i18n · 低代码 · GraphQL · gRPC · monorepo 编排工具（turbo/nx）。
 
 ---
 
-## 10. 许可证
+## 9. 许可证
 
 见 [`LICENSE`](LICENSE)。

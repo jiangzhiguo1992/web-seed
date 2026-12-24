@@ -913,52 +913,6 @@ shared:
 	}
 }
 
-func TestProjectApps(t *testing.T) {
-	root := t.TempDir()
-	writeFixtureFile(t, root, "contracts/plug/registry.yaml", `clients:
-  admin: { }
-  other: { }
-`)
-	writeFixtureFile(t, root, "contracts/project.yaml", `apps:
-  good:
-    kind: api
-    client: plug.registry.clients.admin
-    timeout_ms: 5000
-    generated: { spec: openapi/good.yaml }
-  missing_client:
-    kind: api
-    timeout_ms: 5000
-    generated: { spec: openapi/missing.yaml }
-  invalid_timeout:
-    kind: api
-    client: plug.registry.clients.admin
-    timeout_ms: 0
-    generated: { spec: openapi/invalid.yaml }
-  other:
-    kind: api
-    client: plug.registry.clients.other
-    timeout_ms: 5000
-    generated: { spec: openapi/other.yaml }
-  bad_spec:
-    kind: api
-    client: plug.registry.clients.admin
-    timeout_ms: 5000
-    generated: { spec: apix/bad.yaml }
-  web:
-    kind: web
-    generated: { spec: ignored }
-`)
-	c := &Checker{root: root}
-	c.checkProjectApps()
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "app missing_client requires client") || !strings.Contains(got, "app invalid_timeout timeout_ms must be a positive integer") || !strings.Contains(got, "app bad_spec generated.spec must start with openapi/") || !strings.Contains(got, "[http-client]") || !strings.Contains(got, "[http-version]") {
-		t.Fatalf("project app errors not reported: %v", c.errs)
-	}
-	if strings.Contains(got, "app good") || strings.Contains(got, "app web") {
-		t.Fatalf("valid/web app reported: %v", c.errs)
-	}
-}
-
 func TestHTTPAuthorizationHeaderAccepted(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/biz/protocols/http/x.yaml", `id: "biz.protocols.http.x"
@@ -2762,12 +2716,6 @@ components:
   responses:
     ServiceUnavailable:
       description: "503"
-`)
-	writeFixtureFile(t, root, "contracts/project.yaml", `apps:
-  admin:
-    kind: api
-    client: admin
-    includes: [biz.protocols.http.x]
 `)
 	writeFixtureFile(t, root, "contracts/view/pages/x.yaml", `id: view.pages.x
 actions: {}

@@ -210,15 +210,14 @@ func (c *Checker) checkErrorLocales(catalog map[string]map[string]string) {
 	if _, err := os.Stat(filepath.Join(c.root, "Makefile")); err != nil {
 		return // 只拷贝 contracts/ 的局部夹具没有前端资源
 	}
-	project, err := c.loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
+	base, err := c.loadYAML(filepath.Join(c.root, "contracts/plug/i18n/_base.yaml"))
 	if err != nil {
-		c.rulef("error-i18n-locale", "contracts/project.yaml: %v", err)
+		c.rulef("error-i18n-locale", "contracts/plug/i18n/_base.yaml: %v", err)
 		return
 	}
-	defaults, _ := asMap(project["defaults"])
-	locales := stringList(defaults["locales"])
+	locales := stringList(base["locales"])
 	if len(locales) == 0 {
-		if defaultLocale, _ := defaults["locale"].(string); defaultLocale != "" {
+		if defaultLocale, _ := base["default_locale"].(string); defaultLocale != "" {
 			locales = []string{defaultLocale}
 		}
 	}

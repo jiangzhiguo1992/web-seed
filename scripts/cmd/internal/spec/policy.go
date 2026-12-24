@@ -107,7 +107,6 @@ type HeaderValues struct {
 }
 
 type HTTPPolicy struct {
-	Clients          []string
 	Always           []int
 	Secured          []int
 	Body             []int
@@ -134,8 +133,7 @@ type headerYAML struct {
 	Enum        []string `yaml:"enum"`
 }
 
-// LoadHTTPPolicy 读取 contracts/plug/protocol/http/{request,response,middleware}.yaml；
-// client 注册表在 plug/registry.yaml。
+// LoadHTTPPolicy 读取 contracts/plug/protocol/http/{request,response,middleware}.yaml。
 func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	base := filepath.Join(root, "contracts/plug/protocol/http")
 
@@ -194,11 +192,6 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 		return HTTPPolicy{}, err
 	}
 
-	clients, err := loadPlugClients(root)
-	if err != nil {
-		return HTTPPolicy{}, err
-	}
-
 	seenTransport := map[string]bool{}
 	for _, name := range requestDoc.Transport {
 		if !validHeaderToken(name) {
@@ -216,7 +209,6 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	}
 
 	policy := HTTPPolicy{
-		Clients:          clients,
 		TransportHeaders: requestDoc.Transport,
 		HeaderValues:     headerValues,
 		BodyTypes:        bodyTypes,
@@ -364,42 +356,6 @@ func LoadHTTPPolicy(root string) (HTTPPolicy, error) {
 	return policy, nil
 }
 
-// EffectiveStatuses 合并 operation 自身状态与平台基线状态。
-func (p HTTPPolicy) EffectiveStatuses(base []int, secured, hasBody, deprecated bool) []int {
-	seen := map[int]bool{}
-	out := []int{}
-	add := func(values []int) {
-		for _, value := range values {
-			if !seen[value] {
-				seen[value] = true
-				out = append(out, value)
-			}
-		}
-	}
-	add(base)
-	add(p.Always)
-	if secured {
-		add(p.Secured)
-	}
-	if hasBody {
-		add(p.Body)
-	}
-	if deprecated {
-		add(p.Deprecated)
-	}
-	sort.Ints(out)
-	return out
-}
-
-// ResponseName 返回状态对应的 OpenAPI 响应组件名。
-func (p HTTPPolicy) ResponseName(status int) (string, bool) {
-	rule, ok := p.ErrorCodes.Status[status]
-	if !ok || rule.OpenAPIComponents == "" {
-		return "", false
-	}
-	return rule.OpenAPIComponents, true
-}
-
 // ResponseNames 返回全部状态的 OpenAPI 响应组件名映射。
 func (p HTTPPolicy) ResponseNames() map[int]string {
 	out := make(map[int]string, len(p.ErrorCodes.Status))
@@ -455,31 +411,6 @@ func readYAML(path string, out any) error {
 		return fmt.Errorf("%s: %w", path, err)
 	}
 	return nil
-}
-
-// loadPlugClients 读取 contracts/plug/registry.yaml 中全部 client 名；
-// 文件缺失时返回 nil，兼容只复制 contracts/ 的夹具。
-func loadPlugClients(root string) ([]string, error) {
-	path := filepath.Join(root, "contracts/plug/registry.yaml")
-	b, err := os.ReadFile(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	var doc struct {
-		Clients map[string]struct{} `yaml:"clients"`
-	}
-	if err := yaml.Unmarshal(b, &doc); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
-	}
-	out := make([]string, 0, len(doc.Clients))
-	for name := range doc.Clients {
-		out = append(out, name)
-	}
-	sort.Strings(out)
-	return out, nil
 }
 
 func validateHeaderValues(base string, accepts []struct {

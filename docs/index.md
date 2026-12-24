@@ -24,7 +24,8 @@
 | 要做的事 | 先读 playbook | 再读契约 |
 |---|---|---|
 | 改任何契约 | `playbooks/contract-change.md` | `_meta/README.md` → `_meta/<type>.yaml` → `index.yaml` → 目标文件 |
-| 新增 / 修改 API | `contract-change` + `add-endpoint`（P7） | `biz/README.md`、`biz/protocols/http/*.yaml`、`project.yaml`（apps） |
+| 新增 / 修改客户端或模块 | `contract-change` | `plug/README.md`、`plug/registry.yaml`、`_meta/plug.registry.yaml` |
+| 新增 / 修改 API | `contract-change` + `add-endpoint`（P7） | `biz/README.md`、`biz/protocols/http/*.yaml`、`plug/registry.yaml`（clients.protocols.http） |
 | 新增表 / 迁移 | `contract-change` + `add-table`（P7） | `data/README.md`、`_meta/data.tables.yaml`、`data/tables/_base.yaml`、`data/tables/*.yaml`、`data/storage.yaml` |
 | 改业务规则 / 跨页流程 | `contract-change` + `add-view` | `view/README.md`、`view/flows/*.yaml`、`biz/services/*.yaml` |
 | 改生命周期 | `contract-change` | `biz/lifecycles/*.yaml`、`biz/README.md` |
@@ -35,8 +36,6 @@
 | 改平台约定（错误码 / 权限 / 配置） | `contract-change` | `plug/README.md`、对应文件 |
 | 改文件/目录树 / 目录增长 / 依赖与导入约束 | `contract-change` | `plug/README.md`（架构契约模型）、`plug/architecture.yaml`、`_meta/plug.architecture.yaml` |
 | 升级工具链 / 宿主工具 / 镜像 / 服务引擎 / 规范 / 依赖库版本 | `contract-change` | `plug/versions.yaml`、`_meta/plug.versions.yaml` |
-| 新增 API / Web 应用 | `contract-change` + `add-app`（P7） | `project.yaml`（apps 段） |
-| 派生新项目 | `rename-project`（P7） | `project.yaml` |
 
 playbook 未覆盖的任务：**先写 playbook，再动手**。这是硬规则。
 

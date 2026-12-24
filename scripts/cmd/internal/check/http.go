@@ -16,7 +16,6 @@ import (
 // allowedOperationExtensions 是 operation 允许的 x-* 扩展键。
 var allowedOperationExtensions = map[string]bool{
 	"x-contract-id": true, "x-service": true,
-	"x-timeout-ms":     true,
 	"x-service-params": true,
 }
 
@@ -44,41 +43,6 @@ func (c *Checker) loadHTTPPolicy() (httpPolicy, error) {
 	return openapispec.LoadHTTPPolicy(c.root)
 }
 
-// apiApp 是 project.yaml 中参与 OpenAPI 生成的 api 应用。
-type apiApp struct {
-	Client   string
-	Includes map[string]bool
-}
-
-// loadAPIApps 读取 project.yaml 的 api app；文件缺失时返回空集合。
-func (c *Checker) loadAPIApps() map[string]apiApp {
-	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
-	if err != nil {
-		return nil
-	}
-	out := map[string]apiApp{}
-	apps, _ := asMap(doc["apps"])
-	for name, raw := range apps {
-		app, _ := asMap(raw)
-		if kind, _ := app["kind"].(string); kind != "api" {
-			continue
-		}
-		generated, _ := asMap(app["generated"])
-		if spec, _ := generated["spec"].(string); spec == "" {
-			continue
-		}
-		client, _ := app["client"].(string)
-		includes := map[string]bool{}
-		for _, rawInclude := range asList(app["includes"]) {
-			if include, ok := rawInclude.(string); ok {
-				includes[include] = true
-			}
-		}
-		out[name] = apiApp{Client: client, Includes: includes}
-	}
-	return out
-}
-
 // validClients 返回 plug.registry.clients 中全部已登记 client 集合。
 func (c *Checker) validClients() map[string]bool {
 	return c.clientSet()
@@ -92,50 +56,6 @@ func containsInt(list []int, value int) bool {
 		}
 	}
 	return false
-}
-
-// checkProjectApps 校验 project.yaml 的 api app 声明了合法的 client 与 timeout_ms。
-// API 版本由 biz.routes.http 全部 client 共享的最高 vN 统一派生。
-func (c *Checker) checkProjectApps() {
-	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
-	if err != nil {
-		c.rulef("schema.load", "contracts/project.yaml: %v", err)
-		return
-	}
-	apps, _ := asMap(doc["apps"])
-	specOwner := map[string]string{}
-	for name, raw := range apps {
-		app, _ := asMap(raw)
-		if kind, _ := app["kind"].(string); kind != "api" {
-			continue
-		}
-		generated, _ := asMap(app["generated"])
-		spec, _ := generated["spec"].(string)
-		if spec == "" {
-			continue
-		}
-		if !strings.HasPrefix(spec, "openapi/") {
-			c.rulef("schema.pattern", "contracts/project.yaml: app %s generated.spec must start with openapi/", name)
-		}
-		if prev, ok := specOwner[spec]; ok {
-			c.rulef("schema.unique-names", "contracts/project.yaml: apps %s and %s share generated.spec %s", prev, name, spec)
-		} else {
-			specOwner[spec] = name
-		}
-		timeout, ok := toInt(app["timeout_ms"])
-		if !ok || timeout <= 0 {
-			c.rulef("http-version", "contracts/project.yaml: app %s timeout_ms must be a positive integer", name)
-		}
-		client, _ := app["client"].(string)
-		if client == "" {
-			c.rulef("http-client", "contracts/project.yaml: app %s requires client", name)
-			continue
-		}
-		clientShort, ok := clientName(client)
-		if !ok || !c.validClients()[clientShort] {
-			c.rulef("http-client", "contracts/project.yaml: app %s client %q is not declared in plug.registry.clients", name, client)
-		}
-	}
 }
 
 func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]serviceMeta, typeNames map[string]bool, jobServices map[string]bool) {
@@ -183,11 +103,8 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		}
 	}
 	clients := c.validClients()
-	apiApps := c.loadAPIApps()
 	flowConsumers := c.flowStepConsumers()
-	ownerClientByFile := map[string]string{}
 	seenRoutes := map[string]bool{}
-	declaredHTTP := map[string]bool{}
 	for _, file := range httpFiles {
 		doc, err := c.loadYAML(file)
 		if err != nil {
@@ -233,8 +150,6 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			fileID, _ := doc["id"].(string)
 			if fileID != "" {
 				c.httpFiles[fileID] = true
-				declaredHTTP[fileID] = true
-				ownerClientByFile[fileID] = fileOwnerClient
 			}
 			for _, op := range rawOps {
 				c.markSeenRoute(seenRoutes, op.Client, op.Version, op.Business, op.Method)
@@ -249,10 +164,6 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		fileID, _ := doc["id"].(string)
 		if fileID != "" {
 			c.httpFiles[fileID] = true
-			declaredHTTP[fileID] = true
-		}
-		if fileID != "" {
-			ownerClientByFile[fileID] = fileOwnerClient
 		}
 		// 归一化会为直接类型引用补出 components.schemas，这里校验的是生成后的组件。
 		components, _ := asMap(doc["components"])
@@ -445,11 +356,6 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				} else {
 					operationIDs[opID] = rel
 				}
-				if timeout, ok := op["x-timeout-ms"]; ok {
-					if n, ok := toInt(timeout); !ok || n <= 0 {
-						c.rulef("http-operation", "%s %s %s: x-timeout-ms must be a positive integer", rel, method, path)
-					}
-				}
 				meta := opMeta[contractID]
 				responses, _ := asMap(op["responses"])
 				c.checkHTTPStatusCodes(rel, method, path, responses, policy)
@@ -614,24 +520,6 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		}
 	}
 	if c.strictHTTP {
-		includedHTTP := map[string]bool{}
-		for appName, app := range apiApps {
-			for include := range app.Includes {
-				includedHTTP[include] = true
-				owner := ownerClientByFile[include]
-				if owner == "" {
-					continue
-				}
-				if owner != app.Client {
-					c.rulef("http-client", "project.yaml: app %s (client %s) includes %s owned by %s", appName, app.Client, include, owner)
-				}
-			}
-		}
-		for id := range declaredHTTP {
-			if !includedHTTP[id] {
-				c.rulef("http-app-included", "contracts/project.yaml: %s is not included by any api app", id)
-			}
-		}
 		for service, ops := range serviceOps {
 			if len(ops) > 1 {
 				sort.Strings(ops)

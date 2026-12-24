@@ -665,65 +665,6 @@ caches:
 	}
 }
 
-func TestStorageCachePrefixNamespace(t *testing.T) {
-	root := t.TempDir()
-	projectPath := filepath.Join(root, "contracts/project.yaml")
-	if err := os.MkdirAll(filepath.Dir(projectPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(projectPath, []byte("project:\n  name: web-seed\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	entries := map[string]*storageEntry{
-		"data.tables.x": {table: "data.tables.x", engine: "postgres"},
-	}
-	c := &Checker{
-		root: root,
-		tableColumns: map[string]map[string]columnMeta{
-			"data.tables.x": {"account_id": {typ: "integer"}},
-		},
-	}
-	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
-		"other:token": map[string]any{
-			"cache_of": "data.tables.x", "key": []any{"col.account_id"},
-			"retention": true, "unit": "days", "ttl": 1,
-		},
-	}}}, entries, "contracts/data/storage.yaml")
-	got := entityErrs(c)
-	if !strings.Contains(got, "[storage-cache-prefix]") || !strings.Contains(got, "must start with \"web-seed:\"") {
-		t.Fatalf("cache prefix namespace not enforced: %v", c.errs)
-	}
-}
-
-func TestStorageCachePrefixNamespaceProjectFailure(t *testing.T) {
-	root := t.TempDir()
-	projectPath := filepath.Join(root, "contracts/project.yaml")
-	if err := os.MkdirAll(filepath.Dir(projectPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(projectPath, []byte("project: [\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	entries := map[string]*storageEntry{
-		"data.tables.x": {table: "data.tables.x", engine: "postgres"},
-	}
-	c := &Checker{
-		root: root,
-		tableColumns: map[string]map[string]columnMeta{
-			"data.tables.x": {"account_id": {typ: "integer"}},
-		},
-	}
-	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
-		"other:token": map[string]any{
-			"cache_of": "data.tables.x", "key": []any{"col.account_id"},
-			"retention": true, "unit": "days", "ttl": 1,
-		},
-	}}}, entries, "contracts/data/storage.yaml")
-	if strings.Contains(strings.Join(c.errs, "\n"), "storage-cache-prefix") {
-		t.Fatalf("project load failure must not be reported as a prefix error: %v", c.errs)
-	}
-}
-
 func TestStorageCacheEntries(t *testing.T) {
 	entries := map[string]*storageEntry{
 		"data.tables.x": {table: "data.tables.x", engine: "mysql"},
@@ -1453,7 +1394,7 @@ entries:
 	future := check(`
 schema_version: 1
 global_notes: ["x"]
-orphan_whitelist: [project]
+orphan_whitelist: [biz.routes]
 entries:
   - { id: data.tables.verification_body, path: data/tables/verification_body.yaml, summary: "x", consumers: [web/admin], enforcement: review-only, stability: deprecated }
 `)
@@ -3067,26 +3008,6 @@ func TestRulesShape(t *testing.T) {
 	errs := strings.Join(c.errs, "\n")
 	if !strings.Contains(errs, "[schema.rules]") || !strings.Contains(errs, "duplicate rule id") {
 		t.Fatalf("rules shape not checked: %v", c.errs)
-	}
-}
-
-func TestProjectSpecUnique(t *testing.T) {
-	root := t.TempDir()
-	path := filepath.Join(root, "contracts/project.yaml")
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	body := `apps:
-  a: { kind: api, description: "a", client: a, timeout_ms: 1, generated: { spec: openapi/x.yaml } }
-  b: { kind: api, description: "b", client: b, timeout_ms: 1, generated: { spec: openapi/x.yaml } }
-`
-	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	c := &Checker{root: root}
-	c.checkProjectApps()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "share generated.spec openapi/x.yaml") {
-		t.Fatalf("duplicate generated.spec not reported: %v", c.errs)
 	}
 }
 

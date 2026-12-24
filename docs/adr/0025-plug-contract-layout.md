@@ -21,7 +21,7 @@
 - 运行环境：`environments.yaml`、`env.json`、`backup.yaml`、`secrets.yaml`
 - 验证策略：`quality/quality.yaml`
 
-`environments.yaml` 与 `config/env.json` 强耦合（`APP_ENV` 的 enum 必须等于 environments 的 name），却被拆在两个目录；`quality.yaml` 是 CI/测试策略，与运行环境无关。`project/` 作为目录名会与根 `contracts/project.yaml` 语义重叠。
+`environments.yaml` 与 `config/env.json` 强耦合（`APP_ENV` 的 enum 必须等于 environments 的 name），却被拆在两个目录；`quality.yaml` 是 CI/测试策略，与运行环境无关。`project/` 作为目录名会与根项目元信息语义重叠。
 
 ## 决策
 
@@ -52,7 +52,7 @@ contracts/plug/
 ## 理由
 
 - **protocol**：协议变更时一起改；消费方是 API 生成器与 web client。`versioning` 定义 API 版本、兼容检测与 `Deprecation/Sunset` 头，属于线上协议。
-- **registry**：新增 app / 模块 / 组件时一起改；三个文件都是"项目里有什么、谁拥有/消费"的注册表。不叫 `project`，避免与 `contracts/project.yaml` 混淆。
+- **registry**：新增 app / 模块 / 组件时一起改；三个文件都是"项目里有什么、谁拥有/消费"的注册表。不叫 `project`，避免与根项目元信息混淆。
 - **runtime**：部署形态与环境变量变更时一起改；`environments.yaml` 与 `env.json` 必须同目录才能保证 `APP_ENV` 枚举与 environments 同步。
 - **errors**：失败语义变更时改；它同时服务 wire 与 internal，不属于单一协议，因此不放进 `protocol/`。
   - 2026-12-09 更新：错误词汇仍留在 `errors/`；HTTP `biz_code/status` 与 `wire_mapping_fallback` 已迁入 `protocol/http/errors.yaml`。

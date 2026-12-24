@@ -48,7 +48,7 @@
 
 - 运维与质量数值：`backup` 的 `schedule/retention_days/rpo_minutes/rto_minutes` → `backend.operations.backup.<engine>.*`；`slo` 的 `slis[].{objective,window,threshold}` 与 `error_budget.{fast_burn,slow_burn}` → `backend.operations.slo.<sli>.*` / `backend.operations.slo.error_budget.*`，alert condition 改写为引用参数路径；`quality` 的覆盖率阈值 → `backend.operations.quality.coverage_{api,web}_line`，`coverage_check` 改读 `plug.configs`；`roles.constraints.max_inheritance_depth` → `backend.security.roles.max_inheritance_depth`，`role-inheritance` 从 configs 读取。
 
-保留不迁：`metrics` 桶（指标形状）、`i18n` locale（与 project.defaults 联动）、`project.apps.timeout_ms`（OpenAPI 生成输入）、`access` 的 audit 布尔绑定（绑定结构而非全局参数）、`quality` 的 packages/exclude 与 CI jobs/gates（路径与命令，不是调参）。
+保留不迁：`metrics` 桶（指标形状）、`i18n` locale（与默认 locale 联动）、应用超时（OpenAPI 生成输入）、`access` 的 audit 布尔绑定（绑定结构而非全局参数）、`quality` 的 packages/exclude 与 CI jobs/gates（路径与命令，不是调参）。
 
 ### 4. enforcement
 

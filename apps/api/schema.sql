@@ -148,7 +148,7 @@ COMMENT ON COLUMN "audit_backend_log"."permissions" IS '本次访问涉及的权
 COMMENT ON COLUMN "audit_backend_log"."error_code" IS '失败时的错误码（plug.errors.<module>.errors.<CODE>）';
 COMMENT ON COLUMN "audit_backend_log"."request_bytes" IS '请求体字节数';
 COMMENT ON COLUMN "audit_backend_log"."response_bytes" IS '响应体字节数';
-COMMENT ON COLUMN "audit_backend_log"."app" IS '应用名；取自 project.apps 的 key';
+COMMENT ON COLUMN "audit_backend_log"."app" IS '应用名；取自 plug.registry.clients 的 name（客户端展示名）';
 COMMENT ON COLUMN "audit_backend_log"."target_version" IS '目标数据版本或乐观锁值快照';
 CREATE UNIQUE INDEX "uq_audit_backend_log_event_request" ON "audit_backend_log" ("event_id", "request_id");
 COMMENT ON INDEX "uq_audit_backend_log_event_request" IS '同一事件 + 同一请求幂等；队列重试去重';

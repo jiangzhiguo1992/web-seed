@@ -9,10 +9,9 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
-func clientsFixture(t *testing.T, root, clients, project string) {
+func clientsFixture(t *testing.T, root, clients string) {
 	t.Helper()
 	writeFixtureFile(t, root, "contracts/plug/registry.yaml", clients)
-	writeFixtureFile(t, root, "contracts/project.yaml", project)
 }
 
 func moduleRegistry(t *testing.T, root, body string) {
@@ -30,7 +29,7 @@ func TestClientSetIncludesAllStatuses(t *testing.T) {
 	clientsFixture(t, root, `clients:
   admin: { modules: [ account ] }
   user: { modules: [ account ] }
-`, `apps: { }`)
+`)
 	c := &Checker{root: root}
 	active := c.clientSet()
 	if !active["admin"] || !active["user"] {
@@ -42,7 +41,7 @@ func TestClientModuleBindingSymmetry(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
   admin: { modules: [ account ] }
-`, `apps: { }`)
+`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
     clients: [ admin ]
@@ -58,7 +57,7 @@ func TestClientModuleBindingUnknownModule(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
   admin: { modules: [ ghost ] }
-`, `apps: { }`)
+`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
     clients: [ admin ]
@@ -74,7 +73,7 @@ func TestClientModuleBindingModuleMissingClient(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
   admin: { modules: [ account ] }
-`, `apps: { }`)
+`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
     clients: [ ]
@@ -90,7 +89,7 @@ func TestClientModuleBindingClientMissingModule(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
   admin: { modules: [ ] }
-`, `apps: { }`)
+`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
     clients: [ admin ]
@@ -106,7 +105,7 @@ func TestClientModuleBindingUnknownClient(t *testing.T) {
 	root := t.TempDir()
 	clientsFixture(t, root, `clients:
   admin: { modules: [ ] }
-`, `apps: { }`)
+`)
 	moduleRegistry(t, root, `  account:
     summary: "x"
     clients: [ ghost ]
@@ -174,5 +173,27 @@ func TestRegistrySchemaRejectsBadProtocolsAndEmptyBindings(t *testing.T) {
 	c.validateValue(map[string]any{"http": []any{"http.account"}}, protocols, "clients.protocols")
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[schema.pattern]") {
 		t.Fatalf("invalid protocols value accepted: %v", c.errs)
+	}
+}
+
+func TestRegistryRequiresDisplayName(t *testing.T) {
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "plug.registry")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, domain := range []string{"clients", "modules"} {
+		field, ok := contractspec.FindField(schema.Fields, domain)
+		if !ok {
+			t.Fatalf("missing %s", domain)
+		}
+		name, ok := contractspec.FindField(field.ItemFields, "name")
+		if !ok || !name.Required {
+			t.Fatalf("%s item must declare required name: %+v", domain, name)
+		}
+		c := &Checker{valueTypes: schema.ValueTypes, nodeKinds: schema.NodeKinds, propertyKeys: schema.PropertyKeys}
+		c.validateValue(map[string]any{"sample": map[string]any{"summary": "x"}}, field, domain)
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[schema.required]") || !strings.Contains(got, "name") {
+			t.Fatalf("%s without name accepted: %v", domain, c.errs)
+		}
 	}
 }

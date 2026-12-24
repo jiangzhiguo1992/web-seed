@@ -2,7 +2,7 @@
 
 # ADR 0001：HTTP 契约的边界与验收模型
 
-> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `apps/build/contracts/`，`async/manifest.yaml` 与 `view/flow-closure.yaml` 已删除；`project.yaml` 的 `user` app 已移除，模板默认只有 `admin`。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
+> 2026-12-08 后续变更：契约投影物已移出 `contracts/`；OpenAPI 与验收场景写入 `apps/build/contracts/`，`async/manifest.yaml` 与 `view/flow-closure.yaml` 已删除；`user` 端已移除，模板默认只有 `admin`。本文中的旧路径仅保留历史语境，现行约定见 `docs/adr/0023-contract-projections-outside-contracts.md`。
 >
 > 2026-12-14 修订：`plug.protocol.http.openapi` 已删除，平台级 OpenAPI 组件由 `plug.protocol.http.response` 派生；`shared`/`components` 源字段与 `http-shared` 规则不再存在。本文中旧 `openapi.yaml`、`shared` 与 `http-shared` 描述仅作历史记录。
 >
@@ -54,7 +54,7 @@ paths:
 - `mount.path` 是公共资源前缀，`paths` 的 key 是相对路径；生成 OpenAPI 时拼接为完整 path。
 - audience 段属于 `paths`，不属于 `mount`：`mount: /account` + `paths: /admin` 生成 `/account/admin`；`mount.path` 出现 audience 段会被 `http-mount` 拒绝。
 - `mount.audience` 是文件级默认调用端；operation 可覆盖。值必须在 `plug.protocol.http.routing` 中。
-- **版本仍只在 `project.yaml` 的 `app.api_version`**。`mount.path` 不写 `/v1`；生成器输出 `servers: [{url: /v1}]`。版本是 app 级事实，同一文件可被 v1/v2 app 复用；写进文件会迫使同一 app 的所有 include 再做版本一致性校验。
+- **版本仍只在应用配置的 `app.api_version`**。`mount.path` 不写 `/v1`；生成器输出 `servers: [{url: /v1}]`。版本是 app 级事实，同一文件可被 v1/v2 app 复用；写进文件会迫使同一 app 的所有 include 再做版本一致性校验。
 - `shared.yaml` 没有 `paths`，因此没有 `mount`；它只提供 `shared` 组件。
 - 模板不再有 `components` 源字段：`shared` 是唯一源，生成时规范化为 OpenAPI `components`。
 
@@ -103,7 +103,7 @@ paths:
 
 - `plug.protocol.http.routing` 是 audience 相关路由约束的来源（当前 HTTP 契约已移除独立 audience 字段）。
 - HTTP 文件在 `mount.audience` 写默认端，operation 可覆盖。
-- `project.yaml` 的 api app 必须声明 `audience`，且必须在其 include 的每个 HTTP 文件中至少命中一个 operation。
+- api app 必须声明 `audience`，且必须在其 include 的每个 HTTP 文件中至少命中一个 operation。
 - `gen_openapi` 按 `app.audience` 过滤 operation；不匹配的端点不进入该 app 的 spec。
 
 本次新增三个 api app：`admin`（v1，管理端）、`admin_v2`（v2，复用同一组文件）、`user`（v1，只 include `auth`），验证了版本复用与多端 include。当前 `auth` 的 `mount.audience: [admin, user]`；账号管理只属于 `admin`。
@@ -257,7 +257,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 - `page-action-target` 只允许 `navigate` / `close_and_redirect` 到 `view.routes.*`；`close()` 等未来函数需要先扩语法，不能在页面里自由写。
 - `access-coverage` 只覆盖被 HTTP 暴露的 service；内部 service、异步 job 不走该规则。
 - `role-inheritance` 校验环/深度/未知权限；`role-permissions` 只允许 admin 使用 `*`，不展开继承后的有效权限集。
-- `view.routes.app` 暂未与 `project.yaml` 的 web app 对齐；当前 `web/admin` 是 consumer 标签语义，需单独定名。
+- `view.routes.app` 暂未与 web app 对齐；当前 `web/admin` 是 consumer 标签语义，需单独定名。
 
 ### plug checker 边界
 
@@ -277,7 +277,7 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 
 后续实现推翻并取代了本文多项旧结论：
 
-1. **版本归属**：`mount.api_version`（必填，`v<数字>`）成为唯一版本源；生成器按 app 内 include 文件的版本派生 `servers: /<api_version>`，`mount.path` 与 `paths` 不写版本。`project.yaml` 的 `app.api_version` 已删除；同一 app 混版本会被 checker/generator 拒绝。在没有 v2 mount 的情况下，`admin_v2` app 与生成物一并移除，待 v2 契约重做后再加回。
+1. **版本归属**：`mount.api_version`（必填，`v<数字>`）成为唯一版本源；生成器按 app 内 include 文件的版本派生 `servers: /<api_version>`，`mount.path` 与 `paths` 不写版本。同一 app 混版本会被 checker/generator 拒绝。在没有 v2 mount 的情况下，`admin_v2` app 与生成物一并移除，待 v2 契约重做后再加回。
 2. **共享组件**：删除 `protocols/http/shared.yaml`，HTTP 文件也不再保留 `shared`。平台级 securityScheme / schema / parameter / header / response 由 `plug.protocol.http.response` 派生（2026-12-14 起；旧 `openapi.yaml` 已删除），由 `gen_openapi` 注入每个 api app；HTTP 文件只引用组件名，不再定义文件私有组件。
 3. **`_types.basics.any` 退场**：`biz.protocols.http` 不再有 `_types.basics.any`。`request` / `response` 都有独立 `headers`；path/query 参数是带 `name` / `type` / `description` / `to` 的对象列表；body 用 `kind` 区分 json/form/multipart/text/binary；body 类型必须是具名类型 ID，匿名 object 请求体被 `http-service-type` 拒绝。
 4. **客户端幂等键删除**：幂等键 header、OpenAPI components 与场景字段全部删除；幂等由 API 内部按业务语义决定，不由客户端传入的 header 控制。

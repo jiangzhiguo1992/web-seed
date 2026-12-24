@@ -4,7 +4,7 @@
 > 2026-12-16 后续变更：[ADR 0052](0052-plug-architecture-tree-contract.md) 将架构契约合并为单例 `plug.architecture`（全量 tree + relations + dependencies）；本文涉及的旧 layout/dependencies 路径与字段仅作历史记录。
 
 
-> 2026-12-10 修订：`view.pages.info.clients` 与 `biz.protocols.http.mount.clients` 已删除；文件头 `owner_client` 是唯一 client 归属，页面/流程/HTTP 文件与 routes、协议、project app 的一致性由 checker 直接对账。
+> 2026-12-10 修订：`view.pages.info.clients` 与 `biz.protocols.http.mount.clients` 已删除；文件头 `owner_client` 是唯一 client 归属，页面/流程/HTTP 文件与 routes、协议的一致性由 checker 直接对账。
 >
 > 2026-12-16 状态：本文由 [ADR 0048](0048-architecture-contract-consolidation.md) 取代。`plug.architecture.placement` 已改为 `plug.architecture.layout`，`go_arch` / `web_deps` 合并为 `plug.architecture.dependencies`，旧规则 `placement-registry` / `architecture-refs` / `architecture-module-deps` 与旧 checker 已删除；下文保留历史决策。
 
@@ -17,7 +17,7 @@
 `plug.registry.clients` 与 `plug.registry.modules` 在上一版同时承载了四类事实：
 
 - 身份：client / module 名与稳定 ID；
-- 拓扑：client 对应哪些 `project.yaml` 应用、可调用哪些 api；
+- 拓扑：client 对应哪些应用、可调用哪些 api；
 - 实现进度：`planning / planned / developing / developed / testing / tested / preview / released`；
 - 物理布局：`dirs` / `files` / `scan` 反向白名单。
 
@@ -47,7 +47,7 @@ registry 不再出现 `dirs` / `files` / `scan`。
 
 新增单例 `plug.architecture.placement`（`contracts/plug/architecture/placement.yaml`），承载：
 
-- `apps.<app>.dirs[]`：每个 `project.yaml` 应用的代码目录；`scan: true` 表示反向目录白名单。
+- `apps.<app>.dirs[]`：每个应用的代码目录；`scan: true` 表示反向目录白名单。
 - `modules.root`：模块代码根目录（如 `apps/api/internal/modules`）。
 
 placement 只做**目录级**约束：
@@ -88,7 +88,7 @@ placement 只做**目录级**约束：
 
 ## 二次增补（2026-12-09）
 
-- `clients.<client>` 删除 `apps` 与 `apis`：不再把 client 绑定到 `project.yaml` 应用，也不维护 web 端可调用的 API client 白名单。这两项对当前单一 client 没有实际约束，且与 `project.yaml` 的应用拓扑重复。
+- `clients.<client>` 删除 `apps` 与 `apis`：不再把 client 绑定到应用，也不维护 web 端可调用的 API client 白名单。这两项对当前单一 client 没有实际约束，且与项目应用拓扑重复。
 - 所有已登记 client 均可参与 routes/pages/protocol 引用校验，status 不作为引用依据。
 - `client-registry` 规则与 `checkClientRegistry` 删除；`client-binding` 只保留 routes/pages 与已登记 client 的双向绑定。
 - 代价：client 不再区分 api/web，也不再限制某个 web client 可调用哪些 api client；如果未来出现多 client 且需要区分，应新增独立字段而不是恢复 `apps`/`apis`。
@@ -112,6 +112,6 @@ placement 只做**目录级**约束：
 - `clients.<client>` 新增契约索引：`pages / flows / protocols`；`protocols` 为协议类型 → 协议 ID 列表，当前仅 `http`，按 `owner_client` 校验。规则 `client-inventory`。
 - `modules.<module>` 新增契约索引：`protocols / services / lifecycles / queries / entities / tables / enums`；`protocols` 按 `owner_module` 校验。规则 `module-inventory`。
 - 索引与文件双向校验：列表项必须存在、owner 与归属一致、全仓恰好出现一次；反向要求每个对应文件被登记。协议同时出现在 client 与 module 两侧。
-- `view.pages` / `view.flows` / `biz.protocols.*` 文件头新增 `owner_client`，位于 `summary` 之后；必须指向已登记 client。`info.clients` / `mount.clients` 已删除，页面/流程/HTTP 文件与 routes、协议、project app 的一致性由 checker 直接对账。规则 `owner-client`。
+- `view.pages` / `view.flows` / `biz.protocols.*` 文件头新增 `owner_client`，位于 `summary` 之后；必须指向已登记 client。`info.clients` / `mount.clients` 已删除，页面/流程/HTTP 文件与 routes、协议的一致性由 checker 直接对账。规则 `owner-client`。
 - `view.flows` 删除 `owner_module`；流程归属改由 `owner_client` + registry `clients.*.flows` 索引表达。
 - `owner_module` 仍用于 biz / data / plug.errors / plug.i18n，并由 `checkModules` 校验是否悬空。

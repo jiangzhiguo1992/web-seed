@@ -56,7 +56,7 @@ schemas:
       - { id: error_code, schema: { type: _types.basics.string }, nullable: true, description: "失败时的错误码" }
       - { id: request_bytes, schema: { type: _types.basics.integer.32 }, nullable: true, description: "请求体字节数" }
       - { id: response_bytes, schema: { type: _types.basics.integer.32 }, nullable: true, description: "响应体字节数" }
-      - { id: app, schema: { type: _types.basics.string }, nullable: true, description: "应用名" }
+      - { id: app, schema: { type: _types.basics.string }, nullable: true, description: "应用名；取自 plug.registry.clients 的 name（客户端展示名）" }
       - { id: target_version, schema: { type: _types.basics.string }, nullable: true, description: "目标数据版本或乐观锁值快照" }
   AuditReportInput:
     kind: _types.schemas.object
@@ -150,7 +150,7 @@ services:
           - { id: errorCode, value: params.record.error_code, description: "失败时的错误码" }
           - { id: requestBytes, value: params.record.request_bytes, description: "请求体字节数" }
           - { id: responseBytes, value: params.record.response_bytes, description: "响应体字节数" }
-          - { id: app, value: params.record.app, description: "应用名" }
+          - { id: app, value: params.record.app, description: "应用名；取自 plug.registry.clients 的 name（客户端展示名）" }
           - { id: targetVersion, value: params.record.target_version, description: "目标数据版本或乐观锁值快照" }
         output: [ ]
         errors: [ ]

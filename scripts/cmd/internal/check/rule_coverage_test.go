@@ -665,22 +665,6 @@ func TestStorageTTLBoundRule(t *testing.T) {
 	mustContainRule(t, c.errs, "storage-ttl-bound")
 }
 
-func TestStorageCachePrefixRule(t *testing.T) {
-	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, "contracts"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(root, "contracts/project.yaml"), []byte("project:\n  name: web-seed\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	c := &Checker{root: root, tableColumns: map[string]map[string]columnMeta{"data.tables.x": {"id": {typ: "integer"}}}}
-	entries := map[string]*storageEntry{"data.tables.x": {table: "data.tables.x", engine: "mysql"}}
-	c.checkStorageCaches(map[string]any{"caches": map[string]any{"redis": map[string]any{
-		"x": map[string]any{"cache_of": "data.tables.x", "key": []any{"data.tables.x.columns.id"}, "retention": true, "unit": "days", "ttl": 30},
-	}}}, entries, "w")
-	mustContainRule(t, c.errs, "storage-cache-prefix")
-}
-
 func TestEnumRules(t *testing.T) {
 	root, err := filepath.Abs("../../../..")
 	if err != nil {

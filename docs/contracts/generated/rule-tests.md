@@ -39,13 +39,12 @@
 | biz.protocols.http | http-status | http-status | 1 | 1 |
 | biz.protocols.http | http-shape | http-shape | 3 | 1 |
 | biz.protocols.http | http-body-types | http-body-types, http-headers | 1 | 1 |
-| biz.protocols.http | http-version | http-version | 3 | 1 |
-| biz.protocols.http | http-app-included | http-app-included | 1 | 0 |
+| biz.protocols.http | http-version | http-version | 2 | 1 |
 | biz.protocols.http | http-mount | http-mount | 1 | 1 |
 | biz.protocols.http | http-module | http-module | 1 | 1 |
 | biz.protocols.http | http-path-params | http-path-params | 1 | 1 |
 | biz.protocols.http | http-operation | http-operation, http-module | 2 | 1 |
-| biz.protocols.http | http-client | http-client, owner-client | 2 | 1 |
+| biz.protocols.http | http-client | http-client, owner-client | 1 | 1 |
 | biz.protocols.http | http-consumer | http-consumer | 1 | 1 |
 | biz.protocols.http | http-components | http-components | 1 | 1 |
 | biz.protocols.http | http-security | http-security | 1 | 0 |
@@ -182,7 +181,6 @@
 | data.storage | storage-entry-fields | storage-entry-fields | 1 | 1 |
 | data.storage | storage-cache-fields | storage-cache-fields | 1 | 0 |
 | data.storage | storage-archive-fields | storage-archive-fields | 2 | 1 |
-| data.storage | storage-cache-prefix | storage-cache-prefix | 2 | 1 |
 | data.storage | storage-entry-description | storage-entry-description | 1 | 0 |
 | data.storage | storage-cache-key | storage-cache-key | 1 | 0 |
 | data.storage | storage-cache-used-by | storage-cache-used-by | 1 | 1 |
@@ -274,7 +272,7 @@
 | plug.i18n | i18n-file-placement | i18n-file-placement | 1 | 1 |
 | plug.i18n | i18n-file-registry | i18n-file-registry | 1 | 1 |
 | plug.i18n | i18n-owner-module | i18n-owner-module | 1 | 1 |
-| plug.i18n | i18n-refs | i18n-refs | 4 | 2 |
+| plug.i18n | i18n-refs | i18n-refs | 3 | 2 |
 | plug.i18n | i18n-catalog | i18n-catalog | 0 | 1 |
 | plug.i18n | i18n-used-by | i18n-used-by | 2 | 1 |
 | plug.i18n | i18n-ref-owner | i18n-ref-owner | 1 | 1 |
@@ -297,7 +295,7 @@
 | plug.rbac | permission-middleware | permission-middleware | 2 | 0 |
 | plug.registry | client-module-binding | client-module-binding | 5 | 0 |
 | plug.registry | client-binding | client-binding | 1 | 0 |
-| plug.registry | client-inventory | client-inventory | 1 | 0 |
+| plug.registry | client-inventory | client-inventory | 2 | 0 |
 | plug.registry | module-inventory | module-inventory | 1 | 0 |
 | plug.registry | owner-client | owner-client | 1 | 0 |
 | plug.versions | versions-toolchain | versions-toolchain | 5 | 0 |

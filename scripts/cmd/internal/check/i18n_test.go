@@ -8,8 +8,6 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
-const i18nProject = "defaults:\n  locale: zh-CN\n  locales: [ zh-CN, en ]\n  currency: CNY\n"
-
 const i18nBase = `default_locale: zh-CN
 locales: [ zh-CN, en ]
 fallback: zh-CN
@@ -77,16 +75,15 @@ func splitI18n(doc string) (string, string) {
 	return strings.TrimSuffix(doc[:idx], "\n"), doc[idx+len("strings:\n"):]
 }
 
-func runI18n(t *testing.T, doc, project string) []string {
+func runI18n(t *testing.T, doc string) []string {
 	t.Helper()
-	return runI18nWithOwner(t, doc, project, "common")
+	return runI18nWithOwner(t, doc, "common")
 }
 
-func runI18nWithOwner(t *testing.T, doc, project, owner string) []string {
+func runI18nWithOwner(t *testing.T, doc, owner string) []string {
 	t.Helper()
 	root := t.TempDir()
 	copyMeta(t, root, "plug.i18n")
-	writeFixtureFile(t, root, "contracts/project.yaml", project)
 	base, stringsPart := splitI18n(doc)
 	writeFixtureFile(t, root, "contracts/plug/i18n/_base.yaml", `id: plug.i18n.base
 summary: "x"
@@ -120,28 +117,22 @@ refs:
 }
 
 func TestI18nRefs(t *testing.T) {
-	if errs := runI18n(t, i18nBase, i18nProject); len(errs) != 0 {
+	if errs := runI18n(t, i18nBase); len(errs) != 0 {
 		t.Fatalf("valid i18n rejected: %v", errs)
 	}
-	errs := runI18n(t, strings.Replace(i18nBase, "default_locale: zh-CN", "default_locale: fr-FR", 1), i18nProject)
+	errs := runI18n(t, strings.Replace(i18nBase, "default_locale: zh-CN", "default_locale: fr-FR", 1))
 	if !strings.Contains(strings.Join(errs, "\n"), "default_locale fr-FR is not in locales") {
 		t.Fatalf("missing default locale error: %v", errs)
 	}
 	mustContainRule(t, errs, "i18n-refs")
 
-	errs = runI18n(t, i18nBase, strings.Replace(i18nProject, "locale: zh-CN", "locale: en", 1))
-	if !strings.Contains(strings.Join(errs, "\n"), "project.defaults.locale en must equal default_locale zh-CN") {
-		t.Fatalf("project locale mismatch accepted: %v", errs)
-	}
-	mustContainRule(t, errs, "i18n-refs")
-
-	errs = runI18n(t, strings.Replace(i18nBase, "fallback: zh-CN", "fallback: fr-FR", 1), i18nProject)
+	errs = runI18n(t, strings.Replace(i18nBase, "fallback: zh-CN", "fallback: fr-FR", 1))
 	if !strings.Contains(strings.Join(errs, "\n"), "fallback fr-FR is not in locales") {
 		t.Fatalf("fallback outside locales accepted: %v", errs)
 	}
 	mustContainRule(t, errs, "i18n-refs")
 
-	errs = runI18n(t, strings.Replace(i18nBase, "fallback: zh-CN", "fallback: en", 1), i18nProject)
+	errs = runI18n(t, strings.Replace(i18nBase, "fallback: zh-CN", "fallback: en", 1))
 	if !strings.Contains(strings.Join(errs, "\n"), "fallback en must equal default_locale zh-CN") {
 		t.Fatalf("fallback != default_locale accepted: %v", errs)
 	}
@@ -222,7 +213,7 @@ func TestI18nCatalog(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			errs := runI18n(t, tc.doc, i18nProject)
+			errs := runI18n(t, tc.doc)
 			if !strings.Contains(strings.Join(errs, "\n"), tc.want) {
 				t.Fatalf("want %q, got %v", tc.want, errs)
 			}
@@ -283,7 +274,7 @@ func TestI18nFileRegistry(t *testing.T) {
 }
 
 func TestI18nOwnerModule(t *testing.T) {
-	errs := runI18nWithOwner(t, i18nBase, i18nProject, "ghost")
+	errs := runI18nWithOwner(t, i18nBase, "ghost")
 	mustContainRule(t, errs, "i18n-owner-module")
 	c := &Checker{}
 	c.checkI18nOwnerModule("account.yaml", "account", "plug.registry.modules.common", moduleSet{"account": true, "common": true})
@@ -330,7 +321,7 @@ refs:
 }
 
 func TestI18nUsedBy(t *testing.T) {
-	errs := runI18n(t, strings.Replace(i18nBase, "count: 1", "count: 2", 1), i18nProject)
+	errs := runI18n(t, strings.Replace(i18nBase, "count: 1", "count: 2", 1))
 	if !strings.Contains(strings.Join(errs, "\n"), "i18n-used-by") {
 		t.Fatalf("used_by drift not reported: %v", errs)
 	}
@@ -366,7 +357,7 @@ func TestI18nBaseStrings(t *testing.T) {
 }
 
 func TestI18nFormats(t *testing.T) {
-	errs := runI18n(t, strings.Replace(i18nBase, `zh-CN: { pattern: "YYYY-MM-DD HH:mm:ss" }`, `zh-CN: { pattern: "BAD" }`, 1), i18nProject)
+	errs := runI18n(t, strings.Replace(i18nBase, `zh-CN: { pattern: "YYYY-MM-DD HH:mm:ss" }`, `zh-CN: { pattern: "BAD" }`, 1))
 	mustContainRule(t, errs, "i18n-formats")
 }
 
@@ -408,7 +399,7 @@ func TestI18nUnusedFormatRejected(t *testing.T) {
       - plug.i18n.common.strings.Yes
 strings:
 `, 1)
-	errs := runI18n(t, doc, i18nProject)
+	errs := runI18n(t, doc)
 	got := strings.Join(errs, "\n")
 	if !strings.Contains(got, "is not referenced by any strings.params.format") || !strings.Contains(got, "does not reference formats.Unused") {
 		t.Fatalf("unused format drift not reported: %v", errs)
@@ -420,7 +411,7 @@ func TestI18nFormatUsedByDuplicateOwnedBySchema(t *testing.T) {
 	doc := strings.Replace(i18nBase,
 		"    used_by:\n      - plug.i18n.common.strings.CreatedAt\n",
 		"    used_by:\n      - plug.i18n.common.strings.CreatedAt\n      - plug.i18n.common.strings.CreatedAt\n", 1)
-	errs := runI18n(t, doc, i18nProject)
+	errs := runI18n(t, doc)
 	got := strings.Join(errs, "\n")
 	if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "plug.i18n.common.strings.CreatedAt"`) {
 		t.Fatalf("duplicate format used_by must be owned by schema.unique: %v", errs)
@@ -434,7 +425,7 @@ func TestI18nStringUsedByDuplicateOwnedBySchema(t *testing.T) {
 	doc := strings.Replace(i18nBase,
 		"    used_by:\n      - { id: plug.errors.common, count: 1 }\n  - id: SelectedCount",
 		"    used_by:\n      - { id: plug.errors.common, count: 1 }\n      - { id: plug.errors.common, count: 1 }\n  - id: SelectedCount", 1)
-	errs := runI18n(t, doc, i18nProject)
+	errs := runI18n(t, doc)
 	got := strings.Join(errs, "\n")
 	if !strings.Contains(got, "[schema.unique]") || !strings.Contains(got, `duplicate "plug.errors.common"`) {
 		t.Fatalf("duplicate string used_by must be owned by schema.unique: %v", errs)

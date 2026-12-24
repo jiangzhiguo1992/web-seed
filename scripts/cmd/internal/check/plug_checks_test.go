@@ -42,20 +42,21 @@ func TestQualityBaseURLSource(t *testing.T) {
 	}
 }
 
-func TestProjectContractRejectsUnknownField(t *testing.T) {
-	root := t.TempDir()
+func TestProjectContractRemoved(t *testing.T) {
+	root := repoRoot(t)
 	for _, rel := range []string{
-		"contracts/_meta/_types.yaml",
+		"contracts/project.yaml",
 		"contracts/_meta/project.yaml",
 	} {
-		writeFixtureFile(t, root, rel, string(mustRead(t, filepath.Join("..", "..", "..", "..", rel))))
+		if _, err := os.Stat(filepath.Join(root, rel)); !os.IsNotExist(err) {
+			t.Fatalf("%s must be removed", rel)
+		}
 	}
-	project := string(mustRead(t, filepath.Join("..", "..", "..", "..", "contracts/project.yaml")))
-	writeFixtureFile(t, root, "contracts/project.yaml", project+"\nbogus: 1\n")
-	c := &Checker{root: root}
-	c.checkPlugContracts()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "contracts/project.yaml: unknown field \"bogus\"") {
-		t.Fatalf("project unknown field not reported: %v", c.errs)
+	index := string(mustRead(t, filepath.Join(root, "contracts/index.yaml")))
+	for _, needle := range []string{"id: project", "path: project.yaml", "orphan_whitelist:\n  - project"} {
+		if strings.Contains(index, needle) {
+			t.Fatalf("contracts/index.yaml still references project via %q", needle)
+		}
 	}
 }
 

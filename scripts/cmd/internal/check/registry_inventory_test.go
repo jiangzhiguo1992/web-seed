@@ -142,3 +142,31 @@ info:
 	}
 	mustContainRule(t, c.errs, "owner-client")
 }
+
+func TestClientInventoryRequiresHTTPProtocolRegistration(t *testing.T) {
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/plug/registry.yaml", inventoryRegistry(`    pages: [ ]
+    flows: [ ]
+    protocols: { }
+`, `    protocols: { }
+    services: [ ]
+    lifecycles: [ ]
+    queries: [ ]
+    entities: [ ]
+    tables: [ ]
+    enums: [ ]
+`))
+	writeFixtureFile(t, root, "contracts/biz/protocols/http/a.yaml", `id: biz.protocols.http.a
+summary: "x"
+owner_client: plug.registry.clients.admin
+owner_module: plug.registry.modules.account
+mount:
+`)
+	c := &Checker{root: root}
+	c.checkClientInventory()
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "biz.protocols.http.a is missing from clients.*.protocols") {
+		t.Fatalf("unregistered HTTP contract not reported:\n%s", got)
+	}
+	mustContainRule(t, c.errs, "client-inventory")
+}

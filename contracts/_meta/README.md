@@ -12,7 +12,6 @@
 | 文件 | 职责 |
 |---|---|
 | `_types.yaml` | 统一类型注册表：`basics`（标量族 + 参数；`any` 是无落型的自由值，只有 description）、`structures`（list/set/array/map/object）、`schemas`（object/array/map/scalar/ref 节点）；项目级自定义类型在 `contracts/data/types.yaml`，`_types.yaml` 的 `targets.id` 固定为 `_types`、`targets.dir` 固定为 `data`，`targets.glob` 固定为 `types.yaml`，自定义类型命名空间为 `_types.customs.*` |
-| `project.yaml` | 项目元信息、应用拓扑与 derive 输入 |
 | `data.tables.yaml` | 表、列、约束、索引；每个 constraint 必须用 columns 声明关联列 |
 | `data.storage.yaml` | 存储拓扑单例：权威引擎、缓存引擎、对象存储引擎、表级保留、缓存、对象存储、归档；缓存表所在 query 必须引用全部 cache，归档源表 read query 必须引用全部 archive |
 | `data.enums.yaml` | 跨前后端枚举集合；`enums[].lifecycles` 只汇总以该枚举为 `enum` 的生命周期；类型枚举可以为空，状态枚举才由生命周期引用 |
@@ -33,10 +32,10 @@
 | `view.routes.yaml` | 路由；顶层按 client 分组的 index/pages/iframes/popups 静态路由，page/iframe/popup 引用；顶层 `clients.<client>.iframes`（字段 `iframe`）是 URL 挂载，与容器 `info.routes.iframes`（iframe_in 出边 `{target,action}`）是两层独立语义，互不生成；iframe 既可由 page_widget 嵌入，也可拥有独立路由；redirects 后的 `codes` 为公共业务码 → `{kind,target}` 统一视图处理映射（page/iframes/alert/toast），命中的业务码在容器 actions.steps.errors 中对账时被过滤 |
 | `view.flows.yaml` | 用户功能流程：operation 的 params/returns/steps（params[].validation 为自然语言业务校验描述；每步 rules 为 `list<string>`、when/goto，when 分支为 `{inputs: list<string>, description, goto}` 软约束）、分层规则；页面通过 actions.steps[kind=operations] 反向认领 operation；规则命名空间为 view.flows.<flow>.rules.<id>，只承载前端流程规则、只被 operation step 引用，step.rules 不再含 implemented_by 或底层规则闭包；rules[].used_by 由 gen-graph 与 flow step.rules 双向对账；页面 when 与 flow/biz.services 同样使用 `inputs: list<string>` |
 | `plug.configs.yaml` | 平台配置参数注册表：`backend` / `frontend` → 功能分组 → 参数（id/description/env/kind/default/values/min/max/pattern/persist/applies_to）；`persist: public\|sensitive\|encrypted` 标注敏感与存储等级；`applies_to` 指向参数将要应用到的契约或位置（至少一项；目标无需已登记或已实现，不做存在性校验）；`config-cross` 校验 `access_ttl < refresh_ttl`、`idle_timeout < absolute_timeout` 与 `database_max_idle_conns <= database_max_conns`；`config-single-source` 校验同域环境切换配置未在 `plug.configs` 重复登记 |
-| `plug.registry.yaml` | 终端与模块注册表：clients（modules）+ modules（clients）；owner_module 唯一来源；clients 登记 pages/iframes/popups/flows/protocols（含 iframe 归属）；不记录 status 生命周期 |
+| `plug.registry.yaml` | 终端与模块注册表：clients（name/summary/modules）+ modules（name/summary/clients）；owner_module 唯一来源；clients 登记 pages/iframes/popups/flows/protocols（含 iframe 归属）；`clients.<client>.protocols.http` 是 HTTP 契约归属的唯一清单（client-inventory 双向对账）；不记录 status 生命周期 |
 | `plug.inits.yaml` | 系统启动编排：backend service/cron/rule 方法列表、frontend client→flow/rule 方法 map；rule 为自由文本 |
 | `plug.architecture.yaml` | 架构约束（单例 `plug.architecture`）：tree 与 dependencies 只约束 `apps/` 源码，tree 唯一根为 `apps`、只显式定义地基性特殊节点，范式化文件/子目录由 `can_create_files`/`file_naming`/`file_formats` 与 `can_create_dirs`/`dir_naming`/`dir_file_formats` 规则隐式覆盖；`.gitkeep` 不进入 tree 也不参与校验；目录 props 的 `derived`（紧邻 kind 后）声明该目录直属真实条目与契约集合双向一一对应，显式 children 为例外；relations 为 `apps/` 内文件映射（只允许 apps 路径，支持字面文件对与 `{name}` 通配文件路径模板，目录不是端点，mapped 单行）；dependencies 为 `apps/` 内目录级单向依赖树 |
-| `plug.versions.yaml` | 全仓外部版本矩阵：`toolchains`（语言工具链，`id` 自由命名不枚举；go/node/pnpm 保留内置对账）、`tools`（宿主/容器化工具最低版本，`id` 自由命名不枚举；docker/docker_compose/nginx 保留内置校验）、`services`（自建/可部署外部引擎语义版本，`version`/`manifests` 与 data.storage 引擎集合及服务镜像 tag 对账，无 `kind` 字段）、`third_parties`（托管第三方服务集成，`provider`/`version`/`manifests`；不要求容器镜像，`supported_objects` 必须在此有同 id 条目；不设 `category`）、`specs`（openapi 3.1.0，生成器从契约读取）与按 manifest 目录分组的 `libraries`（`source`/`version`/`manifests`/`forbidden`）；`images` 顶层字段已移除，镜像改为 `toolchains`/`tools`/`services`/`third_parties` 条目内可选的 `dockers` 映射（镜像标识 → tag，可多个，required=false、省略表示不需要）；条目标识为 `id`、用途为不超过 20 字的 `description`，与清单/部署/工作流/存储契约双向覆盖对账 |
+| `plug.versions.yaml` | 全仓外部版本矩阵：`toolchains`（语言工具链，`id` 自由命名不枚举；go/node/pnpm 保留内置对账）、`tools`（宿主/容器化工具最低版本，`id` 自由命名不枚举；docker/docker_compose/nginx 保留内置校验）、`services`（自建/可部署外部引擎语义版本，`version`/`manifests` 与 data.storage 引擎集合及服务镜像 tag 对账，无 `kind` 字段）、`third_parties`（托管第三方服务集成，`provider`/`version`/`manifests`；不要求容器镜像，`supported_objects` 必须在此有同 id 条目；不设 `category`）、`specs`（openapi 3.1.0，契约声明规范版本；当前投影实现暂缓）与按 manifest 目录分组的 `libraries`（`source`/`version`/`manifests`/`forbidden`）；`images` 顶层字段已移除，镜像改为 `toolchains`/`tools`/`services`/`third_parties` 条目内可选的 `dockers` 映射（镜像标识 → tag，可多个，required=false、省略表示不需要）；条目标识为 `id`、用途为不超过 20 字的 `description`，与清单/部署/工作流/存储契约双向覆盖对账 |
 | `plug.protocol.http.request.yaml` | HTTP 请求头与传输层/运行时头：`headers[]` 的 `Content-Type`/`Accept` 必须有 `enum`，与 `header_values.content-types`/`accepts` 的 value 集合双向对账；biz 请求头只能取对应 enum；`Host`、`User-Agent` 作为运行时头归 `transport`（禁止出现在 operation 与 headers），`forbidden` 只放 Cookie/X-Forwarded-* 等安全策略禁止头 |
 | `plug.protocol.http.response.yaml` | HTTP 状态映射、错误码、响应头与码表：响应 `headers[Content-Type]` 必须有 `enum`，等于 `plug.protocol.http.request.header_values.content-types` 中排除 `kind: form/multipart` 后的 value 集合（双向对账）；biz 响应 Content-Type 只能取该 enum |
 | `plug.protocol.http.middleware.yaml` | 中间件链：`chain[].id` 唯一且为 lowerCamelCase，`description` 为职责摘要，`rules` 按执行步骤声明每个中间件的规则（认证、限流、预算、HTTPS/CORS/安全头/CSRF/XSS） |
@@ -70,7 +69,7 @@
 - `list<object>` / `set<object>` / `array<object>` 必须声明 `item_fields` 或 `node_ref`；空对象列表用 `list<any>`，不要用无字段的 `list<object>`；`limits.max_widget_depth` 是页面 widget 树深度上限，checker 使用；`nodes.<name>` 定义可被 `node_ref` 引用的命名字段树，节点可自引用；经过列表/可空字段的递归合法，纯必填 object 或必填且最少元素数大于 0 的 list/set/array/map 引用成环会被拒绝；
 - `columns[].type` 必须是 `_types.basics.<name>`、`_types.customs.<name>` 或 `data.tables.<t>.columns.<id>`；表列不引用 `data.enums.*`；
 - schema 的 `scalar.type` 必须是 `_types.basics.<name>` 或 `_types.customs.<name>`；entity 字段的 `type` 与表列共用 `_types.basics.*` / `_types.customs.*` 值类型，可带一层 `*` 表示指针（等价 `nullable`），不写 Go 类型名；Go/TS 具体类型由类型族的 lowering 规则决定；
-- `normalize` 由 `gen_openapi` 输出为 `x-normalize`，runtime 在写入前执行 lower/upper；`min_len`/`max_len`/`pattern`/`min`/`max`/`default` 由 OpenAPI 输出。
+- `normalize` 声明写入前执行 lower/upper 的归一化规则；`min_len`/`max_len`/`pattern`/`min`/`max`/`default` 是值域约束。当前不构建 OpenAPI 投影。
 - 新增族参数必须由生成器或检查器实际消费；消费点由 `TestTypeTableMatchesColumnType` / `TestTypeTableMatchesScalarMapping` 和生成器单测锁定，不再维护单独的消费方登记表。
 
 `_types`（`contracts/data/types.yaml`）是类型词汇单例，不登记 `contracts/index.yaml`；index 只登记可被业务消费的契约实例，`_types` 由 `LoadSharedTypes`/`LoadCustomTypes` 直接读取。
@@ -103,7 +102,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 - `biz.queues` 中 `kind: event` 队列的 `queues[].payload` 投影为 `Event<Queue>` component；生成物只保留标准 schema，不携带消息扩展键。
 - `biz.protocols.http` 使用完整 OpenAPI 3.1，但源契约的 operation 直接写类型 ID；平台级错误组件由 `plug.protocol.http.response` 的 `status` 与码表区间生成，HTTP 文件不再声明私有组件。`request` 写 headers/path/query/body，headers 独立于 body；`response` 的响应体写 `data`。biz 的请求头/响应头只能引用 `plug.protocol.http.request.headers` / `plug.protocol.http.response.headers`，source=client 的请求头必须至少被一个 operation 使用（Authorization 除外），source=client 的响应头由平台原样回显、源契约不得声明，proxy/server 请求头由平台注入、源契约不得声明；Authorization 以 source=client 注册，auth=Bearer 的 operation 必须声明、auth=None 的 operation 不得声明，由 `routes-auth-header` 双向对账；request Content-Type 以 source=client、response Content-Type 以 source=server 注册；`header_values.accepts[]` 每项声明 `value` 与 `response_content_types`，biz `Accept.value` 必须取自 accepts，且响应声明的 `Content-Type` 必须命中已声明 Accept 对应的 `response_content_types`；Accept 必须 `source: client`；`header_values.content-types[]` 每项声明媒体类型 `value` 与 `kind`，request.body / response.data 的 Content-Type 与各自 kind 必须按该映射一致；`headers[].cors` 是 CORS 唯一真相源；path/query/body 用 `to` 指向 service 参数，值域字段统一叫 `type`；响应头和响应体动态来源统一叫 `from`，值必须是 operation 绑定 service 的 returns 完整引用，响应头 `value` 仍是与 `type` 二选一的固定值；`response` 是以三位状态码为键的 map，值为响应变体列表；每个变体写 code/msg 与可选 headers/data；2xx 只能有一个 `code=0` 变体，非 2xx 每个业务错误一个变体，`code` 必须来自 `plug.protocol.http.response.codes.<owner_module>.codes`，非 2xx 的 `msg` 必须等于 status+code 对应 wire 错误的 `i18n` 引用（2xx 必须是存在的 `plug.i18n` 引用），status 必须来自 `status`；operation 字段顺序固定为 summary/service/request/response/used_by；operation ID 由文件 ID + client + version + 业务路径 + method 派生，不写 id；header/query/body 的 `required` 省略为 true，可选项写 false；认证方式、弃用状态与权限要求不在 HTTP 文件声明：`biz.routes.http` 对应路由的 `auth`（Bearer/None）派生 Bearer security，并要求 auth=Bearer 的 operation 在 request.headers 声明 Authorization；`deprecated`（省略默认 false）与 operation 的有效弃用状态（文件 `stability: deprecated` 或 `operation.deprecated=true`）双向精确对账；`route_policy.permissions` 由 `plug.rbac.requirements.protocols` 双向对账。
 - `mount` 只声明 `services` / `flows`：两者都由 `gen-graph` 写回；`services` 精确等于 paths 中全部 service（且每个都必须是 kind=protocol、同 `owner_module`、未被异步任务引用的同模块同步 service），`flows` 精确等于全部 operation.used_by 的并集（不设 min_items）并与 flow step.protocol 双向对账；`paths` 是 `client → version → 业务路径 → method`，client/version/业务路径必须与 `biz.routes.http` 一一对应；版本由 `biz.routes.http` 全部 client 共享的最高 vN（current）派生 `servers: /<version>`。biz.services 文件顶部的 `mount` 同样由 gen-graph 写回并按 kind 分类、捕获事务链与步骤直接引用的 crons/queues，checker 精确对账。
-- `biz.protocols.http` 的 `paths` 是 `client → version → 业务路径 → method`：client 是终端短名且必须等于文件头 `owner_client`，业务路径不带前导 `/`；文件归属由 `owner_client` 唯一声明，project app 的 client 必须与之相等；paths 中的 service 必须与文件同 `owner_module`；operation 的 `used_by` 必须精确等于调用该 protocol 的 flow step 集合，响应 `code` 与 status 必须与 `plug.protocol.http.response` 的码表和状态映射一致；平台基线状态不再注入，operation 只声明实际返回的 status；backend → wire 映射写在 `plug.protocol.http.response.wire_mappings`（wire 错误 → backend 错误列表；每个已声明的映射列表必须非空）。
+- `biz.protocols.http` 的 `paths` 是 `client → version → 业务路径 → method`：client 是终端短名且必须等于文件头 `owner_client`，业务路径不带前导 `/`；文件归属由 `owner_client` 唯一声明并登记在该 client 的 `protocols.http` 中；paths 中的 service 必须与文件同 `owner_module`；operation 的 `used_by` 必须精确等于调用该 protocol 的 flow step 集合，响应 `code` 与 status 必须与 `plug.protocol.http.response` 的码表和状态映射一致；平台基线状态不再注入，operation 只声明实际返回的 status；backend → wire 映射写在 `plug.protocol.http.response.wire_mappings`（wire 错误 → backend 错误列表；每个已声明的映射列表必须非空）。
 - 槽位字段的值域可整体写 `types: [ _types.schemas.* ]`，即允许 `schemas` 下声明的全部节点种类；不要重复枚举节点种类。
 - `map` 节点的键固定为 string（JSON/OpenAPI 对象键没有其他类型），因此没有 `key` 字段；需要 integer key 的 Go/SQL 容器用 `_types.structures.map<_types.basics.integer.32, T>`（`structures.map`），不要写进 schema 节点。
 - `map` 与 `array` 对齐：`values` 是值域，`min_items` / `max_items` 约束键数，`key_patterns` 约束键名（全部匹配），`validation` 校验映射级规则且只能引用 `value`；生成到 OpenAPI 为 `additionalProperties` / `minProperties` / `maxProperties` / `propertyNames`。
@@ -154,7 +153,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `biz.protocols.external.operations[].id` | 外部协议 operation | PascalCase |
 | `biz.protocols.external.auth.id`、`auth.credentials[].name` | 鉴权 / 凭据逻辑名 | 不设限，跟随协议规范（如 `huawei_wsse`、`app_key`）；协议内不声明调用方参数 `to` |
 | `plug.i18n.formats[].id`、`strings[].id` | 格式 ID / 文案 key | PascalCase；文案 key 点号后的每一段也是 PascalCase（如 `Dictionary.Invalid`） |
-| `plug.registry.clients`、`plug.registry.modules` 的 key | 终端名 / 模块名 | snake_case（client 允许 hyphen，与既有终端短名一致）；文件 stem 仍用 snake_case |
+| `plug.registry.clients`、`plug.registry.modules` 的 key | 终端名 / 模块名 | snake_case（client 允许 hyphen，与既有终端短名一致）；文件 stem 仍用 snake_case；item 的 `name` 是展示名（自由文本），不参与标识计算 |
 | `_types.customs` 的 key | 自定义标量类型名 | PascalCase（如 `Id`、`PageLimit`），引用写 `_types.customs.<Key>` |
 
 以下属于数据库 / JSON / 协议 wire 名称、文件/配置平台锚点，**不按 Go/TS 驼峰规则改写**：
@@ -189,8 +188,8 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make audit-meta-text` | 审计 `_meta` 规则文本中的字段路径与已移除词汇；只做提示，不进入 CI 闸门 |
 | `make check-index` | 校验 index 全类型登记及组件/targets ID 一致 |
 | `make gen-model` | 生成 Go 模型（`apps/api/internal/generated/model`）与 TS 模型（`apps/web/packages/api-client/src/generated/model.ts`） |
-| `make gen` | 生成 DDL / OpenAPI（HTTP + `biz.queues` event payload components）/ Go/TS 模型 / 错误文档 / 样式 |
-| `make gen-check` | 校验其余入库生成物最新；OpenAPI 通过重新生成校验 |
+| `make gen` | 生成 DDL / Go/TS 模型 / 错误文档 / 样式 |
+| `make gen-check` | 校验入库生成物最新 |
 | `make gen-rule-ids` | 从 checker 的 `rulef("...")` 重新生成 `rule_ids_gen.go` |
 | `make gen-rule-tests` | 生成 `docs/contracts/generated/rule-tests.md`（规则 → `implemented_by` → 测试直接引用数） |
 | `make gen-styles` | `contracts/_meta/_styles.yaml` + `_widgets.yaml` 的组件配方 → `theme.css` / `design-system.json` / 样式指南 / 单文件预览 |
@@ -225,7 +224,6 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 - `docs/contracts/generated/rule-tests.md` 由 `make gen-rule-tests` 生成，`refs` 为 0 表示该规则只有实现、没有测试直接断言；`make gen-check` 会阻止映射表过期，并按 `-max-zero` 阈值阻止新增未覆盖规则。
 - `rules` 只允许出现在 `_meta`（`view/flows` 等领域规则集除外）；`do_not` 只允许出现在具体契约。规则 ID 全局唯一，跨类型重复声明直接报错。
 - `do_not` 是显式 soft zone：数据类契约额外要求每条提到本契约标识（`do-not-specific` 等），biz/view 类只做跨文件去重，不强制 token；其标识常是嵌套的 service/topic/page/action，token 启发式会误伤，因此不升级为硬约束。
-- 生成物中的 YAML（OpenAPI）按语义比较，忽略空白、键顺序与 flow/block 排版；TS/Go/SQL 仍按字节比较。
 - `generated: true` 字段必须同时 `write: forbidden`；由 `make gen-graph` 写入，checker 对账。
   `generated` 字段的 `min_items` 与手写字段一样生效；只有 `contract-new` 的骨架在生成阶段放宽（`relaxGeneratedFields`），入库实例不再豁免。`stability` 只表示定型状态，不豁免任何校验。
   新增 `constraints[]` / `validation[]` / `indexes[]` 项时必须先写 `used_by: []`（`contract-new` 骨架已带）；`gen-graph` 只写值、不补字段，字段完全缺失会先报 `schema.required`。

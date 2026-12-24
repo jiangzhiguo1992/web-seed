@@ -45,7 +45,7 @@ view ──> biz ──> data
 异步项 ID：`biz.queues.queues.<queue>`、`biz.queues.queues.<queue>.consumers.<id>`、`biz.crons.crons.<id>`。
 当前只有 `http` 定义了契约类型；`socket` / `websocket` / `rpc` / `graphql` 目录为占位，尚无 `_meta` 模板与文件 ID。
 
-- `biz.services` / `biz.lifecycles` 文件头必须写 `owner_module`；两个异步单文件契约不写 `owner_module`；`biz.protocols.http.*` 同时写 `owner_module` 与 `owner_client`，`owner_client` 是文件唯一归属，必须等于 `project.yaml` 中 include 该文件的应用 client。`biz.protocols.external.*` 是出站协议，只写 `owner_module`，不写 `owner_client`、不进入 client/module 协议清单与 `biz.routes`。
+- `biz.services` / `biz.lifecycles` 文件头必须写 `owner_module`；两个异步单文件契约不写 `owner_module`；`biz.protocols.http.*` 同时写 `owner_module` 与 `owner_client`，`owner_client` 是文件唯一归属。`biz.protocols.external.*` 是出站协议，只写 `owner_module`，不写 `owner_client`、不进入 client/module 协议清单与 `biz.routes`。
 - `services` / `lifecycles` / 入站 `protocols/http` 必须登记到 `plug.registry.modules.<module>` 的对应列表；`module-inventory` 双向校验，悬空或遗漏都会失败。入站 `biz.protocols.http.*` 还必须按 `owner_client` 登记到 `plug.registry.clients.<client>.protocols`，由 `client-inventory` 校验。`biz.protocols.external.*` 独立于 registry（`protocols/external` 扫描跳过），只作为 service step 的外部调用目标。
 - `owner_module` 与 `owner_client` 都必须指向 `plug.registry` 中已登记的模块 / client；`owner-client` 规则阻止悬空。
 项 ID：service 按 `name` 派生，lifecycle 动作按 `create` / `destroy` / `transitions.<name>` 派生，queue / cron 显式写 `id`。
@@ -106,7 +106,7 @@ queues / crons ──service──> services
 | HTTP 信封、状态码、平台 header 与组件 | `plug/protocol/http/*.yaml` | 生成器注入；protocol 文件不写私有约定 |
 | 错误码 | `plug/errors/*.yaml` | service step `errors`；protocol 只投影，不维护文案 |
 | 实体字段校验 | `data/entities/*.yaml` | step `validations[]`；`used_by` 由 `gen-graph` 反推 |
-| 应用包含哪些 HTTP 文件 | `contracts/project.yaml` 的 `apps` | `includes: [biz.protocols.http.*]` |
+| 客户端包含哪些 HTTP 文件 | `plug.registry.clients.<client>.protocols.http` | 按 `owner_client` 登记；client-inventory 双向对账 |
 
 ---
 
@@ -181,12 +181,11 @@ queues / crons ──service──> services
 
 - 每个 operation 必须绑定 `service`，且目标只能是 `kind=protocol`、未被异步任务引用的同步 service。`[强制: http-operation]` `[强制: service-kind]`
 - 文件级 `mount.name` 是手写 PascalCase 业务名（只取业务名，不带统一 Api 后缀）；`mount` 的 `services` 与 `flows` 由 `gen-graph` 写回，`mount.services` 精确等于 paths 中全部 service，`mount.flows` 精确等于全部 `operation.used_by` 的并集（不设 `min_items`）并与 flow step.protocol 双向对账；`paths.*.*.*.used_by` 也由 gen-graph 生成。`paths` 是 `client → version → 业务路径 → method`，业务路径不带前导 `/`；`auth`、`deprecated` 与 route_policy.permissions 在 `biz.routes.http` 声明并与 `plug.rbac.requirements.protocols` 及 operation 有效弃用状态双向对账，protocol 文件的 `request.headers` 必须在 `auth=Bearer` 时声明 `Authorization`、`auth=None` 时不得声明，由脚本双向对账；HTTP 请求参数的 `to` 必须写绑定 service 的完整参数 ID `biz.services.<file>.services.<service>.params.<path...>`。`[强制: http-mount]` `[强制: http-consumer]` `[强制: http-service-params]` `[强制: http-version]` `[强制: routes-access]` `[强制: routes-auth-header]` `[强制: routes-deprecated]`
-- 文件头 `owner_client` 是唯一 client 归属，`paths` 的 client key 必须且只能等于它；app 的 `client` 必须等于其 include 的每个文件的 `owner_client`。`[强制: http-client]` `[强制: owner-client]`
+- 文件头 `owner_client` 是唯一 client 归属，`paths` 的 client key 必须且只能等于它；HTTP 文件必须登记在对应 client 的 `protocols.http` 中。`[强制: http-client]` `[强制: owner-client]`
 - paths 中的 service 必须与 HTTP 文件同 `owner_module`；跨模块能力只能通过模块内 service 间接编排。`[强制: http-module]`
 - 只写协议差异：请求 / 响应形状与 header；权限、审计、限流、事务不在这里；信封、平台 header、基线状态由 `plug/protocol/http/*.yaml` 定义、生成器注入。
 - 错误只写 `plug.errors.*` 引用，按状态分组并由 checker 与 service 错误闭包双向对账：service 每个可达错误（backend 错误经 `wire_mappings` 映射）必须有对应非 2xx 变体；非 2xx code 可取 owner_module 或 base 共用码表。`[强制: http-errors]`
 - 2xx 带响应体的 response 必须在 `data.from` 写完整引用 `biz.services.<file>.services.<service>.returns.<id>` 绑定 service 返回项；每个业务 return 必须恰好被一个 `data.from` 或响应头 `from` 绑定。2xx 响应头的 `from` 写同一完整 returns 引用表示动态头，此时必须同时声明 `type`；`value` 是固定值且与 `type` 二选一（`Content-Type` 等静态头用 `value`），`from` 不得与 `value` 同时声明。请求头仍可用 `to` 映射 `params.*`。operation 可写 `deprecated` 做单接口弃用，2xx 需声明 `Deprecation`/`Sunset`；operation 的有效弃用状态（文件 `stability: deprecated` 或 operation.deprecated=true）必须与 `biz.routes.http` 对应路由的 `deprecated`（省略默认 false）精确一致。`[强制: http-service-return]` `[强制: http-service-params]` `[强制: http-operation]` `[强制: routes-deprecated]`
-- 文件必须被 `project.yaml` 某个 api app 的 `includes` 收录，否则不生成 OpenAPI。`[强制: http-app-included]`
 
 ---
 

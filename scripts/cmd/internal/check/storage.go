@@ -16,27 +16,6 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
-// projectName 读取 contracts/project.yaml 的项目标识；缺失时返回空串。
-// 项目文件本身的错误由 plug 单例检查报出，这里只做一次读取缓存，
-// 避免每个 cache 条目重复解析同一文件。
-func (c *Checker) projectName() string {
-	if c.projectNameLoaded {
-		return c.projectNameValue
-	}
-	c.projectNameLoaded = true
-	if c.root == "" {
-		return ""
-	}
-	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/project.yaml"))
-	if err != nil {
-		return ""
-	}
-	project, _ := asMap(doc["project"])
-	name, _ := project["name"].(string)
-	c.projectNameValue = name
-	return name
-}
-
 // storageEntryFields 是普通表条目的字段集（storage-entry-fields）。
 // 当前各引擎没有字段差异；出现差异时再按引擎拆分。
 var storageEntryFields = storageFieldSet("table", "id_generation", "description", "retention", "retention_age_by", "retention_unit", "retention_ttl")
@@ -352,10 +331,6 @@ func (c *Checker) checkStorageCaches(doc map[string]any, entries map[string]*sto
 				if !storageCacheFields[key] {
 					c.rulef("storage-cache-fields", "%s: field %q is not allowed for cache entries", where, key)
 				}
-			}
-			prefix := cacheKey
-			if project := c.projectName(); project != "" && !strings.HasPrefix(prefix, project+":") && !strings.HasPrefix(prefix, project+"-") {
-				c.rulef("storage-cache-prefix", "%s: key %q must start with %q or %q", where, prefix, project+":", project+"-")
 			}
 			id, _ := entry["cache_of"].(string)
 			if id == "" {

@@ -177,7 +177,7 @@ fields:
     source: { column: data.tables.audit_backend_log.columns.response_bytes }
 
   - id: App
-    description: "应用名"
+    description: "应用名；取自 plug.registry.clients 的 name（客户端展示名）"
     export: true
     source: { column: data.tables.audit_backend_log.columns.app }
 

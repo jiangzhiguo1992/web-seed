@@ -249,7 +249,7 @@ func (c *Checker) serviceHasAuthInjectedParam(target serviceMeta) bool {
 	return false
 }
 
-// checkHTTPRouteVersion 校验 current 是全部 client 共享的最高版本，且每个 client / api app 都包含 current。
+// checkHTTPRouteVersion 校验 current 是全部 client 共享的最高版本，且每个 client 都包含 current。
 func (c *Checker) checkHTTPRouteVersion(rel string) {
 	if c.httpRouteVersion == "" {
 		if len(c.httpRouteVersions) > 0 {
@@ -260,15 +260,6 @@ func (c *Checker) checkHTTPRouteVersion(rel string) {
 	for client, versions := range c.httpRouteVersions {
 		if !versions[c.httpRouteVersion] {
 			c.rulef("routes-version", "%s: client %s is missing current version %s", rel, client, c.httpRouteVersion)
-		}
-	}
-	for name, app := range c.loadAPIApps() {
-		client := shortRouteClient(app.Client)
-		if client == "" || len(app.Includes) == 0 {
-			continue
-		}
-		if !c.httpRouteVersions[client][c.httpRouteVersion] {
-			c.rulef("routes-version", "contracts/project.yaml: api app %s client %s has no biz.routes.http entry for current version %s", name, client, c.httpRouteVersion)
 		}
 	}
 }

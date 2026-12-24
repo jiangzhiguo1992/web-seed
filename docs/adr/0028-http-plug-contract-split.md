@@ -727,7 +727,7 @@ api:
 
 **rules**
 
-- `versioning-refs`：`api.current ∈ api.supported`；每个 `mount.api_version ∈ api.supported`；每个 supported 至少有一个 mount；`accepted_breaking_changes.scope ⊆ supported` 且 id 唯一；`deprecation.headers` 必须在 `headers.yaml.response` 注册且格式/示例合法；`min_window_days ≥ 90`；`detection` 的 make 目标存在；`project.yaml` 的每个 api app 只能包含 supported 版本且同一 app 不混版本。
+- `versioning-refs`：`api.current ∈ api.supported`；每个 `mount.api_version ∈ api.supported`；每个 supported 至少有一个 mount；`accepted_breaking_changes.scope ⊆ supported` 且 id 唯一；`deprecation.headers` 必须在 `headers.yaml.response` 注册且格式/示例合法；`min_window_days ≥ 90`；`detection` 的 make 目标存在。
 - `contract-compat` 继续负责枚举 append-only 与 oasdiff。
 
 **删除**

@@ -22,7 +22,7 @@
 
 纳入 `plug.versions` 的版本必须同时满足：**影响构建/部署/运行/契约生成的可复现性或可用能力**，且**仓库内存在可机验的声明或消费点**。据此排除：
 
-- 项目自有版本：`project.version`、HTTP API 版本 `vN`（`biz.http_route`）、契约 `schema_version`——它们描述项目自身演进，不是外部依赖。
+- 项目自有版本：项目版本、HTTP API 版本 `vN`（`biz.http_route`）、契约 `schema_version`——它们描述项目自身演进，不是外部依赖。
 - 传递依赖：由 `go.sum` 与 `pnpm-lock.yaml` 锁定，不在矩阵逐条重复。
 - 尚未选定引擎的外部端点：`plug.env` 里只有对象存储 / OTLP 的 endpoint 占位，没有具体产品或版本，不虚构版本；选定引擎后再登记并纳入对账。
 - 未在仓库声明的宿主工具：make、git、IDE 等不属于仓库可复现契约；Docker 例外，因为部署脚本直接依赖其行为且已有可校验的调用点。

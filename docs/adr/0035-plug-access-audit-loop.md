@@ -5,7 +5,7 @@
 - 状态：Accepted（2026-12-15 已实施）
 - 后续：[0036](0036-plug-access-review-and-hardening.md) 深度复核了本文的“终态审计”与字段来源实现，补充规则并修正了若干过强表述；[0037](0037-plug-access-error-exit-and-limit-window.md) 进一步补错误出口 `on_error`、prepare 显式输入与 operation 级限流；[0038](0038-plug-access-api-level-audit.md) 将审计迁至 API/middleware 级并删除 service 审计步骤，本文 service 级审计描述已由 0038 取代；[0039](0039-plug-access-audit-split.md) 删除 `audits[].fields`、`frontend.protocol`/`interval_seconds`/`batch_size` 与 `limits.kind` 的 `token`/`session`，并拆分前后端审计落表。
 - 日期：2026-12-15
-- 关联：`contracts/plug/access.yaml`、`contracts/_meta/plug.access.yaml`、`scripts/cmd/internal/check/access.go`、`contracts/data/tables/audit_log.yaml`、`contracts/data/entities/audit_log.yaml`、`contracts/data/queries/audit.yaml`、`contracts/biz/services/audit.yaml`、`contracts/biz/protocols/http/audit.yaml`、`contracts/biz/services/*.yaml`、`contracts/biz/queues.yaml`、`contracts/plug/logs.yaml`、`contracts/plug/rbac.yaml`、`contracts/plug/registry.yaml`、`contracts/project.yaml`、`contracts/biz/http_route.yaml`
+- 关联：`contracts/plug/access.yaml`、`contracts/_meta/plug.access.yaml`、`scripts/cmd/internal/check/access.go`、`contracts/data/tables/audit_log.yaml`、`contracts/data/entities/audit_log.yaml`、`contracts/data/queries/audit.yaml`、`contracts/biz/services/audit.yaml`、`contracts/biz/protocols/http/audit.yaml`、`contracts/biz/services/*.yaml`、`contracts/biz/queues.yaml`、`contracts/plug/logs.yaml`、`contracts/plug/rbac.yaml`、`contracts/plug/registry.yaml`、`contracts/biz/http_route.yaml`
 
 本 ADR 接续 [0034](0034-plug-access-redesign.md)，执行其 P0 清单中的 **1（audit_log 表 / writer / records 字段来源映射）** 与 **3（旧 23 个事件审计覆盖基线 + 覆盖规则）**，并按最新要求调整 `audits` 与 `limits` 的结构。0034 中与本文冲突的字段说明以本文为准。
 
@@ -61,7 +61,7 @@ audits:
   - `record`（internal）：被 `biz.queues.queues.AuditEvent.consumers.record` 消费，`new_id` 逻辑步 + `insert_audit_log` query 步；
   - `report`（public）：被 HTTP 审计上报调用，同样 `new_id` + `insert_audit_log`。
   - `AuditEvent` schema 含 13 个记录属性；`AuditEvent` 为 `biz.queues.queues.AuditEvent` payload 唯一字段 `record` 的类型，也是审计上报 body 类型。
-- 新增 `biz.protocols.http.audit`：`admin.v1.audit/report.post`，Bearer + `plug.rbac.permissions.audit_write`，请求体 `AuditEvent` → `params.input`，响应 204 `no_content`。`rbac` 增加 `audit_write`；`registry` stats 模块/client、`project.yaml` admin includes、`http_route` 同步。
+- 新增 `biz.protocols.http.audit`：`admin.v1.audit/report.post`，Bearer + `plug.rbac.permissions.audit_write`，请求体 `AuditEvent` → `params.input`，响应 204 `no_content`。`rbac` 增加 `audit_write`；`registry` stats 模块/client、`http_route` 同步。
 - 新增队列 `biz.queues.queues.AuditEvent`（command，payload `record: AuditEvent`，consumer `record`）；24 个服务（旧 23 + token.issue）在 steps 末尾追加 `prepare_audit`（logic，产出 `AuditEvent`）与 `emit_audit`（queue，投递 `audit_event`），原有所有 `$end` 重定向到 `prepare_audit`，使所有终态路径都经过审计步骤（`AuditEvent.result` 承载 success/failure）；24 个 `emitted_by` 由 gen-graph 写回。
 - `audit_log.ip` 标 `sensitivity: pii`，`plug.logs.never_log` 增加 `ip`（`device_id` 原已存在），满足 log-field-refs。
 - 新增 `contracts/test/tables/audit.yaml` 与 `contracts/test/protocols/http/audit.yaml`，满足严格场景门禁。

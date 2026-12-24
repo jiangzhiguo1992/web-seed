@@ -25,12 +25,12 @@
 |---|---|---|---|
 | P0 | 技术验证（Spike） | 5 项假设全部有实测结论 | `[x]` 见 0.4 |
 | P1 | 仓库骨架 | `make help`/`build`/`lint`/`doctor` 全通过 | `[x]` |
-| P2 | 契约生成链 | `make gen` 幂等、CI diff 通过 | `[~]` 契约校验与 DDL/OpenAPI 生成已落地；sqlc/TS 投影待 P4 |
+| P2 | 契约生成链 | `make gen` 幂等、CI diff 通过 | `[~]` 契约校验与 DDL 生成已落地；OpenAPI 投影暂缓；sqlc/TS 投影待 P4 |
 | P3 | 后端地基 | plug 六件套可用 | `[ ]` |
 | P4 | 最小纵切 | account 全链路跑通（DB→API→页面） | `[ ]` |
 | P5 | 一致性闸门 | 七道闸门全部生效 | `[~]` 闸门 1–3 原型已验证 |
 | P6 | 可选模块 | account/rbac/stats 可摘除地接入 | `[ ]` |
-| P7 | 治理与文档 | derive/doctor/ADR/playbooks 齐备 | `[ ]` |
+| P7 | 治理与文档 | doctor/ADR/playbooks 齐备 | `[ ]` |
 
 ### 0.3 任务清单
 
@@ -44,7 +44,7 @@
 
 ### 0.4 P0 实测结论（2026-11-11）
 
-环境：Go 1.27.0 / Node 26.7.0 / pnpm 12.18.0 / oapi-codegen v2.8.2 / chi v5.5.0 / kin-openapi v0.153.0
+环境：Go 1.27.0 / Node 26.7.0 / pnpm 12.18.0 / chi v5.5.0
 
 | 项 | 结论 | 关键证据与坑 |
 |---|---|---|
@@ -64,17 +64,13 @@
 
 **版本陷阱（必须锁定或写进 playbook）**
 
-1. kin-openapi v0.153 移除 `T.FindRoute`，改用 `routers/legacy.NewRouter(doc)`
-2. Vue 3.5 SFC 编译器无法解析 `defineProps<VariantProps<typeof button>>()`（cva 复杂类型），改用显式联合类型
-3. pnpm 12 用 `allowBuilds: { esbuild: true }`
-4. `strict-server` 与 `OapiRequestValidator` 必须同时启用，缺一不可
+1. Vue 3.5 SFC 编译器无法解析 `defineProps<VariantProps<typeof button>>()`（cva 复杂类型），改用显式联合类型
+2. pnpm 12 用 `allowBuilds: { esbuild: true }`
 
 ### 0.5 P1/P2 待验证假设
 
 | # | 假设 | 风险 | 验证时机 |
 |---|---|---|---|
-| A1 | ~~oapi-codegen 跨文件 `$ref`~~ | 已规避：生成前先合并平台 `components` + 模块文件为单 spec | 已验证策略 |
-| A2 | 合并后的 spec 能被 oapi-codegen 与 openapi-typescript 同时消费 | 任一工具不兼容则需调整合并粒度 | P2 |
 | A3 | Tailwind `@source` 在被 `@import` 的包内 CSS 中仍生效 | 不生效则退回 app 内写相对路径 | P1 前端骨架 |
 | A4 | `theme.css` 在 app 构建前已由 `make gen-styles` 生成 | 否则 app 构建拿不到 token 变量 | P1 |
 | A5 | `golang:1.27-alpine` / `node:26-alpine` 镜像 tag 可用 | 镜像构建失败 | P3 真实 Docker |
@@ -85,19 +81,17 @@
 
 - [x] 根文件：`Makefile` `lefthook.yml` `.gitattributes` `.gitignore`；前端 workspace 的 `.nvmrc` 与包管理文件在 `apps/web`
 - [x] `docs/{index.md,adr/,playbooks/,guides/,reference/}`
-- [x] `contracts/` 五组目录 + `index.yaml` + `project.yaml` + `README.md`
+- [x] `contracts/` 五组目录 + `index.yaml` + `README.md`
 - [x] `apps/api` 骨架（`cmd/` `internal/{plug,modules,composition,generated}`、`composition/<app>/handlers/`、`migrations/` `queries/`）
 - [x] `apps/web/admin` 骨架（`src/{app,pages,view,shared}`）
 - [x] `apps/web/packages/{api-client,ui-kit,design-system,tsconfig,eslint-config}`
 - [x] `deploys/compose.yaml`（profiles: core/data/mail/object/observability）
-- [x] `scripts/{derive,doctor,check-docs,gen-env}.sh` + `make help`
+- [x] `scripts/{doctor,check-docs,gen-env}.sh` + `make help`
 - [x] `Makefile` 预留 `gen` target（P2 实现），空跑时提示未配置
 
 #### P2 契约生成链
 
-- [x] `biz/protocols/http/*.yaml` + `plug.protocol.http.response` 派生组件 → 合并为 `apps/build/contracts/openapi/admin.yaml`
-- [ ] 合并 spec → Go server 类型（`oapi-codegen strict-server`）
-- [ ] 合并 spec → TS 类型（`openapi-typescript` + `openapi-fetch`）
+- [ ] OpenAPI 投影与 Go/TS 接口类型生成（当前契约设计阶段暂缓，相关实现已移除）
 - [x] `data/tables/*.yaml` → PostgreSQL `schema.sql` + `migrations/0001_baseline.sql`（增量 diff 仍 P5）
 - [x] 数据契约重构：`tables/_base` 基类、`data/storage.yaml`、account/auth_* 拆分（契约已落盘）
 - [x] 契约元规范：`_meta/<type>.yaml` 覆盖全部契约类型 + `make contract-new` + `make contract-check`（结构 / ID / 约束 / 索引 / 引用 / 数据流 / 类型级规则）
@@ -137,7 +131,7 @@
 - [x] 闸门 1：`make gen && git diff --exit-code`（生成确定性已在 S1 验证）
 - [x] 闸门 2：路由集合 == 契约集合（含负向用例）
 - [x] 闸门 3：响应 schema 校验（含注入字段负向用例）
-- [ ] 闸门 4：`oasdiff` breaking change 检测
+- [ ] 闸门 4：OpenAPI breaking change 检测（OpenAPI 投影暂缓）
 - [ ] 闸门 5：前端 client 方法覆盖断言
 - [ ] 闸门 6：禁止手改 `generated/`（文件头 + lint）
 - [ ] 闸门 7：禁止绕过 client 直连（`no-restricted-imports`）
@@ -156,7 +150,6 @@
 #### P7 治理与文档
 
 - [ ] `scripts/doctor.sh`：生成物漂移、文档路径失效、孤儿模块、依赖漏洞
-- [ ] `scripts/derive.sh`：重命名 + 清示例 + 重置 git + 生成 `docs/DERIVED.md`
 - [ ] `scripts/check-docs.sh`：文档内路径/链接有效性
 - [ ] CI：api / web / e2e / docs / self 五路并行，目标 < 5 分钟
 - [ ] ADR 六篇（见第 9 节）
@@ -171,7 +164,7 @@
 
 通用脚手架 / 基础底座模板，**可复制派生**，用于快速新建 Web + API 项目。不是业务项目，是模板种子工程。
 
-派生关系是 **copy-on-derive**：派生后独立演化，模板不承诺上游回灌，只提供 `CHANGELOG` 供人工拣选。
+复制模板后项目独立演化，模板不承诺上游回灌，只提供 `CHANGELOG` 供人工拣选。
 
 ### 1.2 三条纲领
 
@@ -182,7 +175,7 @@
    可选能力在任何地方都不被引用，只通过一处显式注册表接入。删除 = 删目录 + 删一行注册。
 
 3. **薄校验优先，生成器克制**
-   能用测试/脚本比对的，不写代码生成器。生成器上限 **6 个**：openapi、db、biz、view、plug、graph。超过则维护成本压过收益。
+   能用测试/脚本比对的，不写代码生成器。生成器上限 **6 个**：db、biz、view、plug、graph 等（OpenAPI 投影暂缓）。超过则维护成本压过收益。
 
 ### 1.3 四防目标
 
@@ -223,7 +216,6 @@
 ```
 data/tables/*.yaml ──> gen-db ──> PostgreSQL schema.sql + migrations/*.sql
 
-biz/protocols/http/*.yaml + plug/protocol/http/response.yaml ──> gen-openapi ──> apps/build/contracts/openapi/admin.yaml
 
 plug/errors/*.yaml + plug/protocol/http/response.yaml#codes + plug/i18n/*.yaml ──> gen-errors ──> Go catalog / Web map / docs/contracts/generated/errors.md
 
@@ -239,7 +231,7 @@ plug/** ──> (P2) 配置校验 / 常量 / CSS 变量
 结构化依赖 ──> 按需 graph + docs/contracts/generated/lineage.md
 ```
 
-契约投影物（OpenAPI）写入 `apps/build/contracts/`，gitignored，不入库；其余入库生成物由 `make gen-check` 做 diff 校验。
+当前契约设计阶段不构建 OpenAPI 投影；`apps/build/contracts/` 仅承载 `env.example` 等构建产物，gitignored，不入库；入库生成物由 `make gen-check` 做 diff 校验。
 
 ### 2.4 锚点机制
 
@@ -272,7 +264,6 @@ web-seed/
 │
 ├── contracts/                        [C] 四组契约（唯一真相源）
 │   ├── index.yaml                    #   契约地图（AI 入口）
-│   ├── project.yaml                  #   项目元信息（derive 输入）
 │   ├── data/                         #   tables(_base) / entities / queries / storage
 │   ├── biz/                 #   services / lifecycles / queues / crons / protocols
 │   ├── view/                     #   routes / pages / flows
@@ -307,7 +298,7 @@ web-seed/
 │
 ├── deploys/                          [C] compose.yaml + api/Dockerfile + web/Dockerfile
 ├── apps/web/.dockerignore            # Web 构建上下文忽略文件（apps/api/.dockerignore 同理）
-├── scripts/{derive,doctor,check-docs,check-deploys,gen-env,derive-smoke,pre-commit}.sh
+├── scripts/{doctor,check-docs,check-deploys,gen-env,pre-commit}.sh
 ├── scripts/contract/{scaffold,validate}.sh
 ├── scripts/cmd/                    # 契约工具 Go module
 └── .github/{workflows/{ci,template-selftest}.yml, PULL_REQUEST_TEMPLATE.md, ISSUE_TEMPLATE/}
@@ -342,21 +333,21 @@ internal/plug/             与业务无关的基础设施
 - `StrictServerInterface` 由 `composition/<app>/handlers` 聚合实现；模块只暴露 service
 - 加一个 API 应用 = 契约 + `internal/composition/newapp/` + `cmd/newapp/`，业务模块零改动
 
-### 4.4 每应用一组契约
+### 4.4 每客户端一组契约
 
-业务契约按模块拆分，与 API 应用解耦；应用只声明"我包含哪些模块"：
+业务契约按模块拆分，与 API 应用解耦；客户端在 `plug.registry.clients` 声明自己包含哪些 HTTP 契约：
 
 ```yaml
-# contracts/project.yaml（apps 段）
-apps:
+# contracts/plug/registry.yaml（clients 段）
+clients:
   admin:
-    kind: api
-    includes: [biz.protocols.http.auth, biz.protocols.http.account]
-    generated: { spec: openapi/admin.yaml }
+    name: "管理端"
+    protocols:
+      http: [biz.protocols.http.auth, biz.protocols.http.account]
 ```
 
-生成器按该清单合并出 `apps/build/contracts/openapi/admin.yaml`，供 oapi-codegen 与文档站使用。
-新增应用 = 在 `project.yaml` 加一段 + `composition/<app>/` + `cmd/<app>/`，业务模块与模块契约零改动。
+`clients.<client>.protocols.http` 是 HTTP 契约归属的唯一清单（`client-inventory` 双向对账）；当前契约设计阶段不生成 OpenAPI 投影。
+新增客户端 = 在 `plug.registry` 登记 client 与 `protocols.http` + `composition/<app>/` + `cmd/<app>/`，业务模块与模块契约零改动。
 
 ### 4.5 多应用待决问题
 
@@ -386,7 +377,7 @@ apps:
 - `strict-server` 为默认：`StrictServerInterface` 返回 `XxxResponseObject`，响应形状由契约封闭，返回未声明类型会在运行时被拒
 - 请求校验单独挂 `OapiRequestValidatorWithOptions`（strict 只 decode，不校验 `minLength`/`format`）
 - 错误统一走 `StrictHTTPServerOptions` 的两个 handler，输出 `{code, message, data}` 信封
-- 生成物入库（契约投影物除外：OpenAPI 写入 `apps/build/contracts/`，不入库）；CI 用 `make gen-check` 保证其余生成物同步
+- 入库生成物由 CI `make gen-check` 校验同步；当前契约设计阶段不构建 OpenAPI 投影
 - handler 落在 `composition/<app>/handlers/`，模块只提供 service——避免模块耦合 HTTP，也让多应用不同 spec 无需改模块
 
 ### 5.2 错误处理
@@ -482,7 +473,7 @@ src/
 | Go lint | `golangci-lint` | |
 | 前端 lint | ESLint + Prettier | 共享 `apps/web/packages/eslint-config` |
 | 架构校验 | `go-arch-lint` / `dependency-cruiser` | |
-| 契约兼容 | `oasdiff` | |
+| 契约兼容 | enum append-only（`contract_compat`） | 当前不做 OpenAPI breaking 对比 |
 | 测试 | testify / Vitest / Playwright | |
 | 前端包管理 | pnpm 12 workspace | `allowBuilds` 显式放行 esbuild 等构建脚本 |
 
@@ -491,7 +482,7 @@ src/
 五路并行，目标 < 5 分钟：
 
 ```
-contract: gen-diff → contract-check → oasdiff
+contract: gen-diff → contract-check → contract-compat
 api:      lint → arch-lint → test → build → schema-verify
 web:      lint → typecheck → test → build → client-coverage
 e2e:      compose up → playwright
@@ -503,13 +494,12 @@ self:     doctor（模板自身健康）
 ### 7.3 模板治理
 
 - `scripts/doctor.sh`：生成物漂移、文档路径失效、孤儿模块、依赖漏洞
-- `scripts/derive.sh`：交互式重命名、清示例、重置 git、写入 `docs/DERIVED.md`
 - 模板自带 `template-selftest.yml`，防止模板本身腐烂
 
 ### 7.4 版本锁定
 
-`contracts/plug/versions.yaml`（`plug.versions`）是全仓外部版本唯一真相源，按外部依赖的消费方式分为六类：`toolchains`（语言运行时/包管理器 go/node/pnpm，与 go.mod 的 go 指令、`.nvmrc`、package.json engines/packageManager 双向对账）、`tools`（宿主/容器化工具最低版本：docker 24.0、docker_compose 2.20.0、nginx 1.27；`scripts/check-deploys.sh` 通过 `versions-report -check-tools` 校验未声明 `dockers` 的本机 CLI，声明 `dockers` 的容器化工具不要求本机安装）、`services`（自建或可部署的外部运行时引擎语义版本 `postgres 17`、`redis 8`，与 `data.storage.supported_tables` / `supported_caches` 双向对账，且与 dockers 镜像 tag 的主版本一致）、`third_parties`（托管第三方服务集成，与 `services` 分离：`huawei_sms` 华为云短信发送、`sentry` 错误与性能监控、`huawei_obs` 华为云对象存储 OBS（与 `data.storage.supported_objects` 双向对账））、`specs`（契约输出规范版本，当前 openapi 3.1.0，由生成器直接从本契约读取）与 `libraries`（只约束 `apps/` 下的依赖版本，按 manifest 前两段目录分组为 `apps.api` / `apps.web` 等，组内写 `id`/`description`/`source`/`version`/`manifests`/`forbidden`，与 apps go.mod require、apps package.json 非 workspace 依赖逐条对账，跨组共享依赖在各组分别登记；`scripts/cmd` 等非 apps 清单不在矩阵内）。顶层 `images` 已移除：容器镜像通过 `toolchains`/`tools`/`services`/`third_parties` 条目的可选 `dockers` 映射（镜像标识 → tag，可多个，不使用时省略）登记；Dockerfile FROM、compose 与 CI 的 `image:` 必须与 `dockers` 双向对账（含 `golang`/distroless、`node`、`nginx`、`postgres:17-alpine`、`redis:8-alpine`）。
-`ecosystem` 由 manifest 文件名推导不再声明。条目标识为 `id`、用途 `description` 不超过 20 字符；不登记项目自有版本（project.version、HTTP API vN、契约 schema_version）、锁文件负责的传递依赖、尚未选定供应商的托管端点（如 OTLP）以及未在仓库声明的宿主工具。
+`contracts/plug/versions.yaml`（`plug.versions`）是全仓外部版本唯一真相源，按外部依赖的消费方式分为六类：`toolchains`（语言运行时/包管理器 go/node/pnpm，与 go.mod 的 go 指令、`.nvmrc`、package.json engines/packageManager 双向对账）、`tools`（宿主/容器化工具最低版本：docker 24.0、docker_compose 2.20.0、nginx 1.27；`scripts/check-deploys.sh` 通过 `versions-report -check-tools` 校验未声明 `dockers` 的本机 CLI，声明 `dockers` 的容器化工具不要求本机安装）、`services`（自建或可部署的外部运行时引擎语义版本 `postgres 17`、`redis 8`，与 `data.storage.supported_tables` / `supported_caches` 双向对账，且与 dockers 镜像 tag 的主版本一致）、`third_parties`（托管第三方服务集成，与 `services` 分离：`huawei_sms` 华为云短信发送、`sentry` 错误与性能监控、`huawei_obs` 华为云对象存储 OBS（与 `data.storage.supported_objects` 双向对账））、`specs`（契约输出规范版本，当前 openapi 3.1.0，唯一来源为本契约；OpenAPI 投影实现暂缓）与 `libraries`（只约束 `apps/` 下的依赖版本，按 manifest 前两段目录分组为 `apps.api` / `apps.web` 等，组内写 `id`/`description`/`source`/`version`/`manifests`/`forbidden`，与 apps go.mod require、apps package.json 非 workspace 依赖逐条对账，跨组共享依赖在各组分别登记；`scripts/cmd` 等非 apps 清单不在矩阵内）。顶层 `images` 已移除：容器镜像通过 `toolchains`/`tools`/`services`/`third_parties` 条目的可选 `dockers` 映射（镜像标识 → tag，可多个，不使用时省略）登记；Dockerfile FROM、compose 与 CI 的 `image:` 必须与 `dockers` 双向对账（含 `golang`/distroless、`node`、`nginx`、`postgres:17-alpine`、`redis:8-alpine`）。
+`ecosystem` 由 manifest 文件名推导不再声明。条目标识为 `id`、用途 `description` 不超过 20 字符；不登记项目自有版本（HTTP API vN、契约 schema_version）、锁文件负责的传递依赖、尚未选定供应商的托管端点（如 OTLP）以及未在仓库声明的宿主工具。
 条目保持单行 flow mapping 展示，`description`、`source` 与 `forbidden[].reason` 使用双引号，`manifests` 列表项无引号，其余普通值无引号（仅 YAML 语法必需时保留双引号，例如 `toolchains[node].version` 的 `"26"`、`services[].version` 的 `"17"`、`third_parties[].version` 的 `"7"`、`tools[].version` 的 `"24.0"`）。
 `contract-check` 将矩阵与 `go.mod`、`apps/web/.nvmrc`、`apps/web/package.json`、Dockerfile 的 FROM、`deploys/compose.yaml`、`.github/workflows` 的 `image:` 声明、`data.storage` 的引擎集合双向对账；`third_parties` 的每个 manifest 必须存在且提到集成 id，`data.storage.supported_objects` 必须在 `third_parties` 中有同 id 登记，托管第三方集成不得同时登记进 `services`；未登记或版本漂移直接失败。`go.sum` / `pnpm-lock.yaml` 仍负责精确传递依赖锁定。
 版本矩阵属平台契约（`plug/versions.yaml`），不属于 `plug/architecture.yaml`。
@@ -538,7 +528,7 @@ self:     doctor（模板自身健康）
 | 0003 | 四组契约模型：`data / biz / view / plug`（biz 内含 services/lifecycles/queues/crons/protocols） |
 | 0004 | 锚点机制：全局 ID + 结构化引用 + 分层约束 + 图校验 |
 | 0005 | 模块化单体 + 多应用装配层 + 每应用契约组合 |
-| 0006 | copy-on-derive，不承诺上游同步 |
+| 0006 | 复制后独立演化，不承诺上游同步 |
 | 0007 | 薄校验优先，生成器上限 6 个 |
 | 0008 | SPA 而非 SSR（记录 SEO 代价） |
 | 0009 | 模板默认 admin 端；user 端派生时按需新增 |
@@ -604,15 +594,14 @@ description: 新增 API 端点的完整流程
 
 | skill | 触发场景 | 随派生保留 |
 |---|---|---|
-| `contract-change` | 改 OpenAPI / 错误码 / 权限点 | 是 |
+| `contract-change` | 改 HTTP 契约 / 错误码 / 权限点 | 是 |
 | `add-endpoint` | 新增 API 端点 | 是 |
 | `add-table` | 新增表 / 迁移 | 是 |
 | `add-app` | 新增 api / web 应用 | 是 |
 | `verify` | 提交前跑全套闸门 | 是 |
-| `template-derive` | 派生新项目 | 否，派生即卸 |
 | `template-doctor` | 模板自身健康检查 | 否，派生即卸 |
 
-派生脚本删除 `template-*`，其余保留。
+复制模板时删除 `template-*`，其余保留。
 
 ### 10.6 反模式
 
@@ -622,6 +611,8 @@ description: 新增 API 端点的完整流程
 - 为每个 CRUD 端点写一个 skill → 爆炸
 
 ## 附录 A：契约与实现的一致性机制
+
+> 当前处于契约设计阶段，OpenAPI 投影及依赖它的探测实现已暂缓；本附录中与 OpenAPI 相关的闸门和示例仅作为后续规划记录。
 
 > 目标：解决两类漂移——①契约改了实现没改；②实现改了契约没改。
 
@@ -644,7 +635,7 @@ description: 新增 API 端点的完整流程
 | 1 | `make gen && git diff --exit-code` | 契约改了，生成物没更新 | CI | 极低 | 100% |
 | 2 | **路由集合 == 契约集合**（Go 测试枚举 chi 路由树，与 OpenAPI `paths` 求对称差） | 新增/删除端点两边不同步 | 单测 | 低 | 100% |
 | 3 | **响应 schema 校验**（`openapi3filter` 挂测试中间件，实际响应必须过契约） | 多返回字段、类型变、必填缺失 | 单测 | 中 | 高 |
-| 4 | `oasdiff` 对比基线分支 | 破坏性变更未走版本/弃用流程 | CI | 极低 | 100% |
+| 4 | OpenAPI 兼容对比（暂缓） | 破坏性变更未走版本/弃用流程 | CI | 极低 | 100% |
 | 5 | **前端 client 覆盖断言**（契约 operation ↔ client 方法一一对应） | 前端漏接新端点 | 单测 | 低 | 100% |
 | 6 | 禁止手改 `generated/`（文件头 + lint + 重新生成 diff） | AI 直接改生成物而非改契约 | CI | 低 | 100% |
 | 7 | 禁止绕过 client 直连（`no-restricted-imports` 禁 `fetch`/`axios`） | 前端自造请求，逃逸类型检查 | 编译 | 低 | 100% |
@@ -665,7 +656,6 @@ description: 新增 API 端点的完整流程
 - OpenAPI 侧用 `swagger.Paths.Map()` 取 `method + path`；实现侧用 `chi.Walk`
 - 响应校验用 `routers/legacy.NewRouter(swagger).FindRoute(req)` + `openapi3filter.ValidateResponse`
 - 负向用例必须进 CI：故意加未登记路由、故意返回注入字段，断言闸门变红
-- kin-openapi v0.153 已移除 `T.FindRoute`，不要照抄旧示例
 
 **闸门 3 依赖契约纪律**：响应 schema 必须 `additionalProperties: false`，否则多字段检测不到。
 
@@ -723,7 +713,7 @@ description: 新增 API 端点的完整流程
 3. 路由集合比对（半天）
 4. 响应 schema 校验（半天）
 
-再加：`oasdiff`（1 小时）、前端覆盖断言（2 小时）、两道 lint（各 1 小时）。
+再加：OpenAPI 兼容对比（暂缓）、前端覆盖断言（2 小时）、两道 lint（各 1 小时）。
 
 ### A.7 已知盲区（诚实边界）
 

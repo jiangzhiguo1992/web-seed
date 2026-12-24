@@ -12,8 +12,8 @@ APP_API := apps/api
 COMPOSE_FILE := deploys/compose.yaml
 
 .PHONY: help build build-api build-web test test-api test-tools test-web test-e2e lint lint-api lint-tools lint-web-styles typecheck versions-report deploy-check deploy-build \
-        gen gen-openapi gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-api-client gen-api-client-check gen-openapi-types gen-openapi-types-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-check migrate-generated contract-new contract-check contract-compat contract-compat-staged contract-compat-baseline \
-        gen-config gen-config-check gen-env gen-env-check gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage gen-i18n-usage-check coverage-api audit-types audit-meta-text audit-architecture dev api-dev web-dev compose-up compose-down doctor derive derive-smoke check-docs check-index
+        gen gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-check migrate-generated contract-new contract-check contract-compat contract-compat-staged \
+        gen-config gen-config-check gen-env gen-env-check gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage gen-i18n-usage-check coverage-api audit-types audit-meta-text audit-architecture dev api-dev web-dev compose-up compose-down doctor check-docs check-index
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -71,19 +71,14 @@ gen: ## 重新生成契约产物
 	$(MAKE) gen-env
 	$(MAKE) gen-http-routes SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-rbac
-	$(MAKE) gen-openapi-types SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-model
 	$(MAKE) gen-errors
 	$(MAKE) gen-db SKIP_CONTRACT_CHECK=1
-	$(MAKE) gen-api-client SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-styles SKIP_CONTRACT_CHECK=1
 	$(MAKE) SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-widgets SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-rule-ids
 	$(MAKE) gen-rule-tests
-
-gen-openapi: contract-check ## 合并 protocols/http/* → apps/build/contracts/openapi
-	cd scripts/cmd && go run ./gen_openapi -root "$(CURDIR)"
 
 gen-http-routes: contract-check ## HTTP 契约 + access → docs/contracts/generated/http-routes.md
 	cd scripts/cmd && go run ./gen_http_routes -root "$(CURDIR)"
@@ -96,18 +91,6 @@ gen-rbac: ## plug.rbac → docs/contracts/generated/rbac.md（权限类型/入�
 
 gen-rbac-check: ## 校验 RBAC 总览是否最新
 	cd scripts/cmd && go run ./gen_rbac -root "$(CURDIR)" -check
-
-gen-api-client: contract-check ## HTTP 契约 → 前端 operation 清单
-	cd scripts/cmd && go run ./gen_api_client -root "$(CURDIR)"
-
-gen-api-client-check: ## 校验前端 operation 清单是否最新
-	cd scripts/cmd && go run ./gen_api_client -root "$(CURDIR)" -check
-
-gen-openapi-types: gen-openapi ## OpenAPI spec → 前端 TypeScript 类型
-	cd scripts/cmd && go run ./gen_openapi_types -root "$(CURDIR)"
-
-gen-openapi-types-check: gen-openapi ## 校验前端 OpenAPI 类型是否最新
-	cd scripts/cmd && go run ./gen_openapi_types -root "$(CURDIR)" -check
 
 gen-check: ## 校验全部生成物最新
 	$(MAKE) gen-check-core
@@ -133,11 +116,9 @@ gen-check-core: ## 校验除规则测试映射外的全部生成物与契约（c
 	$(MAKE) gen-env
 	$(MAKE) gen-http-routes-check
 	$(MAKE) gen-rbac-check
-	$(MAKE) gen-openapi-types-check SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-model-check
 	$(MAKE) gen-errors-check
 	$(MAKE) gen-db-check
-	$(MAKE) gen-api-client-check
 	$(MAKE) gen-styles-check SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-widgets-check
 
@@ -202,7 +183,7 @@ contract-new: ## 生成契约骨架（data.tables|data.enums|data.entities|data.
 	@type="$(type)" name="$(name)" module="$(module)" summary="$(summary)" column_type="$(column_type)" table="$(table)" service="$(service)" path="$(path)" http_method="$(http_method)" preset="$(preset)" ./scripts/contract/scaffold.sh
 
 # gen / gen-check-core 先跑一次 contract-check；子目标带 SKIP_CONTRACT_CHECK=1，避免重复校验。
-# contract-check 只做结构与引用校验；OpenAPI 由 gen-openapi 构建校验。
+# contract-check 只做结构与引用校验；当前处于契约设计阶段，不构建 OpenAPI 投影。
 contract-check: ## 校验契约结构、引用与 used_by（全部类型）
 	@if [ "$(SKIP_CONTRACT_CHECK)" = "1" ]; then echo "contract-check: skipped (already validated)"; else ./scripts/contract/validate.sh; fi
 
@@ -224,14 +205,12 @@ gen-rule-ids: ## 从 checker 的 rulef(...) 生成 rule_ids_gen.go
 check-rule-ids: ## 校验 rule_ids_gen.go 是否最新（AST 扫描，独立于 contract-check）
 	cd scripts/cmd && go run ./gen_rule_ids -check
 
-contract-compat: ## 兼容检测：enum append-only（id/value/code，默认 HEAD^1）；CONTRACT_BASELINE_REF 时对比 OpenAPI
+contract-compat: ## 兼容检测：enum append-only（id/value/code，默认 HEAD^1）
 	./scripts/contract/compat.sh
 
 contract-compat-staged: ## pre-commit：只对 index 中的 enum 做 append-only（基线 HEAD）
 	CONTRACT_COMPAT_STAGED=1 ./scripts/contract/compat.sh
 
-contract-compat-baseline: ## oasdiff 与 origin/main 对比（一次性迁移/发布前手动跑）
-	CONTRACT_BASELINE_REF=origin/main ./scripts/contract/compat.sh
 
 test-e2e: ## Playwright 页面/UI/a11y 测试（可选 E2E_BASE_URL；未设置时自动启动 Vite）
 	pnpm -C apps/web/admin test:e2e
@@ -253,12 +232,6 @@ compose-down: ## 停止本地依赖
 
 doctor: ## 仓库健康检查
 	./scripts/doctor.sh
-
-derive: ## 从模板派生新项目（project= module= scope= [display=] [dry_run=1]）
-	./scripts/derive.sh -project="$(project)" -module="$(module)" -scope="$(scope)" $(if $(display),-display="$(display)") $(if $(filter 1 true yes,$(dry_run)),-dry-run)
-
-derive-smoke: ## 派生烟雾测试：临时目录 derive + contract-check + gen-check
-	./scripts/derive-smoke.sh
 
 check-docs: ## 检查文档关键路径
 	./scripts/check-docs.sh

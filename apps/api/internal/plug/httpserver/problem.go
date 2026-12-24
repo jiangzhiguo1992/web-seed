@@ -10,7 +10,7 @@ import (
 	"github.com/yourorg/web-seed/apps/api/internal/generated"
 )
 
-// Problem 是 plug.protocol.http.response 生成的 OpenAPI ApiErrorResponse 实现。
+// Problem 是 plug.protocol.http.response 错误响应契约的 Go 实现。
 //
 // 错误信封固定为 {code, msg, data}；HTTP status 只写响应行，不进入 body。
 // 业务错误码映射表见 contracts/plug/protocol/http/response.yaml 的 codes。

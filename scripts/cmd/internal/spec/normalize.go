@@ -1,6 +1,6 @@
 // normalize.go 把源契约的扁平 operation 与直接类型引用投影为 OpenAPI 形状。
 // 源契约只写 name/id/service/request/response/errors；x-*、parameters、
-// requestBody、responses 由这里生成，保证 checker 与生成器只面对一种中间形状。
+// requestBody、responses 由这里生成，保证 checker 只面对一种中间形状。
 package spec
 
 import (
@@ -313,7 +313,7 @@ func lastSegment(id string) string {
 }
 
 func normalizeOperationMetadata(op map[string]any, where string, strict bool) error {
-	for _, legacy := range []string{"x-contract-id", "x-service", "x-timeout-ms", "x-idempotency", "x-service-params", "x-errors", "x-default-errors"} {
+	for _, legacy := range []string{"x-contract-id", "x-service", "x-idempotency", "x-service-params", "x-errors", "x-default-errors"} {
 		if op[legacy] != nil {
 			return fmt.Errorf("%s: legacy %s removed; use name/id/service/request/response", where, legacy)
 		}
@@ -338,11 +338,6 @@ func normalizeOperationMetadata(op map[string]any, where string, strict bool) er
 		}
 		if service == "" {
 			service, _ = contract["service"].(string)
-		}
-		if timeout, ok := contract["timeout_ms"]; ok {
-			if n, ok := toInt(timeout); ok && n > 0 {
-				op["x-timeout-ms"] = n
-			}
 		}
 		delete(op, "contract")
 	}
@@ -968,3 +963,24 @@ func toInt(v any) (int, bool) {
 	}
 	return 0, false
 }
+
+func asMap(v any) map[string]any {
+	if m, ok := v.(map[string]any); ok {
+		return m
+	}
+	return nil
+}
+
+func asList(v any) []any {
+	if l, ok := v.([]any); ok {
+		return l
+	}
+	return nil
+}
+
+var httpMethods = map[string]bool{
+	"get": true, "put": true, "post": true, "delete": true,
+	"options": true, "head": true, "trace": true,
+}
+
+func isHTTPMethod(key string) bool { return httpMethods[key] }

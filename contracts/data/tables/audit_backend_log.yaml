@@ -184,7 +184,7 @@ columns:
   - id: app
     type: _types.basics.string
     nullable: true
-    comment: "应用名；取自 project.apps 的 key"
+    comment: "应用名；取自 plug.registry.clients 的 name（客户端展示名）"
 
   - id: target_version
     type: _types.basics.string

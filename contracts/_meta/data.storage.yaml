@@ -96,7 +96,6 @@ rules:
   - { id: storage-entry-fields, text: "普通条目只允许 table/id_generation/description/retention/retention_age_by/retention_unit/retention_ttl", implemented_by: [ storage-entry-fields ] }
   - { id: storage-cache-fields, text: "caches 条目只允许 cache_of/key/retention/unit/ttl", implemented_by: [ storage-cache-fields ] }
   - { id: storage-archive-fields, text: "归档条目只允许 archive_of/description/promotable/on_conflict/age_by/after_unit/after/retention/retention_age_by/retention_unit/retention_ttl；table 与 id_generation 是普通条目字段，归档条目禁止写", implemented_by: [ storage-archive-fields ] }
-  - { id: storage-cache-prefix, text: "caches 的 key 必须以 project.name + \":\" 或 project.name + \"-\" 开头；键名形状由 caches.key_patterns 约束", implemented_by: [ storage-cache-prefix ] }
   - { id: storage-entry-description, text: "tables 每条必须有 description；普通条目 description 必须等于对应 data.tables 的 summary（由 gen-graph 写入），归档条目 description 说明归档用途；archive_of 只允许出现在归档条目", implemented_by: [ storage-entry-description ] }
   - { id: storage-cache-key, text: "caches 的 key 是非空去重的列引用列表（data.tables.<t>.columns.<c>），表由 cache_of 确定，每列必须属于该表（含继承列）；同一引擎内 (cache_of,key) 唯一，key 顺序参与比较；跨引擎同 (cache_of,key) 视为不同缓存条目", implemented_by: [ storage-cache-key ] }
   - { id: storage-cache-used-by, text: "storage.caches 的每个逻辑缓存必须至少被一个查询的 caches 有效引用（cache_of 在 query.tables 中）；未被引用或只有无效引用的缓存必须删除", implemented_by: [ storage-cache-used-by ] }

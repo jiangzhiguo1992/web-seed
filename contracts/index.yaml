@@ -28,9 +28,6 @@ groups:
 # enforcement: generated | generated+tested | tested | review-only
 # stability: stable | draft | deprecated
 entries:
-  # ---------- 项目 ----------
-  - { id: project, path: project.yaml, summary: "项目元信息与 derive 输入", consumers: [ ops, tools ], enforcement: generated+tested, stability: draft }
-
   # ---------- data ----------
   - { id: data.tables.base, path: data/tables/_base.yaml, summary: "表结构基类（5 个基础字段）", consumers: [ tools ], enforcement: generated+tested, stability: draft }
   - { id: data.entities.base, path: data/entities/_base.yaml, summary: "实体字段基类（5 个基础字段）", consumers: [ tools ], enforcement: generated+tested, stability: draft }
@@ -230,7 +227,6 @@ global_notes:
 
 # 白名单：允许没有入边的根契约
 orphan_whitelist:
-  - project
   - biz.routes
   - data.tables.base
   - data.storage
@@ -250,19 +246,17 @@ enforcement_gates:
     plug.inits: [ make gen-graph ]
     data.tables: [ make gen-db, make gen-model ]
     data.storage: [ make gen-db ]
-    data.entities: [ make gen-model, make gen-openapi ]
-    data.enums: [ make gen-model, make gen-openapi ]
-    biz.services: [ make gen-openapi ]
-    biz.protocols.http: [ make gen-openapi, make gen-graph ]
-    biz.routes: [ make gen-openapi, make gen-http-routes, make gen-api-client ]
-    biz.queues: [ make gen-graph, make gen-openapi ]
+    data.entities: [ make gen-model ]
+    data.enums: [ make gen-model ]
+    biz.services: [ make gen-graph ]
+    biz.protocols.http: [ make gen-graph ]
+    biz.routes: [ make gen-http-routes ]
+    biz.queues: [ make gen-graph ]
     biz.crons: [ make gen-graph ]
     biz.lifecycles: [ make gen-graph ]
-    project: [ make gen-openapi ]
     plug.errors: [ make gen-errors ]
     plug.configs: [ make gen-config, make gen-env ]
-    plug.protocol.http.request: [ make gen-openapi, make gen-routes-coverages ]
-    plug.protocol.http.response: [ make gen-graph, make gen-errors, make gen-openapi ]
+    plug.protocol.http.response: [ make gen-graph, make gen-errors ]
     view.widgets: [ make gen-widget-usage ]
   tested:
     plug.inits: [ scripts/cmd/internal/check/plug_inits_test.go ]
@@ -299,4 +293,3 @@ enforcement_gates:
     plug.access: [ scripts/cmd/internal/check/access_test.go ]
     plug.i18n: [ scripts/cmd/internal/check/i18n_test.go ]
     plug.rbac: [ scripts/cmd/internal/check/rbac_test.go ]
-    project: [ scripts/cmd/internal/check/biz_rules_test.go ]

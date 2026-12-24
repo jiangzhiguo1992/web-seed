@@ -358,7 +358,7 @@ queries:
       - { id: errorCode, type: _types.basics.string, nullable: true, description: "错误码" }
       - { id: requestBytes, type: _types.basics.integer.32, nullable: true, description: "请求体字节数" }
       - { id: responseBytes, type: _types.basics.integer.32, nullable: true, description: "响应体字节数" }
-      - { id: app, type: _types.basics.string, nullable: true, description: "应用名" }
+      - { id: app, type: _types.basics.string, nullable: true, description: "应用名；取自 plug.registry.clients 的 name（客户端展示名）" }
       - { id: targetVersion, type: _types.basics.string, nullable: true, description: "目标数据版本或乐观锁快照" }
     returns:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }

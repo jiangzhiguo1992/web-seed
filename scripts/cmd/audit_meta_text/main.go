@@ -49,7 +49,7 @@ var legacyTerms = []legacyTerm{
 
 var externalRoots = map[string]bool{
 	"data": true, "biz": true, "view": true, "plug": true,
-	"meta": true, "project": true, "_types": true, "http": true, "https": true,
+	"meta": true, "_types": true, "http": true, "https": true,
 	"openapi": true, "json": true, "jwt": true, "rfc3339": true, "sql": true,
 	"go": true, "ts": true, "ui": true, "api": true, "pii": true, "db": true,
 }

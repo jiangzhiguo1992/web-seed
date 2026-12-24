@@ -1,6 +1,6 @@
 // contract_check 是契约校验命令入口。
 //
-// 结构校验在 internal/check；OpenAPI 投影由 gen_openapi 构建并校验（make gen / gen-check 覆盖）。
+// 结构校验在 internal/check；生成物校验由 make gen-check 覆盖（契约设计阶段不构建 OpenAPI 投影）。
 // 命令层只负责 flag、root、输出与 contracts/generated 迁移拒绝。
 package main
 
