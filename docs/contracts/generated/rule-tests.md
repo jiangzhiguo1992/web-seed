@@ -295,7 +295,7 @@
 | plug.rbac | permission-requirement-sync | permission-requirement-sync | 9 | 1 |
 | plug.rbac | permission-middleware | permission-middleware | 2 | 0 |
 | plug.registry | client-module-binding | client-module-binding | 5 | 0 |
-| plug.registry | client-binding | client-binding | 1 | 0 |
+| plug.registry | client-binding | client-binding | 3 | 1 |
 | plug.registry | client-inventory | client-inventory | 2 | 0 |
 | plug.registry | module-inventory | module-inventory | 1 | 0 |
 | plug.registry | owner-client | owner-client | 1 | 0 |
@@ -344,8 +344,8 @@
 | view.pages | page-lifecycle | page-lifecycle | 4 | 2 |
 | view.pages | page-field-refs | page-field-refs | 0 | 1 |
 | view.pages | page-field-sensitivity | page-field-sensitivity | 2 | 0 |
-| view.popups | popup-structure | popup-structure | 2 | 0 |
-| view.routes | route-structure | route-structure, schema.range | 6 | 2 |
+| view.popups | popup-structure | popup-structure | 1 | 0 |
+| view.routes | route-structure | route-structure, schema.range | 5 | 2 |
 | view.routes | route-redirect | route-redirect, route-structure | 1 | 0 |
 | view.topics | topic-structure | topic-structure, schema.range, schema.pattern | 2 | 2 |
 | view.widgets | widget-usage-coverage | widget-usage-coverage | 2 | 0 |
@@ -383,7 +383,7 @@
 | view.flows | view.flows.auth.rules.auth_login_rejects_suspended_account | view.flows.auth.operations.login.steps.validate | 0 | 0 |
 | view.flows | view.flows.auth.rules.auth_login_rejects_deleted_account | view.flows.auth.operations.login.steps.validate | 0 | 0 |
 | view.flows | view.flows.auth.rules.auth_binding_rejects_suspended_account | view.flows.auth.operations.bindEmail.steps.bind, view.flows.auth.operations.bindEmail.steps.validate, view.flows.auth.operations.bindPassword.steps.validate, view.flows.auth.operations.bindPhone.steps.bind, view.flows.auth.operations.bindPhone.steps.validate, view.flows.auth.operations.verifyCode.steps.validate | 0 | 0 |
-| view.flows | view.flows.auth.rules.auth_binding_rejects_deleted_account | view.flows.account.operations.delete.steps.delete, view.flows.auth.operations.bindEmail.steps.validate, view.flows.auth.operations.bindPassword.steps.validate, view.flows.auth.operations.bindPhone.steps.validate, view.flows.auth.operations.verifyCode.steps.validate | 0 | 0 |
+| view.flows | view.flows.auth.rules.auth_binding_rejects_deleted_account | view.flows.account.operations.delete.steps.delete, view.flows.auth.operations.bindEmail.steps.validate, view.flows.auth.operations.bindPassword.steps.validate, view.flows.auth.operations.bindPhone.steps.validate, view.flows.auth.operations.verifyCode.steps.validate | 0 | 1 |
 | view.flows | view.flows.auth.rules.auth_token_requires_active_account | view.flows.auth.operations.login.steps.login, view.flows.auth.operations.profile.steps.verify, view.flows.auth.operations.refresh.steps.guard | 0 | 0 |
 | view.flows | view.flows.auth.rules.refresh_reuse_detection | view.flows.auth.operations.refresh.steps.refresh | 0 | 0 |
 | view.flows | view.flows.auth.rules.verification_purpose_status | view.flows.auth.operations.sendCode.steps.validate, view.flows.auth.operations.verifyCode.steps.validate | 0 | 0 |

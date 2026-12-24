@@ -367,6 +367,10 @@ func parseWidgetTriggers(c *Checker, widget string, raw any) map[string]bool {
 			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s trigger %q must match ^[a-z][a-z0-9_]*$", widget, trigger)
 			continue
 		}
+		if !viewPhysicalTriggerEvents[trigger] {
+			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s trigger %q must be a physical interaction event", widget, trigger)
+			continue
+		}
 		if out[trigger] {
 			c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: widget %s duplicate trigger %s", widget, trigger)
 		}

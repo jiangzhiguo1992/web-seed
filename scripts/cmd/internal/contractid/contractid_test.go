@@ -22,7 +22,6 @@ func TestStrictIDs(t *testing.T) {
 		EnumID("data.enums.account", "AccountStatus"):                                       "data.enums.account.enums.AccountStatus",
 		ErrorID("account", "AccountNotFound"):                                               "plug.errors.account.errors.AccountNotFound",
 		PermissionID("accountRead"):                                                         "plug.rbac.permissions.accountRead",
-		RouteID("admin", "account_list"):                                                    "view.routes.admin.account_list",
 		StorageTableID("postgres", "webseed", "token_archive"):                              "data.storage.tables.postgres.webseed.token_archive",
 		StorageCacheID("redis", "token"):                                                    "data.storage.caches.redis.token",
 	}

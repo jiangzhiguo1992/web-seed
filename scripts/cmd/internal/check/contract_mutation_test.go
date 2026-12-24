@@ -266,7 +266,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			name:     "duplicate page widget id across slots",
 			file:     "contracts/view/pages/not_found.yaml",
 			old:      "  header: [ ]\n",
-			new:      "  header:\n    - id: backBtn\n      summary: \"重复的页脚按钮 ID\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, action: view.pages.not_found.actions.back, summary: \"返回上一页\" }\n",
+			new:      "  header:\n    - id: backBtn\n      summary: \"重复的页脚按钮 ID\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, summary: \"返回上一页\", action: view.pages.not_found.actions.back, params: [ ] }\n",
 			wantRule: "page-structure",
 			wantText: "duplicate widget id backBtn",
 		},
@@ -292,7 +292,7 @@ func TestContractRuleMutationsEndToEnd(t *testing.T) {
 			old:      "    - { title: \"字典列表\", id: dictionary_list, path: /dictionary, page: view.pages.dictionary_list }\n",
 			new:      "    - { title: \"字典列表\", id: account_list, path: /dictionary, page: view.pages.dictionary_list }\n",
 			wantRule: "route-structure",
-			wantText: "duplicate route id account_list in client admin",
+			wantText: "duplicate route id account_list in client client_admin",
 		},
 		{
 			name:     "duplicate route path",

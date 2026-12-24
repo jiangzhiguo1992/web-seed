@@ -25,7 +25,7 @@ audits:
     - id: xFrontend
       table: data.storage.tables.postgres.webseed.audit_frontend_log
       record: frontend
-      event: view.topics.broadcasts.eventT
+      event: view.topics.client_admin.eventT
       action: view.pages.p.actions.notify.steps.notifying
 limits:
   - { id: xGlobal, kind: global, count: 100, window_seconds: 60, protocols: [ 'biz.protocols.http.x.paths.admin.v1.x/{id}.post', biz.protocols.http.x.paths.admin.v1.x.get, biz.protocols.http.x.paths.admin.v1.audit/report.post ] }
@@ -206,7 +206,7 @@ const accessPageDoc = `id: view.pages.p
 actions:
   notify:
     steps:
-      - { id: notifying, kind: broadcasts, broadcast: view.topics.broadcasts.eventT }
+      - { id: notifying, kind: broadcasts, broadcast: view.topics.client_admin.eventT }
 `
 
 const accessAuditBackendColumns = `columns:
@@ -302,7 +302,7 @@ func writeAccessSupport(t *testing.T, root string) {
     payload:
       - { id: account_id, type: _types.customs.Id, required: true }
 `)
-	writeFixtureFile(t, root, "contracts/view/topics.yaml", `broadcasts:
+	writeFixtureFile(t, root, "contracts/view/topics.yaml", `client_admin:
   - id: eventT
     payload:
       - { id: id, type: _types.customs.Id, required: true }
@@ -466,7 +466,7 @@ func TestAccessAuditReferences(t *testing.T) {
 		{
 			name: "backend event must be audit queue",
 			old:  "event: biz.queues.queues.AuditEvent",
-			new:  "event: view.topics.broadcasts.eventT",
+			new:  "event: view.topics.client_admin.eventT",
 			want: "must reference a biz.queues.* audit sink queue",
 		},
 		{
@@ -477,15 +477,15 @@ func TestAccessAuditReferences(t *testing.T) {
 		},
 		{
 			name: "frontend queue event rejected",
-			old:  "event: view.topics.broadcasts.eventT",
+			old:  "event: view.topics.client_admin.eventT",
 			new:  "event: biz.queues.queues.AuditEvent",
-			want: "frontend event \"biz.queues.queues.AuditEvent\" must reference a view.topics.broadcasts.* topic",
+			want: "frontend event \"biz.queues.queues.AuditEvent\" must reference a view.topics.client_*.* topic",
 		},
 		{
 			name: "unknown topic",
-			old:  "event: view.topics.broadcasts.eventT",
-			new:  "event: view.topics.broadcasts.ghost",
-			want: "is not a declared view.topics.broadcasts topic",
+			old:  "event: view.topics.client_admin.eventT",
+			new:  "event: view.topics.client_admin.ghost",
+			want: "is not a declared view.topics topic",
 		},
 		{
 			name: "duplicate audit id",
@@ -659,7 +659,7 @@ actions:
       - { id: notifying, kind: views, views: { kind: close_self } }
 `
 	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/view/pages/p.yaml", notBroadcast)
-	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for view.topics.broadcasts.eventT") {
+	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for view.topics.client_admin.eventT") {
 		t.Fatalf("non-broadcast action not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "access-audit")
@@ -668,10 +668,10 @@ actions:
 actions:
   notify:
     steps:
-      - { id: notifying, kind: broadcasts, broadcast: view.topics.broadcasts.other_t }
+      - { id: notifying, kind: broadcasts, broadcast: view.topics.client_admin.other_t }
 `
 	errs = accessErrorsWithSupport(t, validAccessDoc, "contracts/view/pages/p.yaml", wrongTopic)
-	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for view.topics.broadcasts.eventT") {
+	if !strings.Contains(strings.Join(errs, "\n"), "must be a broadcasts step for view.topics.client_admin.eventT") {
 		t.Fatalf("wrong-topic action not reported: %v", errs)
 	}
 	mustContainRule(t, errs, "access-audit")
@@ -682,13 +682,13 @@ func TestAccessFrontendActionUnique(t *testing.T) {
     - id: xFrontend
       table: data.storage.tables.postgres.webseed.audit_frontend_log
       record: frontend
-      event: view.topics.broadcasts.eventT
+      event: view.topics.client_admin.eventT
       action: view.pages.p.actions.notify.steps.notifying
 `
 	doc := strings.Replace(validAccessDoc, frontendBlock, frontendBlock+`    - id: xFrontendDup
       table: data.storage.tables.postgres.webseed.audit_frontend_log
       record: frontend
-      event: view.topics.broadcasts.eventT
+      event: view.topics.client_admin.eventT
       action: view.pages.p.actions.notify.steps.notifying
 `, 1)
 	doc = strings.Replace(doc, "      used_by: [ xFrontend ]", "      used_by: [ xFrontend, xFrontendDup ]", 1)
@@ -1129,8 +1129,8 @@ func TestAccessAuditRecordReference(t *testing.T) {
 		},
 		{
 			name: "frontend record must be frontend",
-			old:  "      record: frontend\n      event: view.topics.broadcasts.eventT",
-			new:  "      record: backend\n      event: view.topics.broadcasts.eventT",
+			old:  "      record: frontend\n      event: view.topics.client_admin.eventT",
+			new:  "      record: backend\n      event: view.topics.client_admin.eventT",
 			want: `audits.frontend[0].record "backend" must reference records.fields.frontend`,
 		},
 		{

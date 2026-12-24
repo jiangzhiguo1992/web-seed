@@ -475,14 +475,14 @@ ui:
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: view.pages.scaffold.actions.open, summary: "打开自身" }
+        - { event: click, summary: "打开自身", action: view.pages.scaffold.actions.open, params: [ ] }
     - id: closeBtn
       summary: "关闭自身"
       kind: action
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: view.pages.scaffold.actions.close, summary: "关闭自身" }
+        - { event: click, summary: "关闭自身", action: view.pages.scaffold.actions.close, params: [ ] }
   nav: []
   aside: []
   body:
@@ -796,14 +796,14 @@ ui:
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: view.pages.scaffold.actions.open, summary: "打开自身" }
+        - { event: click, summary: "打开自身", action: view.pages.scaffold.actions.open, params: [ ] }
     - id: closeBtn
       summary: "关闭自身"
       kind: action
       widget: _widgets.action.button.variants.secondary
       bind: []
       triggers:
-        - { event: click, action: view.pages.scaffold.actions.close, summary: "关闭自身" }
+        - { event: click, summary: "关闭自身", action: view.pages.scaffold.actions.close, params: [ ] }
   nav: []
   aside: []
   body:
@@ -1202,7 +1202,7 @@ func TestViewPageNonEmptyScaffoldsCheck(t *testing.T) {
 	var unexpected []string
 	for _, err := range check.RunWithOptions(tmp, check.Options{AllowMissingRuleTests: true, SkipCodeLayout: true}) {
 		// 骨架故意保留 TODO biz/operation 占位；跨引用解析留给人工替换。
-		if strings.Contains(err, "unknown biz") || strings.Contains(err, "unknown operation") || strings.Contains(err, "unknown flow operation") || strings.Contains(err, "unknown route view.routes.admin.todo") || strings.Contains(err, "is not a registered route") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
+		if strings.Contains(err, "unknown biz") || strings.Contains(err, "unknown operation") || strings.Contains(err, "unknown flow operation") || strings.Contains(err, "unknown route view.routes.client_admin.todo") || strings.Contains(err, "is not a registered route") || strings.Contains(err, "has no http operation") || strings.Contains(err, "route page must be mounted") || strings.Contains(err, "non-route page must be opened") ||
 			strings.Contains(err, "routes.entry: 0 items < min_items 1") || strings.Contains(err, "routes.exit: 0 items < min_items 1") ||
 			strings.Contains(err, "must be listed in info.routes.exit") || strings.Contains(err, "must be listed in info.routes.nav") ||
 			strings.Contains(err, "is not returned by biz.services.todo") || strings.Contains(err, "is not returned by") ||

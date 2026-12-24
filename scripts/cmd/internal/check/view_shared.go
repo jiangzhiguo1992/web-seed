@@ -13,6 +13,17 @@ const viewMaxWidgetDepth = 100
 
 var pageMechanicalCopy = regexp.MustCompile(`^(字段|字段展示|显示|展示)[：:]`)
 
+// viewPhysicalTriggerEvents 是 view.pages/iframes/popups 认可的物理交互词汇；
+// _widgets 的 trigger 只能从这些值中声明，submit 等业务语义不属于这里。
+var viewPhysicalTriggerEvents = map[string]bool{
+	"click":        true,
+	"double_click": true,
+	"long_press":   true,
+	"drag":         true,
+	"scroll":       true,
+	"row_click":    true,
+}
+
 // viewRoutesDoc 读取 view.routes 实例；路径来自 _meta targets，夹具缺 meta 时回退到规范路径。
 func (c *Checker) viewRoutesDoc() (map[string]any, string, error) {
 	rel := filepath.Join("contracts/view", "routes.yaml")

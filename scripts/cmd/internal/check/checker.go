@@ -141,8 +141,6 @@ type Checker struct {
 	httpUsedRequestHeaders    map[string]bool
 	httpUsedResponseHeaders   map[string]bool
 	flowIDs                   map[string]bool
-	routeIDSet                map[string]bool
-	routePaths                map[string]string
 	pageRouteByPage           map[string]string
 	flowOperations            map[string]map[string]bool
 	flowOwnerClient           map[string]string

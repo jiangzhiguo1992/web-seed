@@ -16,7 +16,7 @@ const (
 	accessAuditIDPattern       = `^[a-z][a-zA-Z0-9]*$`
 	accessProtocolOpPattern    = `^biz\.protocols\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.paths\.[A-Za-z0-9_./{}:-]+$`
 	accessQueueIDPattern       = `^biz\.queues\.queues\.[A-Z][A-Za-z0-9]*$`
-	accessTopicIDPattern       = `^view\.topics\.broadcasts\.[a-z][a-zA-Z0-9]*$`
+	accessTopicIDPattern       = `^view\.topics\.client_[a-z][a-z0-9-]*\.[a-z][a-zA-Z0-9]*$`
 	accessMiddlewareRel        = "contracts/plug/protocol/http/middleware.yaml"
 	accessLimitsReferenceToken = "plug.access.limits"
 	accessAuditReportService   = "biz.services.audit.services.Report"
@@ -491,9 +491,9 @@ func (c *Checker) checkAccessBackendAudit(rel, where string, audit accessAudit, 
 // checkAccessFrontendAudit 校验 frontend：event 为 topic，action 为广播该 topic 的页面动作 step。
 func (c *Checker) checkAccessFrontendAudit(rel, where string, audit accessAudit, topics map[string]*topicInfo) {
 	if !match(accessTopicIDPattern, audit.event) {
-		c.rulef("access-audit", "%s: %s: frontend event %q must reference a view.topics.broadcasts.* topic", rel, where, audit.event)
-	} else if _, ok := topics[strings.TrimPrefix(audit.event, "view.topics.broadcasts.")]; !ok {
-		c.rulef("access-audit", "%s: %s: frontend event %q is not a declared view.topics.broadcasts topic", rel, where, audit.event)
+		c.rulef("access-audit", "%s: %s: frontend event %q must reference a view.topics.client_*.* topic", rel, where, audit.event)
+	} else if _, ok := topics[audit.event]; !ok {
+		c.rulef("access-audit", "%s: %s: frontend event %q is not a declared view.topics topic", rel, where, audit.event)
 	}
 	if audit.action == "" {
 		c.rulef("access-audit", "%s: %s: frontend action must be a page action step ID", rel, where)

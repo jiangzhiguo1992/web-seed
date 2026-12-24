@@ -396,6 +396,16 @@ func (c *Checker) viewFlows() map[string]map[string]any {
 	return out
 }
 
+// viewFlowOwner 返回 flow 的 owner_client；找不到或文件非法时返回空串。
+func (c *Checker) viewFlowOwner(flowID string) string {
+	for _, flow := range c.loadViewFlowDocs() {
+		if flow.ID == flowID {
+			return flow.Owner
+		}
+	}
+	return ""
+}
+
 // viewRouteCode 判断错误是否由 view.routes.codes 统一处理，返回命中的业务码字符串。
 func (c *Checker) viewRouteCode(errorID string, rawErr map[string]any) (string, bool) {
 	if len(c.routeCodeEntries) == 0 {

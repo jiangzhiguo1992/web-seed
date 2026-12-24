@@ -37,12 +37,12 @@ stability: draft
 do_not: ["x"]
 not_found: view.pages.missing
 redirects: []
-admin:
+client_admin:
   index: []
   pages:
 ` + admin + `  iframes: []
   popups: []
-web-other:
+client_web-other:
   index: []
   pages:
 ` + other + `  iframes: []
@@ -106,7 +106,7 @@ stability: draft
 do_not: ["x"]
 not_found: view.pages.not_found
 redirects: []
-admin:
+client_admin:
   index: []
   pages:
     - {title: "x", id: account, path: /account, page: view.pages.account, deprecated: false}
@@ -118,7 +118,8 @@ admin:
 	copyMeta(t, root, "view.pages")
 	c := &Checker{root: root}
 	c.checkViewRoutes()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "client admin must be registered") {
+	c.checkClientBindings()
+	if !strings.Contains(strings.Join(c.errs, "\n"), "routes client client_admin must be a registered plug client") {
 		t.Fatalf("missing client registration not reported: %v", c.errs)
 	}
 }
@@ -231,14 +232,14 @@ stability: draft
 do_not: ["x"]
 not_found: view.pages.missing
 redirects: []
-admin:
+client_admin:
   index: []
   pages:
     - { title: "账号列表", id: account_list, path: /account, page: view.pages.account_list }
   iframes:
     - { title: "规范", id: account_list, path: /account, iframe: view.iframes.guide }
   popups: []
-web-other:
+client_web-other:
   index: []
   pages: []
   iframes: []
@@ -251,7 +252,7 @@ web-other:
 	c.checkViewRoutes()
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		"duplicate route id account_list in client admin",
+		"duplicate route id account_list in client client_admin",
 		"duplicate route path /account",
 		"unknown iframe target view.iframes.guide",
 	} {
@@ -270,13 +271,13 @@ stability: draft
 do_not: ["x"]
 not_found: view.pages.missing
 redirects: []
-admin:
+client_admin:
   index: []
   pages: []
   iframes:
     - { title: "规范", id: guide, path: /account, iframe: view.iframes.guide }
   popups: []
-web-other:
+client_web-other:
   index: []
   pages:
     - { title: "页面", id: account, path: /account, page: view.pages.account }
@@ -302,13 +303,13 @@ stability: draft
 do_not: ["x"]
 not_found: view.pages.missing
 redirects: []
-admin:
+client_admin:
   index: []
   pages: []
   iframes:
     - { title: "管理端规范", id: guide, path: /admin/guide, iframe: view.iframes.guide }
   popups: []
-web-other:
+client_web-other:
   index: []
   pages: []
   iframes:
@@ -334,13 +335,13 @@ stability: draft
 do_not: ["x"]
 not_found: view.pages.missing
 redirects: []
-admin:
+client_admin:
   index: []
   pages: []
   iframes:
     - { title: "规范", id: attachment-guide, path: /guide/:ID, iframe: view.iframes.guide }
   popups: []
-web-other:
+client_web-other:
   index: []
   pages: []
   iframes: []
@@ -351,14 +352,14 @@ web-other:
 	c := &Checker{root: root}
 	c.checkViewRoutes()
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[schema.pattern]") || !strings.Contains(got, "routes.yaml.admin.iframes[0].id") || !strings.Contains(got, "routes.yaml.admin.iframes[0].path") {
+	if !strings.Contains(got, "[schema.pattern]") || !strings.Contains(got, "routes.yaml.client_admin.iframes[0].id") || !strings.Contains(got, "routes.yaml.client_admin.iframes[0].path") {
 		t.Fatalf("iframe route naming boundaries not enforced:\n%s", got)
 	}
 }
 
-func TestViewRoutesRejectReservedClientName(t *testing.T) {
+func TestViewRoutesRequirePrefixedClientKey(t *testing.T) {
 	root := t.TempDir()
-	writeTestPageContract(t, root, "view.pages.account_list", "account_list", "plug.registry.clients.codes")
+	writeTestPageContract(t, root, "view.pages.account_list", "account_list", "plug.registry.clients.admin")
 	writeFixtureFile(t, root, "contracts/view/routes.yaml", `id: view.routes
 summary: "x"
 schema_version: 1
@@ -367,13 +368,20 @@ do_not: ["x"]
 not_found: view.pages.missing
 redirects: []
 codes: {}
+admin:
+  index: []
+  pages:
+    - { title: "账号列表", id: account_list, path: /account, page: view.pages.account_list }
+  iframes: []
+  popups: []
 `)
+	writeFixtureFile(t, root, "contracts/plug/registry.yaml", "clients:\n  admin: {}\n")
 	copyMeta(t, root, "view.routes")
 	copyMeta(t, root, "view.pages")
 	c := &Checker{root: root}
-	c.checkViewRoutesCross()
+	c.checkViewRoutes()
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "[route-structure]") || !strings.Contains(got, "client codes conflicts with a reserved view.routes field") {
-		t.Fatalf("reserved client name not rejected:\n%s", got)
+	if !strings.Contains(got, "[schema.pattern]") || !strings.Contains(got, "client key admin must match client_<name>") {
+		t.Fatalf("unprefixed client key not rejected:\n%s", got)
 	}
 }

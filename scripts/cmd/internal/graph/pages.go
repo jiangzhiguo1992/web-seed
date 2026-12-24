@@ -23,7 +23,7 @@ type PageEntry struct {
 	Value  string
 }
 
-// PageExit 是页面 info.routes.exit 的一条引用；仅 pages 使用。
+// PageExit 是容器 info.routes.exit 的一条引用。
 type PageExit struct {
 	Action string
 	Value  string
@@ -179,12 +179,10 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 						get(targetID).entry[PageEntry{View: p.id, Action: stepRef, Value: pageParamSignature(target.doc, stepInputIDs(step))}] = true
 						get(p.id).popups[PageLink{Target: targetID, Action: stepRef}] = true
 					}
-				case "page_out":
-					if strings.HasPrefix(targetID, "view.pages.") && targetID == p.id {
+				case "page_out", "iframe_out", "popup_out":
+					if targetID == p.id {
 						get(targetID).exit[PageExit{Action: stepRef, Value: pageReturnSignature(target.doc, stepOutputIDs(step))}] = true
 					}
-				case "iframe_out", "popup_out":
-					// iframe/popup 不记录关闭动作；*_out 仍由 checker 校验目标与 output。
 				}
 			}
 		}
@@ -466,10 +464,7 @@ func pageRefsValue(doc map[string]any) (PageRefs, bool) {
 	if parts := strings.SplitN(id, ".", 3); len(parts) == 3 {
 		family = parts[1]
 	}
-	expectedKeys := map[string]bool{"entry": true, "pages": true, "iframes": true, "popups": true}
-	if family == "pages" {
-		expectedKeys["exit"] = true
-	}
+	expectedKeys := map[string]bool{"entry": true, "exit": true, "pages": true, "iframes": true, "popups": true}
 	if len(refsMap) != len(expectedKeys) {
 		return PageRefs{}, false
 	}
@@ -617,8 +612,8 @@ func renderPageRefsBlock(refs PageRefs) []string {
 		lines = append(lines, renderPopupEntries(refs.Entry)...)
 	default:
 		lines = append(lines, renderPageEntries(refs.Entry)...)
-		lines = append(lines, renderPageExits(refs.Exit)...)
 	}
+	lines = append(lines, renderPageExits(refs.Exit)...)
 	lines = append(lines, renderPageLinks("    pages", refs.Pages)...)
 	lines = append(lines, renderPageLinks("    iframes", refs.Iframes)...)
 	lines = append(lines, renderPageLinks("    popups", refs.Popups)...)

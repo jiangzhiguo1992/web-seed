@@ -51,12 +51,12 @@ func TestInfoTopicsTruthDrivesSubscribersAndUsedBy(t *testing.T) {
 			t.Fatalf("%s: info.topics must be hand-written and not synthesized", file)
 		}
 	}
-	subs := strings.Join(lists["contracts/view/topics.yaml"]["broadcasts.accountDeleted.subscribers"], ",")
+	subs := strings.Join(lists["contracts/view/topics.yaml"]["client_admin.accountDeleted.subscribers"], ",")
 	if subs != "view.pages.account_detail.actions.refreshAfterDelete" {
 		t.Fatalf("subscribers must be derived from container info.topics, got %q", subs)
 	}
 	used := strings.Join(lists["contracts/view/pages/account_detail.yaml"]["actions.refreshAfterDelete.used_by"], ",")
-	if !strings.Contains(used, "view.topics.broadcasts.accountDeleted") {
+	if !strings.Contains(used, "view.topics.client_admin.accountDeleted") {
 		t.Fatalf("topic consumer must be reflected in action.used_by, got %q", used)
 	}
 	loadUsed := strings.Join(lists["contracts/view/pages/account_list.yaml"]["actions.loadList.used_by"], ",")

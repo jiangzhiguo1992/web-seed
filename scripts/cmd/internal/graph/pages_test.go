@@ -20,7 +20,7 @@ targets:
 	writeFixture(t, root, "contracts/view/routes.yaml", `id: view.routes
 redirects:
   - { from: /, to: /host }
-admin:
+client_admin:
   index:
     - { id: host, path: /host, page: view.pages.host }
   pages: []
@@ -118,8 +118,8 @@ func TestRenderPageRefsUsesFamilyEntryFieldsAndTargetActionOrder(t *testing.T) {
 	if !strings.Contains(iframe, "- { view: view.pages.host, value: card }") {
 		t.Fatalf("iframe route entry missing view/value:\n%s", iframe)
 	}
-	if strings.Contains(iframe, " exit:") || strings.Contains(iframe, "action:") {
-		t.Fatalf("iframe route must not emit exit or action:\n%s", iframe)
+	if !strings.Contains(iframe, " exit: [ ]") || strings.Contains(iframe, "action:") {
+		t.Fatalf("iframe route must emit empty exit without fake action:\n%s", iframe)
 	}
 
 	popup := strings.Join(renderPageRefsBlock(PageRefs{
@@ -129,8 +129,8 @@ func TestRenderPageRefsUsesFamilyEntryFieldsAndTargetActionOrder(t *testing.T) {
 	if !strings.Contains(popup, "- { view: view.pages.host, action: view.pages.host.actions.open.steps.open, value: default }") {
 		t.Fatalf("popup route entry missing view/action/value:\n%s", popup)
 	}
-	if strings.Contains(popup, " exit:") {
-		t.Fatalf("popup route must not emit exit:\n%s", popup)
+	if !strings.Contains(popup, " exit: [ ]") {
+		t.Fatalf("popup route must emit exit:\n%s", popup)
 	}
 }
 
@@ -371,8 +371,8 @@ func TestPageRefsUseEmbeddingHostsAndOmitEmptyValues(t *testing.T) {
 	if !samePageEntries(guide.Entry, []PageEntry{{View: "view.pages.attachment_detail", Value: "attachment"}}) {
 		t.Fatalf("embedded iframe entry = %v, want only embedding host view", formatPageEntries(guide.Entry))
 	}
-	if len(guide.Exit) != 0 {
-		t.Fatalf("iframe routes must not contain exit: %v", formatPageExits(guide.Exit))
+	if !samePageExits(guide.Exit, []PageExit{{Action: "view.iframes.attachment_guide.actions.close.steps.close"}}) {
+		t.Fatalf("iframe exit = %v", formatPageExits(guide.Exit))
 	}
 	if !samePageLinks(host.Iframes, []PageLink{{
 		Target: "view.iframes.attachment_guide",
@@ -416,7 +416,7 @@ targets:
   id: view.popups.<file>
 `)
 	writeFixture(t, root, "contracts/view/routes.yaml", `id: view.routes
-admin:
+client_admin:
   index: []
   pages: []
   popups: []
@@ -512,15 +512,15 @@ sources:
 	if !samePageEntries(card.Entry, want) {
 		t.Fatalf("multi-host iframe entry = %v, want %v", formatPageEntries(card.Entry), want)
 	}
-	if len(card.Exit) != 0 {
-		t.Fatalf("iframe routes must not contain exit: %v", formatPageExits(card.Exit))
+	if !samePageExits(card.Exit, []PageExit{{Action: "view.iframes.card.actions.close.steps.close"}}) {
+		t.Fatalf("iframe routes exit = %v", formatPageExits(card.Exit))
 	}
 	rendered := strings.Join(renderPageRefsBlock(card), "\n")
 	if !strings.Contains(rendered, "- { view: view.pages.host_a, value: dictionaryView }") {
 		t.Fatalf("second params signature not rendered:\n%s", rendered)
 	}
-	if strings.Contains(rendered, " exit:") {
-		t.Fatalf("iframe routes must not render exit:\n%s", rendered)
+	if !strings.Contains(rendered, "exit:") {
+		t.Fatalf("iframe routes must render exit:\n%s", rendered)
 	}
 	if !samePageLinks(refs["view.pages.host_b"].Iframes, []PageLink{{
 		Target: "view.iframes.card",
@@ -536,7 +536,7 @@ func TestRouteItemsWithClientIncludesIframeCategory(t *testing.T) {
 redirects:
   - { from: /, to: /attachment/guide }
 not_found: view.pages.missing
-admin:
+client_admin:
   index: []
   pages: []
   iframes:
@@ -583,7 +583,7 @@ info:
 ui: []
 `)
 	writeFixture(t, root, "contracts/view/routes.yaml", `id: view.routes
-admin:
+client_admin:
   index: []
   pages: []
   iframes:
@@ -623,15 +623,15 @@ func TestComputePageRefsPopupEntriesCarryViewActionAndValue(t *testing.T) {
 	}}) {
 		t.Fatalf("account_delete_confirm entry = %v", formatPageEntries(popup.Entry))
 	}
-	if len(popup.Exit) != 0 {
-		t.Fatalf("popup routes must not contain exit: %v", formatPageExits(popup.Exit))
+	if len(popup.Exit) == 0 {
+		t.Fatal("popup routes must contain exit")
 	}
 	for id, ref := range refs {
 		if ref.Family != "popups" {
 			continue
 		}
-		if len(ref.Exit) != 0 {
-			t.Fatalf("%s popup exit must be empty", id)
+		if len(ref.Exit) == 0 {
+			t.Fatalf("%s popup exit must not be empty", id)
 		}
 		for _, entry := range ref.Entry {
 			if entry.View == "" || entry.Action == "" {

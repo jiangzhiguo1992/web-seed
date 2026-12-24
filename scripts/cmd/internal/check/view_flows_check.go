@@ -274,8 +274,11 @@ func (c *Checker) checkFlowOperation(f *viewFlowDoc, op *viewFlowOp, allOps map[
 			}
 		}
 		if s.Protocol != "" {
-			if _, ok := c.httpOps[s.Protocol]; !ok {
+			protocol, ok := c.httpOps[s.Protocol]
+			if !ok {
 				c.rulef("flow-step-protocol", "%s: unknown protocol %s", swhere, s.Protocol)
+			} else if protocol.OwnerClient != f.Owner {
+				c.rulef("flow-step-protocol", "%s: protocol %s belongs to another client", swhere, s.Protocol)
 			}
 			if s.Kind != "backend" {
 				c.rulef("flow-step-protocol", "%s: only backend steps may declare protocol", swhere)
@@ -323,6 +326,9 @@ func (c *Checker) checkFlowOperation(f *viewFlowDoc, op *viewFlowOp, allOps map[
 				c.rulef("flow-step-operation", "%s: unknown operation %s", swhere, s.Operation)
 			} else if target.FlowID != f.ID && !target.Export {
 				c.rulef("flow-step-operation", "%s: external operation %s is not exported", swhere, s.Operation)
+			}
+			if target != nil && target.FlowID != f.ID && c.viewFlowOwner(target.FlowID) != f.Owner {
+				c.rulef("flow-step-operation", "%s: operation %s belongs to another client", swhere, s.Operation)
 			}
 		}
 		if s.Kind != "frontend" && s.Operation != "" {
@@ -375,6 +381,10 @@ func (c *Checker) checkFlowOperation(f *viewFlowDoc, op *viewFlowOp, allOps map[
 			}
 			if !c.flowRuleExists(rid) {
 				c.rulef("flow-operation-rules", "%s: unknown flow rule %s", swhere, rid)
+				continue
+			}
+			if flowID, _, ok := strings.Cut(rid, ".rules."); ok && c.viewFlowOwner(flowID) != f.Owner {
+				c.rulef("flow-operation-rules", "%s: flow rule %s belongs to another client", swhere, rid)
 			}
 		}
 		c.checkFlowStepErrors(f, op, s, allOps)

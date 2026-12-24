@@ -7,6 +7,7 @@ import (
 )
 
 const clientRefPrefix = "plug.registry.clients."
+const viewClientKeyPrefix = "client_"
 
 // clientName 拆 plug.registry.clients.<name>；只接受全路径 ID。
 func clientName(ref string) (string, bool) {
@@ -19,6 +20,18 @@ func clientName(ref string) (string, bool) {
 
 // clientRef 生成 client 全路径 ID。
 func clientRef(name string) string { return clientRefPrefix + name }
+
+// viewClientKey 是 view.routes / view.topics 顶层对 client 的命名空间隔离标识。
+func viewClientKey(name string) string { return viewClientKeyPrefix + name }
+
+// viewClientName 去掉 view 顶层 client key 的固定前缀，得到 plug.registry.clients 的短名。
+func viewClientName(key string) (string, bool) {
+	name, ok := strings.CutPrefix(key, viewClientKeyPrefix)
+	if !ok || name == "" || strings.Contains(name, ".") {
+		return "", false
+	}
+	return name, true
+}
 
 // registryName 读取 registry 矩阵中的 name；registry 内部不再使用全路径。
 func registryName(ref string) (string, bool) {
@@ -134,16 +147,21 @@ func (c *Checker) checkClientBindings() {
 		if key == "id" || key == "summary" || key == "schema_version" || key == "stability" || key == "do_not" || key == "not_found" || key == "redirects" || key == "codes" {
 			continue
 		}
-		if _, ok := asMap(routes[key]); ok {
-			routesClients[key] = true
+		client, ok := viewClientName(key)
+		if !ok {
+			continue
 		}
-		if !registered[key] {
+		if _, ok := asMap(routes[key]); ok {
+			routesClients[client] = true
+		}
+		if !registered[client] {
 			c.rulef("client-binding", "%s: routes client %s must be a registered plug client", routesRel, key)
 		}
 	}
 	ownerClients := map[string]bool{}
 	for id, fd := range c.loadViewDocs() {
 		if fd.OwnerClient == "" {
+			c.rulef("client-binding", "%s: owner_client is required", id)
 			continue
 		}
 		client, ok := clientName(fd.OwnerClient)

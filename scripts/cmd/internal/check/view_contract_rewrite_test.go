@@ -39,13 +39,9 @@ func TestViewContractRewriteTemplateShape(t *testing.T) {
 		if params.Required {
 			t.Fatalf("%s info.params must be optional so empty signatures are omitted: %+v", typ, params)
 		}
-		if typ == "view.pages" {
-			returns := requireField(t, info.Fields, "returns")
-			if returns.Required {
-				t.Fatalf("%s info.returns must be optional so empty signatures are omitted: %+v", typ, returns)
-			}
-		} else if returns, ok := contractspec.FindField(info.Fields, "returns"); ok {
-			t.Fatalf("%s must not declare info.returns: %+v", typ, returns)
+		returns := requireField(t, info.Fields, "returns")
+		if returns.Required {
+			t.Fatalf("%s info.returns must be optional so empty signatures are omitted: %+v", typ, returns)
 		}
 
 		node := schema.Nodes["page_widget"]
@@ -68,6 +64,11 @@ func TestViewContractRewriteTemplateShape(t *testing.T) {
 			t.Fatalf("%s page_widget must expose on_hided", typ)
 		}
 		triggers := requireField(t, node, "triggers")
+		requireOrder(t, triggers.ItemFields, "event", "summary", "action", "params")
+		triggerParams := requireField(t, triggers.ItemFields, "params")
+		if !triggerParams.Required || triggerParams.Type != "_types.structures.list<_types.basics.string>" || triggerParams.Pattern != "^sources\\.[a-z][a-z0-9_]*\\.schemas\\.[a-z][a-zA-Z0-9]*$" {
+			t.Fatalf("%s trigger.params must be a required source-schema path list: %+v", typ, triggerParams)
+		}
 		if _, ok := contractspec.FindField(triggers.ItemFields, "enable"); ok {
 			t.Fatalf("%s triggers.enable must be removed", typ)
 		}
@@ -116,8 +117,8 @@ func TestViewContractRewriteTemplateShape(t *testing.T) {
 		infoRoutes := requireField(t, info.Fields, "routes")
 		routeKeys := map[string][]string{
 			"view.pages":   {"entry", "exit", "pages", "iframes", "popups"},
-			"view.iframes": {"entry", "pages", "iframes", "popups"},
-			"view.popups":  {"entry", "pages", "iframes", "popups"},
+			"view.iframes": {"entry", "exit", "pages", "iframes", "popups"},
+			"view.popups":  {"entry", "exit", "pages", "iframes", "popups"},
 		}[typ]
 		if got := fmt.Sprint(schemaFieldNames(infoRoutes.Fields)); got != fmt.Sprint(routeKeys) {
 			t.Fatalf("%s info.routes fields = %s, want %v", typ, got, routeKeys)
@@ -147,7 +148,10 @@ func TestViewContractRewriteTemplateShape(t *testing.T) {
 		t.Fatalf("errors.show.kind must include iframes and not old inline: %v", seqField.Enum)
 	}
 	views := requireField(t, steps.ItemFields, "views")
-	requireOrder(t, views.Fields, "kind", "target", "description")
+	requireOrder(t, views.Fields, "kind", "target")
+	if _, ok := contractspec.FindField(views.Fields, "description"); ok {
+		t.Fatal("views.description must be removed with kind=other")
+	}
 	kind := requireField(t, views.Fields, "kind")
 	if !strings.Contains(fmt.Sprint(kind.Enum), "visible") {
 		t.Fatalf("views.kind must include visible: %v", kind.Enum)
@@ -318,10 +322,10 @@ func TestViewTopicTruthAndDataChain(t *testing.T) {
 		{
 			"info.topics topic must exist",
 			"contracts/view/pages/account_detail.yaml",
-			"topic: view.topics.broadcasts.accountDeleted",
-			"topic: view.topics.broadcasts.missing",
+			"topic: view.topics.client_admin.accountDeleted",
+			"topic: view.topics.client_admin.missing",
 			"page-topics",
-			"is not declared in view.topics.broadcasts",
+			"is not declared in view.topics",
 		},
 		{
 			"topics subscribers must match info.topics truth source",
@@ -503,7 +507,7 @@ func TestViewTriggerUsedByBidirectionalChecks(t *testing.T) {
 	t.Parallel()
 	t.Run("used_by widget needs trigger or lifecycle binding", func(t *testing.T) {
 		errs := mutateViewRepo(t, []viewMutation{
-			{"contracts/view/pages/account_detail.yaml", "      triggers:\n        - { event: click, action: view.pages.account_detail.actions.openSecurity, summary: \"账号安全\" }\n", ""},
+			{"contracts/view/pages/account_detail.yaml", "      triggers:\n        - { event: click, summary: \"账号安全\", action: view.pages.account_detail.actions.openSecurity, params: [ ] }\n", ""},
 		})
 		joined := strings.Join(errs, "\n")
 		if !strings.Contains(joined, "action openSecurity used_by") || !strings.Contains(joined, "must equal trigger/lifecycle/inits/topic refs []") {
@@ -787,7 +791,7 @@ func TestViewIframeInInputUsesIdAndType(t *testing.T) {
 	}
 }
 
-func TestViewIframeOutStaysCurrentContainerAndHasNoOutput(t *testing.T) {
+func TestViewIframeOutStaysCurrentContainerAndUsesReturns(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name   string
@@ -832,6 +836,25 @@ func TestViewIframeOutStaysCurrentContainerAndHasNoOutput(t *testing.T) {
 			}
 		})
 	}
+	t.Run("declared returns accepts matching output", func(t *testing.T) {
+		c := &Checker{root: repoRoot(t)}
+		fd := c.loadViewDocs()["view.iframes.attachment_guide"]
+		if fd == nil {
+			t.Fatal("attachment_guide contract missing")
+		}
+		fd.Info["returns"] = map[string]any{
+			"result": []any{map[string]any{"id": "story", "type": "_types.basics.string", "required": true}},
+		}
+		step := parseViewStep(map[string]any{
+			"id": "close", "kind": "views",
+			"output": []any{map[string]any{"id": "story", "type": "_types.basics.string", "nullable": false}},
+			"views":  map[string]any{"kind": "iframe_out", "target": "view.iframes.attachment_guide"},
+		})
+		c.checkViewView(fd, map[string]any{"params": []any{}}, "closeGuide", "test", step, nil)
+		if got := strings.Join(c.errs, "\n"); got != "" {
+			t.Fatalf("iframe_out output matching declared returns failed:\n%s", got)
+		}
+	})
 }
 
 func TestViewPageOutOutputTypeAndRequiredReturns(t *testing.T) {
@@ -890,12 +913,15 @@ func TestViewPageOutOutputTypeAndRequiredReturns(t *testing.T) {
 	}
 }
 
-func TestViewPopupOutRejectsAnyOutput(t *testing.T) {
+func TestViewPopupOutUsesDeclaredReturns(t *testing.T) {
 	t.Parallel()
 	c := &Checker{root: repoRoot(t)}
 	fd := c.loadViewDocs()["view.popups.common_alert"]
 	if fd == nil {
 		t.Fatal("common_alert contract missing")
+	}
+	fd.Info["returns"] = map[string]any{
+		"result": []any{map[string]any{"id": "value", "type": "_types.basics.string", "required": true}},
 	}
 	step := parseViewStep(map[string]any{
 		"id": "close", "kind": "views",
@@ -903,9 +929,8 @@ func TestViewPopupOutRejectsAnyOutput(t *testing.T) {
 		"views":  map[string]any{"kind": "popup_out", "target": "view.popups.common_alert"},
 	})
 	c.checkViewView(fd, map[string]any{"params": []any{}}, "close", "test", step, nil)
-	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, "target view.popups.common_alert declares no returns signature") {
-		t.Fatalf("popup_out output must be rejected, got:\n%s", got)
+	if got := strings.Join(c.errs, "\n"); got != "" {
+		t.Fatalf("popup_out output matching declared returns failed:\n%s", got)
 	}
 }
 
@@ -1046,14 +1071,171 @@ func TestViewPageWidgetDisabledRequiresBooleanEnabledGuard(t *testing.T) {
 		"contracts/view/pages/account_create.yaml",
 		`      widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.account_create.actions.back, summary: "返回账号列表" }`,
+        - { event: click, summary: "返回账号列表", action: view.pages.account_create.actions.back, params: [ ] }`,
 		`      widget: _widgets.action.button.variants.secondary
       disabled: view.pages.account_create.actions.back
       triggers:
-        - { event: click, action: view.pages.account_create.actions.back, summary: "返回账号列表" }`,
+        - { event: click, summary: "返回账号列表", action: view.pages.account_create.actions.back, params: [ ] }`,
 	}})
 	joined := strings.Join(errs, "\n")
 	if !strings.Contains(joined, "[page-widget-binding]") || !strings.Contains(joined, "disabled action view.pages.account_create.actions.back must declare a boolean enabled return") {
 		t.Fatalf("disabled action guard boolean return must be validated, got:\n%s", joined)
+	}
+}
+
+func TestViewTriggerParamsMatchBoundSourceActions(t *testing.T) {
+	t.Parallel()
+	const trigger = `        - { event: click, summary: "创建账号", action: view.pages.account_create.actions.submit, params: [ sources.form.schemas.createAccountInput ] }`
+	cases := []struct {
+		name, old, new, want string
+	}{
+		{
+			name: "missing to_params schema",
+			old:  trigger,
+			new:  `        - { event: click, summary: "创建账号", action: view.pages.account_create.actions.submit, params: [ ] }`,
+			want: "trigger action view.pages.account_create.actions.submit params [] must equal bound source to_params values [sources.form.schemas.createAccountInput]",
+		},
+		{
+			name: "schema is not bound to widget",
+			old:  trigger,
+			new:  `        - { event: click, summary: "创建账号", action: view.pages.account_create.actions.submit, params: [ sources.form.schemas.missing ] }`,
+			want: "param sources.form.schemas.missing must reference a schema bound to this widget",
+		},
+		{
+			name: "params is required",
+			old:  trigger,
+			new:  `        - { event: click, summary: "创建账号", action: view.pages.account_create.actions.submit }`,
+			want: "missing required field \"params\"",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			errs := mutateViewRepo(t, []viewMutation{{"contracts/view/pages/account_create.yaml", tc.old, tc.new}})
+			if !strings.Contains(strings.Join(errs, "\n"), tc.want) {
+				t.Fatalf("trigger params drift must be rejected: want %q, got:\n%s", tc.want, strings.Join(errs, "\n"))
+			}
+		})
+	}
+}
+
+func TestViewTriggerEventMustBeDeclaredByWidget(t *testing.T) {
+	t.Parallel()
+	errs := mutateViewRepo(t, []viewMutation{{
+		"contracts/view/pages/account_create.yaml",
+		`        - { event: click, summary: "创建账号", action: view.pages.account_create.actions.submit, params: [ sources.form.schemas.createAccountInput ] }`,
+		`        - { event: row_click, summary: "创建账号", action: view.pages.account_create.actions.submit, params: [ sources.form.schemas.createAccountInput ] }`,
+	}})
+	if !strings.Contains(strings.Join(errs, "\n"), `trigger event "row_click" is not declared by widget form`) {
+		t.Fatalf("undeclared widget event must be rejected, got:\n%s", strings.Join(errs, "\n"))
+	}
+}
+
+func TestViewWidgetTriggerVocabularyIsPhysical(t *testing.T) {
+	t.Parallel()
+	c := &Checker{root: repoRoot(t)}
+	c.loadWidgetRegistry()
+	if c.widgetRegistry["form"].Triggers["submit"] {
+		t.Fatal("form must not declare semantic submit as a physical trigger")
+	}
+	if !c.widgetRegistry["form"].Triggers["click"] {
+		t.Fatal("form must keep click as its physical trigger")
+	}
+	c = &Checker{}
+	parseWidgetTriggers(c, "fixture", []any{"submit"})
+	if !strings.Contains(strings.Join(c.errs, "\n"), `trigger "submit" must be a physical interaction event`) {
+		t.Fatalf("semantic submit trigger must be rejected, got:\n%s", strings.Join(c.errs, "\n"))
+	}
+}
+
+func TestViewClientBoundaryIsEnforced(t *testing.T) {
+	t.Parallel()
+	t.Run("topic belongs to another client", func(t *testing.T) {
+		errs := mutateViewRepo(t, []viewMutation{{
+			"contracts/view/pages/account_detail.yaml",
+			"owner_client: plug.registry.clients.admin",
+			"owner_client: plug.registry.clients.web",
+		}})
+		if !strings.Contains(strings.Join(errs, "\n"), "topic view.topics.client_admin.accountDeleted belongs to client client_admin, not container client client_web") {
+			t.Fatalf("cross-client topic subscription must be rejected, got:\n%s", strings.Join(errs, "\n"))
+		}
+	})
+	t.Run("topic client key requires prefix", func(t *testing.T) {
+		errs := mutateViewRepo(t, []viewMutation{{
+			"contracts/view/topics.yaml",
+			"client_admin:\n",
+			"admin:\n",
+		}})
+		if !strings.Contains(strings.Join(errs, "\n"), `map key "admin" does not match`) {
+			t.Fatalf("unprefixed topic client key must be rejected, got:\n%s", strings.Join(errs, "\n"))
+		}
+	})
+	t.Run("iframe embed belongs to another client", func(t *testing.T) {
+		errs := mutateViewRepo(t, []viewMutation{{
+			"contracts/view/iframes/attachment_guide.yaml",
+			"owner_client: plug.registry.clients.admin",
+			"owner_client: plug.registry.clients.web",
+		}})
+		if !strings.Contains(strings.Join(errs, "\n"), "embeds iframe view.iframes.attachment_guide from another client") {
+			t.Fatalf("cross-client iframe embed must be rejected, got:\n%s", strings.Join(errs, "\n"))
+		}
+	})
+	t.Run("flow protocol belongs to another client", func(t *testing.T) {
+		errs := mutateViewRepo(t, []viewMutation{{
+			"contracts/view/flows/account.yaml",
+			"owner_client: plug.registry.clients.admin",
+			"owner_client: plug.registry.clients.web",
+		}})
+		if !strings.Contains(strings.Join(errs, "\n"), "protocol biz.protocols.http.account.paths.admin.v1.account.post belongs to another client") {
+			t.Fatalf("cross-client flow protocol must be rejected, got:\n%s", strings.Join(errs, "\n"))
+		}
+	})
+	t.Run("flow rule belongs to another client", func(t *testing.T) {
+		errs := mutateViewRepo(t, []viewMutation{{
+			"contracts/view/flows/auth.yaml",
+			"owner_client: plug.registry.clients.admin",
+			"owner_client: plug.registry.clients.web",
+		}})
+		if !strings.Contains(strings.Join(errs, "\n"), "flow rule view.flows.auth.rules.auth_binding_rejects_deleted_account belongs to another client") {
+			t.Fatalf("cross-client flow rule must be rejected, got:\n%s", strings.Join(errs, "\n"))
+		}
+	})
+	t.Run("missing owner is client binding error", func(t *testing.T) {
+		errs := mutateViewRepo(t, []viewMutation{{
+			"contracts/view/pages/account_detail.yaml",
+			"owner_client: plug.registry.clients.admin\n",
+			"",
+		}})
+		joined := strings.Join(errs, "\n")
+		if !strings.Contains(joined, "[client-binding]") || !strings.Contains(joined, "owner_client is required") {
+			t.Fatalf("missing owner must be reported by client-binding, got:\n%s", joined)
+		}
+	})
+}
+
+func TestViewFlowErrorCarriesCodeAndError(t *testing.T) {
+	t.Parallel()
+	errs := mutateViewRepo(t, []viewMutation{{
+		"contracts/view/pages/account_create.yaml",
+		"          - error: plug.errors.account.errors.AccountNicknameInvalid\n            code: 60004",
+		"          - error: plug.errors.account.errors.AccountNicknameInvalid\n            code: 60005",
+	}})
+	joined := strings.Join(errs, "\n")
+	if !strings.Contains(joined, "error plug.errors.account.errors.AccountNicknameInvalid code 60005 must equal flow code 60004") {
+		t.Fatalf("flow error code mismatch must be rejected, got:\n%s", joined)
+	}
+	schema, _, err := contractspec.LoadSchemaByType(repoRoot(t), "view.flows")
+	if err != nil {
+		t.Fatal(err)
+	}
+	operations := requireField(t, schema.Fields, "operations")
+	steps := requireField(t, operations.ItemFields, "steps")
+	errors := requireField(t, steps.ItemFields, "errors")
+	for _, name := range []string{"error", "code", "sources"} {
+		if _, ok := contractspec.FindField(errors.ItemFields, name); !ok {
+			t.Fatalf("flow step errors must declare %s: %+v", name, errors.ItemFields)
+		}
+	}
+	if _, ok := contractspec.FindField(errors.ItemFields, "err"); ok {
+		t.Fatal("flow step errors must not declare i18n field err")
 	}
 }

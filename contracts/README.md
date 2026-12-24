@@ -164,12 +164,12 @@ contracts/
 |---|---|
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.AccountStatus`、`data.queries.account.queries.GetAccount`、`data.storage`、`data.tables.base` |
 | biz | `biz.services.account.services.Get`、`biz.lifecycles.account`、`biz.crons.crons.PurgeExpired`、`view.flows.account.rules.number_format`、`biz.queues.queues.TokenIssued`、`biz.routes`、`biz.protocols.http.account.paths.admin.v1.account.post` |
-| view | `view.routes.admin.account_list`、`view.pages.account_list` |
+| view | `view.routes.client_admin.pages.account_list`、`view.pages.account_list`、`view.topics.client_admin.accountDeleted` |
 | plug | `plug.errors.account.errors.AccountNotFound`、`plug.rbac.permissions.accountRead`、`plug.rbac.permissions.accountCreate` |
 
 规则：
 
-- 只用小写、数字、下划线、点分隔；`view.routes.<client>` 的 client 段允许连字符（取 plug.registry.clients.<client> 中已登记的 client 名）
+- 只用小写、数字、下划线、点分隔；`view.routes.<clientKey>` / `view.topics.<clientKey>` 的 clientKey 必须是 `client_<name>`，其中 `<name>` 取 plug.registry.clients 中已登记的 client 名（允许连字符）。
 - **ID 一旦发布不可改名**；改名 = 新 ID + 旧 ID 标 `deprecated`
 - 跨文件引用一律写 ID，**禁止写文件路径**
 

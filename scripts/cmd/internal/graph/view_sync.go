@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/check"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/yamlstyle"
 	"go.yaml.in/yaml/v4"
 )
@@ -74,7 +75,7 @@ func derivedViewLists(root string) (derivedLists, error) {
 	}
 	topicsDoc, topicsErr := loadYAML(filepath.Join(root, "contracts/view/topics.yaml"))
 	// info.topics 是订阅事实的第一真相源：{topic,consumer} 同时驱动 action.used_by
-	// 与 topics.yaml 的 broadcasts[].subscribers 写回。
+	// 与 topics.yaml 各 client 分组下 subscribers 的写回。
 	topicRefsByAction := map[string][]string{}
 	topicSubsByTopic := map[string]map[string]bool{}
 	for id, d := range docs {
@@ -284,9 +285,7 @@ func derivedViewLists(root string) (derivedLists, error) {
 		if out[tfile] == nil {
 			out[tfile] = map[string][]string{}
 		}
-		for _, rt := range asList(topicsDoc["broadcasts"]) {
-			tm, _ := asMap(rt)
-			tid, _ := tm["id"].(string)
+		for _, row := range check.ViewTopicRows(topicsDoc) {
 			pubs := map[string]bool{}
 			for cid, cd := range docs {
 				actions, _ := asMap(cd["actions"])
@@ -294,7 +293,7 @@ func derivedViewLists(root string) (derivedLists, error) {
 					am, _ := asMap(ra)
 					for _, rs := range asList(am["steps"]) {
 						sm, _ := asMap(rs)
-						if stringValue(sm["kind"]) == "broadcasts" && stringValue(sm["broadcast"]) == "view.topics.broadcasts."+tid {
+						if stringValue(sm["kind"]) == "broadcasts" && stringValue(sm["broadcast"]) == row.FullID {
 							pubs[cid+".actions."+an+".steps."+stringValue(sm["id"])] = true
 						}
 					}
@@ -305,13 +304,13 @@ func derivedViewLists(root string) (derivedLists, error) {
 				pv = append(pv, x)
 			}
 			sort.Strings(pv)
-			out[tfile]["broadcasts."+tid+".publishers"] = pv
+			out[tfile][row.ClientKey+"."+row.ID+".publishers"] = pv
 			sv := []string{}
-			for x := range topicSubsByTopic["view.topics.broadcasts."+tid] {
+			for x := range topicSubsByTopic[row.FullID] {
 				sv = append(sv, x)
 			}
 			sort.Strings(sv)
-			out[tfile]["broadcasts."+tid+".subscribers"] = sv
+			out[tfile][row.ClientKey+"."+row.ID+".subscribers"] = sv
 		}
 	}
 	return out, nil

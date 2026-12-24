@@ -142,9 +142,6 @@ func PermissionID(id string) string {
 	return PathID("plug.rbac", "permissions", id)
 }
 
-// RouteID 是路由 ID：view.routes.<client>.<id>。
-func RouteID(client, id string) string { return PathID("view.routes", client, id) }
-
 // StorageTableID 是 storage 表条目 ID：data.storage.tables.<engine>.<database>.<id>。
 func StorageTableID(engine, database, id string) string {
 	return PathID("data.storage", "tables", engine, database, id)
@@ -402,11 +399,6 @@ func NormalizeHTTPDoc(doc map[string]any) {
 func asList(raw any) []any {
 	items, _ := raw.([]any)
 	return items
-}
-
-// TopicBroadcastID 是页面广播 topic 全限定 ID：view.topics.broadcasts.<id>。
-func TopicBroadcastID(topic string) string {
-	return PathID("view.topics", "broadcasts", topic)
 }
 
 // SplitFlowStepID 拆 view.flows.<stem>.operations.<op>.steps.<step>。

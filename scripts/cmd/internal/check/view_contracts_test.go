@@ -62,7 +62,7 @@ func TestViewContractHardGates(t *testing.T) {
 		{"contracts/view/pages/login.yaml", "        type: biz.services.auth.schemas.LoginInput", "        type: _types.basics.string"},
 		{"contracts/view/pages/login.yaml", "        goto: call\n      - id: call", "        async: {open: true, goto: read_device}\n        goto: call\n      - id: call"},
 		{"contracts/view/pages/login.yaml", "        kind: providers", "        kind: perm"},
-		{"contracts/view/pages/not_found.yaml", "  header: [ ]\n", "  header:\n    - id: backBtn\n      summary: \"重复的页脚按钮 ID\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, action: view.pages.not_found.actions.back, summary: \"返回上一页\" }\n"},
+		{"contracts/view/pages/not_found.yaml", "  header: [ ]\n", "  header:\n    - id: backBtn\n      summary: \"重复的页脚按钮 ID\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, summary: \"返回上一页\", action: view.pages.not_found.actions.back, params: [ ] }\n"},
 		{"contracts/view/pages/attachment_detail.yaml", "views: { kind: page_in, target: view.pages.attachment_list }", "views: { kind: page_in, target: view.pages.nope }"},
 		{"contracts/view/popups/account_filter_drawer.yaml", "owner_client: plug.registry.clients.admin", "owner_client: plug.registry.clients.ghost"},
 		{"contracts/view/topics.yaml", "- view.popups.account_delete_confirm.actions.confirm.steps.notify", "- view.pages.not_found.actions.backHome.steps.nope"},
@@ -72,7 +72,7 @@ func TestViewContractHardGates(t *testing.T) {
 	wants := []string{
 		"[flow-info]", "[page-protocol]", "[permission-requirement-sync]", "[flow-step-errors]",
 		"[page-widget-binding]", "[page-widget-binds]", "[page-action-steps]", "[page-action-steps]",
-		"[page-structure]", "[page-action-effects]", "[popup-structure]", "[topic-structure]",
+		"[page-structure]", "[page-action-effects]", "[client-binding]", "[topic-structure]",
 		"[widget-usage-coverage]", "[route-structure]",
 	}
 	errs := mutateViewRepo(t, mutations)

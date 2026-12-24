@@ -189,9 +189,10 @@ type pageContainerScaffold struct {
 }
 
 type pageTriggerScaffold struct {
-	Event   string `yaml:"event"`
-	Action  string `yaml:"action"`
-	Summary string `yaml:"summary"`
+	Event   string   `yaml:"event"`
+	Summary string   `yaml:"summary"`
+	Action  string   `yaml:"action"`
+	Params  []string `yaml:"params"`
 }
 
 func pageRoutesFromActions(fileID string, actions map[string]pageActionScaffold) pageRoutesScaffold {
@@ -479,7 +480,7 @@ func pageScaffold(preset, name, fileID string) (*pageScaffoldContent, error) {
 	case "list":
 		add("header", pageWidgetScaffold{ID: "createBtn", Summary: "新建", Widget: "_widgets.action.button.variants.primary", Bind: []string{}, Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("create"), Summary: "新建"}}})
 		body(pageWidgetScaffold{ID: "dataTable", Summary: "列表", Widget: "_widgets.display.table.variants.default", Bind: []string{"sources.items"}})
-		add("footer", pageWidgetScaffold{ID: "pager", Summary: "分页", Widget: "_widgets.navigation.pagination.variants.default", Bind: []string{"sources.items"}, Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("loadItems"), Summary: "翻页"}}})
+		add("footer", pageWidgetScaffold{ID: "pager", Summary: "分页", Widget: "_widgets.navigation.pagination.variants.default", Bind: []string{"sources.items"}, Triggers: []pageTriggerScaffold{{Event: "click", Summary: "翻页", Action: actionID("loadItems"), Params: []string{"sources.items.schemas.items"}}}})
 		readID := readField("id")
 		load("items", "ui.body.dataTable", []string{"id"}, readID)
 		entry := c.Sources["items"]
@@ -491,12 +492,12 @@ func pageScaffold(preset, name, fileID string) (*pageScaffoldContent, error) {
 		load("item", "ui.body.detailFields", []string{"id"}, readField("id"))
 	case "form":
 		f := writeField("name")
-		body(pageWidgetScaffold{ID: "mainForm", Summary: "表单", Widget: "_widgets.input.form.variants.default", Bind: []string{"sources.form"}, Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("submit"), Summary: "提交"}}})
+		body(pageWidgetScaffold{ID: "mainForm", Summary: "表单", Widget: "_widgets.input.form.variants.default", Bind: []string{"sources.form"}, Triggers: []pageTriggerScaffold{{Event: "click", Summary: "提交", Action: actionID("submit"), Params: []string{"sources.form.schemas.form"}}}})
 		c.Actions["submit"] = formAction("提交", f)
 		c.Sources["form"] = pageSourceScaffold{Actions: []pageSourceActionScaffold{{Action: actionID("submit"), Kind: "to_params", Values: []string{"sources.form.schemas.form"}}}, Widgets: []string{"ui.body.mainForm"}, Schemas: []pageSourceSchemaScaffold{{ID: "form", Type: "_types.structures.object", Fields: []pageSourceFieldScaffold{f}}}}
 	case "auth":
 		fs := []pageSourceFieldScaffold{writeField("identifier"), writeField("password")}
-		body(pageWidgetScaffold{ID: "mainForm", Summary: "登录表单", Widget: "_widgets.input.form.variants.default", Bind: []string{"sources.form"}, Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("submit"), Summary: "登录"}}})
+		body(pageWidgetScaffold{ID: "mainForm", Summary: "登录表单", Widget: "_widgets.input.form.variants.default", Bind: []string{"sources.form"}, Triggers: []pageTriggerScaffold{{Event: "click", Summary: "登录", Action: actionID("submit"), Params: []string{"sources.form.schemas.form"}}}})
 		c.Actions["submit"] = formAction("登录", fs...)
 		c.Sources["form"] = pageSourceScaffold{Actions: []pageSourceActionScaffold{{Action: actionID("submit"), Kind: "to_params", Values: []string{"sources.form.schemas.form"}}}, Widgets: []string{"ui.body.mainForm"}, Schemas: []pageSourceSchemaScaffold{{ID: "form", Type: "_types.structures.object", Fields: fs}}}
 	case "dashboard":

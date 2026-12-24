@@ -133,7 +133,6 @@ func (c *Checker) checkViewPages() {
 		}
 	}
 	c.checkViewIframeEmbeddingCycles()
-	c.checkViewRoutesCross()
 	c.checkViewInfoRoutes()
 }
 
@@ -165,11 +164,6 @@ func (c *Checker) checkViewContainerDocs(family string) {
 }
 
 func (c *Checker) checkViewContainer(fd *viewContainerDoc) {
-	if fd.OwnerClient == "" {
-		c.viewStructuref(fd.Family, "%s: owner_client is required", fd.Rel)
-	} else if name, ok := clientName(fd.OwnerClient); !ok || !c.clientSet()[name] {
-		c.viewStructuref(fd.Family, "%s: owner_client %s must be a registered plug client", fd.Rel, fd.OwnerClient)
-	}
 	if fd.Family == "pages" {
 		ui, _ := asMap(fd.Doc["ui"])
 		if body := asList(ui["body"]); len(body) == 0 {
@@ -205,6 +199,8 @@ func (c *Checker) checkViewContainer(fd *viewContainerDoc) {
 			target := c.loadViewDocs()[w.Ref]
 			if target == nil || target.Family != "iframes" {
 				c.rulef("page-widget-ref", "%s: widget %s references unknown iframe %s", fd.Rel, w.Path, w.Ref)
+			} else if target.OwnerClient != fd.OwnerClient {
+				c.rulef("page-widget-ref", "%s: widget %s embeds iframe %s from another client", fd.Rel, w.Path, w.Ref)
 			} else if match := MatchViewIframeBind(fd.Info, fd.Sources, target.Info, w.Bind); match.Reason != "" {
 				switch match.Reason {
 				case ViewBindMissingParams:
@@ -245,6 +241,10 @@ func (c *Checker) checkViewContainer(fd *viewContainerDoc) {
 		}
 		for _, tr := range w.Triggers {
 			ref := stringValue(tr["action"])
+			event := stringValue(tr["event"])
+			if spec, ok := c.widgetRegistry[w.Widget]; ok && !spec.Triggers[event] {
+				c.rulef("page-widget-binding", "%s: widget %s trigger event %q is not declared by widget %s", fd.Rel, w.Path, event, w.Widget)
+			}
 			if ref == "" {
 				continue
 			}
@@ -253,6 +253,7 @@ func (c *Checker) checkViewContainer(fd *viewContainerDoc) {
 			} else if c.viewAction(fd, ref) == nil {
 				c.rulef("page-widget-binding", "%s: widget %s trigger action references unknown action %s", fd.Rel, w.Path, ref)
 			}
+			c.checkViewTriggerParams(fd, w, tr)
 		}
 		for _, field := range []string{"Disabled", "Visible", "OnShowed", "OnHided", "OnRefreshed"} {
 			var ref string
@@ -332,6 +333,52 @@ func (c *Checker) checkViewContainer(fd *viewContainerDoc) {
 	c.checkViewCopy(fd)
 	c.checkViewFieldBindings(fd)
 	c.checkViewFieldSensitivity(fd)
+}
+
+// checkViewTriggerParams 将 trigger 的来源 schema 列表与 widget.bind 和 source.actions.to_params 双向对账。
+func (c *Checker) checkViewTriggerParams(fd *viewContainerDoc, w *viewWidgetInfo, trigger map[string]any) {
+	action := stringValue(trigger["action"])
+	boundSchemas := map[string]bool{}
+	for _, bind := range w.Bind {
+		key, ok := viewBindSource(bind)
+		if !ok {
+			continue
+		}
+		source, _ := asMap(fd.Sources[key])
+		for _, rawSchema := range asList(source["schemas"]) {
+			schema, _ := asMap(rawSchema)
+			if id := stringValue(schema["id"]); id != "" {
+				boundSchemas["sources."+key+".schemas."+id] = true
+			}
+		}
+	}
+	got := map[string]bool{}
+	for _, path := range stringList(trigger["params"]) {
+		got[path] = true
+		if !boundSchemas[path] {
+			c.rulef("page-widget-binds", "%s: widget %s trigger action %s param %s must reference a schema bound to this widget", fd.Rel, w.Path, action, path)
+		}
+	}
+	want := map[string]bool{}
+	for _, bind := range w.Bind {
+		key, ok := viewBindSource(bind)
+		if !ok {
+			continue
+		}
+		source, _ := asMap(fd.Sources[key])
+		for _, rawBinding := range asList(source["actions"]) {
+			binding, _ := asMap(rawBinding)
+			if stringValue(binding["kind"]) != "to_params" || stringValue(binding["action"]) != action {
+				continue
+			}
+			for _, path := range stringList(binding["values"]) {
+				want[path] = true
+			}
+		}
+	}
+	if !sameSet(got, want) {
+		c.rulef("page-widget-binds", "%s: widget %s trigger action %s params %v must equal bound source to_params values %v", fd.Rel, w.Path, action, sortedSetKeys(got), sortedSetKeys(want))
+	}
 }
 
 func invalidNaturalLanguageDescription(v string) bool {
@@ -502,12 +549,9 @@ func (c *Checker) checkViewRoutes() {
 			c.routeCodeEntries[key] = item
 		}
 	}
-	c.routeIDSet = map[string]bool{}
-	c.routePaths = map[string]string{}
 	paths := map[string]bool{}
 	shapes := map[string]string{}
 	notFound := stringValue(doc["not_found"])
-	clients := map[string]bool{}
 	for key, raw := range doc {
 		if schemaFieldName(schema.Fields, key) {
 			continue
@@ -516,9 +560,10 @@ func (c *Checker) checkViewRoutes() {
 		if !ok {
 			continue
 		}
-		clients[key] = true
-		if !c.clientSet()[key] {
-			c.rulef("route-structure", "%s: client %s must be registered", rel, key)
+		client, ok := viewClientName(key)
+		if !ok {
+			c.rulef("route-structure", "%s: client key %s must match client_<name>", rel, key)
+			continue
 		}
 		seenRouteIDByClient := map[string]string{}
 		for _, cat := range []string{"index", "pages", "iframes", "popups"} {
@@ -529,7 +574,6 @@ func (c *Checker) checkViewRoutes() {
 				}
 				where := fmt.Sprintf("%s.%s.%s[%d]", rel, key, cat, i)
 				id, path := stringValue(item["id"]), stringValue(item["path"])
-				full := "view.routes." + key + "." + cat + "." + id
 				if id == "" || path == "" {
 					continue
 				}
@@ -552,8 +596,6 @@ func (c *Checker) checkViewRoutes() {
 				if dup := duplicatePathParams(path); len(dup) > 0 {
 					c.rulef("route-structure", "%s: route path %s repeats parameter %s", where, path, strings.Join(dup, ", "))
 				}
-				c.routeIDSet[full] = true
-				c.routePaths[full] = path
 				targetField := map[string]string{"index": "page", "pages": "page", "iframes": "iframe", "popups": "popup"}[cat]
 				targetID := stringValue(item[targetField])
 				target := docs[targetID]
@@ -561,8 +603,8 @@ func (c *Checker) checkViewRoutes() {
 					c.rulef("route-structure", "%s: unknown %s target %s", where, targetField, targetID)
 				} else if target.Family != map[string]string{"index": "pages", "pages": "pages", "iframes": "iframes", "popups": "popups"}[cat] {
 					c.rulef("route-structure", "%s: route category %s cannot mount %s", where, cat, targetID)
-				} else if target.OwnerClient != clientRef(key) {
-					c.rulef("route-structure", "%s: %s owner_client %s must equal route client %s", where, targetID, target.OwnerClient, clientRef(key))
+				} else if target.OwnerClient != clientRef(client) {
+					c.rulef("route-structure", "%s: %s owner_client %s must equal route client %s", where, targetID, target.OwnerClient, clientRef(client))
 				}
 				if targetID == notFound {
 					c.rulef("route-structure", "%s: not_found page %s must not be mounted", where, notFound)
@@ -576,13 +618,6 @@ func (c *Checker) checkViewRoutes() {
 	c.checkRouteRedirects(rel, doc["redirects"], paths)
 	if notFound == "" || docs[notFound] == nil || docs[notFound].Family != "pages" {
 		c.rulef("route-redirect", "%s: not_found page %s must exist", rel, notFound)
-	}
-	for id, fd := range docs {
-		client, ok := clientName(fd.OwnerClient)
-		if ok && !clients[client] {
-			c.rulef("route-structure", "%s: owner_client %s has no routes group", rel, fd.OwnerClient)
-		}
-		_ = id
 	}
 }
 
@@ -604,47 +639,6 @@ func schemaFieldName(fields []Field, name string) bool {
 		}
 	}
 	return false
-}
-
-func (c *Checker) checkViewRoutesCross() {
-	// A client group is required for every owner client and vice versa.
-	schema, err := c.loadSchemaByType("view.routes")
-	if err != nil {
-		return
-	}
-	doc, err := c.loadYAML(filepath.Join(c.root, schema.Targets.Dir, schema.Targets.Glob))
-	if err != nil {
-		return
-	}
-	routesClients := map[string]bool{}
-	for key, raw := range doc {
-		if schemaFieldName(schema.Fields, key) {
-			continue
-		}
-		if _, ok := asMap(raw); ok {
-			routesClients[key] = true
-		}
-	}
-	ownerClients := map[string]bool{}
-	for _, fd := range c.loadViewDocs() {
-		if name, ok := clientName(fd.OwnerClient); ok {
-			ownerClients[name] = true
-		}
-	}
-	for client := range ownerClients {
-		if schemaFieldName(schema.Fields, client) {
-			c.rulef("route-structure", "contracts/view/routes.yaml: client %s conflicts with a reserved view.routes field", client)
-			continue
-		}
-		if !routesClients[client] {
-			c.rulef("route-structure", "contracts/view/routes.yaml: client %s has pages but no routes group", client)
-		}
-	}
-	for client := range routesClients {
-		if !ownerClients[client] {
-			c.rulef("route-structure", "contracts/view/routes.yaml: client %s has no view contract owner", client)
-		}
-	}
 }
 
 // ---- info.routes 生成字段 ----
@@ -723,7 +717,7 @@ func (c *Checker) checkViewInfoRoutes() {
 				case "page_out":
 					add(target.ID, "exit", viewRouteRow{Action: stepRef, Value: viewSignature(target.Info, "returns", s.OutputIDs)})
 				case "iframe_out", "popup_out":
-					// 弹框不记录关闭动作；popup_out 仍由 action-effects 校验目标与 output。
+					add(target.ID, "exit", viewRouteRow{Action: stepRef, Value: viewSignature(target.Info, "returns", s.OutputIDs)})
 				}
 			}
 		}
@@ -781,10 +775,7 @@ func (c *Checker) checkViewInfoRoutes() {
 	}
 	for _, fd := range docs {
 		gotRaw, _ := asMap(fd.Info["routes"])
-		keys := []string{"entry", "pages", "iframes", "popups"}
-		if fd.Family == "pages" {
-			keys = []string{"entry", "exit", "pages", "iframes", "popups"}
-		}
+		keys := []string{"entry", "exit", "pages", "iframes", "popups"}
 		for _, key := range keys {
 			var got []viewRouteRow
 			for _, raw := range asList(gotRaw[key]) {
@@ -889,29 +880,34 @@ func (c *Checker) checkViewTopics() {
 	c.checkFieldOrder(rel, schema.Fields, orderRules{})
 	c.checkStability(doc, rel)
 	c.loadTopics()
+	rows := ViewTopicRows(doc)
 	pubs := map[string]map[string]bool{}
 	declaredSubs := map[string]map[string]bool{}
-	for _, raw := range asList(doc["broadcasts"]) {
-		topic, _ := asMap(raw)
-		id := stringValue(topic["id"])
-		if id == "" {
+	for _, row := range rows {
+		if row.Client == "" {
 			continue
 		}
-		pubs[id] = map[string]bool{}
-		declaredSubs[id] = map[string]bool{}
-		for _, ref := range stringList(topic["subscribers"]) {
-			declaredSubs[id][ref] = true
+		if !c.clientSet()[row.Client] {
+			c.rulef("topic-structure", "%s: client %s must be registered", rel, row.ClientKey)
+		}
+		pubs[row.FullID] = map[string]bool{}
+		declaredSubs[row.FullID] = map[string]bool{}
+		for _, ref := range stringList(row.Item["subscribers"]) {
+			declaredSubs[row.FullID][ref] = true
 		}
 	}
 	for _, fd := range c.loadViewDocs() {
+		owner, _ := clientName(fd.OwnerClient)
 		for actionName, rawAction := range fd.Actions {
 			action, _ := asMap(rawAction)
 			for _, rawStep := range asList(action["steps"]) {
 				s := parseViewStep(rawStep)
 				if s != nil && s.Kind == "broadcasts" {
-					tid := strings.TrimPrefix(s.Broadcast, "view.topics.broadcasts.")
-					if _, ok := c.topicRegistry[tid]; ok {
-						pubs[tid][fd.ID+".actions."+actionName+".steps."+s.ID] = true
+					if topic := c.topicRegistry[s.Broadcast]; topic != nil {
+						pubs[s.Broadcast][fd.ID+".actions."+actionName+".steps."+s.ID] = true
+						if topic.Client != owner {
+							c.rulef("page-topics", "%s: broadcasts step %s topic %s belongs to client %s, not container client %s", fd.Rel, fd.ID+".actions."+actionName+".steps."+s.ID, s.Broadcast, topic.ClientKey, viewClientKey(owner))
+						}
 					}
 				}
 			}
@@ -920,53 +916,57 @@ func (c *Checker) checkViewTopics() {
 	// info.topics 是订阅事实的第一真相源；subscribers 只是 gen-graph 据此写回的派生字段。
 	actualSubs := map[string]map[string]bool{}
 	for _, fd := range c.loadViewDocs() {
+		owner, _ := clientName(fd.OwnerClient)
 		for _, raw := range asList(fd.Info["topics"]) {
 			entry, _ := asMap(raw)
 			topicID := stringValue(entry["topic"])
 			consumer := stringValue(entry["consumer"])
-			tid := strings.TrimPrefix(topicID, "view.topics.broadcasts.")
-			topic := c.topicRegistry[tid]
+			topic := c.topicRegistry[topicID]
 			if topic == nil {
-				c.rulef("page-topics", "%s: info.topics topic %s is not declared in view.topics.broadcasts", fd.Rel, topicID)
-				continue
+				c.rulef("page-topics", "%s: info.topics topic %s is not declared in view.topics", fd.Rel, topicID)
+			} else if topic.Client != owner {
+				c.rulef("page-topics", "%s: info.topics topic %s belongs to client %s, not container client %s", fd.Rel, topicID, topic.ClientKey, viewClientKey(owner))
 			}
 			action := c.viewAction(fd, consumer)
 			if action == nil {
 				c.rulef("page-topics", "%s: info.topics consumer %s must be a local action of %s", fd.Rel, consumer, fd.ID)
 				continue
 			}
-			if actualSubs[tid] == nil {
-				actualSubs[tid] = map[string]bool{}
+			if topic == nil {
+				continue
 			}
-			actualSubs[tid][consumer] = true
+			if actualSubs[topicID] == nil {
+				actualSubs[topicID] = map[string]bool{}
+			}
+			actualSubs[topicID][consumer] = true
 			params := viewParamList(action, "params")
 			for name, payloadType := range topic.Payload {
 				p := viewFieldByName(params, name)
 				if p == nil {
-					c.rulef("topic-structure", "%s: topic %s subscriber %s missing payload param %s", rel, tid, consumer, name)
+					c.rulef("topic-structure", "%s: topic %s subscriber %s missing payload param %s", rel, topicID, consumer, name)
 					continue
 				}
 				if typ := stringValue(p["type"]); typ != payloadType && !c.pageTypeCompatible(typ, payloadType) {
-					c.rulef("topic-structure", "%s: topic %s subscriber %s param %s type %s does not match payload %s", rel, tid, consumer, name, typ, payloadType)
+					c.rulef("topic-structure", "%s: topic %s subscriber %s param %s type %s does not match payload %s", rel, topicID, consumer, name, typ, payloadType)
 				}
 				if viewParamRequired(p) != topic.PayloadRequired[name] {
-					c.rulef("topic-structure", "%s: topic %s subscriber %s param %s required mismatch", rel, tid, consumer, name)
+					c.rulef("topic-structure", "%s: topic %s subscriber %s param %s required mismatch", rel, topicID, consumer, name)
 				}
 			}
 			for _, p := range params {
 				name := stringValue(p["id"])
 				if _, ok := topic.Payload[name]; !ok {
-					c.rulef("topic-structure", "%s: topic %s subscriber %s has extra param %s", rel, tid, consumer, name)
+					c.rulef("topic-structure", "%s: topic %s subscriber %s has extra param %s", rel, topicID, consumer, name)
 				}
 			}
 		}
 	}
-	for _, raw := range asList(doc["broadcasts"]) {
-		topic, _ := asMap(raw)
-		id := stringValue(topic["id"])
-		if id == "" {
+	for _, row := range rows {
+		if row.Client == "" {
 			continue
 		}
+		id := row.FullID
+		topic := row.Item
 		if !sameSet(declaredSubs[id], actualSubs[id]) {
 			c.rulef("topic-structure", "%s: topic %s subscribers %v do not match container info.topics %v", rel, id, sortedSetKeys(declaredSubs[id]), sortedSetKeys(actualSubs[id]))
 		}

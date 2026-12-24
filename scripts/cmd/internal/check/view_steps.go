@@ -130,6 +130,9 @@ func (c *Checker) checkViewOperationCall(fd *viewContainerDoc, action map[string
 		c.rulef("page-protocol", "%s: unknown flow operation %s", where, step.Operation)
 		return
 	}
+	if owner := c.viewFlowOwner(flowIDOfOperation(step.Operation)); owner != "" && owner != fd.OwnerClient {
+		c.rulef("page-protocol", "%s: flow operation %s belongs to another client", where, step.Operation)
+	}
 	if !boolValue(op["export"]) {
 		c.rulef("page-protocol", "%s: operation %s is not exported (export: true)", where, step.Operation)
 	}
@@ -292,6 +295,9 @@ func (c *Checker) checkViewContainerActionCall(fd *viewContainerDoc, action map[
 		c.rulef("page-action-call", "%s: unknown action %s", where, step.Action)
 		return
 	}
+	if target.OwnerClient != fd.OwnerClient {
+		c.rulef("page-action-call", "%s: action %s belongs to another client", where, step.Action)
+	}
 	if targetID != fd.ID && !boolValue(targetDoc["export"]) {
 		c.rulef("page-action-call", "%s: external action %s must declare export: true", where, step.Action)
 	}
@@ -413,6 +419,9 @@ func (c *Checker) checkViewView(fd *viewContainerDoc, action map[string]any, act
 		if target == nil || target.Family != family {
 			c.rulef("page-action-effects", "%s: %s target %s must be an existing %s contract", where, v.Kind, v.Target, family)
 			return
+		}
+		if target.OwnerClient != fd.OwnerClient {
+			c.rulef("page-action-effects", "%s: %s target %s belongs to another client", where, v.Kind, v.Target)
 		}
 		if params, ok := c.checkViewTargetSignature(where, target, step.InputIDs, "params"); ok {
 			c.checkViewViewInputs(fd, action, actionName, prior, where, target, params, step)
