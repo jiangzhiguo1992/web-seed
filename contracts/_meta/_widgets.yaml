@@ -1001,7 +1001,7 @@ input:
     props:
       $description: "form 的实例属性白名单；页面只能使用这里声明的属性。"
       fields: { kind: field_list, required: true, description: "表单字段列表；顺序由页面声明，集合必须与 sources 绑定的动作参数一致" }
-    triggers: [ submit, click ]
+    triggers: [ click ]
     base:
       $description: "form 配方的基础属性；所有变体共享。"
       display: grid

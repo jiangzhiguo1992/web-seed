@@ -1,7 +1,7 @@
-# 全局 topic 注册表；页面只声明本地 publisher/subscriber，本文件汇总并双向核对。
+# 按 client 归属的 topic 注册表；页面只声明本地 publisher/subscriber，本文件汇总并双向核对。
 
 id: meta.view.topics
-title: "全局 topic 注册"
+title: "按 client 归属的 topic 注册"
 targets:
   dir: "contracts/view"
   glob: "topics.yaml"
@@ -39,13 +39,15 @@ fields:
     unique: true
     description: "实例级负向约束"
 
-  - name: broadcasts
+  - name: clients
     type: _types.structures.list<_types.structures.object>
     required: true
+    root_map: true
     unique_key: id
-    description: "项目内全部广播 topic 的注册表"
+    key_patterns: [ '^client_[a-z][a-z0-9-]*$' ]
+    description: "client_<name> → topic 列表；去掉 client_ 前缀后必须是已登记的 client；topic 全限定 ID 为 view.topics.<clientKey>.<id>，只允许同 client 的视图发布和订阅"
     item_fields:
-      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "业务 topic 名（lowerCamelCase）；全局唯一" }
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "业务 topic 名（lowerCamelCase）；同 client 内唯一" }
       - { name: summary, type: _types.basics.string, required: true, description: "topic 的业务说明" }
       - name: payload
         type: _types.structures.list<_types.structures.object>
@@ -61,4 +63,4 @@ fields:
       - { name: subscribers, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^view\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*$', description: "订阅该 topic 的容器 action 完整 ID 列表；由 gen-graph 从各容器的 info.topics 写回，是生成字段，不在这里手写" }
 
 rules:
-  - { id: topic-structure, text: "broadcasts 非空；publishers 由 gen-graph 汇总所有 view.pages/view.iframes/view.popups 中 kind=broadcasts 且 broadcast 等于本 topic 的 step，必须逐项精确覆盖；subscribers 由 gen-graph 从各容器 info.topics 写回，必须与其中的 {topic,consumer} 精确一致；每条 info.topics.topic 必须指向存在的 topic，consumer 必须是本容器动作且参数与 payload 名称/required/类型逐项一致；publisher step.input 必须与 payload 的名称/required/类型逐项一致", implemented_by: [ topic-structure, schema.range, schema.pattern ] }
+  - { id: topic-structure, text: "至少一个 client_<name> 分组，name 必须是已登记 client；每个 topic 的全限定 ID 是 view.topics.<clientKey>.<id>；publishers 由 gen-graph 汇总同 client 的 view.pages/view.iframes/view.popups 中 kind=broadcasts 且 broadcast 等于本 topic 的 step，必须逐项精确覆盖；subscribers 由 gen-graph 从同 client 容器的 info.topics 写回，必须与其中的 {topic,consumer} 精确一致；每条 info.topics.topic 必须指向本容器 owner_client 所属 client 的 topic，consumer 必须是本容器动作且参数与 payload 名称/required/类型逐项一致；publisher step.input 必须与 payload 的名称/required/类型逐项一致", implemented_by: [ topic-structure, schema.range, schema.pattern ] }

@@ -20,7 +20,7 @@ codes:
   60020: { kind: page, target: view.pages.login }
   60021: { kind: page, target: view.pages.login }
 
-admin:
+client_admin:
   index:
     - { title: "账号列表", id: account_list, path: /account, page: view.pages.account_list }
   pages:

@@ -63,8 +63,8 @@ fields:
     type: _types.structures.object
     required: true
     root_map: true
-    key_patterns: [ '^[a-z][a-z0-9-]*$' ]
-    description: "client → {index,pages,iframes,popups} 路由表；client 必须是 plug.registry.clients 中已登记的 client，client 名直接作为顶层键"
+    key_patterns: [ '^client_[a-z][a-z0-9-]*$' ]
+    description: "client_<name> → {index,pages,iframes,popups} 路由表；去掉 client_ 前缀后必须是 plug.registry.clients 中已登记的 client，同一 client 内的视图才能互相引用"
     fields:
       - name: index
         type: _types.structures.list<_types.structures.object>
@@ -88,7 +88,7 @@ fields:
           - { name: deprecated, type: _types.basics.boolean, required: false, default: false, description: "是否废弃；省略按 false" }
           - { name: title, type: _types.basics.string, required: true, description: "路由的业务标题；用于导航、面包屑与浏览器标题，不能是机械翻译" }
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "路由本地 ID；全局唯一" }
-          - { name: path, type: _types.basics.string, required: true, pattern: &route_path '^/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*)(/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*))*$|^/$', description: "URL 路径；参数用 :name" }
+          - { name: path, type: _types.basics.string, required: true, pattern: *route_path, description: "URL 路径；参数用 :name" }
           - { name: page, type: _types.basics.string, required: true, pattern: '^view\.pages\.[a-z][a-z0-9_]*$', description: "挂载的 view.pages 契约 ID" }
       - name: iframes
         type: _types.structures.list<_types.structures.object>
@@ -99,7 +99,7 @@ fields:
           - { name: deprecated, type: _types.basics.boolean, required: false, default: false, description: "是否废弃；省略按 false" }
           - { name: title, type: _types.basics.string, required: true, description: "路由的业务标题；用于导航、面包屑与浏览器标题，不能是机械翻译" }
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "路由本地 ID；全局唯一" }
-          - { name: path, type: _types.basics.string, required: true, pattern: &route_path '^/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*)(/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*))*$|^/$', description: "URL 路径；参数用 :name" }
+          - { name: path, type: _types.basics.string, required: true, pattern: *route_path, description: "URL 路径；参数用 :name" }
           - { name: iframe, type: _types.basics.string, required: true, pattern: '^view\.iframes\.[a-z][a-z0-9_]*$', description: "挂载的 view.iframes 契约 ID" }
       - name: popups
         type: _types.structures.list<_types.structures.object>
@@ -110,9 +110,9 @@ fields:
           - { name: deprecated, type: _types.basics.boolean, required: false, default: false, description: "是否废弃；省略按 false" }
           - { name: title, type: _types.basics.string, required: true, description: "路由的业务标题；用于导航、面包屑与浏览器标题，不能是机械翻译" }
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "路由本地 ID；全局唯一" }
-          - { name: path, type: _types.basics.string, required: true, pattern: &route_path '^/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*)(/([A-Za-z0-9_-]+|:[a-z][a-zA-Z0-9_]*))*$|^/$', description: "URL 路径；参数用 :name" }
+          - { name: path, type: _types.basics.string, required: true, pattern: *route_path, description: "URL 路径；参数用 :name" }
           - { name: popup, type: _types.basics.string, required: true, pattern: '^view\.popups\.[a-z][a-z0-9_]*$', description: "挂载的 view.popups 契约 ID" }
 
 rules:
-  - { id: route-structure, text: "client 必须是 plug.registry.clients 中已登记的 client 且名称不得与 view.routes 顶层字段重名；每个 routes client 组必须至少被一个页面或 iframe/popup 的 owner_client 声明；每个客户端至少一条路由；index/pages 挂载 view.pages，iframes 挂载 view.iframes，popups 挂载 view.popups；路由全限定 ID 为 view.routes.<client>.<category>.<id>，id/path 在 client 内全局唯一且匹配形状不得冲突；path 内不得重复参数；title 非空；目标必须存在且 owner_client 等于挂载它的 client；route 不得指向 not_found 页面", implemented_by: [ route-structure, schema.range ] }
+  - { id: route-structure, text: "顶层 client key 必须是 client_<name>，name 是 plug.registry.clients 中已登记的 client；每个 routes client 组必须至少被一个页面或 iframe/popup 的 owner_client 声明；每个客户端至少一条路由；index/pages 挂载 view.pages，iframes 挂载 view.iframes，popups 挂载 view.popups；路由全限定 ID 为 view.routes.<clientKey>.<category>.<id>，id/path 在 client 内全局唯一且匹配形状不得冲突；path 内不得重复参数；title 非空；目标必须存在且 owner_client 等于挂载它的 client；route 不得指向 not_found 页面", implemented_by: [ route-structure, schema.range ] }
   - { id: route-redirect, text: "redirects 是静态路径；from 不得与路由 path 冲突；to 必须解析到路由 path 或另一条 redirect 且无环；not_found 必须存在且不得被任何 client 路由挂载；codes 的 key 必须是已声明错误且在 HTTP 码表中映射到该数字业务码，value 为 {kind,target} 且 target 按 kind 指向真实页面/iframe 或 common_alert/common_toast；被 codes 命中的业务码不得再出现在任何容器 actions.steps.errors 中，对账操作错误闭包时这些码视为已由路由统一处理", implemented_by: [ route-redirect, route-structure ] }
