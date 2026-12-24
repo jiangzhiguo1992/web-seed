@@ -113,9 +113,6 @@ const widgetLifecycle: Record<string, { showed?: string; hided?: string; refresh
 export const pageMeta = {
   "id": "feature.pages.login",
   "inits": [],
-  "params": {
-    "default": []
-  },
   "sources": {
     "form": {
       "actions": [
@@ -252,28 +249,6 @@ export const pageMeta = {
       ]
     }
   },
-  "routeCodes": {
-    "10002": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "10006": {
-      "kind": "toast",
-      "target": "feature.popups.common_toast"
-    },
-    "10007": {
-      "kind": "alert",
-      "target": "feature.popups.common_alert"
-    },
-    "60020": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "60021": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    }
-  },
   "actions": [
     {
       "name": "back",
@@ -366,9 +341,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthEmailInvalid",
               "code": 60014,
-              "description": "邮箱格式不合法",
               "show": {
                 "kind": "alert",
+                "title": "邮箱格式不合法",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -380,9 +355,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthPhoneInvalid",
               "code": 60013,
-              "description": "手机号格式不合法",
               "show": {
                 "kind": "alert",
+                "title": "手机号格式不合法",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -394,9 +369,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthVerificationInvalid",
               "code": 60016,
-              "description": "验证码不正确",
               "show": {
                 "kind": "alert",
+                "title": "验证码不正确",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -407,9 +382,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthVerificationTargetInvalid",
               "code": 60019,
-              "description": "验证目标格式不合法",
               "show": {
                 "kind": "alert",
+                "title": "验证目标格式不合法",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -422,9 +397,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthEmailTaken",
               "code": 60012,
-              "description": "邮箱已被绑定",
               "show": {
                 "kind": "alert",
+                "title": "邮箱已被绑定",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -434,9 +409,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthPhoneTaken",
               "code": 60011,
-              "description": "手机号已被绑定",
               "show": {
                 "kind": "alert",
+                "title": "手机号已被绑定",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -468,7 +443,7 @@ export const pageMeta = {
         {
           "id": "password",
           "type": "_types.basics.string",
-          "nullable": false,
+          "nullable": true,
           "required": false
         }
       ],
@@ -532,9 +507,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountSuspended",
               "code": 60005,
-              "description": "账号已被封禁",
               "show": {
                 "kind": "field",
+                "title": "账号已被封禁",
                 "target": "feature.pages.login.ui.body.passwordForm"
               },
               "sources": [
@@ -545,9 +520,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthEmailInvalid",
               "code": 60014,
-              "description": "邮箱格式不合法",
               "show": {
                 "kind": "field",
+                "title": "邮箱格式不合法",
                 "target": "feature.pages.login.ui.body.passwordForm"
               },
               "sources": [
@@ -557,9 +532,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthInvalidCredentials",
               "code": 60008,
-              "description": "账号标识或凭据不正确",
               "show": {
                 "kind": "field",
+                "title": "账号标识或凭据不正确",
                 "target": "feature.pages.login.ui.body.passwordForm"
               },
               "sources": [
@@ -571,9 +546,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthLocked",
               "code": 60009,
-              "description": "认证已锁定，请稍后再试",
               "show": {
                 "kind": "field",
+                "title": "认证已锁定，请稍后再试",
                 "target": "feature.pages.login.ui.body.passwordForm"
               },
               "sources": [
@@ -584,9 +559,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthEmailTaken",
               "code": 60012,
-              "description": "邮箱已被绑定",
               "show": {
                 "kind": "field",
+                "title": "邮箱已被绑定",
                 "target": "feature.pages.login.ui.body.passwordForm"
               },
               "sources": [
@@ -596,9 +571,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthPhoneTaken",
               "code": 60011,
-              "description": "手机号已被绑定",
               "show": {
                 "kind": "field",
+                "title": "手机号已被绑定",
                 "target": "feature.pages.login.ui.body.passwordForm"
               },
               "sources": [
@@ -608,9 +583,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthUsernameTaken",
               "code": 60010,
-              "description": "登录名已被使用",
               "show": {
                 "kind": "field",
+                "title": "登录名已被使用",
                 "target": "feature.pages.login.ui.body.passwordForm"
               },
               "sources": [
@@ -719,9 +694,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
               "code": 60006,
-              "description": "当前状态不允许该操作",
               "show": {
                 "kind": "toast",
+                "title": "当前状态不允许该操作",
                 "target": "feature.popups.common_toast"
               },
               "sources": [
@@ -732,9 +707,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthEmailInvalid",
               "code": 60014,
-              "description": "邮箱格式不合法",
               "show": {
                 "kind": "field",
+                "title": "邮箱格式不合法",
                 "target": "feature.pages.login.ui.body.codeForm"
               },
               "sources": [
@@ -744,9 +719,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthPhoneInvalid",
               "code": 60013,
-              "description": "手机号格式不合法",
               "show": {
                 "kind": "field",
+                "title": "手机号格式不合法",
                 "target": "feature.pages.login.ui.body.codeForm"
               },
               "sources": [
@@ -756,9 +731,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthVerificationAttemptsExceeded",
               "code": 60018,
-              "description": "验证码尝试次数过多",
               "show": {
                 "kind": "field",
+                "title": "验证码尝试次数过多",
                 "target": "feature.pages.login.ui.body.codeForm"
               },
               "sources": [
@@ -769,9 +744,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthVerificationExpired",
               "code": 60017,
-              "description": "验证码已过期",
               "show": {
                 "kind": "field",
+                "title": "验证码已过期",
                 "target": "feature.pages.login.ui.body.codeForm"
               },
               "sources": [
@@ -782,9 +757,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthVerificationInvalid",
               "code": 60016,
-              "description": "验证码不正确",
               "show": {
                 "kind": "field",
+                "title": "验证码不正确",
                 "target": "feature.pages.login.ui.body.codeForm"
               },
               "sources": [
@@ -796,9 +771,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthVerificationTargetInvalid",
               "code": 60019,
-              "description": "验证目标格式不合法",
               "show": {
                 "kind": "field",
+                "title": "验证目标格式不合法",
                 "target": "feature.pages.login.ui.body.codeForm"
               },
               "sources": [
@@ -809,9 +784,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthEmailTaken",
               "code": 60012,
-              "description": "邮箱已被绑定",
               "show": {
                 "kind": "field",
+                "title": "邮箱已被绑定",
                 "target": "feature.pages.login.ui.body.codeForm"
               },
               "sources": [
@@ -821,9 +796,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthPhoneTaken",
               "code": 60011,
-              "description": "手机号已被绑定",
               "show": {
                 "kind": "field",
+                "title": "手机号已被绑定",
                 "target": "feature.pages.login.ui.body.codeForm"
               },
               "sources": [

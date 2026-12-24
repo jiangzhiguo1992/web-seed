@@ -209,28 +209,6 @@ export const pageMeta = {
       ]
     }
   },
-  "routeCodes": {
-    "10002": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "10006": {
-      "kind": "toast",
-      "target": "feature.popups.common_toast"
-    },
-    "10007": {
-      "kind": "alert",
-      "target": "feature.popups.common_alert"
-    },
-    "60020": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "60021": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    }
-  },
   "actions": [
     {
       "name": "back",
@@ -290,9 +268,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.common.errors.DictionaryNotFound",
               "code": 30001,
-              "description": "字典不存在",
               "show": {
                 "kind": "alert",
+                "title": "字典不存在",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -302,9 +280,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.common.errors.DictionaryCodeTaken",
               "code": 30002,
-              "description": "字典编码已被使用",
               "show": {
                 "kind": "alert",
+                "title": "字典编码已被使用",
                 "target": "feature.popups.common_alert"
               },
               "sources": [

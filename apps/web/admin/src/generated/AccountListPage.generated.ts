@@ -122,9 +122,6 @@ export const pageMeta = {
   "inits": [
     "loadList"
   ],
-  "params": {
-    "default": []
-  },
   "sources": {
     "filters": {
       "actions": [
@@ -241,28 +238,6 @@ export const pageMeta = {
       ]
     }
   },
-  "routeCodes": {
-    "10002": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "10006": {
-      "kind": "toast",
-      "target": "feature.popups.common_toast"
-    },
-    "10007": {
-      "kind": "alert",
-      "target": "feature.popups.common_alert"
-    },
-    "60020": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "60021": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    }
-  },
   "actions": [
     {
       "name": "activate",
@@ -305,9 +280,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
               "code": 60007,
-              "description": "账号已删除",
               "show": {
                 "kind": "toast",
+                "title": "账号已删除",
                 "target": "feature.popups.common_toast"
               },
               "sources": [
@@ -318,9 +293,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
               "code": 60006,
-              "description": "当前状态不允许该操作",
               "show": {
                 "kind": "toast",
+                "title": "当前状态不允许该操作",
                 "target": "feature.popups.common_toast"
               },
               "sources": [
@@ -331,9 +306,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountNotFound",
               "code": 60001,
-              "description": "账号不存在",
               "show": {
                 "kind": "toast",
+                "title": "账号不存在",
                 "target": "feature.popups.common_toast"
               },
               "sources": [
@@ -382,9 +357,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
               "code": 60007,
-              "description": "账号已删除",
               "show": {
                 "kind": "toast",
+                "title": "账号已删除",
                 "target": "feature.popups.common_toast"
               },
               "sources": [
@@ -394,9 +369,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
               "code": 60006,
-              "description": "当前状态不允许该操作",
               "show": {
                 "kind": "toast",
+                "title": "当前状态不允许该操作",
                 "target": "feature.popups.common_toast"
               },
               "sources": [
@@ -406,9 +381,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountNotFound",
               "code": 60001,
-              "description": "账号不存在",
               "show": {
                 "kind": "toast",
+                "title": "账号不存在",
                 "target": "feature.popups.common_toast"
               },
               "sources": [
@@ -418,9 +393,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthEmailTaken",
               "code": 60012,
-              "description": "邮箱已被绑定",
               "show": {
                 "kind": "alert",
+                "title": "邮箱已被绑定",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -430,9 +405,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthPhoneTaken",
               "code": 60011,
-              "description": "手机号已被绑定",
               "show": {
                 "kind": "alert",
+                "title": "手机号已被绑定",
                 "target": "feature.popups.common_alert"
               },
               "sources": [

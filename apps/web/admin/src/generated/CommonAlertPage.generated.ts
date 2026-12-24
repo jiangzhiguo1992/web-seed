@@ -119,9 +119,6 @@ export const pageMeta = {
       }
     ]
   },
-  "returns": {
-    "default": []
-  },
   "sources": {
     "alert": {
       "actions": [
@@ -156,28 +153,6 @@ export const pageMeta = {
           ]
         }
       ]
-    }
-  },
-  "routeCodes": {
-    "10002": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "10006": {
-      "kind": "toast",
-      "target": "feature.popups.common_toast"
-    },
-    "10007": {
-      "kind": "alert",
-      "target": "feature.popups.common_alert"
-    },
-    "60020": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "60021": {
-      "kind": "page",
-      "target": "feature.pages.login"
     }
   },
   "actions": [

@@ -338,28 +338,6 @@ export const pageMeta = {
       ]
     }
   },
-  "routeCodes": {
-    "10002": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "10006": {
-      "kind": "toast",
-      "target": "feature.popups.common_toast"
-    },
-    "10007": {
-      "kind": "alert",
-      "target": "feature.popups.common_alert"
-    },
-    "60020": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "60021": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    }
-  },
   "actions": [
     {
       "name": "back",
@@ -446,9 +424,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
               "code": 60007,
-              "description": "账号已删除",
               "show": {
                 "kind": "alert",
+                "title": "账号已删除",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -459,9 +437,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
               "code": 60006,
-              "description": "当前状态不允许该操作",
               "show": {
                 "kind": "toast",
+                "title": "当前状态不允许该操作",
                 "target": "feature.popups.common_toast"
               },
               "sources": [
@@ -471,9 +449,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountSuspended",
               "code": 60005,
-              "description": "账号已被封禁",
               "show": {
                 "kind": "alert",
+                "title": "账号已被封禁",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -484,9 +462,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthEmailInvalid",
               "code": 60014,
-              "description": "邮箱格式不合法",
               "show": {
                 "kind": "field",
+                "title": "邮箱格式不合法",
                 "target": "feature.pages.account_security.ui.body.emailForm"
               },
               "sources": [
@@ -497,9 +475,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthEmailTaken",
               "code": 60012,
-              "description": "邮箱已被绑定",
               "show": {
                 "kind": "field",
+                "title": "邮箱已被绑定",
                 "target": "feature.pages.account_security.ui.body.emailForm"
               },
               "sources": [
@@ -509,9 +487,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthVerificationTargetInvalid",
               "code": 60019,
-              "description": "验证目标格式不合法",
               "show": {
                 "kind": "field",
+                "title": "验证目标格式不合法",
                 "target": "feature.pages.account_security.ui.body.emailForm"
               },
               "sources": [
@@ -594,9 +572,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
               "code": 60007,
-              "description": "账号已删除",
               "show": {
                 "kind": "alert",
+                "title": "账号已删除",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -607,9 +585,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
               "code": 60006,
-              "description": "当前状态不允许该操作",
               "show": {
                 "kind": "toast",
+                "title": "当前状态不允许该操作",
                 "target": "feature.popups.common_toast"
               },
               "sources": [
@@ -619,9 +597,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountSuspended",
               "code": 60005,
-              "description": "账号已被封禁",
               "show": {
                 "kind": "alert",
+                "title": "账号已被封禁",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -632,9 +610,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthInvalidCredentials",
               "code": 60008,
-              "description": "账号标识或凭据不正确",
               "show": {
                 "kind": "field",
+                "title": "账号标识或凭据不正确",
                 "target": "feature.pages.account_security.ui.body.passwordForm"
               },
               "sources": [
@@ -645,9 +623,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthUsernameTaken",
               "code": 60010,
-              "description": "登录名已被使用",
               "show": {
                 "kind": "field",
+                "title": "登录名已被使用",
                 "target": "feature.pages.account_security.ui.body.passwordForm"
               },
               "sources": [
@@ -657,9 +635,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthWeakPassword",
               "code": 60015,
-              "description": "密码强度不足",
               "show": {
                 "kind": "field",
+                "title": "密码强度不足",
                 "target": "feature.pages.account_security.ui.body.passwordForm"
               },
               "sources": [
@@ -671,9 +649,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthVerificationTargetInvalid",
               "code": 60019,
-              "description": "验证目标格式不合法",
               "show": {
                 "kind": "field",
+                "title": "验证目标格式不合法",
                 "target": "feature.pages.account_security.ui.body.passwordForm"
               },
               "sources": [
@@ -755,9 +733,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
               "code": 60007,
-              "description": "账号已删除",
               "show": {
                 "kind": "alert",
+                "title": "账号已删除",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -768,9 +746,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
               "code": 60006,
-              "description": "当前状态不允许该操作",
               "show": {
                 "kind": "toast",
+                "title": "当前状态不允许该操作",
                 "target": "feature.popups.common_toast"
               },
               "sources": [
@@ -780,9 +758,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountSuspended",
               "code": 60005,
-              "description": "账号已被封禁",
               "show": {
                 "kind": "alert",
+                "title": "账号已被封禁",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -793,9 +771,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthPhoneInvalid",
               "code": 60013,
-              "description": "手机号格式不合法",
               "show": {
                 "kind": "field",
+                "title": "手机号格式不合法",
                 "target": "feature.pages.account_security.ui.body.phoneForm"
               },
               "sources": [
@@ -806,9 +784,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthPhoneTaken",
               "code": 60011,
-              "description": "手机号已被绑定",
               "show": {
                 "kind": "field",
+                "title": "手机号已被绑定",
                 "target": "feature.pages.account_security.ui.body.phoneForm"
               },
               "sources": [
@@ -818,9 +796,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthVerificationTargetInvalid",
               "code": 60019,
-              "description": "验证目标格式不合法",
               "show": {
                 "kind": "field",
+                "title": "验证目标格式不合法",
                 "target": "feature.pages.account_security.ui.body.phoneForm"
               },
               "sources": [
@@ -876,9 +854,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountNotFound",
               "code": 60001,
-              "description": "账号不存在",
               "show": {
                 "kind": "alert",
+                "title": "账号不存在",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -889,9 +867,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.base.errors.CommonForbidden",
               "code": 10003,
-              "description": "无权限",
               "show": {
                 "kind": "alert",
+                "title": "无权限",
                 "target": "feature.popups.common_alert"
               },
               "sources": [

@@ -102,7 +102,7 @@ func TestContractTemplateReworkConstraints(t *testing.T) {
 			t.Fatal(err)
 		}
 		pageInfo := requireField(t, schema.Fields, "info")
-		requireOrder(t, pageInfo.Fields, "routes", "flows", "topics", "exports", "inits")
+		requireOrder(t, pageInfo.Fields, "routes", "topics", "flows", "exports", "inits")
 		sources := requireField(t, schema.Fields, "sources")
 		if _, ok := contractspec.FindField(sources.ItemFields, "schema"); ok {
 			t.Fatalf("%s sources must not keep single schema", typ)

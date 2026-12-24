@@ -124,12 +124,6 @@ const widgetLifecycle: Record<string, { showed?: string; hided?: string; refresh
 export const pageMeta = {
   "id": "feature.pages.attachment_upload",
   "inits": [],
-  "params": {
-    "default": []
-  },
-  "returns": {
-    "default": []
-  },
   "sources": {
     "form": {
       "actions": [
@@ -249,28 +243,6 @@ export const pageMeta = {
       "permissions": [
         "platform.rbac.permissions.attachmentCreate"
       ]
-    }
-  },
-  "routeCodes": {
-    "10002": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "10006": {
-      "kind": "toast",
-      "target": "feature.popups.common_toast"
-    },
-    "10007": {
-      "kind": "alert",
-      "target": "feature.popups.common_alert"
-    },
-    "60020": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "60021": {
-      "kind": "page",
-      "target": "feature.pages.login"
     }
   },
   "actions": [
@@ -415,9 +387,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.common.errors.AttachmentInvalid",
               "code": 30010,
-              "description": "附件字段不合法",
               "show": {
                 "kind": "field",
+                "title": "附件字段不合法",
                 "target": "feature.pages.attachment_upload.ui.body.uploadForm"
               },
               "sources": [
@@ -429,9 +401,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.common.errors.AttachmentObjectKeyTaken",
               "code": 30008,
-              "description": "对象 key 已被占用",
               "show": {
                 "kind": "field",
+                "title": "对象 key 已被占用",
                 "target": "feature.pages.attachment_upload.ui.body.uploadForm"
               },
               "sources": [
@@ -442,9 +414,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.common.errors.AttachmentOwnerInvalid",
               "code": 30009,
-              "description": "附件所有者不存在或不可用",
               "show": {
                 "kind": "field",
+                "title": "附件所有者不存在或不可用",
                 "target": "feature.pages.attachment_upload.ui.body.uploadForm"
               },
               "sources": [

@@ -230,6 +230,8 @@ func (c *Checker) rulef(rule, format string, args ...any) {
 
 func (c *Checker) run() {
 	c.rawFlowOpsCache = nil
+	c.topicsLoaded = false
+	c.topicRegistry = nil
 	c.operationClosureCache = nil
 	c.operationSourcesCache = nil
 	c.featureFlowsCache = nil

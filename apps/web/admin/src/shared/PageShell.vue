@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { Component } from 'vue'
-import { pageLoaders, pageRoutes } from '../generated/page-registry'
+import { pageLoaders, pageRouteCodes, pageRoutes } from '../generated/page-registry'
 import { apiError } from '../generated/errors'
-import type { PageAction, PageMeta, PageStep, PageStepInput } from '../generated/page-types'
+import type { PageAction, PageErrorShow, PageMeta, PageStep, PageStepInput } from '../generated/page-types'
 import { openCommonToast } from './common-toast'
 import { openCommonAlert } from './common-alert'
 import { pageFromPath, pagePath, pageRouteFromPath, routePath, type PageRefresh } from './page-route'
@@ -438,12 +438,12 @@ function errorCode(error: unknown): string {
   return typeof code === 'string' && code !== '' ? code : 'platform.errors.base.errors.CommonInternal'
 }
 
-function handleError(step: PageStep, error: unknown, pageID: string | undefined, meta?: PageMeta) {
+function handleError(step: PageStep, error: unknown, pageID: string | undefined) {
   const code = errorCode(error)
   let show = step.errors?.find((item) => item.error === code)?.show
   if (!show) {
     const bizCode = apiError(code)?.bizCode
-    if (bizCode !== undefined) show = meta?.routeCodes?.[String(bizCode)]
+    if (bizCode !== undefined) show = (pageRouteCodes as Record<string, PageErrorShow>)[String(bizCode)]
   }
   const kind = show?.kind ?? 'toast'
   const message = apiError(code)?.message ?? code
@@ -475,7 +475,7 @@ async function dispatchTopic(topic: string, payload: Record<string, unknown>) {
     for (const target of [entry.value, dialogEntry.value]) {
       if (!target) continue
       for (const ref of target.meta.topics ?? []) {
-        if (ref.id !== topic) continue
+        if (ref.topic !== topic) continue
         await runAction(target, ref.consumer, undefined, undefined, payload)
       }
     }
@@ -631,7 +631,7 @@ async function executeAction(source: LoadedPage, action: PageAction, pageID: str
     }
     return result
   } catch (error) {
-    if (currentStep) handleError(currentStep, error, pageID, pageID ? loaded.value[pageID]?.meta : undefined)
+    if (currentStep) handleError(currentStep, error, pageID)
     else openCommonToast(String(error), 'error')
   }
 }

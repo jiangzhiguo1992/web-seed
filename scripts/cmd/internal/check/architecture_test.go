@@ -45,7 +45,7 @@ var sharedFiles = map[string]bool{
 	"feature_check.go": true, "feature_flows_check.go": true,
 	"widget_interface.go": true,
 	"widget_renderers.go": true,
-	"feature_refs.go":     true, "feature_topics.go": true, "widget_registry.go": true, "clients.go": true, "flow_ops.go": true, "async.go": true, "platform_inits.go": true,
+	"feature_topics.go":   true, "feature_shared.go": true, "feature_sources.go": true, "feature_actions.go": true, "feature_steps.go": true, "feature_widgets.go": true, "widget_registry.go": true, "clients.go": true, "flow_ops.go": true, "async.go": true, "platform_inits.go": true,
 }
 
 // TestCheckerFilesAreClassified 防止新增 checker 文件绕过领域归属。

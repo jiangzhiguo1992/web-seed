@@ -109,9 +109,6 @@ export const pageMeta = {
   "inits": [
     "loadCurrent"
   ],
-  "params": {
-    "default": []
-  },
   "sources": {
     "current": {
       "actions": [
@@ -172,28 +169,6 @@ export const pageMeta = {
       "returns": [
         "result"
       ]
-    }
-  },
-  "routeCodes": {
-    "10002": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "10006": {
-      "kind": "toast",
-      "target": "feature.popups.common_toast"
-    },
-    "10007": {
-      "kind": "alert",
-      "target": "feature.popups.common_alert"
-    },
-    "60020": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "60021": {
-      "kind": "page",
-      "target": "feature.pages.login"
     }
   },
   "actions": [

@@ -14,7 +14,6 @@ const renderWidget = (widget: string, attrs?: Record<string, unknown> | null, ch
 }
 
 const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; control: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "summary": { label: "页面标题", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: false, default: null },
 }
 
 const fieldSourceKeys: Record<string, string> = {
@@ -111,37 +110,12 @@ export const pageMeta = {
       }
     ]
   },
-  "returns": {
-    "default": []
-  },
   "operations": {
     "feature.flows.account.operations.delete": {
       "http": "cap.protocols.http.account.paths.admin.v1.account/{id}.delete",
       "permissions": [
         "platform.rbac.permissions.accountDelete"
       ]
-    }
-  },
-  "routeCodes": {
-    "10002": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "10006": {
-      "kind": "toast",
-      "target": "feature.popups.common_toast"
-    },
-    "10007": {
-      "kind": "alert",
-      "target": "feature.popups.common_alert"
-    },
-    "60020": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "60021": {
-      "kind": "page",
-      "target": "feature.pages.login"
     }
   },
   "actions": [
@@ -180,9 +154,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountAlreadyDeleted",
               "code": 60007,
-              "description": "账号已删除",
               "show": {
                 "kind": "alert",
+                "title": "账号已删除",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -192,9 +166,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
               "code": 60006,
-              "description": "当前状态不允许该操作",
               "show": {
                 "kind": "alert",
+                "title": "当前状态不允许该操作",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -204,9 +178,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountNotFound",
               "code": 60001,
-              "description": "账号不存在",
               "show": {
                 "kind": "alert",
+                "title": "账号不存在",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -216,9 +190,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthEmailTaken",
               "code": 60012,
-              "description": "邮箱已被绑定",
               "show": {
                 "kind": "alert",
+                "title": "邮箱已被绑定",
                 "target": "feature.popups.common_alert"
               },
               "sources": [
@@ -228,9 +202,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AuthPhoneTaken",
               "code": 60011,
-              "description": "手机号已被绑定",
               "show": {
                 "kind": "alert",
+                "title": "手机号已被绑定",
                 "target": "feature.popups.common_alert"
               },
               "sources": [

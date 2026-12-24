@@ -6,11 +6,8 @@ import (
 
 // topicInfo 是 feature.topics 中一个 topic 的发布者/订阅者索引。
 type topicInfo struct {
-	ID              string
 	Payload         map[string]string
 	PayloadRequired map[string]bool
-	Publishers      []string
-	Subscribers     []string
 }
 
 // featureTopicsPath 返回 feature.topics 的唯一实例路径；路径来自 _meta targets。
@@ -42,11 +39,8 @@ func (c *Checker) loadTopics() map[string]*topicInfo {
 			continue
 		}
 		out[id] = &topicInfo{
-			ID:              id,
 			Payload:         map[string]string{},
 			PayloadRequired: map[string]bool{},
-			Publishers:      stringList(item["publishers"]),
-			Subscribers:     stringList(item["subscribers"]),
 		}
 		for _, rawField := range asList(item["payload"]) {
 			field, _ := asMap(rawField)

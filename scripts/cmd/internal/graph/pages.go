@@ -442,7 +442,7 @@ func renderPageRefList(header, key string, refs []PageRef) []string {
 	lines := []string{header + ":"}
 	for _, ref := range refs {
 		if key == "target" {
-			lines = append(lines, fmt.Sprintf("      - { action: %s, target: %s }", ref.Value, ref.Target))
+			lines = append(lines, fmt.Sprintf("      - { target: %s, action: %s }", ref.Target, ref.Value))
 			continue
 		}
 		v := ""

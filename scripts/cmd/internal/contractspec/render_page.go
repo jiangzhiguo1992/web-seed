@@ -27,8 +27,8 @@ type pageFileScaffold struct {
 
 type pageInfoScaffold struct {
 	Name    string             `yaml:"name"`
-	Params  map[string][]any   `yaml:"params"`
-	Returns map[string][]any   `yaml:"returns"`
+	Params  map[string][]any   `yaml:"params,omitempty"`
+	Returns map[string][]any   `yaml:"returns,omitempty"`
 	Routes  pageRoutesScaffold `yaml:"routes"`
 	Flows   []string           `yaml:"flows"`
 	Topics  []string           `yaml:"topics"`
@@ -272,8 +272,6 @@ func RenderPagePreset(s *Schema, preset, name, summary string, clients ...string
 		DoNot:         []string{fmt.Sprintf("TODO: %s 实例级负向约束", name)},
 		Info: pageInfoScaffold{
 			Name:    upperCamel(name) + "Page",
-			Params:  map[string][]any{"default": {}},
-			Returns: map[string][]any{},
 			Exports: []string{},
 			Topics:  content.Topics,
 			Inits:   content.Inits,
@@ -413,7 +411,6 @@ func pageScaffold(preset, name, fileID string) (*pageScaffoldContent, error) {
 	title := func() {
 		body(pageWidgetScaffold{
 			ID: "titleCopy", Summary: "标题", Widget: "_widgets.display.text.variants.body",
-			Bind: []string{"info.params.default"},
 		})
 	}
 	readField := func(name string) pageSourceFieldScaffold {
@@ -514,7 +511,7 @@ func pageScaffold(preset, name, fileID string) (*pageScaffoldContent, error) {
 		body(pageWidgetScaffold{ID: "activityTimeline", Summary: "活动流", Widget: "_widgets.display.timeline.variants.default", Bind: []string{"sources.events"}})
 		load("events", "ui.body.activityTimeline", []string{"id"}, readField("id"))
 	case "dialog":
-		body(pageWidgetScaffold{ID: "dialogTitle", Summary: "标题", Widget: "_widgets.display.text.variants.body", Bind: []string{"info.params.default"}})
+		body(pageWidgetScaffold{ID: "dialogTitle", Summary: "标题", Widget: "_widgets.display.text.variants.body"})
 		add("footer", pageWidgetScaffold{ID: "cancelBtn", Summary: "关闭", Widget: "_widgets.action.button.variants.secondary", Bind: []string{}, Triggers: []pageTriggerScaffold{{Event: "click", Action: actionID("cancel"), Summary: "关闭"}}})
 		c.Actions["cancel"] = pageActionScaffold{
 			Summary: "关闭", Params: []pageParamScaffold{}, Returns: []pageReturnScaffold{},

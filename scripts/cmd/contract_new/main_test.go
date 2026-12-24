@@ -454,17 +454,14 @@ stability: draft
 do_not: ["page"]
 info:
   name: ScaffoldPage
-  params:
-    default: []
-  returns: {}
   routes:
     entry: []
     exit: []
     pages: []
     iframes: []
     popups: []
-  flows: []
   topics: []
+  flows: []
   exports: []
   inits:
     - feature.pages.scaffold.actions.load
@@ -493,7 +490,6 @@ ui:
       summary: "标题"
       kind: display
       widget: _widgets.display.text.variants.body
-      bind: [ info.params.default ]
 sources: {}
 actions:
   load:
@@ -779,17 +775,14 @@ stability: draft
 do_not: ["page"]
 info:
   name: ScaffoldPage
-  params:
-    default: []
-  returns: {}
   routes:
     entry: []
     exit: []
     pages: []
     iframes: []
     popups: []
-  flows: []
   topics: []
+  flows: []
   exports: []
   inits:
     - feature.pages.scaffold.actions.load
@@ -818,7 +811,6 @@ ui:
       summary: "标题"
       kind: display
       widget: _widgets.display.text.variants.body
-      bind: [ info.params.default ]
 sources: {}
 actions:
   load:

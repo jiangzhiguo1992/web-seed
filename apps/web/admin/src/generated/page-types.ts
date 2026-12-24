@@ -32,13 +32,13 @@ export type PageStepAsync = {
 
 export type PageErrorShow = {
   kind: 'page' | 'iframes' | 'alert' | 'field' | 'toast'
+  title?: string
   target: string
 }
 
 export type PageError = {
   error: string
   code?: number
-  description: string
   show: PageErrorShow
   sources: readonly string[]
 }
@@ -83,7 +83,7 @@ export type PageWidgetLifecycle = {
 }
 
 export type PageTopic = {
-  id: string
+  topic: string
   consumer: string
 }
 
@@ -153,6 +153,5 @@ export type PageMeta = {
   widgetVisibility?: Readonly<Record<string, string>>
   widgetEnable?: Readonly<Record<string, string>>
   widgetLifecycle?: Readonly<Record<string, PageWidgetLifecycle>>
-  routeCodes?: Readonly<Record<string, PageErrorShow>>
   actions: readonly PageAction[]
 }

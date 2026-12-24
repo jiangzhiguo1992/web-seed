@@ -91,15 +91,15 @@ actions: {}
 	}
 }
 
-func TestRenderPageRefsUsesActionTargetOrder(t *testing.T) {
+func TestRenderPageRefsUsesTargetActionOrder(t *testing.T) {
 	lines := renderPageRefsBlock(PageRefs{
 		Pages:  []PageRef{{Target: "feature.pages.dialog", Value: "feature.pages.host.actions.open.steps.open"}},
 		Popups: []PageRef{{Target: "feature.popups.confirm", Value: "feature.pages.host.actions.open.steps.open_confirm"}},
 	})
 	got := strings.Join(lines, "\n")
 	for _, want := range []string{
-		"- { action: feature.pages.host.actions.open.steps.open, target: feature.pages.dialog }",
-		"- { action: feature.pages.host.actions.open.steps.open_confirm, target: feature.popups.confirm }",
+		"- { target: feature.pages.dialog, action: feature.pages.host.actions.open.steps.open }",
+		"- { target: feature.popups.confirm, action: feature.pages.host.actions.open.steps.open_confirm }",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
@@ -115,8 +115,6 @@ func TestRenderPageRefsUsesActionTargetOrder(t *testing.T) {
 func TestApplyPageRefsFollowsInitsWithTypedLists(t *testing.T) {
 	src := []byte(`info:
   name: HostPage
-  params: {}
-  returns: {}
   inits: []
 
 ui:
@@ -131,15 +129,13 @@ ui:
 	}
 	want := `info:
   name: HostPage
-  params: { }
-  returns: { }
   inits: [ ]
   routes:
     entry:
       - { action: feature.pages.host.actions.open.steps.open, value: default }
     exit: [ ]
     pages:
-      - { action: feature.pages.host.actions.open.steps.open, target: feature.pages.dialog }
+      - { target: feature.pages.dialog, action: feature.pages.host.actions.open.steps.open }
     iframes: [ ]
     popups: [ ]
 

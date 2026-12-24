@@ -9,7 +9,7 @@
 | `routes.yaml` | 按 client 分组的四类静态路由：`index` / `pages` / `iframes` / `popups`，以及 `redirects`、`not_found` 与公共业务码统一视图处理 `codes` |
 | `pages/*.yaml` | 顶层路由页面容器：`info`、`ui` 五槽位、`sources`、`actions` |
 | `iframes/*.yaml`、`popups/*.yaml` | 嵌入框架与弹窗/抽屉容器：与 page 共用 `info`、`sources`、`actions` 模型，`ui` 是 widget 列表 |
-| `topics.yaml` | 全局 topic：payload、publishers（写回）、subscribers（手写订阅事实）；容器 `info.topics` 由 gen-graph 写回 |
+| `topics.yaml` | 全局 topic：payload、publishers / subscribers（均由 gen-graph 写回）；容器 `info.topics` 的 `list<{topic,consumer}>` 是手写订阅事实第一真相源 |
 | `widgets.yaml` | `group → widget → variant → [完整 widget 路径]` 使用注册表（由 `gen-widget-usage` 生成） |
 | `flows/*.yaml` | 业务 `operations`（params/returns/steps）、`info`（业务名/三类容器引用/协议/导出）、`rules` |
 
@@ -30,7 +30,7 @@ container.info.flows ──────────────────> 引
 container.widget.bind ──────────────────> sources.<sourceKey> 或 info.params/returns.<signature> 完整路径
 container.sources.<key>.schemas[] ────────> 来源类型与递归字段树（支持 fields 嵌套）
 container.info.routes ──────────────────> entry/exit/pages/iframes/popups（gen-graph 写回；含 alert/toast 错误引用入口）
-container.info.topics ─────────────────> feature.topics.broadcasts[].subscribers 归属本容器的 topic 全限定 ID（gen-graph 写回）
+container.info.topics ─────────────────> feature.topics.broadcasts[].subscribers 与 action.used_by（gen-graph 写回；info.topics 是手写第一真相源）
 steps.broadcasts ───────────────────────> topics.yaml publishers（gen-graph 写回）
 flows.rules[].used_by ──────────────────> flow step（gen-graph 写回）
 ```
@@ -48,11 +48,9 @@ stability: draft
 do_not: ["x"]
 info:
   name: AccountListPage
-  params: {}
-  returns: {}
   routes: { entry: [], exit: [], pages: [], iframes: [], popups: [] }
-  flows: []
-  topics: []
+  topics: [ ]
+  flows: [ ]
   exports: []
   inits: [feature.pages.account_list.actions.loadList]
 ui:
@@ -66,7 +64,6 @@ ui:
       summary: "标题"
       kind: display
       widget: _widgets.display.text.variants.body
-      bind: [ info.params.default ]
 sources: { }
 actions:
   loadList:
@@ -88,16 +85,16 @@ actions:
 
 - `info.name` 是 TS 页面组件名（PascalCase 且以 `Page` 结尾），不再与文件 stem 相同；文件 ID 仍由文件 stem 派生；flow 的 `info.name` 是 PascalCase 业务名（位于 `info.pages` 前，不带统一后缀，跨全部 flow 唯一）。
 - action key 与 flow operation id 一律 lowerCamelCase，不再用 `_` 前缀区分是否 export；`export` 字段单独表达导出语义。`owner_client` 必须是 `platform.registry.clients` 中登记的 client，并与路由挂载 client 一致。
-- `info.params` / `info.returns`：按签名分组的 KV。`ui` 的进入/退出签名通过 `views` 的 input/output id 匹配。
-- `info` 字段顺序为 `name → deprecated → params → returns → routes → flows → topics → exports → inits`；`info.flows` 是引用的 flow step 完整 ID 列表（与 flows.info.exports 对账），`info.topics` 是 topic 全限定 ID 的 `list<string>`，两者都是 gen-graph 写回字段；`info.inits` 是容器挂载时执行的动作完整 ID。
-- `info.routes` 是五张生成表：`entry[{action,value}]`、`exit[{action,value}]`、`pages/iframes/popups[{action,target}]`。由 `gen-graph` 从全部容器的 `views` 步骤（含 errors.show 的 alert/toast 入口）、根路由与 not_found 计算后写回，禁止手写漂移。
+- `info.params` / `info.returns`：按签名分组的 KV，没有参数 / 返回值时**省略整个字段**（不写空的 `default: []`）。`ui` 的进入/退出签名通过 `views` 的 input/output id 匹配。
+- `info` 字段顺序为 `name → deprecated → params → returns → routes → topics → flows → exports → inits`；`info.topics` 是手写的 `list<{topic,consumer}>`（`topic` 为完整 topic ID，`consumer` 为本容器动作完整 ID），是订阅事实第一真相源；`info.flows` 是引用的 flow step 完整 ID 列表（与 flows.info.exports 对账，由 gen-graph 写回）；`info.inits` 是容器挂载时执行的动作完整 ID。
+- `info.routes` 是五张生成表：`entry[{action,value}]`、`exit[{action,value}]`、`pages/iframes/popups[{target,action}]`（target 在 action 前）。由 `gen-graph` 从全部容器的 `views` 步骤（含 errors.show 的 alert/toast 入口）、根路由与 not_found 计算后写回，禁止手写漂移。
 
 ### 3.2 sources 与 bind
 
 - `sources.<key>.schemas` 是 `list<object>`，每项为 `{type, fields}`，用于承载一个来源可以绑定的多个对象与多个类型；`sources.<key>.actions[]` = `{kind, action}`，`kind: by_returns` 整体取动作返回值对账，`kind: to_params` 作为动作入参对账，不再声明 `field`。
 - `schemas[].fields[]` 为 `{id, description, value, type, nullable, default?, edit?, validation?, autocomplete?, secret?, fields?}`（`id` 在 `description` 前）。`value` 必须由所属 `schemas.type` 的值加 `.` 再拼该类型真实存在的字段路径构成，支持逐级字段与数组段（如 `items[].id`）；结构化（object/list/set/array/map）字段可在其 `fields` 下递归列出子字段，子字段 `value` 仍使用同一 schema.type 起算的完整路径。字段 `type`、`nullable` 必须与 `value` 指向的来源字段兼容。
 - `fields[].description` 是业务语义软约束描述；`edit: true` 的字段必须声明非空 `validation`，用自然语言写清校验内容，不能写表达式或伪代码，并且必须被 step 输入以 `params.<id>` 消费。
-- `widget.bind` 是完整数据路径列表，仅允许 `sources.<sourceKey>` 或 `info.params.<signature>` / `info.returns.<signature>`；`sources.<key>.widgets` 必须与绑定 `sources.<key>` 的 widget 完整路径双向精确一致。`sources.<key>.widgets` 在 YAML 中保持单行 `[]` 展示。`sources.<key>.actions` 对应动作的 used_by 必须包含该 `widgets` 路径集合。
+- `widget.bind` 是组件要展示的数据路径列表，仅允许 `sources.<sourceKey>` 或 `info.params.<signature>` / `info.returns.<signature>`；`sources.<key>.widgets` 必须与绑定 `sources.<key>` 的 widget 完整路径双向精确一致。`sources.<key>.widgets` 在 YAML 中保持单行 `[]` 展示。`sources.<key>.actions` 只校验数据链参数方向，不校验 action 引用，也不推导 `used_by`：`kind=by_returns` 时 action.returns 的每项必须能在 sources.schemas 找到对应类型（schemas 可以更多）；`kind=to_params` 时 action.params 必须包含 sources.schemas 的全部顶层字段（params 可以更多）。`display.text` 是静态文案，使用 summary 展示，无需 bind。
 
 ### 3.3 ui 与 widget
 
@@ -114,7 +111,7 @@ actions:
 - `async` = `{open: bool, goto?: string}`：`open: true` 时同步流程仍按 `goto` 继续；异步完成转 `async.goto`（省略或 `$end` 表示结束），`async.goto` 必须指向后续 step 或 `$end`。
 - 页面 `when` 分支为 `{inputs: list<string>,description,goto}`，`inputs` 每项都必须在本步 `input` 中声明，可同时判断多个输入值；`description` 是触发条件的业务描述（软约束，不是表达式）；flow 与 cap.services 的 when 同形。
 - 页面动作不再支持 `kind=perm` 或 `permissions`；权限由 flow step 的 `permissions` 与 `platform.rbac.requirements.flows` 双向对齐。
-- `steps[].errors` 为 `{error, code?, description, show, sources}`（description 在 show 前）；`show` 为 `{kind, target}`，`kind` ∈ `page|iframes|alert|field|toast`：page/iframes 指向对应容器 ID，alert 固定指向 `feature.popups.common_alert`，toast 固定指向 `feature.popups.common_toast`，field 指向本容器 widget 全路径；`sources` 必须指向实际产生该错误的 flow step（字符串 stepRef），错误码必须已声明；operations 的错误覆盖 operation 的错误闭包。`feature.routes.codes` 当前登记 10002（未认证）→ 登录页、10006（限流）→ 通用轻提示、10007（服务端错误）→ 通用提示框、60020/60021（令牌无效/过期）→ 登录页；命中这些公共业务码的容器 errors 必须移除，对账错误闭包时自动过滤，运行时由 PageShell 根据 pageMeta.routeCodes 执行统一的 page/alert/toast 视图处理。
+- `steps[].errors` 为 `{error, code?, show, sources}`；`show` 为 `{kind, title, target}`（title 在 kind 后），`kind` ∈ `page|iframes|alert|field|toast`：page/iframes 指向对应容器 ID，alert 固定指向 `feature.popups.common_alert`，toast 固定指向 `feature.popups.common_toast`，field 指向本容器 widget 全路径；`sources` 必须指向实际产生该错误的 flow step（字符串 stepRef），错误码必须已声明；operations 的错误覆盖 operation 的错误闭包。`feature.routes.codes` 当前登记 10002（未认证）→ 登录页、10006（限流）→ 通用轻提示、10007（服务端错误）→ 通用提示框、60020/60021（令牌无效/过期）→ 登录页；命中这些公共业务码的容器 errors 必须移除，对账错误闭包时自动过滤，运行时由 PageShell 根据 pageMeta.routeCodes 执行统一的 page/alert/toast 视图处理。
 - 每个 action 必须被 trigger、init、topic、生命周期等引用，且 binding 与 `used_by` 由 checker/gen-graph 精确对账。
 - 所有 toast 类展示统一调用 `feature.popups.common_toast`（自动消失、可叠加）；alert 类提示统一引用 `feature.popups.common_alert`（不自动消失，用户主动 close）；页面/iframe/popup 不得直接把 alert/toast 作为 UI widget 渲染，也不得直接渲染 `_widgets.feedback.toast`。
 
@@ -169,5 +166,5 @@ rules:
 
 - 不定义组件样式、间距、颜色与像素坐标；只定义 widget 类型、事件、变体和区域。
 - 不在 feature 契约引用 `data.tables` / `data.queries` / `data.storage`。
-- 不手写 `used_by`、`exports`、`routes`、`publishers`、`subscribers` 等生成字段。
+- 不手写 `used_by`、`exports`、`flows`、`routes`、`publishers`、`subscribers` 等生成字段；`info.topics` 是手写订阅事实第一真相源。
 - 不复制 service 内部 query/table 链到 flow；flow 只通过 operation/step/protocol 引用协议与规则。

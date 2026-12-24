@@ -242,28 +242,6 @@ export const pageMeta = {
       "refreshed": "feature.pages.attachment_list.actions.loadList"
     }
   },
-  "routeCodes": {
-    "10002": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "10006": {
-      "kind": "toast",
-      "target": "feature.popups.common_toast"
-    },
-    "10007": {
-      "kind": "alert",
-      "target": "feature.popups.common_alert"
-    },
-    "60020": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "60021": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    }
-  },
   "actions": [
     {
       "name": "back",
@@ -300,9 +278,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.common.errors.AttachmentIllegalTransition",
               "code": 30011,
-              "description": "当前状态不允许该操作",
               "show": {
                 "kind": "toast",
+                "title": "当前状态不允许该操作",
                 "target": "feature.popups.common_toast"
               },
               "sources": [
@@ -312,9 +290,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.common.errors.AttachmentNotFound",
               "code": 30007,
-              "description": "附件不存在",
               "show": {
                 "kind": "toast",
+                "title": "附件不存在",
                 "target": "feature.popups.common_toast"
               },
               "sources": [

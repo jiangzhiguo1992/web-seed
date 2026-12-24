@@ -106,9 +106,6 @@ const widgetLifecycle: Record<string, { showed?: string; hided?: string; refresh
 export const pageMeta = {
   "id": "feature.pages.account_create",
   "inits": [],
-  "params": {
-    "default": []
-  },
   "sources": {
     "form": {
       "actions": [
@@ -165,28 +162,6 @@ export const pageMeta = {
       "permissions": [
         "platform.rbac.permissions.accountCreate"
       ]
-    }
-  },
-  "routeCodes": {
-    "10002": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "10006": {
-      "kind": "toast",
-      "target": "feature.popups.common_toast"
-    },
-    "10007": {
-      "kind": "alert",
-      "target": "feature.popups.common_alert"
-    },
-    "60020": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "60021": {
-      "kind": "page",
-      "target": "feature.pages.login"
     }
   },
   "actions": [
@@ -270,9 +245,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountNicknameInvalid",
               "code": 60004,
-              "description": "昵称长度不合法",
               "show": {
                 "kind": "field",
+                "title": "昵称长度不合法",
                 "target": "feature.pages.account_create.ui.body.createForm"
               },
               "sources": [
@@ -284,9 +259,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountNumberInvalid",
               "code": 60003,
-              "description": "账号编号格式不合法",
               "show": {
                 "kind": "field",
+                "title": "账号编号格式不合法",
                 "target": "feature.pages.account_create.ui.body.createForm"
               },
               "sources": [
@@ -298,9 +273,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountNumberTaken",
               "code": 60002,
-              "description": "账号编号已被使用",
               "show": {
                 "kind": "field",
+                "title": "账号编号已被使用",
                 "target": "feature.pages.account_create.ui.body.createForm"
               },
               "sources": [
@@ -310,9 +285,9 @@ export const pageMeta = {
             },
             {
               "error": "platform.errors.account.errors.AccountUserIdInvalid",
-              "description": "关联用户 ID 格式不合法",
               "show": {
                 "kind": "field",
+                "title": "关联用户 ID 格式不合法",
                 "target": "feature.pages.account_create.ui.body.createForm"
               },
               "sources": [
@@ -322,9 +297,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.account.errors.AccountIllegalTransition",
               "code": 60006,
-              "description": "当前状态不允许该操作",
               "show": {
                 "kind": "toast",
+                "title": "当前状态不允许该操作",
                 "target": "feature.popups.common_toast"
               },
               "sources": [

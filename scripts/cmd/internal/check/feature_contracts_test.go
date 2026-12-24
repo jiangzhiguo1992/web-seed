@@ -86,12 +86,12 @@ func TestFeatureContractHardGates(t *testing.T) {
 
 func TestFeatureReverseDestructiveGuards(t *testing.T) {
 	t.Parallel()
-	t.Run("source schema must cover every required action param", func(t *testing.T) {
+	t.Run("to_params action must declare every source schema field", func(t *testing.T) {
 		errs := mutateFeatureRepo(t, []featureMutation{
-			{"contracts/features/pages/login.yaml", "          - { id: password, description: \"密码\", value: cap.services.auth.schemas.LoginInput.password, type: _types.basics.string, nullable: true, edit: true, validation: \"可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。\", autocomplete: current-password, secret: true }\n", ""},
+			{"contracts/features/pages/login.yaml", "      - { id: password, type: _types.basics.string, nullable: true, description: \"表单字段 password\" }\n", ""},
 		})
 		joined := strings.Join(errs, "\n")
-		want := "schemas are missing required action param password"
+		want := "field password is not declared by action feature.pages.login.actions.submit params"
 		if !strings.Contains(joined, want) {
 			t.Fatalf("expected %q, got:\n%s", want, joined)
 		}
@@ -274,8 +274,8 @@ func TestFeaturePageSchemaReworkEnforcement(t *testing.T) {
 		},
 		{
 			"contracts/features/pages/not_found.yaml",
-			"    - id: titleCopy\n      summary: \"404 提示标题\"\n      kind: display\n      widget: _widgets.display.text.variants.body\n      bind: [ info.params.default ]\n",
-			"    - id: titleCopy\n      summary: \"404 提示标题\"\n      kind: display\n      widget: _widgets.display.text.variants.body\n      bind: [ info.params.default ]\n      container:\n        layout: _widgets.page.page.variants.default\n        scroll: none\n        overflow: clip\n        stretch: false\n      children:\n        - id: extraCopy\n          summary: \"附加提示\"\n          kind: display\n          widget: _widgets.display.text.variants.body\n          bind: [ info.params.default ]\n",
+			"    - id: titleCopy\n      summary: \"404 提示标题\"\n      kind: display\n      widget: _widgets.display.text.variants.body\n",
+			"    - id: titleCopy\n      summary: \"404 提示标题\"\n      kind: display\n      widget: _widgets.display.text.variants.body\n      container:\n        layout: _widgets.page.page.variants.default\n        scroll: none\n        overflow: clip\n        stretch: false\n      children:\n        - id: extraCopy\n          summary: \"附加提示\"\n          kind: display\n          widget: _widgets.display.text.variants.body\n          bind: [ info.params.default ]\n",
 		},
 	}
 	errs := mutateFeatureRepo(t, mutations)

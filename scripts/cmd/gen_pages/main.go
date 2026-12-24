@@ -30,10 +30,6 @@ type pageFile struct {
 	Display pageDisplay           `yaml:"-"`
 	// ContainerFamily 是 feature.pages / feature.iframes / feature.popups。
 	ContainerFamily string `yaml:"-"`
-	// TopicMeta 是 pageMeta 下发给运行时的 {id,consumer} 视图，由 topics.yaml 的 subscribers 推导。
-	TopicMeta []pageTopic `yaml:"-"`
-	// RouteCodes 是 feature.routes.codes 下发给运行时的公共业务码统一视图处理映射。
-	RouteCodes map[string]pageErrorShow `yaml:"-"`
 }
 
 // pageDisplay 是字段格式化使用的项目级 locale/timezone，来源是 contracts/project.yaml。
@@ -47,6 +43,7 @@ type pageInfo struct {
 	Summary string                     `yaml:"summary"`
 	Params  map[string][]pageInfoParam `yaml:"params"`
 	Returns map[string][]pageReturn    `yaml:"returns"`
+	Topics  []pageTopic                `yaml:"topics"`
 	Inits   []string                   `yaml:"inits"`
 }
 
@@ -58,7 +55,7 @@ type pageInfoParam struct {
 }
 
 type pageTopic struct {
-	ID       string `yaml:"id" json:"id"`
+	Topic    string `yaml:"topic" json:"topic"`
 	Consumer string `yaml:"consumer" json:"consumer"`
 }
 
@@ -255,15 +252,15 @@ type pageWhenBranch struct {
 
 type pageErrorShow struct {
 	Kind   string `yaml:"kind" json:"kind"`
+	Title  string `yaml:"title,omitempty" json:"title,omitempty"`
 	Target string `yaml:"target" json:"target"`
 }
 
 type pageError struct {
-	Error       string        `yaml:"error" json:"error"`
-	Code        int           `yaml:"code,omitempty" json:"code,omitempty"`
-	Description string        `yaml:"description" json:"description"`
-	Show        pageErrorShow `yaml:"show" json:"show"`
-	Sources     []string      `yaml:"sources" json:"sources"`
+	Error   string        `yaml:"error" json:"error"`
+	Code    int           `yaml:"code,omitempty" json:"code,omitempty"`
+	Show    pageErrorShow `yaml:"show" json:"show"`
+	Sources []string      `yaml:"sources" json:"sources"`
 }
 
 type pageFilter struct {
@@ -435,7 +432,12 @@ func main() {
 		fmt.Fprintln(os.Stderr, "gen_pages:", err)
 		os.Exit(1)
 	}
-	files = append(files, renderPageRegistry(files), renderPageTypes(), renderPageRedirects(redirects))
+	routeCodes, err := loadPageRouteCodes(*root)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "gen_pages:", err)
+		os.Exit(1)
+	}
+	files = append(files, renderPageRegistry(files, routeCodes), renderPageTypes(), renderPageRedirects(redirects))
 	stale, err := stalePageRenderers(*root, files)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "gen_pages:", err)

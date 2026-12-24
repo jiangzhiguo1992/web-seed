@@ -103,7 +103,7 @@ func TestRenderPageRegistrySortsRoutesBySpecificity(t *testing.T) {
 		{PageID: "feature.pages.dynamic", RouteID: "feature.routes.admin.dynamic", RoutePath: "/account/:id"},
 		{PageID: "feature.pages.static", RouteID: "feature.routes.admin.static", RoutePath: "/account/new"},
 		{PageID: "feature.pages.deeper", RouteID: "feature.routes.admin.deeper", RoutePath: "/account/:id/edit"},
-	})
+	}, nil)
 	body := string(out.Body)
 	body = body[strings.Index(body, "pageRoutePaths"):]
 	first := strings.Index(body, "feature.routes.admin.deeper")
@@ -189,7 +189,7 @@ func TestRenderPageEnumsAndRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	registry := renderPageRegistry(files)
+	registry := renderPageRegistry(files, nil)
 	if len(registry.Body) == 0 {
 		t.Fatal("empty page registry")
 	}
@@ -848,12 +848,24 @@ func TestGeneratedNestedObjectEditFieldReadsNestedValueAndEmitsFieldId(t *testin
 	}
 }
 
-func TestPageMetaIncludesRouteCodes(t *testing.T) {
+func TestPageRegistryIncludesRouteCodes(t *testing.T) {
+	registry := renderPageRegistry(nil, map[string]pageErrorShow{
+		"10007": {Kind: "alert", Target: "feature.popups.common_alert"},
+	})
+	got := string(registry.Body)
+	for _, want := range []string{`export const pageRouteCodes`, `"10007"`, `"alert"`, `"feature.popups.common_alert"`} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("generated page registry missing %s: %s", want, got)
+		}
+	}
+}
+
+func TestPageMetaTopicsUseInfoTopicsTuple(t *testing.T) {
 	file := pageFile{
-		ID:   "feature.pages.probe",
-		Info: pageInfo{Name: "ProbePage", Summary: "probe"},
-		RouteCodes: map[string]pageErrorShow{
-			"10007": {Kind: "alert", Target: "feature.popups.common_alert"},
+		ID: "feature.pages.probe",
+		Info: pageInfo{
+			Name:   "ProbePage",
+			Topics: []pageTopic{{Topic: "feature.topics.broadcasts.accountDeleted", Consumer: "feature.pages.probe.actions.refresh"}},
 		},
 	}
 	body, err := pageMetaSource(file, nil)
@@ -861,7 +873,7 @@ func TestPageMetaIncludesRouteCodes(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := string(body)
-	for _, want := range []string{`"routeCodes"`, `"10007"`, `"alert"`, `"feature.popups.common_alert"`} {
+	for _, want := range []string{`"topics"`, `"topic": "feature.topics.broadcasts.accountDeleted"`, `"consumer": "feature.pages.probe.actions.refresh"`} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("generated pageMeta missing %s: %s", want, got)
 		}

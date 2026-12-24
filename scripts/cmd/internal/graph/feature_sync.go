@@ -73,32 +73,30 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 		out[r] = map[string][]string{}
 	}
 	topicsDoc, topicsErr := loadYAML(filepath.Join(root, "contracts/features/topics.yaml"))
+	// info.topics 是订阅事实的第一真相源：{topic,consumer} 同时驱动 action.used_by
+	// 与 topics.yaml 的 broadcasts[].subscribers 写回。
 	topicRefsByAction := map[string][]string{}
-	topicSubsByContainer := map[string]map[string]bool{}
-	if topicsErr == nil {
-		for _, rt := range asList(topicsDoc["broadcasts"]) {
-			tm, _ := asMap(rt)
-			tid, _ := tm["id"].(string)
-			if tid == "" {
+	topicSubsByTopic := map[string]map[string]bool{}
+	for id, d := range docs {
+		info, _ := asMap(d["info"])
+		for _, raw := range asList(info["topics"]) {
+			entry, _ := asMap(raw)
+			topic, _ := entry["topic"].(string)
+			consumer, _ := entry["consumer"].(string)
+			if topic == "" || consumer == "" {
 				continue
 			}
-			full := "feature.topics.broadcasts." + tid
-			for _, raw := range asList(tm["subscribers"]) {
-				sub, _ := raw.(string)
-				idx := strings.Index(sub, ".actions.")
-				if idx <= 0 {
-					continue
-				}
-				cid := sub[:idx]
-				if topicSubsByContainer[cid] == nil {
-					topicSubsByContainer[cid] = map[string]bool{}
-				}
-				topicSubsByContainer[cid][full] = true
-				topicRefsByAction[sub] = append(topicRefsByAction[sub], full)
+			if !strings.HasPrefix(consumer, id+".actions.") {
+				continue
 			}
+			topicRefsByAction[consumer] = append(topicRefsByAction[consumer], topic)
+			if topicSubsByTopic[topic] == nil {
+				topicSubsByTopic[topic] = map[string]bool{}
+			}
+			topicSubsByTopic[topic][consumer] = true
 		}
 	}
-	// container exports + used_by + info.flows + info.topics
+	// container exports + used_by + info.flows
 	for id, d := range docs {
 		file := fileByID[id]
 		actions, _ := asMap(d["actions"])
@@ -112,23 +110,6 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 				used[action] = map[string]bool{}
 			}
 			used[action][ref] = true
-		}
-		sources, _ := asMap(d["sources"])
-		for _, rs := range sources {
-			sm, _ := asMap(rs)
-			widgets := stringList(sm["widgets"])
-
-			for _, ra := range asList(sm["actions"]) {
-				am, _ := asMap(ra)
-				a, _ := am["action"].(string)
-				if !strings.HasPrefix(a, id+".actions.") {
-					continue
-				}
-				action := strings.TrimPrefix(a, id+".actions.")
-				for _, wp := range widgets {
-					add(action, id+"."+wp)
-				}
-			}
 		}
 		slist := []string{"header", "footer", "nav", "aside", "body"}
 		if strings.HasPrefix(id, "feature.iframes.") || strings.HasPrefix(id, "feature.popups.") {
@@ -211,12 +192,6 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 		}
 		sort.Strings(flowsList)
 		out[file]["info.flows"] = flowsList
-		topicsList := []string{}
-		for ref := range topicSubsByContainer[id] {
-			topicsList = append(topicsList, ref)
-		}
-		sort.Strings(topicsList)
-		out[file]["info.topics"] = topicsList
 	}
 	// flow derived
 	for id, d := range flows {
@@ -303,7 +278,7 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 			out[file]["operations."+oid+".used_by"] = v
 		}
 	}
-	// topics publishers (subscribers are hand-written source of truth)
+	// topics publishers/subscribers 都是 gen-graph 从容器 steps/info.topics 写回的派生字段
 	if topicsErr == nil {
 		tfile := rel(root, filepath.Join(root, "contracts/features/topics.yaml"))
 		if out[tfile] == nil {
@@ -331,6 +306,12 @@ func derivedFeatureLists(root string) (derivedLists, error) {
 			}
 			sort.Strings(pv)
 			out[tfile]["broadcasts."+tid+".publishers"] = pv
+			sv := []string{}
+			for x := range topicSubsByTopic["feature.topics.broadcasts."+tid] {
+				sv = append(sv, x)
+			}
+			sort.Strings(sv)
+			out[tfile]["broadcasts."+tid+".subscribers"] = sv
 		}
 	}
 	return out, nil

@@ -14,7 +14,6 @@ const renderWidget = (widget: string, attrs?: Record<string, unknown> | null, ch
 }
 
 const fieldSpecs: Record<string, { label: string; render: string; enum: string; widget: string; control: string; required: boolean; autocomplete: string; edit: boolean; default: unknown }> = {
-  "summary": { label: "页面标题", render: "text", enum: "", widget: "string", control: "text", required: true, autocomplete: "", edit: false, default: null },
 }
 
 const fieldSourceKeys: Record<string, string> = {
@@ -102,31 +101,6 @@ const widgetLifecycle: Record<string, { showed?: string; hided?: string; refresh
 export const pageMeta = {
   "id": "feature.iframes.attachment_guide",
   "inits": [],
-  "params": {
-    "default": []
-  },
-  "routeCodes": {
-    "10002": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "10006": {
-      "kind": "toast",
-      "target": "feature.popups.common_toast"
-    },
-    "10007": {
-      "kind": "alert",
-      "target": "feature.popups.common_alert"
-    },
-    "60020": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "60021": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    }
-  },
   "actions": [
     {
       "name": "close",

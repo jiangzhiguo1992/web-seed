@@ -110,9 +110,6 @@ const widgetLifecycle: Record<string, { showed?: string; hided?: string; refresh
 export const pageMeta = {
   "id": "feature.pages.dictionary_create",
   "inits": [],
-  "params": {
-    "default": []
-  },
   "returns": {
     "default": [
       {
@@ -219,28 +216,6 @@ export const pageMeta = {
       "permissions": [
         "platform.rbac.permissions.dictionaryCreate"
       ]
-    }
-  },
-  "routeCodes": {
-    "10002": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "10006": {
-      "kind": "toast",
-      "target": "feature.popups.common_toast"
-    },
-    "10007": {
-      "kind": "alert",
-      "target": "feature.popups.common_alert"
-    },
-    "60020": {
-      "kind": "page",
-      "target": "feature.pages.login"
-    },
-    "60021": {
-      "kind": "page",
-      "target": "feature.pages.login"
     }
   },
   "actions": [
@@ -364,9 +339,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.common.errors.DictionaryCodeTaken",
               "code": 30002,
-              "description": "字典编码已被使用",
               "show": {
                 "kind": "field",
+                "title": "字典编码已被使用",
                 "target": "feature.pages.dictionary_create.ui.body.createForm"
               },
               "sources": [
@@ -376,9 +351,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.common.errors.DictionaryInvalid",
               "code": 30003,
-              "description": "字典字段不合法",
               "show": {
                 "kind": "field",
+                "title": "字典字段不合法",
                 "target": "feature.pages.dictionary_create.ui.body.createForm"
               },
               "sources": [
@@ -390,9 +365,9 @@ export const pageMeta = {
             {
               "error": "platform.errors.common.errors.DictionaryParentInvalid",
               "code": 30004,
-              "description": "父节点不存在或不可用",
               "show": {
                 "kind": "field",
+                "title": "父节点不存在或不可用",
                 "target": "feature.pages.dictionary_create.ui.body.createForm"
               },
               "sources": [

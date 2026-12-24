@@ -1,6 +1,4 @@
-// widget_registry.go 维护 _widgets 注册表、widget 变体解析，以及 feature 契约共享的类型兼容与路由文档读取。
-//
-// 旧版 feature.pages 校验器已移除；这里只保留仍被 feature 校验器与样式检查复用的工具。
+// widget_registry.go 维护 _widgets 注册表、widget 变体解析与选择校验。
 package check
 
 import (
@@ -10,7 +8,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/styles"
 )
 
@@ -580,89 +577,4 @@ func (c *Checker) loadWidgetRegistry() {
 		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: page widget must belong to group page, got %q", c.widgetGroup["page"])
 	}
 	c.checkWidgetKeyOrder(filepath.Join(c.root, "contracts/_meta/_widgets.yaml"))
-}
-
-var pageMechanicalCopy = regexp.MustCompile(`^(字段|字段展示|显示|展示)[：:]`)
-
-// featureRoutesDoc 读取 feature.routes 实例；路径来自 _meta targets，夹具缺 meta 时回退到规范路径。
-func (c *Checker) featureRoutesDoc() (map[string]any, string, error) {
-	rel := filepath.Join("contracts/features", "routes.yaml")
-	if schema, err := c.loadSchemaByType("feature.routes"); err == nil {
-		rel = filepath.Join(schema.Targets.Dir, schema.Targets.Glob)
-	}
-	doc, err := c.loadYAML(filepath.Join(c.root, rel))
-	return doc, rel, err
-}
-
-// boolValue 读取布尔值；非布尔按 false。
-func boolValue(raw any) bool {
-	value, _ := raw.(bool)
-	return value
-}
-
-func (c *Checker) pageTypeCompatible(pageType, serviceType string) bool {
-	pbase, pbits, pok := c.pageTypeShape(pageType)
-	sbase, sbits, sok := c.pageTypeShape(serviceType)
-	if pbase == sbase {
-		if pbase == "_types.basics.integer" && pok && sok {
-			return pbits == sbits
-		}
-		return true
-	}
-	if pbase == "_types.basics.string" && strings.HasPrefix(sbase, "data.enums.") {
-		return true
-	}
-	if strings.HasPrefix(pbase, "data.enums.") && sbase == "_types.basics.string" {
-		return true
-	}
-	return false
-}
-
-// pageTypeShape 返回页面/服务类型的族名与 integer 位宽；非 integer 时 hasBits=false。
-func (c *Checker) pageTypeShape(t string) (base string, bits int, hasBits bool) {
-	base = c.pageBaseType(t)
-	if base == "_types.basics.integer" {
-		if b, ok := c.typeIntegerBits(t); ok {
-			return base, b, true
-		}
-	}
-	return base, 0, false
-}
-
-func (c *Checker) pageBaseType(t string) string {
-	if class, name, ok := contractspec.SplitTypeRef(t); ok && class == contractspec.TypeClassCustom {
-		if custom, ok := c.valueTypes.CustomTypes[name]; ok {
-			family, _, _ := custom.Basics()
-			return "_types.basics." + family
-		}
-	}
-	family, variant, ok := contractspec.SplitBasicsRef(t)
-	if !ok {
-		return t
-	}
-	if mapped := c.pageTypeFamilies[family]; mapped != "" {
-		return "_types.basics." + mapped
-	}
-	if variant != "" {
-		return "_types.basics." + family
-	}
-	return t
-}
-
-// loadPageTypeFamilies 读取 _types.customs 的 type 所属族。
-func (c *Checker) loadPageTypeFamilies() map[string]string {
-	out := map[string]string{}
-	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/data/types.yaml"))
-	if err != nil {
-		return out
-	}
-	custom, _ := asMap(doc["customs"])
-	for name, raw := range custom {
-		item, _ := asMap(raw)
-		typ, _ := item["type"].(string)
-		if family, _, ok := contractspec.SplitBasicsRef(typ); ok {
-			out[name] = family
-		}
-	}
-	return out
 }

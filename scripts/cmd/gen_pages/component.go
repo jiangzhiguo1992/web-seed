@@ -111,14 +111,6 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	topicMeta, err := loadPageTopicMeta(root)
-	if err != nil {
-		return nil, err
-	}
-	routeCodes, err := loadPageRouteCodes(root)
-	if err != nil {
-		return nil, err
-	}
 	type containerSource struct{ family, dir string }
 	var containers []containerSource
 	for _, family := range []string{"pages", "iframes", "popups"} {
@@ -155,10 +147,6 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 			pages = append(pages, file)
 		}
 	}
-	for i := range pages {
-		pages[i].TopicMeta = topicMeta[pages[i].ID]
-		pages[i].RouteCodes = routeCodes
-	}
 	var out []pageComponentFile
 	for _, file := range pages {
 		route := routes[file.ID]
@@ -173,47 +161,6 @@ func renderPageComponents(root string) ([]pageComponentFile, error) {
 			RouteID:   route.ID,
 			RoutePath: route.Path,
 			Body:      body,
-		})
-	}
-	return out, nil
-}
-
-func loadPageTopicMeta(root string) (map[string][]pageTopic, error) {
-	path := filepath.Join(root, "contracts/features/topics.yaml")
-	raw, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		return map[string][]pageTopic{}, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var doc struct {
-		Broadcasts []struct {
-			ID          string   `yaml:"id"`
-			Subscribers []string `yaml:"subscribers"`
-		} `yaml:"broadcasts"`
-	}
-	if err := yaml.Unmarshal(raw, &doc); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
-	}
-	out := map[string][]pageTopic{}
-	for _, topic := range doc.Broadcasts {
-		fullID := "feature.topics.broadcasts." + topic.ID
-		for _, sub := range topic.Subscribers {
-			idx := strings.Index(sub, ".actions.")
-			if idx <= 0 {
-				continue
-			}
-			containerID := sub[:idx]
-			out[containerID] = append(out[containerID], pageTopic{ID: fullID, Consumer: sub})
-		}
-	}
-	for id := range out {
-		sort.Slice(out[id], func(i, j int) bool {
-			if out[id][i].ID != out[id][j].ID {
-				return out[id][i].ID < out[id][j].ID
-			}
-			return out[id][i].Consumer < out[id][j].Consumer
 		})
 	}
 	return out, nil
@@ -1476,7 +1423,6 @@ type pageMetaDoc struct {
 	WidgetVisibility map[string]string               `json:"widgetVisibility,omitempty"`
 	WidgetEnable     map[string]string               `json:"widgetEnable,omitempty"`
 	WidgetLifecycle  map[string]pageWidgetLifecycle  `json:"widgetLifecycle,omitempty"`
-	RouteCodes       map[string]pageErrorShow        `json:"routeCodes,omitempty"`
 	Actions          []pageMetaAction                `json:"actions"`
 }
 
@@ -1561,12 +1507,11 @@ func pageMetaSource(file pageFile, operations map[string]pageOperationBinding) (
 		Params:           file.Info.Params,
 		Returns:          file.Info.Returns,
 		Sources:          sources,
-		Topics:           file.TopicMeta,
+		Topics:           file.Info.Topics,
 		Operations:       usedOperations,
 		WidgetVisibility: emptyStringMap(widgetVisibility),
 		WidgetEnable:     emptyStringMap(widgetEnable),
 		WidgetLifecycle:  emptyLifecycleMap(widgetLifecycle),
-		RouteCodes:       file.RouteCodes,
 		Actions:          actions,
 	}, "", "  ")
 	if err != nil {
@@ -1597,7 +1542,7 @@ func pageOperationRefs(file pageFile) map[string]bool {
 	return out
 }
 
-func renderPageRegistry(files []pageComponentFile) pageComponentFile {
+func renderPageRegistry(files []pageComponentFile, routeCodes map[string]pageErrorShow) pageComponentFile {
 	sorted := append([]pageComponentFile(nil), files...)
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].PageID < sorted[j].PageID })
 	var b bytes.Buffer
@@ -1634,6 +1579,17 @@ func renderPageRegistry(files []pageComponentFile) pageComponentFile {
 			continue
 		}
 		fmt.Fprintf(&b, "  %s: %s,\n", jsString(file.RouteID), jsString(file.RoutePath))
+	}
+	b.WriteString("} as const\n")
+	b.WriteString("\nexport const pageRouteCodes = {\n")
+	keys := make([]string, 0, len(routeCodes))
+	for key := range routeCodes {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		show := routeCodes[key]
+		fmt.Fprintf(&b, "  %s: { kind: %s, target: %s },\n", jsString(key), jsString(show.Kind), jsString(show.Target))
 	}
 	b.WriteString("} as const\n")
 	return pageComponentFile{
@@ -1737,13 +1693,13 @@ export type PageStepAsync = {
 
 export type PageErrorShow = {
   kind: 'page' | 'iframes' | 'alert' | 'field' | 'toast'
+  title?: string
   target: string
 }
 
 export type PageError = {
   error: string
   code?: number
-  description: string
   show: PageErrorShow
   sources: readonly string[]
 }
@@ -1788,7 +1744,7 @@ export type PageWidgetLifecycle = {
 }
 
 export type PageTopic = {
-  id: string
+  topic: string
   consumer: string
 }
 
@@ -1858,7 +1814,6 @@ export type PageMeta = {
   widgetVisibility?: Readonly<Record<string, string>>
   widgetEnable?: Readonly<Record<string, string>>
   widgetLifecycle?: Readonly<Record<string, PageWidgetLifecycle>>
-  routeCodes?: Readonly<Record<string, PageErrorShow>>
   actions: readonly PageAction[]
 }
 `),
