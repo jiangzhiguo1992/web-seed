@@ -1040,11 +1040,9 @@ func (s *Snapshot) Check(root string) ([]string, error) {
 		}
 		want := s.Pages[id]
 		got, present := pageRefsValue(doc)
-		if !present || !samePageRefs(got.Entry, want.Entry) || !samePageRefs(got.Exit, want.Exit) ||
-			!samePageRefs(got.Pages, want.Pages) || !samePageRefs(got.Iframes, want.Iframes) || !samePageRefs(got.Popups, want.Popups) {
-			drift = append(drift, fmt.Sprintf("%s: %s.routes must be entry=%s exit=%s pages=%s iframes=%s popups=%s, got entry=%s exit=%s pages=%s iframes=%s popups=%s; run make gen-graph",
-				file, id, formatPageRefs(want.Entry), formatPageRefs(want.Exit), formatPageRefs(want.Pages), formatPageRefs(want.Iframes), formatPageRefs(want.Popups),
-				formatPageRefs(got.Entry), formatPageRefs(got.Exit), formatPageRefs(got.Pages), formatPageRefs(got.Iframes), formatPageRefs(got.Popups)))
+		if !present || !samePageRefs(got, want) {
+			drift = append(drift, fmt.Sprintf("%s: %s.routes must be %s, got %s; run make gen-graph",
+				file, id, formatPageRefs(want), formatPageRefs(got)))
 		}
 	}
 	if s.Anchors != nil {

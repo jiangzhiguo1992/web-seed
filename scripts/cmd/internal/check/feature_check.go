@@ -132,6 +132,7 @@ func (c *Checker) checkFeaturePages() {
 			c.checkFeatureContainer(fd)
 		}
 	}
+	c.checkFeatureIframeEmbeddingCycles()
 	c.checkFeatureRoutesCross()
 	c.checkFeatureInfoRoutes()
 }
@@ -204,6 +205,15 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 			target := c.loadFeatureDocs()[w.Ref]
 			if target == nil || target.Family != "iframes" {
 				c.rulef("page-widget-ref", "%s: widget %s references unknown iframe %s", fd.Rel, w.Path, w.Ref)
+			} else if match := MatchFeatureIframeBind(fd.Info, fd.Sources, target.Info, w.Bind); match.Reason != "" {
+				switch match.Reason {
+				case FeatureBindMissingParams:
+					c.rulef("page-widget-binds", "%s: widget %s embeds %s with bind data but the iframe declares no info.params", fd.Rel, w.Path, w.Ref)
+				case FeatureBindAmbiguous:
+					c.rulef("page-widget-binds", "%s: widget %s bind data types match multiple info.params signatures of %s", fd.Rel, w.Path, w.Ref)
+				default:
+					c.rulef("page-widget-binds", "%s: widget %s bind data types do not match any info.params signature of %s", fd.Rel, w.Path, w.Ref)
+				}
 			}
 			if w.Kind == "layout" {
 				c.rulef("page-widget-ref", "%s: widget %s kind=layout must reference _widgets.layout, not iframe %s", fd.Rel, w.Path, w.Ref)
@@ -368,6 +378,58 @@ func (c *Checker) checkFeatureInfoSignatures(fd *featureContainerDoc) {
 		ref := stringValue(raw)
 		if !strings.HasPrefix(ref, fd.ID+".actions.") || c.featureAction(fd, ref) == nil {
 			c.rulef("page-structure", "%s: info.inits references unknown local action %s", fd.Rel, ref)
+		}
+	}
+}
+
+// checkFeatureIframeEmbeddingCycles 拒绝 iframe 之间形成 page_widget 嵌入环。
+// 宿主 view 可以是 page/iframe/popup，但只有 iframe 能继续作为被嵌入目标。
+func (c *Checker) checkFeatureIframeEmbeddingCycles() {
+	docs := c.loadFeatureDocs()
+	adjacency := map[string][]string{}
+	for _, id := range c.featureDocOrder {
+		fd := docs[id]
+		if fd == nil {
+			continue
+		}
+		seen := map[string]bool{}
+		for _, w := range fd.Widgets {
+			if !strings.HasPrefix(w.Ref, "feature.iframes.") || seen[w.Ref] || docs[w.Ref] == nil {
+				continue
+			}
+			seen[w.Ref] = true
+			adjacency[id] = append(adjacency[id], w.Ref)
+		}
+	}
+	state := map[string]int{}
+	var stack []string
+	var visit func(string)
+	visit = func(id string) {
+		state[id] = 1
+		stack = append(stack, id)
+		for _, next := range adjacency[id] {
+			if state[next] == 1 {
+				start := 0
+				for i, item := range stack {
+					if item == next {
+						start = i
+						break
+					}
+				}
+				cycle := append(append([]string(nil), stack[start:]...), next)
+				c.rulef("iframe-structure", "%s: iframe embedding cycle: %s", docs[id].Rel, strings.Join(cycle, " -> "))
+				continue
+			}
+			if state[next] == 0 {
+				visit(next)
+			}
+		}
+		stack = stack[:len(stack)-1]
+		state[id] = 2
+	}
+	for _, id := range c.featureDocOrder {
+		if state[id] == 0 && docs[id] != nil {
+			visit(id)
 		}
 	}
 }
@@ -583,12 +645,21 @@ func (c *Checker) checkFeatureRoutesCross() {
 
 // ---- info.routes 生成字段 ----
 
-type featureRefRow struct{ A, B string }
+type featureRouteRow struct {
+	View   string
+	Action string
+	Target string
+	Value  string
+}
 
-func featureRefKey(list []featureRefRow) []string {
-	out := make([]string, 0, len(list))
-	for _, r := range list {
-		out = append(out, r.A+"\x00"+r.B)
+func featureRouteRowKey(row featureRouteRow) string {
+	return row.View + "\x00" + row.Action + "\x00" + row.Target + "\x00" + row.Value
+}
+
+func featureRouteRowKeys(rows []featureRouteRow) []string {
+	out := make([]string, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, featureRouteRowKey(row))
 	}
 	sort.Strings(out)
 	return out
@@ -596,17 +667,17 @@ func featureRefKey(list []featureRefRow) []string {
 
 func (c *Checker) checkFeatureInfoRoutes() {
 	docs := c.loadFeatureDocs()
-	rows := map[string]map[string][]featureRefRow{}
-	add := func(id, key, a, b string) {
+	rows := map[string]map[string][]featureRouteRow{}
+	add := func(id, key string, row featureRouteRow) {
 		if rows[id] == nil {
-			rows[id] = map[string][]featureRefRow{}
+			rows[id] = map[string][]featureRouteRow{}
 		}
-		for _, old := range rows[id][key] {
-			if old.A == a && old.B == b {
+		for _, existing := range rows[id][key] {
+			if existing == row {
 				return
 			}
 		}
-		rows[id][key] = append(rows[id][key], featureRefRow{a, b})
+		rows[id][key] = append(rows[id][key], row)
 	}
 	for _, fd := range docs {
 		for actionName, rawAction := range fd.Actions {
@@ -623,7 +694,7 @@ func (c *Checker) checkFeatureInfoRoutes() {
 					switch stringValue(show["kind"]) {
 					case "alert", "toast":
 						if t := docs[stringValue(show["target"])]; t != nil {
-							add(t.ID, "entry", stepRef, "")
+							add(t.ID, "entry", featureRouteRow{View: fd.ID, Action: stepRef})
 						}
 					}
 				}
@@ -637,22 +708,35 @@ func (c *Checker) checkFeatureInfoRoutes() {
 				}
 				switch v.Kind {
 				case "page_in":
-					add(target.ID, "entry", stepRef, featureSignature(target.Info, "params", s.InputIDs))
-					add(fd.ID, "pages", stepRef, target.ID)
+					add(target.ID, "entry", featureRouteRow{Action: stepRef, Value: featureSignature(target.Info, "params", s.InputIDs)})
+					add(fd.ID, "pages", featureRouteRow{Action: stepRef, Target: target.ID})
 				case "iframe_in":
-					add(target.ID, "entry", stepRef, featureSignature(target.Info, "params", s.InputIDs))
-					add(fd.ID, "iframes", stepRef, target.ID)
+					add(target.ID, "entry", featureRouteRow{View: fd.ID, Value: featureSignature(target.Info, "params", s.InputIDs)})
+					add(fd.ID, "iframes", featureRouteRow{Action: stepRef, Target: target.ID})
 				case "popup_in":
-					add(target.ID, "entry", stepRef, featureSignature(target.Info, "params", s.InputIDs))
-					add(fd.ID, "popups", stepRef, target.ID)
+					add(target.ID, "entry", featureRouteRow{View: fd.ID, Action: stepRef, Value: featureSignature(target.Info, "params", s.InputIDs)})
+					add(fd.ID, "popups", featureRouteRow{Action: stepRef, Target: target.ID})
 				case "page_out":
-					add(target.ID, "exit", stepRef, featureSignature(target.Info, "returns", s.OutputIDs))
-				case "iframe_out":
-					add(target.ID, "exit", stepRef, featureSignature(target.Info, "returns", s.OutputIDs))
-				case "popup_out":
-					add(target.ID, "exit", stepRef, featureSignature(target.Info, "returns", s.OutputIDs))
+					add(target.ID, "exit", featureRouteRow{Action: stepRef, Value: featureSignature(target.Info, "returns", s.OutputIDs)})
+				case "iframe_out", "popup_out":
+					// 弹框不记录关闭动作；popup_out 仍由 action-effects 校验目标与 output。
 				}
 			}
+		}
+	}
+	// iframe 的入边来自宿主 view 的 page_widget 引用（iframe_in step 在上方
+	// 也按宿主 view 写入）；宿主可以是 page/iframe/popup，按 (view, 签名) 去重。
+	for _, host := range docs {
+		for _, w := range host.Widgets {
+			if !strings.HasPrefix(w.Ref, "feature.iframes.") {
+				continue
+			}
+			target := docs[w.Ref]
+			if target == nil || target.Family != "iframes" {
+				continue
+			}
+			match := MatchFeatureIframeBind(host.Info, host.Sources, target.Info, w.Bind)
+			add(target.ID, "entry", featureRouteRow{View: host.ID, Value: match.Signature})
 		}
 	}
 	// index / not_found
@@ -683,52 +767,40 @@ func (c *Checker) checkFeatureInfoRoutes() {
 				}
 			}
 			if indexID != "" {
-				add(indexID, "entry", "index", "")
-				add(indexID, "exit", "index", "")
+				add(indexID, "entry", featureRouteRow{Action: "index"})
+				add(indexID, "exit", featureRouteRow{Action: "index"})
 			}
 			if notFound := stringValue(routes["not_found"]); notFound != "" {
-				add(notFound, "entry", "*", "")
-			}
-		}
-	}
-	// 通过 page_widget.widget 嵌入的 iframe 与宿主一起打开/关闭：
-	// 其 entry/exit 继承宿主（可传递）的 entry/exit；若另有 iframe_in/out
-	// 独立打开关闭，前面的扫描已把自身 action 引用加入并集。
-	for changed := true; changed; {
-		changed = false
-		for parentID, parent := range docs {
-			for _, w := range parent.Widgets {
-				childID := w.Ref
-				if !strings.HasPrefix(childID, "feature.iframes.") || childID == parentID || docs[childID] == nil {
-					continue
-				}
-				for _, key := range []string{"entry", "exit"} {
-					before := len(rows[childID][key])
-					inherited := append([]featureRefRow(nil), rows[parentID][key]...)
-					for _, row := range inherited {
-						add(childID, key, row.A, row.B)
-					}
-					if len(rows[childID][key]) != before {
-						changed = true
-					}
-				}
+				add(notFound, "entry", featureRouteRow{Action: "*"})
 			}
 		}
 	}
 	for _, fd := range docs {
 		gotRaw, _ := asMap(fd.Info["routes"])
-		for _, key := range []string{"entry", "exit", "pages", "iframes", "popups"} {
-			var got []featureRefRow
+		keys := []string{"entry", "pages", "iframes", "popups"}
+		if fd.Family == "pages" {
+			keys = []string{"entry", "exit", "pages", "iframes", "popups"}
+		}
+		for _, key := range keys {
+			var got []featureRouteRow
 			for _, raw := range asList(gotRaw[key]) {
 				m, _ := asMap(raw)
-				if key == "entry" || key == "exit" {
-					got = append(got, featureRefRow{stringValue(m["action"]), stringValue(m["value"])})
-				} else {
-					got = append(got, featureRefRow{stringValue(m["action"]), stringValue(m["target"])})
+				row := featureRouteRow{}
+				switch key {
+				case "entry":
+					row.View = stringValue(m["view"])
+					row.Action = stringValue(m["action"])
+					row.Value = stringValue(m["value"])
+				case "exit":
+					row.Action = stringValue(m["action"])
+					row.Value = stringValue(m["value"])
+				case "pages", "iframes", "popups":
+					row.Target = stringValue(m["target"])
+					row.Action = stringValue(m["action"])
 				}
+				got = append(got, row)
 			}
-			want := rows[fd.ID][key]
-			gotK, wantK := featureRefKey(got), featureRefKey(want)
+			gotK, wantK := featureRouteRowKeys(got), featureRouteRowKeys(rows[fd.ID][key])
 			if strings.Join(gotK, "|") != strings.Join(wantK, "|") {
 				c.rulef("page-refs", "%s: info.routes.%s is stale: got %v, want %v", fd.Rel, key, gotK, wantK)
 			}

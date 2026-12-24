@@ -10,23 +10,39 @@ import (
 
 	"go.yaml.in/yaml/v4"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/check"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/yamlstyle"
 )
 
-// PageRef 是 info.routes 的一条引用；Target 是 step ID 或固定值 * / index，Value 是签名 key。
-type PageRef struct {
-	Target string
+// PageEntry 是 info.routes.entry 的一条引用：
+// page 使用 Action/Value，iframe 使用 View/Value，popup 使用 View/Action/Value。
+type PageEntry struct {
+	View   string
+	Action string
 	Value  string
+}
+
+// PageExit 是页面 info.routes.exit 的一条引用；仅 pages 使用。
+type PageExit struct {
+	Action string
+	Value  string
+}
+
+// PageLink 是 info.routes.pages/popups 的一条出边。
+type PageLink struct {
+	Target string
+	Action string
 }
 
 // PageRefs 是单个页面类契约的跨容器关系集合。
 type PageRefs struct {
-	Entry   []PageRef
-	Exit    []PageRef
-	Pages   []PageRef
-	Iframes []PageRef
-	Popups  []PageRef
+	Family  string
+	Entry   []PageEntry
+	Exit    []PageExit
+	Pages   []PageLink
+	Iframes []PageLink
+	Popups  []PageLink
 }
 
 type pageDoc struct {
@@ -79,7 +95,20 @@ func loadContainerDocs(root string) (map[string]*pageDoc, map[string]string, err
 	return docs, files, nil
 }
 
-// computePageRefs 扫描 routes 与三类页面容器，计算 info.routes。
+type pageRefSets struct {
+	entry   map[PageEntry]bool
+	exit    map[PageExit]bool
+	pages   map[PageLink]bool
+	iframes map[PageLink]bool
+	popups  map[PageLink]bool
+}
+
+type graphIframeEmbedding struct {
+	Ref  string
+	Bind []string
+}
+
+// computePageRefs 扫描三类页面容器的 actions 与 page_widget 嵌入关系，计算 info.routes。
 func computePageRefs(root string) (map[string]PageRefs, map[string]string, error) {
 	docs, files, err := loadContainerDocs(root)
 	if err != nil {
@@ -89,18 +118,15 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 	if err != nil {
 		return nil, nil, err
 	}
-	type sets struct{ entry, exit, pages, iframes, popups map[string]bool }
-	ss := map[string]*sets{}
-	get := func(id string) *sets {
-		if ss[id] == nil {
-			ss[id] = &sets{map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}}
+	setsByID := map[string]*pageRefSets{}
+	get := func(id string) *pageRefSets {
+		if setsByID[id] == nil {
+			setsByID[id] = &pageRefSets{
+				entry: map[PageEntry]bool{}, exit: map[PageExit]bool{},
+				pages: map[PageLink]bool{}, iframes: map[PageLink]bool{}, popups: map[PageLink]bool{},
+			}
 		}
-		return ss[id]
-	}
-	addKV := func(m map[string]bool, a, b string) {
-		if a != "" || b != "" {
-			m[a+"\x00"+b] = true
-		}
+		return setsByID[id]
 	}
 	for _, p := range docs {
 		actions, _ := asMap(p.doc["actions"])
@@ -111,13 +137,14 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 				step, _ := asMap(rawStep)
 				stepID, _ := step["id"].(string)
 				if stepID != "" {
+					stepRef := from + ".steps." + stepID
 					for _, rawErr := range asList(step["errors"]) {
 						errEntry, _ := asMap(rawErr)
 						show, _ := asMap(errEntry["show"])
 						switch stringValue(show["kind"]) {
 						case "alert", "toast":
 							if t := docs[stringValue(show["target"])]; t != nil {
-								addKV(get(t.id).entry, from+".steps."+stepID, "")
+								get(t.id).entry[PageEntry{View: p.id, Action: stepRef}] = true
 							}
 						}
 					}
@@ -136,93 +163,78 @@ func computePageRefs(root string) (map[string]PageRefs, map[string]string, error
 				if target == nil {
 					continue
 				}
-				sig := func(wantReturns bool) string {
-					if wantReturns {
-						return pageReturnSignature(target.doc, stepOutputIDs(step))
-					}
-					return pageParamSignature(target.doc, stepInputIDs(step))
-				}
 				switch kind {
 				case "page_in":
 					if strings.HasPrefix(targetID, "feature.pages.") {
-						addKV(get(targetID).entry, stepRef, sig(false))
-						addKV(get(p.id).pages, targetID, stepRef)
+						get(targetID).entry[PageEntry{Action: stepRef, Value: pageParamSignature(target.doc, stepInputIDs(step))}] = true
+						get(p.id).pages[PageLink{Target: targetID, Action: stepRef}] = true
 					}
 				case "iframe_in":
 					if strings.HasPrefix(targetID, "feature.iframes.") {
-						addKV(get(targetID).entry, stepRef, sig(false))
-						addKV(get(p.id).iframes, targetID, stepRef)
+						get(targetID).entry[PageEntry{View: p.id, Value: pageParamSignature(target.doc, stepInputIDs(step))}] = true
+						get(p.id).iframes[PageLink{Target: targetID, Action: stepRef}] = true
 					}
 				case "popup_in":
 					if strings.HasPrefix(targetID, "feature.popups.") {
-						addKV(get(targetID).entry, stepRef, sig(false))
-						addKV(get(p.id).popups, targetID, stepRef)
+						get(targetID).entry[PageEntry{View: p.id, Action: stepRef, Value: pageParamSignature(target.doc, stepInputIDs(step))}] = true
+						get(p.id).popups[PageLink{Target: targetID, Action: stepRef}] = true
 					}
 				case "page_out":
-					if strings.HasPrefix(targetID, "feature.pages.") {
-						addKV(get(targetID).exit, stepRef, sig(true))
+					if strings.HasPrefix(targetID, "feature.pages.") && targetID == p.id {
+						get(targetID).exit[PageExit{Action: stepRef, Value: pageReturnSignature(target.doc, stepOutputIDs(step))}] = true
 					}
-				case "iframe_out":
-					if strings.HasPrefix(targetID, "feature.iframes.") {
-						addKV(get(targetID).exit, stepRef, sig(true))
-					}
-				case "popup_out":
-					if strings.HasPrefix(targetID, "feature.popups.") {
-						addKV(get(targetID).exit, stepRef, sig(true))
-					}
+				case "iframe_out", "popup_out":
+					// iframe/popup 不记录关闭动作；*_out 仍由 checker 校验目标与 output。
 				}
 			}
 		}
 	}
 	if index := indexPageID(root, routes); index != "" && docs[index] != nil {
-		addKV(get(index).entry, "index", "")
-		addKV(get(index).exit, "index", "")
+		get(index).entry[PageEntry{Action: "index"}] = true
+		get(index).exit[PageExit{Action: "index"}] = true
 	}
 	if notFound, _ := routes["not_found"].(string); notFound != "" && docs[notFound] != nil {
-		addKV(get(notFound).entry, "*", "")
+		get(notFound).entry[PageEntry{Action: "*"}] = true
 	}
-	// 内联页面通过 page_widget.widget 嵌入宿主：与宿主一起打开/关闭时，
-	// entry/exit 继承宿主的路由（可传递）；iframe_in/out 独立打开关闭的引用已在上面并入。
-	for changed := true; changed; {
-		changed = false
-		for parentID, parent := range docs {
-			for childID := range embeddedIframeRefs(parent.doc["ui"]) {
-				if childID == parentID || docs[childID] == nil {
-					continue
-				}
-				for _, edge := range []struct {
-					from, to map[string]bool
-				}{
-					{get(parentID).entry, get(childID).entry},
-					{get(parentID).exit, get(childID).exit},
-				} {
-					before := len(edge.to)
-					for key := range edge.from {
-						edge.to[key] = true
-					}
-					if len(edge.to) != before {
-						changed = true
-					}
-				}
+	// iframe 的入边来自所有宿主 view 的 page_widget 引用（iframe_in 已在上方
+	// 按宿主 view 记录）；多个宿主、多次嵌入都只记录引用关系与 params 签名。
+	for parentID, parent := range docs {
+		hostInfo, _ := asMap(parent.doc["info"])
+		hostSources, _ := asMap(parent.doc["sources"])
+		for _, embedding := range embeddedIframes(parent.doc["ui"]) {
+			target := docs[embedding.Ref]
+			if target == nil || !strings.HasPrefix(target.id, "feature.iframes.") {
+				continue
 			}
+			targetInfo, _ := asMap(target.doc["info"])
+			match := check.MatchFeatureIframeBind(hostInfo, hostSources, targetInfo, embedding.Bind)
+			get(target.id).entry[PageEntry{View: parentID, Value: match.Signature}] = true
 		}
 	}
 	out := map[string]PageRefs{}
 	for id := range docs {
 		s := get(id)
-		out[id] = PageRefs{Entry: pageRefsFromSet(s.entry), Exit: pageRefsFromSet(s.exit), Pages: pageRefsFromSet(s.pages), Iframes: pageRefsFromSet(s.iframes), Popups: pageRefsFromSet(s.popups)}
+		family := strings.SplitN(id, ".", 3)[1]
+		out[id] = PageRefs{
+			Family:  family,
+			Entry:   pageEntriesFromSet(s.entry),
+			Exit:    pageExitsFromSet(s.exit),
+			Pages:   pageLinksFromSet(s.pages),
+			Iframes: pageLinksFromSet(s.iframes),
+			Popups:  pageLinksFromSet(s.popups),
+		}
 	}
 	return out, files, nil
 }
 
-func embeddedIframeRefs(raw any) map[string]bool {
-	out := map[string]bool{}
+func embeddedIframes(raw any) []graphIframeEmbedding {
+	var out []graphIframeEmbedding
 	var walk func(any)
 	walk = func(value any) {
 		switch typed := value.(type) {
 		case map[string]any:
 			if ref, _ := typed["widget"].(string); strings.HasPrefix(ref, "feature.iframes.") {
-				out[ref] = true
+				out = append(out, graphIframeEmbedding{Ref: ref, Bind: stringList(typed["bind"])})
 			}
 			for _, child := range typed {
 				walk(child)
@@ -259,47 +271,148 @@ func indexPageID(root string, routes map[string]any) string {
 	return ""
 }
 
-func pageRefsFromSet(set map[string]bool) []PageRef {
-	refs := make([]PageRef, 0, len(set))
-	for k := range set {
-		parts := strings.SplitN(k, "\x00", 2)
-		if len(parts) == 2 {
-			refs = append(refs, PageRef{parts[0], parts[1]})
-		}
+func pageEntriesFromSet(set map[PageEntry]bool) []PageEntry {
+	out := make([]PageEntry, 0, len(set))
+	for ref := range set {
+		out = append(out, ref)
 	}
-	sort.Slice(refs, func(i, j int) bool {
-		if refs[i].Target != refs[j].Target {
-			return refs[i].Target < refs[j].Target
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].View != out[j].View {
+			return out[i].View < out[j].View
 		}
-		return refs[i].Value < refs[j].Value
+		if out[i].Action != out[j].Action {
+			return out[i].Action < out[j].Action
+		}
+		return out[i].Value < out[j].Value
 	})
-	return refs
+	return out
 }
-func samePageRefs(a, b []PageRef) bool {
+
+func pageExitsFromSet(set map[PageExit]bool) []PageExit {
+	out := make([]PageExit, 0, len(set))
+	for ref := range set {
+		out = append(out, ref)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Action != out[j].Action {
+			return out[i].Action < out[j].Action
+		}
+		return out[i].Value < out[j].Value
+	})
+	return out
+}
+
+func pageLinksFromSet(set map[PageLink]bool) []PageLink {
+	out := make([]PageLink, 0, len(set))
+	for ref := range set {
+		out = append(out, ref)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Target != out[j].Target {
+			return out[i].Target < out[j].Target
+		}
+		return out[i].Action < out[j].Action
+	})
+	return out
+}
+
+func samePageEntries(a, b []PageEntry) bool {
 	if len(a) != len(b) {
 		return false
 	}
-	m := map[string]bool{}
-	for _, x := range a {
-		m[x.Target+"\x00"+x.Value] = true
+	seen := map[PageEntry]bool{}
+	for _, item := range a {
+		seen[item] = true
 	}
-	for _, x := range b {
-		if !m[x.Target+"\x00"+x.Value] {
+	for _, item := range b {
+		if !seen[item] {
 			return false
 		}
 	}
 	return true
 }
-func formatPageRefs(refs []PageRef) string {
-	out := make([]string, 0, len(refs))
-	for _, r := range refs {
-		v := r.Value
+
+func samePageExits(a, b []PageExit) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	seen := map[PageExit]bool{}
+	for _, item := range a {
+		seen[item] = true
+	}
+	for _, item := range b {
+		if !seen[item] {
+			return false
+		}
+	}
+	return true
+}
+
+func samePageLinks(a, b []PageLink) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	seen := map[PageLink]bool{}
+	for _, item := range a {
+		seen[item] = true
+	}
+	for _, item := range b {
+		if !seen[item] {
+			return false
+		}
+	}
+	return true
+}
+
+func normalizedPageFamily(family string) string {
+	if family == "" {
+		return "pages"
+	}
+	return family
+}
+
+func samePageRefs(a, b PageRefs) bool {
+	return normalizedPageFamily(a.Family) == normalizedPageFamily(b.Family) &&
+		samePageEntries(a.Entry, b.Entry) && samePageExits(a.Exit, b.Exit) &&
+		samePageLinks(a.Pages, b.Pages) && samePageLinks(a.Iframes, b.Iframes) && samePageLinks(a.Popups, b.Popups)
+}
+
+func formatPageEntries(entries []PageEntry) string {
+	out := make([]string, 0, len(entries))
+	for _, item := range entries {
+		v := item.Value
 		if v == "" {
 			v = "-"
 		}
-		out = append(out, r.Target+":"+v)
+		out = append(out, strings.Join([]string{item.View, item.Action, v}, "/"))
 	}
 	return "[" + strings.Join(out, ", ") + "]"
+}
+
+func formatPageExits(exits []PageExit) string {
+	out := make([]string, 0, len(exits))
+	for _, item := range exits {
+		v := item.Value
+		if v == "" {
+			v = "-"
+		}
+		out = append(out, item.Action+":"+v)
+	}
+	return "[" + strings.Join(out, ", ") + "]"
+}
+
+func formatPageLinks(links []PageLink) string {
+	out := make([]string, 0, len(links))
+	for _, item := range links {
+		out = append(out, item.Target+":"+item.Action)
+	}
+	return "[" + strings.Join(out, ", ") + "]"
+}
+
+func formatPageRefs(refs PageRefs) string {
+	return fmt.Sprintf("[entry=%s exit=%s pages=%s iframes=%s popups=%s]",
+		formatPageEntries(refs.Entry), formatPageExits(refs.Exit),
+		formatPageLinks(refs.Pages), formatPageLinks(refs.Iframes), formatPageLinks(refs.Popups))
 }
 
 type graphRouteEntry struct {
@@ -348,31 +461,51 @@ func pageRefsValue(doc map[string]any) (PageRefs, bool) {
 		return PageRefs{}, false
 	}
 	refsMap, _ := asMap(raw)
-	parseEntry := func(key string) []PageRef {
-		var out []PageRef
-		for _, it := range asList(refsMap[key]) {
-			m, _ := asMap(it)
-			t, _ := m["action"].(string)
-			v, _ := m["value"].(string)
-			if t != "" {
-				out = append(out, PageRef{t, v})
-			}
-		}
-		return out
+	id, _ := doc["id"].(string)
+	family := "pages"
+	if parts := strings.SplitN(id, ".", 3); len(parts) == 3 {
+		family = parts[1]
 	}
-	parseEffect := func(key string) []PageRef {
-		var out []PageRef
-		for _, it := range asList(refsMap[key]) {
-			m, _ := asMap(it)
-			t, _ := m["target"].(string)
-			a, _ := m["action"].(string)
-			if t != "" {
-				out = append(out, PageRef{t, a})
-			}
-		}
-		return out
+	expectedKeys := map[string]bool{"entry": true, "pages": true, "iframes": true, "popups": true}
+	if family == "pages" {
+		expectedKeys["exit"] = true
 	}
-	return PageRefs{Entry: parseEntry("entry"), Exit: parseEntry("exit"), Pages: parseEffect("pages"), Iframes: parseEffect("iframes"), Popups: parseEffect("popups")}, true
+	if len(refsMap) != len(expectedKeys) {
+		return PageRefs{}, false
+	}
+	for key := range expectedKeys {
+		if _, exists := refsMap[key]; !exists {
+			return PageRefs{}, false
+		}
+	}
+	out := PageRefs{Family: family}
+	for _, item := range asList(refsMap["entry"]) {
+		m, _ := asMap(item)
+		switch family {
+		case "iframes":
+			out.Entry = append(out.Entry, PageEntry{View: stringValue(m["view"]), Value: stringValue(m["value"])})
+		case "popups":
+			out.Entry = append(out.Entry, PageEntry{View: stringValue(m["view"]), Action: stringValue(m["action"]), Value: stringValue(m["value"])})
+		default:
+			out.Entry = append(out.Entry, PageEntry{Action: stringValue(m["action"]), Value: stringValue(m["value"])})
+		}
+	}
+	for _, item := range asList(refsMap["exit"]) {
+		m, _ := asMap(item)
+		out.Exit = append(out.Exit, PageExit{Action: stringValue(m["action"]), Value: stringValue(m["value"])})
+	}
+	parseLink := func(key string) []PageLink {
+		var links []PageLink
+		for _, item := range asList(refsMap[key]) {
+			m, _ := asMap(item)
+			links = append(links, PageLink{Target: stringValue(m["target"]), Action: stringValue(m["action"])})
+		}
+		return links
+	}
+	out.Pages = parseLink("pages")
+	out.Iframes = parseLink("iframes")
+	out.Popups = parseLink("popups")
+	return out, true
 }
 
 func syncPageRefsFile(path string, refs PageRefs) (bool, error) {
@@ -385,7 +518,7 @@ func syncPageRefsFile(path string, refs PageRefs) (bool, error) {
 		return false, fmt.Errorf("%s: %w", path, err)
 	}
 	cur, ok := pageRefsValue(doc)
-	if ok && samePageRefs(cur.Entry, refs.Entry) && samePageRefs(cur.Exit, refs.Exit) && samePageRefs(cur.Pages, refs.Pages) && samePageRefs(cur.Iframes, refs.Iframes) && samePageRefs(cur.Popups, refs.Popups) {
+	if ok && samePageRefs(cur, refs) {
 		return false, nil
 	}
 	order := featureInfoFieldOrder(path, doc)
@@ -475,36 +608,102 @@ func applyPageRefsOrdered(src []byte, refs PageRefs, infoOrder []string) ([]byte
 }
 
 func renderPageRefsBlock(refs PageRefs) []string {
+	family := normalizedPageFamily(refs.Family)
 	lines := []string{"  routes:"}
-	lines = append(lines, renderPageRefList("    entry", "action", refs.Entry)...)
-	lines = append(lines, renderPageRefList("    exit", "action", refs.Exit)...)
-	lines = append(lines, renderPageRefList("    pages", "target", refs.Pages)...)
-	lines = append(lines, renderPageRefList("    iframes", "target", refs.Iframes)...)
-	lines = append(lines, renderPageRefList("    popups", "target", refs.Popups)...)
+	switch family {
+	case "iframes":
+		lines = append(lines, renderIframeEntries(refs.Entry)...)
+	case "popups":
+		lines = append(lines, renderPopupEntries(refs.Entry)...)
+	default:
+		lines = append(lines, renderPageEntries(refs.Entry)...)
+		lines = append(lines, renderPageExits(refs.Exit)...)
+	}
+	lines = append(lines, renderPageLinks("    pages", refs.Pages)...)
+	lines = append(lines, renderPageLinks("    iframes", refs.Iframes)...)
+	lines = append(lines, renderPageLinks("    popups", refs.Popups)...)
 	return lines
 }
-func renderPageRefList(header, key string, refs []PageRef) []string {
-	if len(refs) == 0 {
+
+func renderPageEntries(entries []PageEntry) []string {
+	if len(entries) == 0 {
+		return []string{"    entry: [ ]"}
+	}
+	lines := []string{"    entry:"}
+	for _, entry := range entries {
+		v := ""
+		if entry.Value != "" {
+			v = ", value: " + entry.Value
+		}
+		action := entry.Action
+		if action == "*" {
+			action = `"*"`
+		}
+		lines = append(lines, fmt.Sprintf("      - { action: %s%s }", action, v))
+	}
+	return lines
+}
+
+func renderIframeEntries(entries []PageEntry) []string {
+	if len(entries) == 0 {
+		return []string{"    entry: [ ]"}
+	}
+	lines := []string{"    entry:"}
+	for _, entry := range entries {
+		v := ""
+		if entry.Value != "" {
+			v = ", value: " + entry.Value
+		}
+		lines = append(lines, fmt.Sprintf("      - { view: %s%s }", entry.View, v))
+	}
+	return lines
+}
+
+func renderPopupEntries(entries []PageEntry) []string {
+	if len(entries) == 0 {
+		return []string{"    entry: [ ]"}
+	}
+	lines := []string{"    entry:"}
+	for _, entry := range entries {
+		v := ""
+		if entry.Value != "" {
+			v = ", value: " + entry.Value
+		}
+		lines = append(lines, fmt.Sprintf("      - { view: %s, action: %s%s }", entry.View, entry.Action, v))
+	}
+	return lines
+}
+
+func renderPageExits(exits []PageExit) []string {
+	if len(exits) == 0 {
+		return []string{"    exit: [ ]"}
+	}
+	lines := []string{"    exit:"}
+	for _, exit := range exits {
+		v := ""
+		if exit.Value != "" {
+			v = ", value: " + exit.Value
+		}
+		action := exit.Action
+		if action == "*" {
+			action = `"*"`
+		}
+		lines = append(lines, fmt.Sprintf("      - { action: %s%s }", action, v))
+	}
+	return lines
+}
+
+func renderPageLinks(header string, links []PageLink) []string {
+	if len(links) == 0 {
 		return []string{header + ": [ ]"}
 	}
 	lines := []string{header + ":"}
-	for _, ref := range refs {
-		if key == "target" {
-			lines = append(lines, fmt.Sprintf("      - { target: %s, action: %s }", ref.Target, ref.Value))
-			continue
-		}
-		v := ""
-		if ref.Value != "" {
-			v = ", value: " + ref.Value
-		}
-		target := ref.Target
-		if target == "*" {
-			target = `"*"`
-		}
-		lines = append(lines, fmt.Sprintf("      - { action: %s%s }", target, v))
+	for _, link := range links {
+		lines = append(lines, fmt.Sprintf("      - { target: %s, action: %s }", link.Target, link.Action))
 	}
 	return lines
 }
+
 func stepInputIDs(step map[string]any) []string {
 	var out []string
 	for _, r := range asList(step["input"]) {

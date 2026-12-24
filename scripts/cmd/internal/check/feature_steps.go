@@ -173,10 +173,10 @@ func (c *Checker) checkFeatureOperationCall(fd *featureContainerDoc, action map[
 			}
 			srcType = stringValue(src["type"])
 			nullable, known = boolValue(src["nullable"]), true
-		} else if strings.HasPrefix(value, "feature.pages.") {
-			srcType, nullable, known = c.featurePageInputSource(fd, action, actionName, prior, value)
+		} else if strings.HasPrefix(value, "feature.") {
+			srcType, nullable, known = c.featureViewInputSource(fd, action, actionName, prior, value)
 			if !known {
-				c.rulef("page-action-steps", "%s: input %s value %s is not a resolvable page source", where, id, value)
+				c.rulef("page-action-steps", "%s: input %s value %s is not a resolvable feature source", where, id, value)
 				continue
 			}
 		} else {
@@ -214,10 +214,10 @@ func (c *Checker) checkFeatureOperationCall(fd *featureContainerDoc, action map[
 	}
 }
 
-// featurePageInputSource 解析 feature.pages.* 来源（info.params 或前序 action step output）的类型与 nullable。
-func (c *Checker) featurePageInputSource(fd *featureContainerDoc, action map[string]any, actionName string, prior []*featureStep, value string) (string, bool, bool) {
-	if pageID, sig, name, ok := splitPageInfoParam(value); ok {
-		if pageID != fd.ID {
+// featureViewInputSource 解析本容器 feature.<family>.* 来源（info.params 或前序 action step output）的类型与 nullable。
+func (c *Checker) featureViewInputSource(fd *featureContainerDoc, action map[string]any, actionName string, prior []*featureStep, value string) (string, bool, bool) {
+	if containerID, sig, name, ok := splitFeatureInfoParam(value); ok {
+		if containerID != fd.ID {
 			return "", false, false
 		}
 		paramsMap := asMapValue(fd.Info["params"])
@@ -229,8 +229,8 @@ func (c *Checker) featurePageInputSource(fd *featureContainerDoc, action map[str
 		}
 		return "", false, false
 	}
-	pageID, actionName2, stepID, outID, path, ok := splitPageStepOutput(value)
-	if !ok || pageID != fd.ID {
+	containerID, actionName2, stepID, outID, path, ok := splitFeatureStepOutput(value)
+	if !ok || containerID != fd.ID {
 		return "", false, false
 	}
 	var srcAction map[string]any
@@ -364,8 +364,8 @@ func (c *Checker) featureInputSource(fd *featureContainerDoc, action map[string]
 		}
 		return stringValue(src["type"]), boolValue(src["nullable"]), true
 	}
-	if strings.HasPrefix(value, "feature.pages.") {
-		return c.featurePageInputSource(fd, action, actionName, prior, value)
+	if strings.HasPrefix(value, "feature.") {
+		return c.featureViewInputSource(fd, action, actionName, prior, value)
 	}
 	return "", false, false
 }
@@ -400,7 +400,7 @@ func (c *Checker) featureActionCallReachable(from, target string, seen map[strin
 	return false
 }
 
-func (c *Checker) checkFeatureView(fd *featureContainerDoc, where string, step *featureStep) {
+func (c *Checker) checkFeatureView(fd *featureContainerDoc, action map[string]any, actionName, where string, step *featureStep, prior []*featureStep) {
 	if step.Views == nil {
 		c.rulef("page-action-effects", "%s: views step requires views", where)
 		return
@@ -414,7 +414,9 @@ func (c *Checker) checkFeatureView(fd *featureContainerDoc, where string, step *
 			c.rulef("page-action-effects", "%s: %s target %s must be an existing %s contract", where, v.Kind, v.Target, family)
 			return
 		}
-		c.checkFeatureTargetSignature(where, target, step.InputIDs, "params")
+		if params, ok := c.checkFeatureTargetSignature(where, target, step.InputIDs, "params"); ok {
+			c.checkFeatureViewInputs(fd, action, actionName, prior, where, target, params, step)
+		}
 	} else if family, ok := outKinds[v.Kind]; ok {
 		target := c.loadFeatureDocs()[v.Target]
 		if target == nil || target.Family != family {
@@ -424,7 +426,7 @@ func (c *Checker) checkFeatureView(fd *featureContainerDoc, where string, step *
 		if v.Target != fd.ID {
 			c.rulef("page-action-effects", "%s: %s must target the current container %s, got %s", where, v.Kind, fd.ID, v.Target)
 		}
-		c.checkFeatureTargetSignature(where, target, step.OutputIDs, "returns")
+		_, _ = c.checkFeatureTargetSignature(where, target, step.OutputIDs, "returns")
 	} else if v.Kind == "refresh" || v.Kind == "animation" || v.Kind == "visible" {
 		widgetPath := strings.TrimPrefix(v.Target, fd.ID+".")
 		w := fd.WidgetByPath[widgetPath]
@@ -440,7 +442,7 @@ func (c *Checker) checkFeatureView(fd *featureContainerDoc, where string, step *
 	}
 }
 
-func (c *Checker) checkFeatureTargetSignature(where string, target *featureContainerDoc, ids []string, direction string) {
+func (c *Checker) checkFeatureTargetSignature(where string, target *featureContainerDoc, ids []string, direction string) ([]any, bool) {
 	sigs := asMapValue(target.Info[direction])
 	if len(sigs) == 0 {
 		if direction == "params" && len(ids) > 0 {
@@ -449,14 +451,14 @@ func (c *Checker) checkFeatureTargetSignature(where string, target *featureConta
 		if direction == "returns" && len(ids) > 0 {
 			c.rulef("page-returns", "%s: target %s declares no returns signature", where, target.ID)
 		}
-		return
+		return nil, len(ids) == 0
 	}
 	want := map[string]bool{}
 	for _, id := range ids {
 		want[id] = true
 	}
 	matches := 0
-	var matchFields map[string]any
+	var matched []any
 	for _, raw := range sigs {
 		fields := map[string]any{}
 		for _, item := range asList(raw) {
@@ -474,19 +476,55 @@ func (c *Checker) checkFeatureTargetSignature(where string, target *featureConta
 		}
 		if ok {
 			matches++
-			matchFields = fields
+			matched = asList(raw)
 		}
 	}
 	if matches != 1 {
 		c.rulef("page-action-effects", "%s: inputs/outputs [%s] must select exactly one %s signature of %s", where, strings.Join(ids, ", "), direction, target.ID)
-		return
+		return nil, false
 	}
-	if direction == "params" || direction == "returns" {
-		for _, raw := range asList(target.Info[direction]) {
-			_ = raw
+	return matched, true
+}
+
+// checkFeatureViewInputs 在命中目标 params 签名后，校验必填参数覆盖及每个输入的来源类型。
+func (c *Checker) checkFeatureViewInputs(fd *featureContainerDoc, action map[string]any, actionName string, prior []*featureStep, where string, target *featureContainerDoc, params []any, step *featureStep) {
+	declared := map[string]map[string]any{}
+	for _, raw := range params {
+		param, _ := asMap(raw)
+		if id := stringValue(param["id"]); id != "" {
+			declared[id] = param
 		}
 	}
-	_ = matchFields
+	inputs := map[string]map[string]any{}
+	for _, raw := range asList(step.Raw["input"]) {
+		in, _ := asMap(raw)
+		if id := stringValue(in["id"]); id != "" {
+			inputs[id] = in
+		}
+	}
+	for id, param := range declared {
+		if boolValue(param["required"]) && inputs[id] == nil {
+			c.rulef("page-action-effects", "%s: missing required input %s for %s", where, id, target.ID)
+		}
+	}
+	for _, id := range step.InputIDs {
+		in := inputs[id]
+		param := declared[id]
+		if in == nil || param == nil {
+			continue
+		}
+		srcType, nullable, known := c.featureInputSource(fd, action, actionName, prior, stringValue(in["value"]))
+		if !known {
+			continue
+		}
+		dstType := stringValue(param["type"])
+		if srcType != "" && dstType != "" && srcType != dstType && !c.pageTypeCompatible(srcType, dstType) {
+			c.rulef("page-action-effects", "%s: input %s type %s does not match %s param type %s", where, id, srcType, target.ID, dstType)
+		}
+		if nullable && !boolValue(param["nullable"]) {
+			c.rulef("page-action-effects", "%s: input %s source is nullable but %s param is not", where, id, target.ID)
+		}
+	}
 }
 
 func (c *Checker) checkFeatureAsync(where string, step *featureStep, index map[string]int) {

@@ -57,7 +57,7 @@ fields:
         required: false
         unique_key: id
         key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-        description: "入参签名；route 页的签名必须等于路由 :param 集合；签名由 page_in/iframe_in/popup_in 的 step.input id 唯一匹配；无入参时整个字段省略，不写空签名"
+        description: "入参签名；route 页的签名必须等于路由 :param 集合；page_in 的 step.input id 唯一匹配签名；无入参时整个字段省略，不写空签名"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "参数名" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[A-Za-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
@@ -68,18 +68,18 @@ fields:
         required: false
         unique_key: id
         key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-        description: "出参签名；由 page_out/iframe_out/popup_out 的 step.output id 唯一匹配签名；无出参时整个字段省略，不写空签名"
+        description: "页面出参签名；由 page_out 的 step.output id 唯一匹配签名；无出参时整个字段省略，不写空签名；iframe/popup 不声明 returns"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "结果名" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[A-Za-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "结果值类型" }
-          - { name: required, type: _types.basics.boolean, required: true, description: "page_out/iframe_out/popup_out 是否必须提供" }
+          - { name: required, type: _types.basics.boolean, required: true, description: "page_out 是否必须提供" }
           - { name: description, type: _types.basics.string, required: true, description: "结果说明" }
       - name: routes
         type: _types.structures.object
         required: true
         generated: true
         write: forbidden
-        description: "跨页关系索引：entry 是进入本容器或宿主页面的来源 step，exit 是关闭本容器或宿主页面的 step，pages/iframes/popups 是本容器通过 page_in/iframe_in/popup_in 打开的目标；嵌入宿主的 iframe 继承宿主 entry/exit，单独用 iframe_in/iframe_out 打开关闭时另含自身 action 引用；由 gen-graph 写回"
+        description: "跨页关系索引：entry 是进入本页的 action step、固定值 *（任意入口，如 404）或 index（根页面）；exit 是关闭本页的 page_out step 或 index；pages/iframes/popups 是本页通过 page_in/iframe_in/popup_in 打开的目标；由 gen-graph 写回"
         fields:
           - name: entry
             type: _types.structures.list<_types.structures.object>
@@ -87,20 +87,20 @@ fields:
             generated: true
             write: forbidden
             min_items: 1
-            description: "入边：进入本容器的 step 引用、嵌入宿主的 entry 继承项，或固定值 *（任意入口，如 404）/ index（根页面）；由 gen-graph 写回"
+            description: "入边：进入本页的 page_in step 引用，或固定值 *（任意入口，如 404）/ index（根页面）；由 gen-graph 写回"
             item_fields:
               - { name: action, type: _types.basics.string, required: true, pattern: '^(\*|index|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "来源 step ID，或固定值 * / index" }
-              - { name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "本容器 params 签名 key；没有命中签名时省略 value，不写 default 占位" }
+              - { name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "本页 params 签名 key；没有命中签名时省略 value，不写 default 占位" }
           - name: exit
             type: _types.structures.list<_types.structures.object>
             required: true
             generated: true
             write: forbidden
             min_items: 1
-            description: "出边：关闭本容器的 page_out/iframe_out/popup_out step、嵌入宿主的 exit 继承项，或固定值 index（根容器无法退出）；由 gen-graph 写回"
+            description: "出边：关闭本页的 page_out step，或固定值 index（根容器无法退出）；由 gen-graph 写回"
             item_fields:
-              - { name: action, type: _types.basics.string, required: true, pattern: '^(index|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "page_out/iframe_out/popup_out step ID，或固定值 index" }
-              - { name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "关闭本容器时命中的 returns 签名 key；没有命中签名时省略 value，不写 default 占位" }
+              - { name: action, type: _types.basics.string, required: true, pattern: '^(index|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "page_out step ID，或固定值 index" }
+              - { name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "关闭本页时命中的 returns 签名 key；没有命中签名时省略 value，不写 default 占位" }
           - name: pages
             type: _types.structures.list<_types.structures.object>
             required: true
@@ -267,7 +267,7 @@ fields:
             type: _types.structures.list<_types.structures.object>
             required: true
             unique_key: id
-            description: "步骤输入；operations 按 operation 参数名映射，actions 按被调用 action 参数名映射，broadcasts 传载荷，views 的 page_in/iframe_in/popup_in 按目标容器 params 映射、*_out 按本页 returns 映射、visible 按布尔可见性输入映射"
+            description: "步骤输入；operations 按 operation 参数名映射，actions 按被调用 action 参数名映射，broadcasts 传载荷，views 的 page_in/popup_in 按目标容器 params 映射、page_out/popup_out 按当前容器 returns 映射（popup 无 returns，output 必须为空）、visible 按布尔可见性输入映射"
             item_fields:
               - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "输入名；operations/actions 必须等于目标参数，views 必须等于目标页签名项或本页 returns 项" }
               - { name: value, type: _types.basics.string, required: true, pattern: '^(params\.[a-z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)*|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*\.output\.[a-z][a-zA-Z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*|\[[0-9]+\])*|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.info\.params\.[a-z][a-z0-9_]*\.[a-z][a-zA-Z0-9_]*)$', description: "取值来源：当前动作 params，或本页 info.params / 前序 step 输出的全限定路径" }
@@ -298,7 +298,7 @@ fields:
                 fields:
                   - { name: kind, type: _types.basics.string, required: true, enum: [ page, iframes, alert, field, toast ], description: "错误呈现类型" }
                   - { name: title, type: _types.basics.string, required: true, description: "错误的业务标题" }
-                  - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*(\.ui(\.[a-z][a-zA-Z0-9]*)+)?$', description: "展示目标完整路径：page/iframes/alert/toast 指向对应契约 ID，field 指向本容器 widget 全路径" }
+                  - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*(\.ui(\.[a-z][a-zA-Z0-9]*)+)?$', description: "展示目标完整路径：page/iframes 指向对应容器契约 ID，alert/toast 指向对应 feature.popups 契约 ID，field 指向出错字段所在 widget 完整路径" }
               - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "错误来源：flow operation 的具体 step，或被调用页面 action 的具体 step" }
           - { name: action, type: _types.basics.string, required: false, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*$', description: "kind=actions 调用的其他页面 action；必须存在于页面上，并带入其 params/returns/errors" }
           - { name: operation, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*$', description: "kind=operations 调用的 flow operation" }
@@ -382,17 +382,17 @@ rules:
   - { id: page-widget-renderer, text: "每个 _widgets 条目必须声明 renders.component；组件必须是 PascalCase Vue 组件名，具体组件全局唯一（GenericWidget 可共享），且必须由 apps/web/packages/ui-kit/src/index.ts 公开导出（checker 从索引自动推导 name→kind/path，不维护独立组件清单）；renders.variants 的每个组件同样必须导出", implemented_by: [ page-widget-renderer ] }
   - { id: widget-render-interface, text: "每个 _widgets 条目的 props 必须由 renders.props 映射到组件 prop 或 slot；renders.props 的目标与 renders.slots 必须由 renders.component 的真实 props/slots 提供；GenericWidget 用 renders.attrs: true 接收 attrs", implemented_by: [ widget-render-interface ] }
   - { id: page-widget-ref, text: "page_widget.widget 可以引用 _widgets.<kind>.<widget>.variants.<variant>[.<variant>...] 或 feature.iframes.<id>；_widgets 引用的一级分组必须等于该节点的 kind（layout/navigation/input/display/action/feedback），widget 与 variant 必须已注册，同一轴只能选择一个变体；iframe 引用必须指向存在的 feature.iframes 契约且不得声明 kind=layout；page 只能由页面 ui.page 引用；kind=layout 只能引用 _widgets.layout，必须声明 container 且 children 至少一项；非 layout 不得声明 container 或 children；容器布局由 kind=layout 的 widget 表达，container 不再声明 layout", implemented_by: [ page-widget-ref ] }
-  - { id: page-widget-binds, text: "widget.bind 每项必须是 sources.<sourceKey> 或 info.params.<signature>/info.returns.<signature> 完整路径且指向真实来源或签名；kind=display 的 bind 必须非空且每一项都必须引用 sources.<sourceKey>，不展示数据的 display 应改用 feedback 或删除；其他 kind 可选 bind；sources.widgets 必须与 widget.bind 对 sources.<sourceKey> 的使用双向精确一致；sources.schemas[].id 为 lowerCamelCase 且在所属来源内唯一，sources.schemas[].fields[].id 在来源内唯一；sources.actions.action 必须是本容器中存在的动作，kind 只能是 to_params/by_returns；sources.actions.values 必填且每项必须是完整路径 sources.<当前sourceKey>.schemas.<id> 并指向真实 schema；每个 schema 必须至少被一个 values 引用；kind=to_params 时 values 选中的 schema 顶层字段必须覆盖该 action 全部必填 params，每个被选 schema 至少提供一个 param，同名字段与 param 类型兼容（可选参数可省略）；kind=by_returns 时 values 选中的 schema 类型必须覆盖该 action 全部 returns，且每个被选 schema 至少匹配一个 return；sources.schemas[].fields[] 递归列出字段，字段 value 必须严格等于所属 schemas.type 加点和真实字段路径（允许 items[].id），type/nullable 必须兼容，edit=true 必须有非空自然语言 validation", implemented_by: [ page-widget-binds ] }
+  - { id: page-widget-binds, text: "widget.bind 每项必须是 sources.<sourceKey> 或 info.params.<signature>/info.returns.<signature> 完整路径且指向真实来源或签名；kind=display 的 bind 必须非空且每一项都必须引用 sources.<sourceKey>，不展示数据的 display 应改用 feedback 或删除；其他 kind 可选 bind；sources.widgets 必须与 widget.bind 对 sources.<sourceKey> 的使用双向精确一致；sources.schemas[].id 为 lowerCamelCase 且在所属来源内唯一，sources.schemas[].fields[].id 在来源内唯一；sources.actions.action 必须是本容器中存在的动作，kind 只能是 to_params/by_returns；sources.actions.values 必填且每项必须是完整路径 sources.<当前sourceKey>.schemas.<id> 并指向真实 schema；每个 schema 必须至少被一个 values 引用；kind=to_params 时 values 选中的 schema 顶层字段必须覆盖该 action 全部必填 params，每个被选 schema 至少提供一个 param，同名字段与 param 类型兼容（可选参数可省略）；kind=by_returns 时 values 选中的 schema 类型必须覆盖该 action 全部 returns，且每个被选 schema 至少匹配一个 return；sources.schemas[].fields[] 递归列出字段，字段 value 必须严格等于所属 schemas.type 加点和真实字段路径（允许 items[].id），type/nullable 必须兼容，edit=true 必须有非空自然语言 validation；宿主 widget 引用 feature.iframes.<id> 时，widget.bind 的变量 id 与数据类型集合必须唯一命中该 iframe.info.params 的一个签名（schema.id 必须与 params.id 同名且类型一致）并写回对应 entry.value，目标无 params 时不得绑定数据，同一 iframe 可由多个宿主引用且各自命中不同签名", implemented_by: [ page-widget-binds ] }
   - { id: page-widget-binding, text: "每个 action 必须被恰好一个 trigger、info.inits、topic 订阅或 visible/enable/on_showed/on_hided/on_refreshed 等 widget 引用；trigger.event 必须是物理交互枚举且由该 widget 的 _widgets 声明；trigger.action、widget.enable 与生命周期钩子必须指向本容器动作；visible 动作必须声明 boolean 的 visible returns，enable 动作必须声明 boolean 的 enabled returns；trigger 与 action.used_by 双向对账：每个 trigger 的 widget 路径必须出现在目标 action.used_by，used_by 中每个 widget 路径必须由该 widget 的 trigger 或生命周期钩子产生，且 action.used_by 必须精确等于 widget trigger/lifecycle 引用、info.inits.<action> 与 topic 订阅来源的并集（widget.bind 只绑定展示数据，不推导 action.used_by）", implemented_by: [ page-widget-binding ] }
   - { id: page-field-binding, text: "每个 actions.params 必须被 step.input params.<name> 消费；每个 source 必须至少有一个 action 绑定且被至少一个 widget bind 指向", implemented_by: [ page-field-binding ] }
   - { id: page-action-steps, text: "actions.steps 非空且 step id 在列表内唯一；kind 只能是 operations/actions/broadcasts/views/when/providers；operations 必须声明 operation，actions 必须声明 action，二者互斥；providers 必须声明非空 provider（自然语言步骤描述，禁止表达式与伪代码）且仅 providers 可声明 provider；goto 必填且只能指向本动作更靠后的 step 或 $end；每个 step 必须从第一个 step 可达；when 只允许 kind=when 且有非空 branch，branch 必须 inputs/description/goto，inputs 是非空唯一的 list<string> 且每项都在本步 input 中声明，description 是该分支触发条件的业务描述（软约束相关性描述，不是可执行表达式），每个 input 必须被至少一个分支引用；step.input.value 只能是 params.<path>、本页 info.params.<signature>.<name> 或前序 step 输出的全限定路径；params 的根引用必须是本动作声明的参数，info.params 的签名与项必须存在；views 的 kind 只能是 page_in/page_out/iframe_in/iframe_out/popup_in/popup_out/visible/refresh/animation；*_in/*_out 必须有已声明 target，visible/refresh/animation 必须指向本页 widget；async 可选，open=true 时同步继续仍按 goto，异步完成后转 async.goto（省略或 $end 表示结束）；各 kind 的专属字段必须与 kind 配套且互斥", implemented_by: [ page-action-steps ] }
   - { id: page-action-call, text: "kind=actions 的 action 必须是存在的 feature.pages action，且不得形成调用环；step input 必须覆盖被调用 action 的必填 params 且类型/nullable 一致；step output 必须是被调用 action returns 的子集且 type/nullable 一致；被调用 action 的全部 errors 必须带入本 step", implemented_by: [ page-action-call ] }
-  - { id: page-returns, text: "route 页不得声明 info.returns；info.returns 名称唯一；page_in/iframe_in/popup_in 声明 input 时必须命中目标容器 params 签名；page_out/iframe_out/popup_out 的 output 必须命中当前容器 returns 签名并覆盖 required 项；非 route 容器的每个 return 至少被一个对应 *_out output 产生；actions.returns 的 value 必须是本动作前序 step 输出的全限定路径，nullable 必填且必须覆盖可空的 step output，类型必须兼容", implemented_by: [ page-returns ] }
+  - { id: page-returns, text: "iframe/popup 不得声明 info.returns，只有 pages 可声明 info.returns 且名称唯一、无内容时必须省略；page_in/iframe_in/popup_in 声明 input 时必须按 id 命中目标容器 params 签名且来源类型/nullable 一致、必填参数全覆盖；page_out 的 output 必须命中当前页面 returns 签名并覆盖 required 项；iframe 与弹框均无 returns，iframe_out/popup_out 不得声明 output；iframe 无 exit；actions.returns 的 value 必须是本动作前序 step 输出的全限定路径，nullable 必填且必须覆盖可空的 step output，类型必须兼容", implemented_by: [ page-returns ] }
   - { id: page-topics, text: "feature.topics.broadcasts[].subscribers 是 gen-graph 从容器 info.topics 写回的订阅事实，必须与 info.topics 的 {topic,consumer} 集合双向一致；每条 info.topics.topic 必须指向存在的 topic，consumer 必须是本容器动作且其 params 与 payload 名称/required/类型逐项一致；broadcasts 步骤的 broadcast 必须是 topic 全限定 ID 且该 step 出现在 publishers 中，input 必须与 payload 名称/required/类型一致", implemented_by: [ page-topics, schema.unique ] }
-  - { id: page-action-effects, text: "views.kind=page_in 的 target 必须是已存在的 feature.pages；iframe_in 指向 feature.iframes；popup_in 指向 feature.popups；*_in 的 input 必须命中目标容器 params 签名（签名由 input id 唯一匹配）；*_out 的 target 必须是当前容器且 output 命中本容器 returns 签名；refresh 的 target 必须是本页 widget 全路径并声明 on_refreshed；animation 的 target 必须是本页 widget 全路径", implemented_by: [ page-action-effects ] }
+  - { id: page-action-effects, text: "views.kind 只能是 page_in/page_out/iframe_in/iframe_out/popup_in/popup_out/visible/refresh/animation；page_in 的 target 必须是已存在的 feature.pages，iframe_in 指向 feature.iframes，popup_in 指向 feature.popups；*_in 的 input 必须命中目标容器 params 签名（由 input id 唯一匹配，必填参数全覆盖，来源类型/nullable 与目标参数一致）；page_out/iframe_out/popup_out 的 target 必须是当前容器，page_out output 命中本页 returns，iframe_out/popup_out 不得声明 output；refresh 的 target 必须是本页 widget 全路径并声明 on_refreshed；animation 的 target 必须是本页 widget 全路径", implemented_by: [ page-action-effects ] }
   - { id: page-params, text: "actions.params 名称唯一；actions.steps[].input 的 key 必须是目标 flow operation/action 参数且来源类型兼容，来源 nullable 不得放宽目标参数，目标必填参数不得缺失（access_token 由 auth 注入，不需声明）；sources.schemas[].fields[].description 必须是字段业务语义的软约束描述（不是表达式或伪代码）", implemented_by: [ page-params ] }
   - { id: page-protocol, text: "actions.steps[].operation 必须是存在的 feature.flows operation 且该 operation 已声明 export: true；step input 必须覆盖 operation 的必填 params 且类型/nullable 一致，output 必须是 operation returns 的子集，类型一致且 nullable 不得放宽（非空返回不得声明为可空）", implemented_by: [ page-protocol ] }
-  - { id: page-refs, text: "info.routes.entry 精确覆盖全部打开本容器的 page_in/iframe_in/popup_in step（具体到 steps），value 是命中的本容器 params 签名 key，没命中签名时省略 value；index/not_found 的 entry 固定为 index/*；info.routes.exit 精确覆盖全部关闭本容器的 *_out step，value 规则同上；被 page_widget.widget 嵌入宿主页面的 iframe，其 entry/exit 还要并入全部宿主容器的 entry/exit（宿主也嵌入时递归并入），无自身 iframe_in/iframe_out 时即沿用父页面；info.routes.pages/iframes/popups 精确覆盖本容器全部 *_in step 的目标与完整 stepRef；各列表由 gen-graph 写回并精确对账，不得手写", implemented_by: [ page-refs ] }
-  - { id: page-lifecycle, text: "actions.steps[].errors 的 error 必须是存在的 platform.errors.*；kind=operations 的 errors 必须精确覆盖该 operation 全部 step errors 的错误闭包，kind=actions 的 errors 必须精确覆盖被调用 action 的全部 errors，每个错误都要给出 show；errors.sources 必须非空、只能是本步调用 operation 的具体 step 或被调用 action 的具体 step，且每个 source 必须确实产生该错误；kind=broadcasts/views/when/providers 的 errors 必须为空；errors.show 必须是 {kind,target}，target 按 kind 指向真实页面/iframe/common_alert/common_toast 或本容器 widget 路径；已在 feature.routes.codes 中登记的通用业务码不得出现在任何容器 actions.steps.errors 中，且对账错误闭包时视为已由路由统一处理（过滤掉）", implemented_by: [ page-lifecycle ] }
+  - { id: page-refs, text: "pages 的 info.routes.entry/exit 精确覆盖 page_in/page_out step、index/* 固定值与 value 命中的 params/returns 签名；页面/弹框的 pages/iframes/popups 精确覆盖本容器 page_in/iframe_in/popup_in step 的目标与完整 stepRef；popups 的 info.routes.entry 每项为 {view,action,value?}，view 必须等于包含该 action 的宿主 view 完整契约 ID，action 必须是 popup_in step 或 errors.show 的 alert/toast 所在 step，value 是 popup_in step.input 命中的弹框 params 签名 key；iframe 的 info.routes.entry 每项为 {view,value?}，view 是实际通过 page_widget.widget 嵌入或 iframe_in 打开本 iframe 的 page/iframe/popup 完整契约 ID，value 是宿主 widget.bind 变量 id 与数据类型唯一命中的 iframe params 签名 key，或 iframe_in step.input 命中的 key；iframe 与 popup 不生成 exit/returns，iframe 的宿主与多次引用按 (view,value) 去重；各列表均由 gen-graph 写回并精确对账，不得手写", implemented_by: [ page-refs ] }
+  - { id: page-lifecycle, text: "actions.steps[].errors 的 error 必须是存在的 platform.errors.*；kind=operations 的 errors 必须精确覆盖该 operation 全部 step errors 的错误闭包，kind=actions 的 errors 必须精确覆盖被调用 action 的全部 errors，每个错误都要给出 show；errors.sources 必须非空、只能是本步调用 operation 的具体 step 或被调用 action 的具体 step，且每个 source 必须确实产生该错误；kind=broadcasts/views/when/providers 的 errors 必须为空；errors.show 必须是 {kind,title,target}，kind 只能是 page/iframes/alert/field/toast，target 按 kind 指向真实页面/iframe/common_alert/common_toast 或本容器 widget 路径；已在 feature.routes.codes 中登记的通用业务码不得出现在任何容器 actions.steps.errors 中，且对账错误闭包时视为已由路由统一处理（过滤掉）", implemented_by: [ page-lifecycle ] }
   - { id: page-field-refs, text: "每个 edit=true 的 sources.schemas[].fields[]（含嵌套字段）id 必须被至少一个 step 输入以 params.<field> 消费，且必须声明非空 validation（自然语言校验内容，非表达式、非伪代码）", implemented_by: [ page-field-refs ] }
   - { id: page-field-sensitivity, text: "解析到 data.entities.* 的 secret 字段时，sources.schemas[].fields[] 必须声明 secret: true 且 edit: true（仅允许作为输入）；secret 字段不得出现在 edit=false 的来源字段中", implemented_by: [ page-field-sensitivity ] }

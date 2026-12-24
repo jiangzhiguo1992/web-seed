@@ -149,7 +149,7 @@ func (c *Checker) checkFeatureActions(fd *featureContainerDoc) {
 				c.rulef("page-action-steps", "%s: broadcasts step requires broadcast", where)
 			}
 			if s.Kind == "views" {
-				c.checkFeatureView(fd, where, s)
+				c.checkFeatureView(fd, action, name, where, s, steps[:i])
 			}
 			if s.Kind == "providers" {
 				if strings.TrimSpace(s.Provider) == "" {

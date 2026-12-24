@@ -79,6 +79,7 @@ ui:
       summary: "附件上传规范内联说明"
       kind: feedback
       widget: feature.iframes.attachment_guide
+      bind: [ sources.detail ]
 
 sources:
   detail:
@@ -97,7 +98,7 @@ sources:
           - { id: replacedOriginalName, description: "被替换的旧附件原始文件名，用于追溯替换关系", value: data.entities.attachment.replaces.original_name, type: _types.basics.string, nullable: true }
     actions:
       - { kind: by_returns, action: feature.pages.attachment_detail.actions.loadDetail, values: [ sources.detail.schemas.attachment ] }
-    widgets: [ ui.body.detailWidget ]
+    widgets: [ ui.body.detailWidget, ui.body.guidePanel ]
   download:
     schemas:
       - id: signedURL

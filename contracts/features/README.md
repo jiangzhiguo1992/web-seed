@@ -8,7 +8,7 @@
 |---|---|
 | `routes.yaml` | 按 client 分组的四类静态路由：`index` / `pages` / `iframes` / `popups`，以及 `redirects`、`not_found` 与公共业务码统一视图处理 `codes` |
 | `pages/*.yaml` | 顶层路由页面容器：`info`、`ui` 五槽位、`sources`、`actions` |
-| `iframes/*.yaml`、`popups/*.yaml` | 嵌入框架与弹窗/抽屉容器：与 page 共用 `info`、`sources`、`actions` 模型，`ui` 是 widget 列表 |
+| `iframes/*.yaml`、`popups/*.yaml` | 内联嵌入视图与弹窗/抽屉容器：与 page 共用 `info`、`sources`、`actions` 模型，`ui` 是 widget 列表；iframe 仍归属 owner_client，可在 feature.routes 与 platform.registry 中登记 |
 | `topics.yaml` | 全局 topic：payload、publishers / subscribers（均由 gen-graph 写回）；容器 `info.topics` 的 `list<{topic,consumer}>` 是手写订阅事实第一真相源 |
 | `widgets.yaml` | `group → widget → variant → [完整 widget 路径]` 使用注册表（由 `gen-widget-usage` 生成） |
 | `flows/*.yaml` | 业务 `operations`（params/returns/steps）、`info`（业务名/三类容器引用/协议/导出）、`rules` |
@@ -18,7 +18,7 @@
 ## 2. 关联关系
 
 ```
-routes.yaml index/pages  ───────────────> feature.pages
+routes.yaml index/pages ────────────────> feature.pages
 routes.yaml iframes/popups ─────────────> feature.iframes / feature.popups
 routes.yaml codes ──────────────────────> 公共业务码 {kind,target} 统一视图处理（命中码在容器 errors 中过滤）
 container.actions[].steps[].operation ──> flows.operations（必须 export: true）
@@ -28,10 +28,10 @@ flows.info.exports ────────────────────�
 flows.operations[].used_by ─────────────> 调用该 operation 的容器 action step（gen-graph 写回）
 container.info.flows ──────────────────> 引用到的 flow step 完整 ID（gen-graph 写回，对账 flows.info.exports）
 container.widget.widget ────────────────> _widgets 变体，或 feature.iframes.<id> 可复用内联页面
-container.widget.bind ──────────────────> sources.<sourceKey>（display 必须）或 info.params/returns.<signature>
+container.widget.bind ──────────────────> sources.<sourceKey>（display 必须）或 info.params/returns.<signature>；嵌入 iframe 时按变量 id 与数据类型匹配其 params 签名
 container.sources.<key>.schemas[] ────────> {id, type, fields}：schema 变量与递归字段树（支持 fields 嵌套）
 container.sources.<key>.actions[] ───────> {kind, action, values}：values 显式连接本来源 schema 与动作 params/returns
-container.info.routes ──────────────────> entry/exit/pages/iframes/popups（gen-graph 写回；嵌入 iframe 继承宿主 entry/exit）
+container.info.routes ──────────────────> pages: entry/exit/pages/iframes/popups；iframes: entry(view,value)/pages/iframes/popups；popups: entry(view,action,value)/pages/iframes/popups（gen-graph 写回）
 container.info.topics ─────────────────> feature.topics.broadcasts[].subscribers 与 action.used_by（gen-graph 写回；info.topics 是手写第一真相源）
 steps.broadcasts ───────────────────────> topics.yaml publishers（gen-graph 写回）
 flows.rules[].used_by ──────────────────> flow step（gen-graph 写回）
@@ -50,7 +50,7 @@ stability: draft
 do_not: ["x"]
 info:
   name: AccountListPage
-  routes: { entry: [], exit: [], pages: [], iframes: [], popups: [] }
+  routes: { entry: [], exit: [], pages: [], popups: [] }
   topics: [ ]
   flows: [ ]
   exports: []
@@ -87,10 +87,11 @@ actions:
 
 - `info.name` 是 TS 页面组件名（PascalCase 且以 `Page` 结尾），不再与文件 stem 相同；文件 ID 仍由文件 stem 派生；flow 的 `info.name` 是 PascalCase 业务名（位于 `info.pages` 前，不带统一后缀，跨全部 flow 唯一）。
 - action key 与 flow operation id 一律 lowerCamelCase，不再用 `_` 前缀区分是否 export；`export` 字段单独表达导出语义。`owner_client` 必须是 `platform.registry.clients` 中登记的 client，并与路由挂载 client 一致。
-- `info.params` / `info.returns`：按签名分组的 KV，字段可省略；没有入参 / 出参时整个字段必须省略，不写 `default: []`、`{}` 或空签名列表。`ui` 的进入/退出签名通过 `views` 的 input/output id 匹配。
+- `info.params` / `info.returns`：按签名分组的 KV，字段可省略；没有入参 / 出参时整个字段必须省略，不写 `default: []`、`{}` 或空签名列表。pages 同时支持 params/returns；iframe 与 popup 只允许 params，schema 中不存在 `info.returns`。page 的 views input/output 按 input id 匹配；popup 的 `popup_in` input id 匹配 params；iframe 的 params 由宿主 widget.bind 的变量 id 与数据类型匹配。
 - `info` 字段顺序为 `name → deprecated → params → returns → routes → topics → flows → exports → inits`；`info.topics` 是手写的 `list<{topic,consumer}>`（`topic` 为完整 topic ID，`consumer` 为本容器动作完整 ID），是订阅事实第一真相源；`info.flows` 是引用的 flow step 完整 ID 列表（与 flows.info.exports 对账，由 gen-graph 写回）；`info.inits` 是容器挂载时执行的动作完整 ID。
-- `info.routes` 是五张生成表：`entry[{action,value?}]`、`exit[{action,value?}]`、`pages/iframes/popups[{target,action}]`（target 在 action 前）。`value` 是实际命中的 params/returns 签名 key；没有命中签名时省略 value，不写 `default` 占位。由 `gen-graph` 从全部容器的 `views` 步骤（含 errors.show 的 alert/toast 入口）、根路由与 not_found 计算后写回，禁止手写漂移。
-- 通过 `page_widget.widget: feature.iframes.<id>` 嵌入宿主的内联页面与宿主一起打开/关闭：其 `info.routes.entry/exit` 继承宿主页面的 entry/exit（宿主也可递归继承）；若内联页面还可通过 `iframe_in/iframe_out` 单独打开/关闭，则自身 action 引用也并入 entry/exit。内联页面不再作为只能由页面动作弹出的独立弹框。
+- `info.routes` 按容器族区分生成字段：pages 为 `entry[{action,value?}]`、`exit[{action,value?}]`、`pages/iframes/popups[{target,action}]`；iframes 为 `entry[{view,value?}]`、`pages/iframes/popups[{target,action}]`，没有 `exit`；popups 为 `entry[{view,action,value?}]`、`pages/iframes/popups[{target,action}]`，没有 `exit`。entry 的 `value` 是命中的 params/returns 签名 key，没有命中签名时省略，不写 `default` 占位。
+- iframe 的 `routes.entry.view` 是完整宿主 view ID（page/iframe/popup），由宿主 `page_widget.widget: feature.iframes.<id>` 的实际嵌入或 `iframe_in` 打开关系生成；多个宿主和同一宿主多次引用按 `(view,value)` 去重。iframe 之间不得形成嵌入环。宿主 `widget.bind` 的变量 id 与数据类型集合必须唯一命中 iframe 的一个 `info.params` 签名（source schema.id 或宿主 info 项 id 与 params.id 同名且类型一致），`iframe_in` 按 step.input id 命中签名并校验必填参数覆盖与来源类型/nullable 一致，命中的 key 写入 `entry.value`；无 params 时不得给宿主传递 bind 数据且省略 value。
+- popup 的 `routes.entry.view` 是包含该 action 的宿主 view 完整 ID，`entry.action` 是 `popup_in` step 或 `errors.show` 的 alert/toast 所在 step，`entry.value` 是该 `popup_in` step.input 命中的 params 签名 key。弹框没有 exit，不关心关闭动作；关闭/跨视图回传改走其他 view action 或 topics。
 
 ### 3.2 sources 与 bind
 
@@ -99,6 +100,7 @@ actions:
 - `schemas[].fields[]` 为 `{id, description, value, type, nullable, default?, edit?, validation?, autocomplete?, secret?, fields?}`（`id` 在 `description` 前）。`value` 必须由所属 `schemas.type` 的值加 `.` 再拼该类型真实存在的字段路径构成，支持逐级字段与数组段（如 `items[].id`）；结构化（object/list/set/array/map）字段可在其 `fields` 下递归列出子字段，子字段 `value` 仍使用同一 schema.type 起算的完整路径。字段 `type`、`nullable` 必须与 `value` 指向的来源字段兼容。
 - `fields[].description` 是业务语义软约束描述；`edit: true` 的字段必须声明非空 `validation`，用自然语言写清校验内容，不能写表达式或伪代码，并且必须被 step 输入以 `params.<id>` 消费。
 - `widget.bind` 是组件展示数据的绑定列表：`kind=display` 时必须非空且每一项都必须引用 `sources.<sourceKey>`，不能绑定 `info` 来绕过数据来源；其他 kind 视需要声明，可引用 `sources.<sourceKey>` 或 `info.params.<signature>` / `info.returns.<signature>`，不展示数据时省略。`sources.<key>.widgets` 必须与绑定 `sources.<key>` 的 widget 完整路径双向精确一致；`sources.actions` 不推导 `used_by`。不展示数据的静态提示应使用 `feedback` 或删除，不得伪装成 `display`。
+- 当 widget 引用 `feature.iframes.<id>` 时，widget.bind 的变量集合来自所绑定 sources 的 {schema.id, schema.type} 或宿主 info 签名项的 {id, type}；必须与目标 iframe 的恰好一个 params 签名唯一匹配（schema.id 必须与 params.id 同名、类型一致，必填参数全部被绑定，每个绑定值都对应签名中的项），否则 checker 报错。多个宿主可以命中不同签名；没有声明 params 的 iframe 不允许宿主绑定数据。
 
 ### 3.3 ui 与 widget
 
@@ -111,11 +113,11 @@ actions:
 
 - 动作字段：`summary/params/returns/steps`。`params[]` = `{id,type,nullable,default?,description}`；`returns[]` = `{id,type,value,nullable,description}`。
 - `steps[].kind` 只能是 `operations | actions | broadcasts | providers | views | when`；每步必须声明 `input/output/errors` 与 `goto`，`goto` 只能指向后续 step 或 `$end`。`kind=providers` 时必须声明非空 `provider` 自然语言步骤描述（不是表达式或伪代码），其他 kind 不得声明 `provider`。
-- `steps[].views.kind` 只能是：`page_in | page_out | iframe_in | iframe_out | popup_in | popup_out | visible | refresh | animation`。`*_in` 的 target 是对应容器的完整 ID 且 input 命中目标 params 签名；`*_out` 必须 target 当前容器且 output 命中本容器 returns 签名；`visible` 控制 widget 显示/隐藏，`visible` / `refresh` / `animation` 的 target 是本容器内 widget 全路径，refresh 目标必须声明 `on_refreshed`。
+- `steps[].views.kind` 只能是：`page_in | page_out | iframe_in | iframe_out | popup_in | popup_out | visible | refresh | animation`。`page_in/iframe_in/popup_in` 的 target 是对应容器的完整 ID 且 input 命中目标 params 签名；`page_out` 的目标是当前页面且 output 命中本页 returns 签名；`iframe_out/popup_out` 的目标是当前容器且不得声明 output（iframe/popup 无 returns）；`visible` 控制 widget 显示/隐藏，`visible` / `refresh` / `animation` 的 target 是本容器内 widget 全路径，refresh 目标必须声明 `on_refreshed`。
 - `async` = `{open: bool, goto?: string}`：`open: true` 时同步流程仍按 `goto` 继续；异步完成转 `async.goto`（省略或 `$end` 表示结束），`async.goto` 必须指向后续 step 或 `$end`。
 - 页面 `when` 分支为 `{inputs: list<string>,description,goto}`，`inputs` 每项都必须在本步 `input` 中声明，可同时判断多个输入值；`description` 是触发条件的业务描述（软约束，不是表达式）；flow 与 cap.services 的 when 同形。
 - 页面动作不再支持 `kind=perm` 或 `permissions`；权限由 flow step 的 `permissions` 与 `platform.rbac.requirements.flows` 双向对齐。
-- `steps[].errors` 为 `{error, code?, show, sources}`；`show` 为 `{kind, title, target}`（title 在 kind 后），`kind` ∈ `page|iframes|alert|field|toast`：page/iframes 指向对应容器 ID，alert 固定指向 `feature.popups.common_alert`，toast 固定指向 `feature.popups.common_toast`，field 指向本容器 widget 全路径；`sources` 必须指向实际产生该错误的 flow step（字符串 stepRef），错误码必须已声明；operations 的错误覆盖 operation 的错误闭包。`feature.routes.codes` 当前登记 10002（未认证）→ 登录页、10006（限流）→ 通用轻提示、10007（服务端错误）→ 通用提示框、60020/60021（令牌无效/过期）→ 登录页；命中这些公共业务码的容器 errors 必须移除，对账错误闭包时自动过滤。
+- `steps[].errors` 为 `{error, code?, show, sources}`；`show` 为 `{kind, title, target}`（title 在 kind 后），`kind` ∈ `page|iframes|alert|field|toast`：page/iframes 分别指向 `feature.pages`/`feature.iframes` 完整 ID，alert 固定指向 `feature.popups.common_alert`，toast 固定指向 `feature.popups.common_toast`，field 指向本容器 widget 全路径；`sources` 必须指向实际产生该错误的 flow step（字符串 stepRef），错误码必须已声明；operations 的错误覆盖 operation 的错误闭包。`feature.routes.codes` 当前登记 10002（未认证）→ 登录页、10006（限流）→ 通用轻提示、10007（服务端错误）→ 通用提示框、60020/60021（令牌无效/过期）→ 登录页；命中这些公共业务码的容器 errors 必须移除，对账错误闭包时自动过滤。
 - 每个 action 必须被 trigger、init、topic、生命周期等引用；`widget.triggers` 与 `actions.used_by` 双向精确对账：每个 trigger 的 widget 路径必须出现在目标 action 的 `used_by`，每条 `used_by` widget 路径必须由该 widget 的 trigger 或生命周期引用产生，同时计入 init/topic 等来源，由 checker/gen-graph 防止悬空与漂移。
 - 所有 toast 类展示统一调用 `feature.popups.common_toast`（自动消失、可叠加）；alert 类提示统一引用 `feature.popups.common_alert`（不自动消失，用户主动 close）；页面/iframe/popup 不得直接把 alert/toast 作为 UI widget 渲染，也不得直接渲染 `_widgets.feedback.toast`。
 

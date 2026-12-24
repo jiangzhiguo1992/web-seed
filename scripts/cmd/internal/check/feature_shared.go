@@ -5,7 +5,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
@@ -97,15 +96,16 @@ func (c *Checker) loadPageTypeFamilies() map[string]string {
 	return out
 }
 
-// splitPageStepOutput 拆 feature.pages.<page>.actions.<action>.steps.<step>.output.<name>[.<path>]。
-func splitPageStepOutput(value string) (pageID, action, step, out, path string, ok bool) {
+// splitFeatureStepOutput 拆 feature.<family>.<id>.actions.<action>.steps.<step>.output.<name>[.<path>]。
+func splitFeatureStepOutput(value string) (containerID, action, step, out, path string, ok bool) {
 	const marker = ".output."
 	idx := strings.Index(value, marker)
 	if idx < 0 {
 		return "", "", "", "", "", false
 	}
-	pageID, action, step, ok = contractid.SplitPageActionStepID(value[:idx])
-	if !ok {
+	parts := strings.Split(value[:idx], ".")
+	if len(parts) != 7 || parts[0] != "feature" || !featureFamilyPart(parts[1]) ||
+		parts[3] != "actions" || parts[5] != "steps" || parts[2] == "" || parts[4] == "" || parts[6] == "" {
 		return "", "", "", "", "", false
 	}
 	rest := value[idx+len(marker):]
@@ -117,16 +117,136 @@ func splitPageStepOutput(value string) (pageID, action, step, out, path string, 
 		if dot < len(rest) && rest[dot] == '.' {
 			path = rest[dot+1:]
 		}
-		return pageID, action, step, out, path, true
+		return "feature." + parts[1] + "." + parts[2], parts[4], parts[6], out, path, true
 	}
-	return pageID, action, step, rest, "", true
+	return "feature." + parts[1] + "." + parts[2], parts[4], parts[6], rest, "", true
 }
 
-// splitPageInfoParam 解析 feature.pages.<page>.info.params.<signature>.<name>。
-func splitPageInfoParam(value string) (pageID, signature, name string, ok bool) {
+// splitFeatureInfoParam 解析 feature.<family>.<id>.info.params.<signature>.<name>。
+func splitFeatureInfoParam(value string) (containerID, signature, name string, ok bool) {
 	parts := strings.Split(value, ".")
-	if len(parts) != 7 || parts[0] != "feature" || parts[1] != "pages" || parts[3] != "info" || parts[4] != "params" {
+	if len(parts) != 7 || parts[0] != "feature" || !featureFamilyPart(parts[1]) ||
+		parts[3] != "info" || parts[4] != "params" || parts[2] == "" || parts[5] == "" || parts[6] == "" {
 		return "", "", "", false
 	}
 	return parts[0] + "." + parts[1] + "." + parts[2], parts[5], parts[6], true
+}
+
+func featureFamilyPart(family string) bool {
+	return family == "pages" || family == "iframes" || family == "popups"
+}
+
+const (
+	FeatureBindMatched       = ""
+	FeatureBindMissingParams = "missing-params"
+	FeatureBindNoMatch       = "no-match"
+	FeatureBindAmbiguous     = "ambiguous"
+)
+
+// FeatureIframeBindMatch 是宿主 view 的 widget.bind 对 iframe info.params 的签名匹配结果。
+type FeatureIframeBindMatch struct {
+	Signature string
+	Reason    string
+}
+
+// MatchFeatureIframeBind 按宿主 bind 的 {变量 id, 类型} 精确匹配 iframe params 签名。
+// 宿主每个绑定值都必须匹配合法 id 与类型；签名中的必填参数必须被绑定。
+// 只有唯一签名命中时才返回该签名 key，供 info.routes.entry.value 写回。
+func MatchFeatureIframeBind(hostInfo, hostSources, iframeInfo map[string]any, binds []string) FeatureIframeBindMatch {
+	signatures := asMapValue(iframeInfo["params"])
+	if len(signatures) == 0 {
+		if len(binds) == 0 {
+			return FeatureIframeBindMatch{Reason: FeatureBindMatched}
+		}
+		return FeatureIframeBindMatch{Reason: FeatureBindMissingParams}
+	}
+	boundValues := featureBindValues(hostInfo, hostSources, binds)
+	if len(binds) > 0 && len(boundValues) == 0 {
+		return FeatureIframeBindMatch{Reason: FeatureBindNoMatch}
+	}
+	matched := []string{}
+	for name, raw := range signatures {
+		params := asList(raw)
+		if len(params) == 0 {
+			continue
+		}
+		if featureBindCoversParams(params, boundValues) {
+			matched = append(matched, name)
+		}
+	}
+	if len(matched) == 0 {
+		return FeatureIframeBindMatch{Reason: FeatureBindNoMatch}
+	}
+	if len(matched) > 1 {
+		return FeatureIframeBindMatch{Reason: FeatureBindAmbiguous}
+	}
+	return FeatureIframeBindMatch{Signature: matched[0], Reason: FeatureBindMatched}
+}
+
+type featureBindValue struct {
+	id  string
+	typ string
+}
+
+func featureBindValues(hostInfo, hostSources map[string]any, binds []string) []featureBindValue {
+	var out []featureBindValue
+	for _, bind := range binds {
+		parts := strings.Split(bind, ".")
+		switch {
+		case len(parts) == 2 && parts[0] == "sources":
+			source, _ := asMap(hostSources[parts[1]])
+			for _, rawSchema := range asList(source["schemas"]) {
+				schema, _ := asMap(rawSchema)
+				id, typ := strings.TrimSpace(stringValue(schema["id"])), strings.TrimSpace(stringValue(schema["type"]))
+				if id != "" && typ != "" {
+					out = append(out, featureBindValue{id: id, typ: typ})
+				}
+			}
+		case len(parts) == 3 && parts[0] == "info" && (parts[1] == "params" || parts[1] == "returns"):
+			signatures := asMapValue(hostInfo[parts[1]])
+			for _, rawParam := range asList(signatures[parts[2]]) {
+				param, _ := asMap(rawParam)
+				id, typ := strings.TrimSpace(stringValue(param["id"])), strings.TrimSpace(stringValue(param["type"]))
+				if id != "" && typ != "" {
+					out = append(out, featureBindValue{id: id, typ: typ})
+				}
+			}
+		}
+	}
+	return out
+}
+
+func featureBindCoversParams(params []any, boundValues []featureBindValue) bool {
+	bound := map[string][]string{}
+	for _, value := range boundValues {
+		bound[value.id] = append(bound[value.id], value.typ)
+	}
+	matched := map[string]bool{}
+	for _, raw := range params {
+		param, _ := asMap(raw)
+		id := strings.TrimSpace(stringValue(param["id"]))
+		typ := strings.TrimSpace(stringValue(param["type"]))
+		if id == "" || typ == "" {
+			return false
+		}
+		types := bound[id]
+		if len(types) > 1 {
+			return false
+		}
+		if len(types) == 1 {
+			if types[0] != typ {
+				return false
+			}
+			matched[id] = true
+		}
+		if boolValue(param["required"]) && len(types) == 0 {
+			return false
+		}
+	}
+	for id := range bound {
+		if !matched[id] {
+			return false
+		}
+	}
+	return true
 }
