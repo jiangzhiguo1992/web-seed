@@ -37,25 +37,25 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.current_account.actions.refresh, summary: "刷新 JWT" }
+        - { event: click, summary: "刷新 JWT", action: view.pages.current_account.actions.refresh, params: [ ] }
     - id: backBtn
       summary: "返回上一页"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.current_account.actions.back, summary: "返回上一页" }
+        - { event: click, summary: "返回上一页", action: view.pages.current_account.actions.back, params: [ ] }
     - id: logoutBtn
       summary: "退出登录"
       kind: action
       widget: _widgets.action.button.variants.danger
       triggers:
-        - { event: click, action: view.pages.current_account.actions.logout, summary: "退出登录" }
+        - { event: click, summary: "退出登录", action: view.pages.current_account.actions.logout, params: [ ] }
     - id: loginBtn
       summary: "返回登录"
       kind: action
       widget: _widgets.action.button.variants.ghost
       triggers:
-        - { event: click, action: view.pages.current_account.actions.backToLogin, summary: "返回登录" }
+        - { event: click, summary: "返回登录", action: view.pages.current_account.actions.backToLogin, params: [ ] }
   nav: [ ]
   aside: [ ]
   body:

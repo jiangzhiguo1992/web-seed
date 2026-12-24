@@ -44,7 +44,7 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.account_security.actions.back, summary: "返回账号详情" }
+        - { event: click, summary: "返回账号详情", action: view.pages.account_security.actions.back, params: [ ] }
   nav: [ ]
   aside: [ ]
   body:
@@ -54,21 +54,21 @@ ui:
       widget: _widgets.input.form.variants.default
       bind: [ sources.form ]
       triggers:
-        - { event: click, action: view.pages.account_security.actions.bindPassword, summary: "设置密码" }
+        - { event: click, summary: "设置密码", action: view.pages.account_security.actions.bindPassword, params: [ sources.form.schemas.bindPasswordInput ] }
     - id: phoneForm
       summary: "绑定手机号"
       kind: input
       widget: _widgets.input.form.variants.default
       bind: [ sources.bind_phone_form ]
       triggers:
-        - { event: click, action: view.pages.account_security.actions.bindPhone, summary: "绑定手机号" }
+        - { event: click, summary: "绑定手机号", action: view.pages.account_security.actions.bindPhone, params: [ sources.bind_phone_form.schemas.bindPhoneInput ] }
     - id: emailForm
       summary: "绑定邮箱"
       kind: input
       widget: _widgets.input.form.variants.default
       bind: [ sources.bind_email_form ]
       triggers:
-        - { event: click, action: view.pages.account_security.actions.bindEmail, summary: "绑定邮箱" }
+        - { event: click, summary: "绑定邮箱", action: view.pages.account_security.actions.bindEmail, params: [ sources.bind_email_form.schemas.bindEmailInput ] }
 
 sources:
   account:

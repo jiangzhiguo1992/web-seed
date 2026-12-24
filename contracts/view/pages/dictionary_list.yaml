@@ -36,19 +36,19 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.primary
       triggers:
-        - { event: click, action: view.pages.dictionary_list.actions.openCreate, summary: "新建字典" }
+        - { event: click, summary: "新建字典", action: view.pages.dictionary_list.actions.openCreate, params: [ ] }
     - id: importBtn
       summary: "批量导入"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.dictionary_list.actions.openImport, summary: "批量导入" }
+        - { event: click, summary: "批量导入", action: view.pages.dictionary_list.actions.openImport, params: [ ] }
     - id: backBtn
       summary: "返回账号列表"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.dictionary_list.actions.backHome, summary: "返回账号列表" }
+        - { event: click, summary: "返回账号列表", action: view.pages.dictionary_list.actions.backHome, params: [ ] }
   footer:
     - id: pager
       summary: "字典列表分页导航"
@@ -56,7 +56,7 @@ ui:
       widget: _widgets.navigation.pagination.variants.default
       bind: [ sources.list ]
       triggers:
-        - { event: click, action: view.pages.dictionary_list.actions.loadList, summary: "翻页加载" }
+        - { event: click, summary: "翻页加载", action: view.pages.dictionary_list.actions.loadList, params: [ ] }
   nav: [ ]
   aside: [ ]
   body:
@@ -66,8 +66,8 @@ ui:
       widget: _widgets.display.table.variants.default
       bind: [ sources.list ]
       triggers:
-        - { event: row_click, action: view.pages.dictionary_list.actions.openDetail, summary: "查看字典" }
-        - { event: row_click, action: view.pages.dictionary_list.actions.openCode, summary: "查看编码" }
+        - { event: row_click, summary: "查看字典", action: view.pages.dictionary_list.actions.openDetail, params: [ ] }
+        - { event: row_click, summary: "查看编码", action: view.pages.dictionary_list.actions.openCode, params: [ ] }
 
 sources:
   list:

@@ -15,6 +15,8 @@ info:
   routes:
     entry:
       - { view: view.pages.attachment_detail, value: attachment }
+    exit:
+      - { action: view.iframes.attachment_guide.actions.close.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -34,7 +36,7 @@ ui:
     widget: _widgets.action.button.variants.secondary
     visible: view.iframes.attachment_guide.actions.canClose
     triggers:
-      - { event: click, action: view.iframes.attachment_guide.actions.close, summary: "关闭上传规范" }
+      - { event: click, summary: "关闭上传规范", action: view.iframes.attachment_guide.actions.close, params: [ ] }
 
 sources: { }
 

@@ -35,7 +35,7 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.dictionary_code_detail.actions.back, summary: "返回字典列表" }
+        - { event: click, summary: "返回字典列表", action: view.pages.dictionary_code_detail.actions.back, params: [ ] }
   nav: [ ]
   aside: [ ]
   body:

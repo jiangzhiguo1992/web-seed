@@ -43,19 +43,19 @@ ui:
       widget: _widgets.navigation.pagination.variants.default
       bind: [ sources.children ]
       triggers:
-        - { event: click, action: view.pages.dictionary_detail.actions.loadChildren, summary: "翻页加载" }
+        - { event: click, summary: "翻页加载", action: view.pages.dictionary_detail.actions.loadChildren, params: [ ] }
     - id: backBtn
       summary: "返回字典列表"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.dictionary_detail.actions.back, summary: "返回字典列表" }
+        - { event: click, summary: "返回字典列表", action: view.pages.dictionary_detail.actions.back, params: [ ] }
     - id: deleteBtn
       summary: "删除"
       kind: action
       widget: _widgets.action.button.variants.danger
       triggers:
-        - { event: click, action: view.pages.dictionary_detail.actions.delete, summary: "删除" }
+        - { event: click, summary: "删除", action: view.pages.dictionary_detail.actions.delete, params: [ ] }
   nav: [ ]
   aside: [ ]
   body:
@@ -86,21 +86,21 @@ ui:
           widget: _widgets.input.form.variants.default
           bind: [ sources.detail ]
           triggers:
-            - { event: click, action: view.pages.dictionary_detail.actions.update, summary: "更新字典节点" }
+            - { event: click, summary: "更新字典节点", action: view.pages.dictionary_detail.actions.update, params: [ sources.detail.schemas.dictionary, sources.detail.schemas.updateDictionaryInput ] }
         - id: moveForm
           summary: "移动字典节点"
           kind: input
           widget: _widgets.input.form.variants.default
           bind: [ sources.detail ]
           triggers:
-            - { event: click, action: view.pages.dictionary_detail.actions.move, summary: "移动字典节点" }
+            - { event: click, summary: "移动字典节点", action: view.pages.dictionary_detail.actions.move, params: [ sources.detail.schemas.dictionary ] }
         - id: statusForm
           summary: "切换字典状态"
           kind: input
           widget: _widgets.input.form.variants.default
           bind: [ sources.detail ]
           triggers:
-            - { event: click, action: view.pages.dictionary_detail.actions.setStatus, summary: "切换字典状态" }
+            - { event: click, summary: "切换字典状态", action: view.pages.dictionary_detail.actions.setStatus, params: [ sources.detail.schemas.dictionary ] }
 
 sources:
   detail:

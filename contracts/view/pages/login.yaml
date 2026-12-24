@@ -35,7 +35,7 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.login.actions.back, summary: "返回上一页" }
+        - { event: click, summary: "返回上一页", action: view.pages.login.actions.back, params: [ ] }
   nav: [ ]
   aside: [ ]
   body:
@@ -45,20 +45,21 @@ ui:
       widget: _widgets.input.form.variants.default
       bind: [ sources.form ]
       triggers:
-        - { event: click, action: view.pages.login.actions.submit, summary: "登录" }
+        - { event: click, summary: "登录", action: view.pages.login.actions.submit, params: [ sources.form.schemas.loginInput ] }
     - id: codeForm
       summary: "校验验证码"
       kind: input
       widget: _widgets.input.form.variants.default
       bind: [ sources.verify_code_form ]
       triggers:
-        - { event: click, action: view.pages.login.actions.verifyCode, summary: "校验验证码" }
+        - { event: click, summary: "校验验证码", action: view.pages.login.actions.verifyCode, params: [ sources.verify_code_form.schemas.verifyCodeInput ] }
     - id: sendCodeBtn
       summary: "发送验证码按钮"
       kind: action
       widget: _widgets.action.button.variants.secondary
+      bind: [ sources.verify_code_form ]
       triggers:
-        - { event: click, action: view.pages.login.actions.sendCode, summary: "发送验证码" }
+        - { event: click, summary: "发送验证码", action: view.pages.login.actions.sendCode, params: [ sources.verify_code_form.schemas.verifyCodeInput ] }
 
 sources:
   form:
@@ -84,7 +85,8 @@ sources:
           - { id: code, description: "验证码", value: biz.services.verification.schemas.VerifyCodeInput.code, type: _types.customs.VerificationCode, nullable: false, edit: true, validation: "不得为空；必须为合法验证码。", autocomplete: one-time-code, secret: true }
     actions:
       - { kind: to_params, action: view.pages.login.actions.verifyCode, values: [ sources.verify_code_form.schemas.verifyCodeInput ] }
-    widgets: [ ui.body.codeForm ]
+      - { kind: to_params, action: view.pages.login.actions.sendCode, values: [ sources.verify_code_form.schemas.verifyCodeInput ] }
+    widgets: [ ui.body.codeForm, ui.body.sendCodeBtn ]
 
 actions:
   submit:

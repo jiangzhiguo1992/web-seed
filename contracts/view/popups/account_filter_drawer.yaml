@@ -11,6 +11,9 @@ info:
   routes:
     entry:
       - { view: view.pages.account_list, action: view.pages.account_list.actions.openFiltersDrawer.steps.open }
+    exit:
+      - { action: view.popups.account_filter_drawer.actions.apply.steps.close }
+      - { action: view.popups.account_filter_drawer.actions.cancel.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -25,17 +28,13 @@ ui:
     kind: action
     widget: _widgets.action.button.variants.secondary
     triggers:
-      - event: click
-        action: view.popups.account_filter_drawer.actions.cancel
-        summary: "取消"
+      - { event: click, summary: "取消", action: view.popups.account_filter_drawer.actions.cancel, params: [ ] }
   - id: applyBtn
     summary: "应用筛选"
     kind: action
     widget: _widgets.action.button.variants.primary
     triggers:
-      - event: click
-        action: view.popups.account_filter_drawer.actions.apply
-        summary: "应用筛选"
+      - { event: click, summary: "应用筛选", action: view.popups.account_filter_drawer.actions.apply, params: [ ] }
 
 sources: { }
 

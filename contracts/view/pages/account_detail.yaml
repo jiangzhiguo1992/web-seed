@@ -25,7 +25,7 @@ info:
     popups:
       - { target: view.popups.account_delete_confirm, action: view.pages.account_detail.actions.openDeleteConfirm.steps.open }
   topics:
-    - { topic: view.topics.broadcasts.accountDeleted, consumer: view.pages.account_detail.actions.refreshAfterDelete }
+    - { topic: view.topics.client_admin.accountDeleted, consumer: view.pages.account_detail.actions.refreshAfterDelete }
   flows:
     - view.flows.account.operations.activate.steps.call
     - view.flows.account.operations.delete.steps.call
@@ -54,38 +54,38 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.account_detail.actions.openSecurity, summary: "账号安全" }
+        - { event: click, summary: "账号安全", action: view.pages.account_detail.actions.openSecurity, params: [ ] }
     - id: attachmentsBtn
       summary: "附件"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.account_detail.actions.openAttachments, summary: "附件" }
+        - { event: click, summary: "附件", action: view.pages.account_detail.actions.openAttachments, params: [ ] }
     - id: backBtn
       summary: "返回账号列表"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.account_detail.actions.back, summary: "返回账号列表" }
+        - { event: click, summary: "返回账号列表", action: view.pages.account_detail.actions.back, params: [ ] }
   footer:
     - id: activateBtn
       summary: "激活"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.account_detail.actions.activate, summary: "激活" }
+        - { event: click, summary: "激活", action: view.pages.account_detail.actions.activate, params: [ ] }
     - id: deleteBtn
       summary: "删除"
       kind: action
       widget: _widgets.action.button.variants.danger
       triggers:
-        - { event: click, action: view.pages.account_detail.actions.delete, summary: "删除" }
+        - { event: click, summary: "删除", action: view.pages.account_detail.actions.delete, params: [ ] }
     - id: deleteConfirmBtn
       summary: "删除（弹窗确认）"
       kind: action
       widget: _widgets.action.button.variants.danger
       triggers:
-        - { event: click, action: view.pages.account_detail.actions.openDeleteConfirm, summary: "删除（弹窗确认）" }
+        - { event: click, summary: "删除（弹窗确认）", action: view.pages.account_detail.actions.openDeleteConfirm, params: [ ] }
   nav: [ ]
   aside: [ ]
   body:
@@ -103,14 +103,14 @@ ui:
       widget: _widgets.input.form.variants.default
       bind: [ sources.detail ]
       triggers:
-        - { event: click, action: view.pages.account_detail.actions.edit, summary: "保存账号资料" }
+        - { event: click, summary: "保存账号资料", action: view.pages.account_detail.actions.edit, params: [ sources.detail.schemas.account ] }
     - id: suspendForm
       summary: "封禁账号"
       kind: input
       widget: _widgets.input.form.variants.default
       bind: [ sources.form ]
       triggers:
-        - { event: click, action: view.pages.account_detail.actions.suspend, summary: "封禁账号" }
+        - { event: click, summary: "封禁账号", action: view.pages.account_detail.actions.suspend, params: [ sources.form.schemas.suspendAccountInput ] }
 
 sources:
   detail:
@@ -126,6 +126,7 @@ sources:
           - { id: updatedAt, description: "账号资料最近更新时间", value: data.entities.account.updated_at, type: _types.basics.timestamp.long, nullable: true }
     actions:
       - { kind: by_returns, action: view.pages.account_detail.actions.loadDetail, values: [ sources.detail.schemas.account ] }
+      - { kind: to_params, action: view.pages.account_detail.actions.edit, values: [ sources.detail.schemas.account ] }
     widgets: [ ui.header.numberTitle, ui.header.statusBadge, ui.body.detailFields, ui.body.editForm ]
   form:
     schemas:
@@ -323,7 +324,7 @@ actions:
         action: view.pages.account_detail.actions.loadDetail
         goto: $end
     used_by:
-      - view.topics.broadcasts.accountDeleted
+      - view.topics.client_admin.accountDeleted
 
   openDeleteConfirm:
     summary: "打开删除确认弹窗"

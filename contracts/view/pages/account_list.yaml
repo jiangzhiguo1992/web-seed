@@ -46,13 +46,13 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.account_list.actions.openFiltersDrawer, summary: "筛选（抽屉）" }
+        - { event: click, summary: "筛选（抽屉）", action: view.pages.account_list.actions.openFiltersDrawer, params: [ ] }
     - id: createBtn
       summary: "新建账号"
       kind: action
       widget: _widgets.action.button.variants.primary
       triggers:
-        - { event: click, action: view.pages.account_list.actions.create, summary: "新建账号" }
+        - { event: click, summary: "新建账号", action: view.pages.account_list.actions.create, params: [ ] }
   footer:
     - id: pager
       summary: "账号列表分页导航"
@@ -60,20 +60,20 @@ ui:
       widget: _widgets.navigation.pagination.variants.default
       bind: [ sources.list ]
       triggers:
-        - { event: click, action: view.pages.account_list.actions.loadList, summary: "翻页加载" }
+        - { event: click, summary: "翻页加载", action: view.pages.account_list.actions.loadList, params: [ ] }
   nav:
     - id: dictionaryNav
       summary: "字典管理"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.account_list.actions.openDictionary, summary: "字典管理" }
+        - { event: click, summary: "字典管理", action: view.pages.account_list.actions.openDictionary, params: [ ] }
     - id: currentAccountNav
       summary: "当前账号"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.account_list.actions.openCurrentAccount, summary: "当前账号" }
+        - { event: click, summary: "当前账号", action: view.pages.account_list.actions.openCurrentAccount, params: [ ] }
   aside: [ ]
   body:
     - id: accountTable
@@ -82,8 +82,8 @@ ui:
       widget: _widgets.display.table.variants.default
       bind: [ sources.list ]
       triggers:
-        - { event: row_click, action: view.pages.account_list.actions.activate, summary: "激活" }
-        - { event: row_click, action: view.pages.account_list.actions.delete, summary: "删除" }
+        - { event: row_click, summary: "激活", action: view.pages.account_list.actions.activate, params: [ ] }
+        - { event: row_click, summary: "删除", action: view.pages.account_list.actions.delete, params: [ ] }
 
 sources:
   filters:

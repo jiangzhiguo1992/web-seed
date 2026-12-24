@@ -38,13 +38,13 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.primary
       triggers:
-        - { event: click, action: view.pages.attachment_list.actions.openUpload, summary: "上传附件" }
+        - { event: click, summary: "上传附件", action: view.pages.attachment_list.actions.openUpload, params: [ ] }
     - id: backBtn
       summary: "返回账号详情"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.attachment_list.actions.back, summary: "返回账号详情" }
+        - { event: click, summary: "返回账号详情", action: view.pages.attachment_list.actions.back, params: [ ] }
   footer:
     - id: pager
       summary: "附件列表分页导航"
@@ -52,7 +52,7 @@ ui:
       widget: _widgets.navigation.pagination.variants.default
       bind: [ sources.list ]
       triggers:
-        - { event: click, action: view.pages.attachment_list.actions.loadList, summary: "翻页加载" }
+        - { event: click, summary: "翻页加载", action: view.pages.attachment_list.actions.loadList, params: [ ] }
   nav: [ ]
   aside: [ ]
   body:
@@ -63,8 +63,8 @@ ui:
       bind: [ sources.list ]
       on_refreshed: view.pages.attachment_list.actions.loadList
       triggers:
-        - { event: row_click, action: view.pages.attachment_list.actions.openDetail, summary: "查看详情" }
-        - { event: row_click, action: view.pages.attachment_list.actions.delete, summary: "删除" }
+        - { event: row_click, summary: "查看详情", action: view.pages.attachment_list.actions.openDetail, params: [ ] }
+        - { event: row_click, summary: "删除", action: view.pages.attachment_list.actions.delete, params: [ ] }
 
 sources:
   list:

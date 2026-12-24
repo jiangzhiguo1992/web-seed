@@ -33,7 +33,7 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.account_create.actions.back, summary: "返回账号列表" }
+        - { event: click, summary: "返回账号列表", action: view.pages.account_create.actions.back, params: [ ] }
   nav: [ ]
   aside: [ ]
   body:
@@ -43,7 +43,7 @@ ui:
       widget: _widgets.input.form.variants.default
       bind: [ sources.form ]
       triggers:
-        - { event: click, action: view.pages.account_create.actions.submit, summary: "创建账号" }
+        - { event: click, summary: "创建账号", action: view.pages.account_create.actions.submit, params: [ sources.form.schemas.createAccountInput ] }
 
 sources:
   form:

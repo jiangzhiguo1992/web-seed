@@ -35,7 +35,7 @@ ui:
       widget: _widgets.input.form.variants.default
       bind: [ sources.form ]
       triggers:
-        - { event: click, action: view.pages.attachment_upload.actions.submit, summary: "创建附件上传" }
+        - { event: click, summary: "创建附件上传", action: view.pages.attachment_upload.actions.submit, params: [ sources.form.schemas.createUploadInput ] }
 
 sources:
   form:

@@ -28,6 +28,8 @@ info:
       - { view: view.pages.attachment_list, action: view.pages.attachment_list.actions.delete.steps.call }
       - { view: view.pages.current_account, action: view.pages.current_account.actions.refresh.steps.notify, value: default }
       - { view: view.pages.login, action: view.pages.login.actions.verifyCode.steps.call }
+    exit:
+      - { action: view.popups.common_toast.actions.close.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -48,7 +50,7 @@ ui:
     kind: action
     widget: _widgets.action.button.variants.secondary
     triggers:
-      - { event: click, action: view.popups.common_toast.actions.close, summary: "关闭轻提示" }
+      - { event: click, summary: "关闭轻提示", action: view.popups.common_toast.actions.close, params: [ ] }
 
 sources:
   toast:

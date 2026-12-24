@@ -35,7 +35,7 @@ ui:
       widget: _widgets.input.form.variants.default
       bind: [ sources.form ]
       triggers:
-        - { event: click, action: view.pages.dictionary_import.actions.submit, summary: "批量导入字典" }
+        - { event: click, summary: "批量导入字典", action: view.pages.dictionary_import.actions.submit, params: [ sources.form.schemas.importInput ] }
 
 sources:
   form:

@@ -42,31 +42,31 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.primary
       triggers:
-        - { event: click, action: view.pages.attachment_detail.actions.complete, summary: "完成上传" }
+        - { event: click, summary: "完成上传", action: view.pages.attachment_detail.actions.complete, params: [ ] }
     - id: failBtn
       summary: "标记失败"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.attachment_detail.actions.fail, summary: "标记失败" }
+        - { event: click, summary: "标记失败", action: view.pages.attachment_detail.actions.fail, params: [ ] }
     - id: guideBtn
       summary: "查看上传规范"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.attachment_detail.actions.openGuide, summary: "查看上传规范" }
+        - { event: click, summary: "查看上传规范", action: view.pages.attachment_detail.actions.openGuide, params: [ ] }
     - id: backBtn
       summary: "返回附件列表"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.attachment_detail.actions.back, summary: "返回附件列表" }
+        - { event: click, summary: "返回附件列表", action: view.pages.attachment_detail.actions.back, params: [ ] }
     - id: deleteBtn
       summary: "删除"
       kind: action
       widget: _widgets.action.button.variants.danger
       triggers:
-        - { event: click, action: view.pages.attachment_detail.actions.delete, summary: "删除" }
+        - { event: click, summary: "删除", action: view.pages.attachment_detail.actions.delete, params: [ ] }
   nav: [ ]
   aside: [ ]
   body:

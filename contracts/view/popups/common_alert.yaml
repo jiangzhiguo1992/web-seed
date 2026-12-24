@@ -39,6 +39,8 @@ info:
       - { view: view.pages.dictionary_detail, action: view.pages.dictionary_detail.actions.update.steps.call }
       - { view: view.pages.login, action: view.pages.login.actions.sendCode.steps.call }
       - { view: view.popups.account_delete_confirm, action: view.popups.account_delete_confirm.actions.confirm.steps.call }
+    exit:
+      - { action: view.popups.common_alert.actions.close.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -59,7 +61,7 @@ ui:
     kind: action
     widget: _widgets.action.button.variants.primary
     triggers:
-      - { event: click, action: view.popups.common_alert.actions.close, summary: "确认并关闭提示" }
+      - { event: click, summary: "确认并关闭提示", action: view.popups.common_alert.actions.close, params: [ ] }
 
 sources:
   alert:

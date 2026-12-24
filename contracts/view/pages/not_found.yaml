@@ -31,13 +31,13 @@ ui:
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.not_found.actions.backHome, summary: "返回首页" }
+        - { event: click, summary: "返回首页", action: view.pages.not_found.actions.backHome, params: [ ] }
     - id: backBtn
       summary: "返回上一页"
       kind: action
       widget: _widgets.action.button.variants.secondary
       triggers:
-        - { event: click, action: view.pages.not_found.actions.back, summary: "返回上一页" }
+        - { event: click, summary: "返回上一页", action: view.pages.not_found.actions.back, params: [ ] }
   nav: [ ]
   aside: [ ]
   body:

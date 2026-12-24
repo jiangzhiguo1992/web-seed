@@ -39,7 +39,7 @@ ui:
       widget: _widgets.input.form.variants.default
       bind: [ sources.form ]
       triggers:
-        - { event: click, action: view.pages.dictionary_create.actions.submit, summary: "创建字典" }
+        - { event: click, summary: "创建字典", action: view.pages.dictionary_create.actions.submit, params: [ sources.form.schemas.createDictionaryInput ] }
 
 sources:
   form:

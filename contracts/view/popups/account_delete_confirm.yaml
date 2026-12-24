@@ -15,6 +15,9 @@ info:
   routes:
     entry:
       - { view: view.pages.account_detail, action: view.pages.account_detail.actions.openDeleteConfirm.steps.open, value: default }
+    exit:
+      - { action: view.popups.account_delete_confirm.actions.cancel.steps.close }
+      - { action: view.popups.account_delete_confirm.actions.confirm.steps.close }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
@@ -30,17 +33,13 @@ ui:
     kind: action
     widget: _widgets.action.button.variants.secondary
     triggers:
-      - event: click
-        action: view.popups.account_delete_confirm.actions.cancel
-        summary: "取消"
+      - { event: click, summary: "取消", action: view.popups.account_delete_confirm.actions.cancel, params: [ ] }
   - id: confirmBtn
     summary: "确认删除"
     kind: action
     widget: _widgets.action.button.variants.danger
     triggers:
-      - event: click
-        action: view.popups.account_delete_confirm.actions.confirm
-        summary: "确认删除"
+      - { event: click, summary: "确认删除", action: view.popups.account_delete_confirm.actions.confirm, params: [ ] }
   - id: deleteWarning
     summary: "删除账号不可恢复的确认提示"
     kind: feedback
@@ -115,7 +114,7 @@ actions:
             description: "输入 id"
         output: [ ]
         errors: [ ]
-        broadcast: view.topics.broadcasts.accountDeleted
+        broadcast: view.topics.client_admin.accountDeleted
         goto: close
       - id: close
         kind: views
