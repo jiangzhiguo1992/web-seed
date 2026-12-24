@@ -22,22 +22,22 @@ apps:
   admin:
     kind: api
     description: "管理端 API"
-    client: platform.registry.clients.admin
+    client: plug.registry.clients.admin
     timeout_ms: 5000
     includes:
-      - cap.protocols.http.account
-      - cap.protocols.http.auth
-      - cap.protocols.http.attachment
-      - cap.protocols.http.dictionary
-      - cap.protocols.http.unit
-      - cap.protocols.http.audit
+      - biz.protocols.http.account
+      - biz.protocols.http.auth
+      - biz.protocols.http.attachment
+      - biz.protocols.http.dictionary
+      - biz.protocols.http.unit
+      - biz.protocols.http.audit
     generated:
       spec: openapi/admin.yaml
 
   web-admin:
     kind: web
     description: "管理端前端"
-    routes: feature.routes
+    routes: view.routes
 
 # derive 时由 scripts/derive.sh 读取并替换
 derive:

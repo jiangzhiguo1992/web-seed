@@ -2,7 +2,7 @@
 
 id: data.tables.verification_body
 summary: "验证体（一次性验证凭证与消息快照）"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -97,21 +97,21 @@ constraints:
   - id: ck_verification_auth_type
     description: "auth_type 只能取值 1、2"
     columns: [ auth_type ]
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.verification.queries.CreateVerification
 
   - id: ck_verification_purpose_auth_type
     description: "purpose 为 3、5、7 时 auth_type 必须为 1；purpose 为 4、6、8 时 auth_type 必须为 2；purpose 为 0、1、2、9 时不限 auth_type"
     columns: [ purpose, auth_type ]
-    on_violation: platform.errors.account.errors.AuthVerificationTargetInvalid
+    on_violation: plug.errors.account.errors.AuthVerificationTargetInvalid
     used_by:
       - data.queries.verification.queries.CreateVerification
 
   - id: ck_verification_status
     description: "status 只能取值 0、1、2、3、4、5"
     columns: [ status ]
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.verification.queries.ConsumeVerification
       - data.queries.verification.queries.CreateVerification
@@ -126,14 +126,14 @@ constraints:
   - id: ck_verification_expire_order
     description: "expire_at 必须晚于 created_at"
     columns: [ expire_at, created_at ]
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.verification.queries.CreateVerification
 
   - id: ck_verification_sent_order
     description: "sent_at 为空，或在 created_at 到 expire_at 之间（含 created_at、不含 expire_at）"
     columns: [ sent_at, created_at, expire_at ]
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.verification.queries.CreateVerification
       - data.queries.verification.queries.MarkVerificationSent
@@ -141,7 +141,7 @@ constraints:
   - id: ck_verification_consumed_order
     description: "consumed_at 为空，或在 created_at 到 expire_at 之间（含两端）；若 sent_at 非空，consumed_at 不早于 sent_at"
     columns: [ consumed_at, created_at, expire_at, sent_at ]
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.verification.queries.ConsumeVerification
       - data.queries.verification.queries.CreateVerification
@@ -150,7 +150,7 @@ constraints:
   - id: ck_verification_consumed_status
     description: "status 为 2 当且仅当 consumed_at 非空"
     columns: [ status, consumed_at ]
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.verification.queries.ConsumeVerification
       - data.queries.verification.queries.ExpireStaleVerifications

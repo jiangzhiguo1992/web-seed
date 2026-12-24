@@ -1,0 +1,67 @@
+# 附件生命周期：上传中、可用与软删。
+
+id: biz.lifecycles.attachment
+summary: "附件生命周期"
+owner_module: plug.registry.modules.common
+schema_version: 1
+stability: draft
+do_not:
+  - "附件 deleted 后如需重新上传必须新建附件行"
+  - "上传失败后只能软删并新建附件"
+  - "对象存储里的物理对象不随数据库软删消失；清理由保留期任务负责"
+
+enum: data.enums.common.enums.AttachmentStatus
+states:
+  values: [ Uploading, Available, Deleted, Failure ]
+  initial: Uploading
+  final:
+    - Deleted
+subjects:
+  - { id: attachment_status, entity: data.entities.attachment, field: Status }
+
+create:
+  requires: [ ]
+  implemented_by:
+    - biz.services.attachment.services.CreateUpload.steps.createAttachment
+destroy:
+  requires: [ ]
+  implemented_by:
+    - biz.services.attachment.services.CleanupStaleUploads.steps.softDeleteFailed
+    - biz.services.attachment.services.CleanupStaleUploads.steps.softDeleteStale
+    - biz.services.attachment.services.CompleteUpload.steps.softDeleteOld
+    - biz.services.attachment.services.Delete.steps.softDeleteAttachment
+transitions:
+  - id: complete
+    description: "完成上传"
+    from: [ Uploading ]
+    to: Available
+    requires: [ ]
+    implemented_by:
+      - biz.services.attachment.services.CompleteUpload.steps.setAttachmentStatus
+  - id: fail
+    description: "标记上传失败"
+    from: [ Uploading ]
+    to: Failure
+    requires: [ ]
+    implemented_by:
+      - biz.services.attachment.services.FailUpload.steps.setAttachmentStatus
+
+gates:
+  - id: from_available_failure_uploading
+    description: "仅允许当前状态为 available、failure 或 uploading 的附件执行替换或删除"
+    values:
+      - Available
+      - Failure
+      - Uploading
+    implemented_by:
+      - biz.services.attachment.services.CompleteUpload.steps.softDeleteOld
+      - biz.services.attachment.services.Delete.steps.softDeleteAttachment
+      - biz.services.attachment.services.CleanupStaleUploads.steps.softDeleteStale
+      - biz.services.attachment.services.CleanupStaleUploads.steps.softDeleteFailed
+  - id: from_uploading
+    description: "仅允许当前状态为 uploading 的附件完成上传或标记失败"
+    values:
+      - Uploading
+    implemented_by:
+      - biz.services.attachment.services.CompleteUpload.steps.setAttachmentStatus
+      - biz.services.attachment.services.FailUpload.steps.setAttachmentStatus

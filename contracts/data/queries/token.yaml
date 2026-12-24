@@ -2,7 +2,7 @@
 
 id: data.queries.token
 summary: "令牌查询集"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -77,16 +77,16 @@ crud:
     token.revoke_reason: [ CreateToken, GetTokenByRefresh, GetTokenByAccess ]
     token.replaced_by_id: [ CreateToken, GetTokenByRefresh, GetTokenByAccess ]
   services:
-    - cap.services.token.services.Expire.steps.expireTokens
-    - cap.services.token.services.Issue.steps.createToken
-    - cap.services.token.services.Logout.steps.getTokenByRefresh
-    - cap.services.token.services.Logout.steps.revokeToken
-    - cap.services.token.services.PurgeExpired.steps.deleteExpiredTokens
-    - cap.services.token.services.Refresh.steps.createToken
-    - cap.services.token.services.Refresh.steps.loadOld
-    - cap.services.token.services.Refresh.steps.revokeToken
-    - cap.services.token.services.RevokeByAccount.steps.revokeTokensByAccount
-    - cap.services.token.services.Verify.steps.loadToken
+    - biz.services.token.services.Expire.steps.expireTokens
+    - biz.services.token.services.Issue.steps.createToken
+    - biz.services.token.services.Logout.steps.getTokenByRefresh
+    - biz.services.token.services.Logout.steps.revokeToken
+    - biz.services.token.services.PurgeExpired.steps.deleteExpiredTokens
+    - biz.services.token.services.Refresh.steps.createToken
+    - biz.services.token.services.Refresh.steps.loadOld
+    - biz.services.token.services.Refresh.steps.revokeToken
+    - biz.services.token.services.RevokeByAccount.steps.revokeTokensByAccount
+    - biz.services.token.services.Verify.steps.loadToken
 
 queries:
   - id: CreateToken
@@ -112,7 +112,7 @@ queries:
       - { id: row, kind: entity, type: data.entities.token, description: "令牌数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.InfraDbConstraintViolated
+      - plug.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.token.constraints.ck_token_expire_order
       - data.tables.token.constraints.ck_token_status
@@ -121,8 +121,8 @@ queries:
       - { index: data.tables.token.indexes.uq_token_access_hash, columns: [ access_token_hash ] }
       - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
-      - cap.services.token.services.Issue.steps.createToken
-      - cap.services.token.services.Refresh.steps.createToken
+      - biz.services.token.services.Issue.steps.createToken
+      - biz.services.token.services.Refresh.steps.createToken
 
   - id: GetTokenByRefresh
     description: "按刷新令牌哈希读取令牌"
@@ -139,12 +139,12 @@ queries:
       - { id: row, kind: entity, type: data.entities.token, description: "令牌数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.InfraDbConstraintViolated
+      - plug.errors.system.errors.InfraDbConstraintViolated
     index_ref:
       - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
-      - cap.services.token.services.Logout.steps.getTokenByRefresh
-      - cap.services.token.services.Refresh.steps.loadOld
+      - biz.services.token.services.Logout.steps.getTokenByRefresh
+      - biz.services.token.services.Refresh.steps.loadOld
 
   - id: GetTokenByAccess
     description: "按访问 JWT 哈希读取令牌记录"
@@ -161,11 +161,11 @@ queries:
       - { id: row, kind: entity, type: data.entities.token, description: "令牌数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.InfraDbConstraintViolated
+      - plug.errors.system.errors.InfraDbConstraintViolated
     index_ref:
       - { index: data.tables.token.indexes.uq_token_access_hash, columns: [ access_token_hash ] }
     used_by:
-      - cap.services.token.services.Verify.steps.loadToken
+      - biz.services.token.services.Verify.steps.loadToken
 
   - id: RevokeToken
     description: "吊销单个令牌并记录原因"
@@ -186,8 +186,8 @@ queries:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AuthTokenInvalid
-      - platform.errors.system.errors.InfraDbConstraintViolated
+      - plug.errors.account.errors.AuthTokenInvalid
+      - plug.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.token.constraints.ck_token_replaced_by_self
       - data.tables.token.constraints.ck_token_revoke_reason_consistent
@@ -196,8 +196,8 @@ queries:
     index_ref:
       - { index: data.tables.token.indexes.uq_token_refresh_hash, columns: [ refresh_token_hash ] }
     used_by:
-      - cap.services.token.services.Logout.steps.revokeToken
-      - cap.services.token.services.Refresh.steps.revokeToken
+      - biz.services.token.services.Logout.steps.revokeToken
+      - biz.services.token.services.Refresh.steps.revokeToken
 
   - id: RevokeTokensByAccount
     description: "按账号批量吊销令牌"
@@ -218,7 +218,7 @@ queries:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.InfraDbConstraintViolated
+      - plug.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.token.constraints.ck_token_revoke_reason_consistent
       - data.tables.token.constraints.ck_token_revoked_consistent
@@ -226,7 +226,7 @@ queries:
     index_ref:
       - { index: data.tables.token.indexes.idx_token_account_status, columns: [ deleted_at, account_id, status ] }
     used_by:
-      - cap.services.token.services.RevokeByAccount.steps.revokeTokensByAccount
+      - biz.services.token.services.RevokeByAccount.steps.revokeTokensByAccount
 
   - id: ExpireTokens
     description: "把超过 refresh_expire_at 的活跃令牌置为 expired"
@@ -246,7 +246,7 @@ queries:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.InfraDbConstraintViolated
+      - plug.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.token.constraints.ck_token_status
       - data.tables.token.constraints.ck_token_revoke_reason_consistent
@@ -254,7 +254,7 @@ queries:
     index_ref:
       - { index: data.tables.token.indexes.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
     used_by:
-      - cap.services.token.services.Expire.steps.expireTokens
+      - biz.services.token.services.Expire.steps.expireTokens
 
   - id: DeleteExpiredTokens
     description: "物理清理已过期的令牌"
@@ -272,10 +272,10 @@ queries:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.InfraDbConstraintViolated
+      - plug.errors.system.errors.InfraDbConstraintViolated
     constraints:
       - data.tables.token.constraints.ck_token_expire_order
     index_ref:
       - { index: data.tables.token.indexes.idx_token_refresh_expire_at, columns: [ deleted_at, refresh_expire_at ] }
     used_by:
-      - cap.services.token.services.PurgeExpired.steps.deleteExpiredTokens
+      - biz.services.token.services.PurgeExpired.steps.deleteExpiredTokens

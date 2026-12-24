@@ -1,0 +1,51 @@
+# HTTP 请求：请求头与传输层头。只写规则，不写 operation。
+
+id: plug.protocol.http.request
+summary: "HTTP 请求：请求头与传输层头"
+schema_version: 1
+stability: draft
+do_not:
+  - "传输层头由 HTTP server/proxy 生成，不写进 request/response"
+  - "认证只使用 Authorization: Bearer；禁止 Cookie/Set-Cookie"
+  - "请求头注册表只登记服务端会消费的头；operation 自己声明实际使用"
+
+headers:
+  - { name: X-Request-Id, source: server, cors: false, description: "服务端生成，仅写入日志 requestId；忽略客户端值，不回写响应头" }
+  - { name: Authorization, source: client, cors: true, description: "Bearer JWT；由 biz.routes.http 派生 security；auth=Bearer 的 operation 必须在 request.headers 声明，auth=None 不得声明" }
+  - { name: Content-Type, source: client, cors: true, enum: [ application/json, application/x-www-form-urlencoded, multipart/form-data, text/plain, application/octet-stream ], description: "有 body 时必填；值只能取本项 enum（与 header_values.content-types 双向一致）且 kind 等于请求 body.kind" }
+  - { name: Accept, source: client, cors: true, enum: [ application/json, text/plain, application/octet-stream ], description: "可选；声明客户端可接受的响应媒体类型，值只能取本项 enum（与 header_values.accepts 双向一致）且覆盖响应 Content-Type" }
+
+header_values:
+  accepts:
+    - { value: application/json, response_content_types: [ application/json ] }
+    - { value: text/plain, response_content_types: [ text/plain ] }
+    - { value: application/octet-stream, response_content_types: [ application/octet-stream ] }
+  content-types:
+    - { value: application/json, kind: json }
+    - { value: application/x-www-form-urlencoded, kind: form }
+    - { value: multipart/form-data, kind: multipart }
+    - { value: text/plain, kind: text }
+    - { value: application/octet-stream, kind: binary }
+
+transport:
+  - Connection
+  - Content-Length
+  - Expect
+  - Keep-Alive
+  - Proxy-Authenticate
+  - Proxy-Authorization
+  - Proxy-Connection
+  - TE
+  - Trailer
+  - Transfer-Encoding
+  - Upgrade
+  - Host
+  - User-Agent
+
+forbidden:
+  - "Cookie"
+  - "Set-Cookie"
+  - "X-Forwarded-For"
+  - "X-Forwarded-Host"
+  - "X-Forwarded-Proto"
+  - "X-Real-IP"

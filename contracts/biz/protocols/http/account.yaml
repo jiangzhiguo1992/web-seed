@@ -1,0 +1,209 @@
+# 账号 HTTP 接口。
+
+id: biz.protocols.http.account
+summary: "账号 HTTP 接口"
+owner_client: plug.registry.clients.admin
+owner_module: plug.registry.modules.account
+schema_version: 1
+stability: draft
+do_not:
+  - "响应禁止包含密码、手机号、邮箱、令牌；Account schema 不得加这些字段"
+
+mount:
+  name: Account
+  services:
+    - biz.services.account.services.Activate
+    - biz.services.account.services.Create
+    - biz.services.account.services.Delete
+    - biz.services.account.services.Get
+    - biz.services.account.services.List
+    - biz.services.account.services.Suspend
+    - biz.services.account.services.Update
+  flows:
+    - view.flows.account.operations.activate.steps.activate
+    - view.flows.account.operations.browse.steps.list
+    - view.flows.account.operations.create.steps.create
+    - view.flows.account.operations.delete.steps.delete
+    - view.flows.account.operations.suspend.steps.suspend
+    - view.flows.account.operations.update.steps.update
+    - view.flows.account.operations.view.steps.read
+
+paths:
+  admin:
+    v1:
+      account:
+        get:
+          summary: "列出账号"
+          service: biz.services.account.services.List
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            query:
+              - { name: status, required: false, type: data.enums.account.enums.AccountStatus, description: "账号状态过滤", to: biz.services.account.services.List.params.status }
+              - { name: offset, required: false, type: _types.customs.PageOffset, description: "分页偏移；默认 0", to: biz.services.account.services.List.params.offset }
+              - { name: limit, required: false, type: _types.customs.PageLimit, description: "分页大小；默认 20", to: biz.services.account.services.List.params.limit }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: biz.services.account.schemas.AccountPage, from: biz.services.account.services.List.returns.page }
+          used_by:
+            - view.flows.account.operations.browse.steps.list
+
+        post:
+          summary: "创建账号"
+          service: biz.services.account.services.Create
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: biz.services.account.schemas.CreateAccountInput, to: biz.services.account.services.Create.params.input }
+          response:
+            201:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                  - { name: Location, required: true, type: _types.basics.string, description: "新账号资源地址" }
+                code: 0
+                msg: plug.i18n.base.strings.Created
+                data: { kind: json, type: data.entities.account, from: biz.services.account.services.Create.returns.account }
+            409:
+              - { code: 60002, msg: plug.i18n.account.strings.NumberTaken }
+              - { code: 60006, msg: plug.i18n.account.strings.IllegalTransition }
+            422:
+              - { code: 60003, msg: plug.i18n.account.strings.NumberInvalid }
+              - { code: 60004, msg: plug.i18n.account.strings.NicknameInvalid }
+          used_by:
+            - view.flows.account.operations.create.steps.create
+
+      account/{id}:
+        get:
+          summary: "获取账号"
+          service: biz.services.account.services.Get
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: id, type: _types.customs.Id, description: "账号 ID", to: biz.services.account.services.Get.params.id }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: data.entities.account, from: biz.services.account.services.Get.returns.account }
+            403:
+              - { code: 10003, msg: plug.i18n.base.strings.Forbidden }
+            404:
+              - { code: 60001, msg: plug.i18n.account.strings.NotFound }
+          used_by:
+            - view.flows.account.operations.view.steps.read
+
+        put:
+          summary: "更新账号资料"
+          service: biz.services.account.services.Update
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            path:
+              - { name: id, type: _types.customs.Id, description: "账号 ID", to: biz.services.account.services.Update.params.id }
+            body: { kind: json, type: biz.services.account.schemas.UpdateAccountInput, to: biz.services.account.services.Update.params.input }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: data.entities.account, from: biz.services.account.services.Update.returns.account }
+            403:
+              - { code: 10003, msg: plug.i18n.base.strings.Forbidden }
+            404:
+              - { code: 60001, msg: plug.i18n.account.strings.NotFound }
+            409:
+              - { code: 60007, msg: plug.i18n.account.strings.AlreadyDeleted }
+            422:
+              - { code: 60004, msg: plug.i18n.account.strings.NicknameInvalid }
+          used_by:
+            - view.flows.account.operations.update.steps.update
+
+        delete:
+          summary: "删除账号（软删）"
+          service: biz.services.account.services.Delete
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: id, type: _types.customs.Id, description: "账号 ID", to: biz.services.account.services.Delete.params.id }
+          response:
+            204:
+              - { code: 0, msg: plug.i18n.base.strings.NoContent }
+            404:
+              - { code: 60001, msg: plug.i18n.account.strings.NotFound }
+            409:
+              - { code: 60006, msg: plug.i18n.account.strings.IllegalTransition }
+              - { code: 60007, msg: plug.i18n.account.strings.AlreadyDeleted }
+              - { code: 60011, msg: plug.i18n.account.strings.Auth.PhoneTaken }
+              - { code: 60012, msg: plug.i18n.account.strings.Auth.EmailTaken }
+            500:
+              - { code: 10007, msg: plug.i18n.base.strings.Internal }
+          used_by:
+            - view.flows.account.operations.delete.steps.delete
+
+      account/{id}/activate:
+        post:
+          summary: "激活账号"
+          service: biz.services.account.services.Activate
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: id, type: _types.customs.Id, description: "账号 ID", to: biz.services.account.services.Activate.params.id }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: data.entities.account, from: biz.services.account.services.Activate.returns.account }
+            404:
+              - { code: 60001, msg: plug.i18n.account.strings.NotFound }
+            409:
+              - { code: 60006, msg: plug.i18n.account.strings.IllegalTransition }
+              - { code: 60007, msg: plug.i18n.account.strings.AlreadyDeleted }
+          used_by:
+            - view.flows.account.operations.activate.steps.activate
+
+      account/{id}/suspend:
+        post:
+          summary: "封禁账号"
+          service: biz.services.account.services.Suspend
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            path:
+              - { name: id, type: _types.customs.Id, description: "账号 ID", to: biz.services.account.services.Suspend.params.id }
+            body: { kind: json, type: biz.services.account.schemas.SuspendAccountInput, to: biz.services.account.services.Suspend.params.input }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: data.entities.account, from: biz.services.account.services.Suspend.returns.account }
+            404:
+              - { code: 60001, msg: plug.i18n.account.strings.NotFound }
+            409:
+              - { code: 60006, msg: plug.i18n.account.strings.IllegalTransition }
+              - { code: 60007, msg: plug.i18n.account.strings.AlreadyDeleted }
+          used_by:
+            - view.flows.account.operations.suspend.steps.suspend

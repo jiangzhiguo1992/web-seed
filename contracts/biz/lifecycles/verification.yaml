@@ -1,0 +1,116 @@
+# 验证体生命周期：创建 pending；发送 sent；校验成功 consumed；过期 expired；作废 revoked；发送失败 failed。
+
+id: biz.lifecycles.verification
+summary: "验证体生命周期"
+owner_module: plug.registry.modules.account
+schema_version: 1
+stability: draft
+do_not:
+  - "failed 只表示发送失败；发送失败必须把验证体置为 failed"
+  - "invalid 是 verification_result，不是 verification_status；不要写入验证体状态"
+  - "验证码不匹配只递增 attempt_count，状态保持 sent；attempts_exceeded 不在 verify 事务内写 revoked"
+  - "expired 由 cleanup 按 expire_at 写入；读取方仍应检查 expire_at"
+
+enum: data.enums.account.enums.VerificationStatus
+states:
+  values: [ Pending, Sent, Consumed, Expired, Revoked, Failed ]
+  initial: Pending
+  final:
+    - Consumed
+    - Expired
+    - Revoked
+    - Failed
+subjects:
+  - { id: verification_body_status, entity: data.entities.verification_body, field: Status }
+
+create:
+  requires:
+    - lifecycle: biz.lifecycles.account
+      subject: [ account_status ]
+      states: [ Pending, Active ]
+      description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
+      on_violation: plug.errors.account.errors.AuthVerificationInvalid
+  implemented_by:
+    - biz.services.verification.services.Send.steps.create
+transitions:
+  - id: send
+    description: "验证体创建后标记为已发送"
+    from: [ Pending ]
+    to: Sent
+    requires:
+      - lifecycle: biz.lifecycles.account
+        subject: [ account_status ]
+        states: [ Pending, Active ]
+        description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
+        on_violation: plug.errors.account.errors.AuthVerificationInvalid
+    implemented_by:
+      - biz.services.verification.services.Send.steps.markSent
+  - id: consume
+    description: "验证码校验成功后消费"
+    from:
+      - Sent
+    to: Consumed
+    requires:
+      - lifecycle: biz.lifecycles.account
+        subject: [ account_status ]
+        states: [ Pending, Active ]
+        description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
+        on_violation: plug.errors.account.errors.AuthVerificationInvalid
+    implemented_by:
+      - biz.services.verification.services.Verify.steps.consume
+  - id: expire
+    description: "超过 expire_at 的 pending/sent 验证体由 cleanup 置为 expired"
+    from: [ Pending, Sent ]
+    to: Expired
+    requires: [ ]
+    implemented_by:
+      - biz.services.verification.services.Cleanup.steps.expireStale
+  - id: revoke
+    description: "重发、换绑、停用或清理时作废"
+    from: [ Pending, Sent ]
+    to: Revoked
+    requires: [ ]
+    implemented_by:
+      - biz.services.verification.services.Cleanup.steps.revokeExhausted
+      - biz.services.verification.services.RevokeByAccount.steps.revokeActiveVerificationsByAccount
+      - biz.services.verification.services.RevokeByAuth.steps.revokeActiveVerificationsByAuth
+      - biz.services.verification.services.Send.steps.revokeOld
+  - id: fail
+    description: "验证码发送失败"
+    from: [ Sent ]
+    to: Failed
+    requires:
+      - lifecycle: biz.lifecycles.account
+        subject: [ account_status ]
+        states: [ Pending, Active ]
+        description: "仅当 account 的 account.status 处于 pending、active 时允许；验证体必须绑定未删除且未封禁账号"
+        on_violation: plug.errors.account.errors.AuthVerificationInvalid
+    implemented_by:
+      - biz.services.verification.services.Send.steps.markFailed
+
+gates:
+  - id: from_pending
+    description: "仅允许当前状态为 pending 的验证体标记为已发送"
+    values:
+      - Pending
+    implemented_by:
+      - biz.services.verification.services.Send.steps.markSent
+  - id: from_pending_sent
+    description: "仅允许当前状态为 pending 或 sent 的验证体被作废"
+    values:
+      - Pending
+      - Sent
+    implemented_by:
+      - biz.services.verification.services.Send.steps.revokeOld
+      - biz.services.verification.services.Cleanup.steps.expireStale
+      - biz.services.verification.services.Cleanup.steps.revokeExhausted
+      - biz.services.verification.services.RevokeByAuth.steps.revokeActiveVerificationsByAuth
+      - biz.services.verification.services.RevokeByAccount.steps.revokeActiveVerificationsByAccount
+  - id: from_sent
+    description: "仅允许当前状态为 sent 的验证体被消费或标记发送失败"
+    values:
+      - Sent
+    implemented_by:
+      - biz.services.verification.services.Send.steps.markFailed
+      - biz.services.verification.services.Verify.steps.consume
+      - biz.services.verification.services.Verify.steps.increment

@@ -1,0 +1,11 @@
+# 通知错误码。
+
+id: plug.errors.notice
+summary: "通知错误码"
+owner_module: plug.registry.modules.notice
+schema_version: 1
+stability: draft
+do_not:
+  - "通知错误码尚未登记"
+
+errors: [ ]

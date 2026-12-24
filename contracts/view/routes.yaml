@@ -1,0 +1,43 @@
+# 路由契约。
+
+id: view.routes
+summary: "路由"
+schema_version: 1
+stability: draft
+do_not:
+  - "路由只能在本文件注册，页面内容由 view.pages 维护"
+  - "不要把权限或布局写进路由；页面归属由 view.pages 文件头 owner_client 声明"
+
+not_found: view.pages.not_found
+
+redirects:
+  - { from: /, to: /account }
+
+codes:
+  10002: { kind: page, target: view.pages.login }
+  10006: { kind: toast, target: view.popups.common_toast }
+  10007: { kind: alert, target: view.popups.common_alert }
+  60020: { kind: page, target: view.pages.login }
+  60021: { kind: page, target: view.pages.login }
+
+admin:
+  index:
+    - { title: "账号列表", id: account_list, path: /account, page: view.pages.account_list }
+  pages:
+    - { title: "字典列表", id: dictionary_list, path: /dictionary, page: view.pages.dictionary_list }
+    - { title: "附件列表", id: attachment_list, path: /account/:id/attachments, page: view.pages.attachment_list }
+    - { title: "新建账号", id: account_create, path: /account/new, page: view.pages.account_create }
+    - { title: "账号详情", id: account_detail, path: /account/:id, page: view.pages.account_detail }
+    - { title: "账号安全", id: account_security, path: /account/:id/security, page: view.pages.account_security }
+    - { title: "登录", id: login, path: /login, page: view.pages.login }
+    - { title: "当前账号", id: current_account, path: /me, page: view.pages.current_account }
+    - { title: "字典详情", id: dictionary_detail, path: /dictionary/:id, page: view.pages.dictionary_detail }
+    - { title: "字典编码详情", id: dictionary_code_detail, path: /dictionary/code/:code, page: view.pages.dictionary_code_detail }
+    - { title: "附件详情", id: attachment_detail, path: /attachment/:id, page: view.pages.attachment_detail }
+  iframes:
+    - { title: "附件上传规范", id: attachment_guide, path: /attachment/guide, iframe: view.iframes.attachment_guide }
+  popups:
+    - { title: "账号筛选抽屉", id: account_filter_drawer, path: /account/filter, popup: view.popups.account_filter_drawer }
+    - { title: "确认删除账号", id: account_delete_confirm, path: /account/:id/delete, popup: view.popups.account_delete_confirm }
+    - { title: "通用轻提示", id: common_toast, path: /common/toast, popup: view.popups.common_toast }
+    - { title: "通用提示框", id: common_alert, path: /common/alert, popup: view.popups.common_alert }

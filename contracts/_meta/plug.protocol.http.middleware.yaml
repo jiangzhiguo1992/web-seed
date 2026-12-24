@@ -1,0 +1,51 @@
+# HTTP 中间件与请求管线：声明链顺序，以及每个中间件按执行步骤拆分的规则。
+
+id: meta.plug.protocol.http.middleware
+title: "HTTP 中间件契约"
+targets:
+  dir: "contracts/plug/protocol/http"
+  glob: "middleware.yaml"
+  id: "plug.protocol.http.middleware"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: plug.protocol.http.middleware
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: chain
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: id
+    min_items: 1
+    description: "中间件执行顺序；列表顺序即执行顺序"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "中间件 ID（lowerCamelCase）" }
+      - { name: description, type: _types.basics.string, required: true, description: "中间件职责摘要；详细执行规则写在 rules" }
+      - { name: rules, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "按执行步骤拆分的中间件规则；每条规则声明一项执行约束" }

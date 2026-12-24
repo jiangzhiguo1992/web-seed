@@ -1,0 +1,60 @@
+# 令牌生命周期：签发 active；吊销 revoked；过期 expired 由 expire 服务写入。
+
+id: biz.lifecycles.token
+summary: "令牌生命周期"
+owner_module: plug.registry.modules.account
+schema_version: 1
+stability: draft
+do_not:
+  - "expired 由 biz.services.token.services.Expire 批量写入；读取方仍应检查过期时间"
+  - "purge_expired 物理删除令牌，不属于状态转换"
+  - "不要用 revoked 表示自然过期"
+
+enum: data.enums.account.enums.TokenStatus
+states:
+  values: [ Active, Revoked, Expired ]
+  initial: Active
+  final:
+    - Revoked
+    - Expired
+subjects:
+  - { id: token_status, entity: data.entities.token, field: Status }
+
+create:
+  requires:
+    - lifecycle: biz.lifecycles.account
+      subject: [ account_status ]
+      states: [ Active ]
+      description: "仅当 account 的 account.status 处于 active 时允许；非 active 账号不可签发、刷新或使用 JWT"
+      on_violation: plug.errors.account.errors.AuthTokenInvalid
+  implemented_by:
+    - biz.services.token.services.Issue.steps.createToken
+    - biz.services.token.services.Refresh.steps.createToken
+transitions:
+  - id: revoke
+    description: "主动吊销令牌"
+    from: [ Active ]
+    to: Revoked
+    requires: [ ]
+    implemented_by:
+      - biz.services.token.services.Logout.steps.revokeToken
+      - biz.services.token.services.Refresh.steps.revokeToken
+      - biz.services.token.services.RevokeByAccount.steps.revokeTokensByAccount
+  - id: expire
+    description: "把超过 refresh_expire_at 的活跃令牌置为 expired"
+    from: [ Active ]
+    to: Expired
+    requires: [ ]
+    implemented_by:
+      - biz.services.token.services.Expire.steps.expireTokens
+
+gates:
+  - id: from_active
+    description: "仅允许当前状态为 active 的令牌被吊销或置为过期"
+    values:
+      - Active
+    implemented_by:
+      - biz.services.token.services.Refresh.steps.revokeToken
+      - biz.services.token.services.Logout.steps.revokeToken
+      - biz.services.token.services.RevokeByAccount.steps.revokeTokensByAccount
+      - biz.services.token.services.Expire.steps.expireTokens

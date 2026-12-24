@@ -1,0 +1,94 @@
+id: view.pages.dictionary_import
+summary: "批量导入字典弹窗"
+owner_client: plug.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "导入整批提交；页面不得逐条提交"
+
+info:
+  name: DictionaryImportPage
+  routes:
+    entry:
+      - { action: view.pages.dictionary_list.actions.openImport.steps.open }
+    exit:
+      - { action: view.pages.dictionary_import.actions.submit.steps.close }
+    pages: [ ]
+    iframes: [ ]
+    popups: [ ]
+  topics: [ ]
+  flows:
+    - view.flows.dictionary.operations.import.steps.call
+  exports: [ ]
+  inits: [ ]
+
+ui:
+  page: _widgets.page.page.variants.centered
+  header: [ ]
+  footer: [ ]
+  nav: [ ]
+  aside: [ ]
+  body:
+    - id: importForm
+      summary: "批量导入字典"
+      kind: input
+      widget: _widgets.input.form.variants.default
+      bind: [ sources.form ]
+      triggers:
+        - { event: click, action: view.pages.dictionary_import.actions.submit, summary: "批量导入字典" }
+
+sources:
+  form:
+    schemas:
+      - id: importInput
+        type: _types.structures.object
+        fields:
+          - { id: input, description: "导入内容", value: _types.structures.object.input, type: biz.services.dictionary.schemas.DictionaryImportInput, nullable: false, edit: true, validation: "不得为空；必须满足字段说明对应的类型与格式要求。" }
+    actions:
+      - { kind: to_params, action: view.pages.dictionary_import.actions.submit, values: [ sources.form.schemas.importInput ] }
+    widgets: [ ui.body.importForm ]
+
+actions:
+  submit:
+    summary: "批量导入字典"
+    params:
+      - { id: input, type: biz.services.dictionary.schemas.DictionaryImportInput, nullable: false, description: "表单字段 input" }
+    returns:
+      - { id: result, type: biz.services.dictionary.schemas.ImportResult, value: view.pages.dictionary_import.actions.submit.steps.call.output.result, nullable: false, description: "动作产出 result" }
+    steps:
+      - id: call
+        kind: operations
+        summary: "调用导入接口"
+        input:
+          - { id: input, value: params.input, description: "输入 input" }
+        output:
+          - { id: result, type: biz.services.dictionary.schemas.ImportResult, nullable: false, description: "导入结果" }
+        errors:
+          - error: plug.errors.common.errors.DictionaryCodeTaken
+            code: 30002
+            show: { kind: field, title: "字典编码已被使用", target: view.pages.dictionary_import.ui.body.importForm }
+            sources:
+              - view.flows.dictionary.operations.import.steps.import
+          - error: plug.errors.common.errors.DictionaryInvalid
+            code: 30003
+            show: { kind: field, title: "字典字段不合法", target: view.pages.dictionary_import.ui.body.importForm }
+            sources:
+              - view.flows.dictionary.operations.import.steps.validateImportInput
+              - view.flows.dictionary.operations.import.steps.import
+          - error: plug.errors.common.errors.DictionaryParentInvalid
+            code: 30004
+            show: { kind: field, title: "父节点不存在或不可用", target: view.pages.dictionary_import.ui.body.importForm }
+            sources:
+              - view.flows.dictionary.operations.import.steps.import
+        operation: view.flows.dictionary.operations.import
+        goto: close
+      - id: close
+        kind: views
+        summary: "关闭导入弹窗"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_out, target: view.pages.dictionary_import }
+        goto: $end
+    used_by:
+      - view.pages.dictionary_import.ui.body.importForm

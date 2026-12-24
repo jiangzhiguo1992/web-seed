@@ -1,0 +1,128 @@
+# 全仓外部版本矩阵：语言工具链、构建部署工具、容器镜像、外部服务引擎、契约规范与直接依赖库的唯一登记处。
+
+id: meta.plug.versions
+title: "全仓外部版本矩阵"
+targets:
+  dir: "contracts/plug"
+  glob: "versions.yaml"
+  id: "plug.versions"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: plug.versions
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: toolchains
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: id
+    description: "语言运行时与包管理器版本：manifests 是声明该版本的源文件"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, description: "工具链标识；全限定引用为 plug.versions.toolchains.<id>" }
+      - { name: description, type: _types.basics.string, required: true, max_len: 20, description: "工具链用途（20 字以内）" }
+      - { name: version, type: _types.basics.string, required: true, description: "精确定位版本号" }
+      - { name: dockers, type: '_types.structures.map<_types.basics.string, _types.basics.string>', required: false, min_items: 1, key_patterns: [ '^[a-z0-9][a-z0-9._:/-]*$' ], description: "关联容器镜像：镜像标识（仓库名可含路径） → 镜像 tag；一个条目可声明多个镜像；不使用镜像时省略；值必须被仓库 Dockerfile FROM / deploys 或工作流 image: 实际引用" }
+      - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明该版本的清单文件（仓库相对）" }
+
+  - name: tools
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: id
+    description: "构建与部署宿主工具的最低支持版本：version 是最低版本而非项目内精确锁定"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, description: "宿主工具标识；全限定引用为 plug.versions.tools.<id>" }
+      - { name: description, type: _types.basics.string, required: true, max_len: 20, description: "宿主工具用途（20 字以内）" }
+      - { name: version, type: _types.basics.string, required: true, pattern: '^\d+(\.\d+){1,2}$', description: "本仓库脚本依赖的最低版本（数字点分版本）" }
+      - { name: dockers, type: '_types.structures.map<_types.basics.string, _types.basics.string>', required: false, min_items: 1, key_patterns: [ '^[a-z0-9][a-z0-9._:/-]*$' ], description: "关联容器镜像：镜像标识（仓库名可含路径） → 镜像 tag；一个条目可声明多个镜像；不使用镜像时省略；值必须被仓库 Dockerfile FROM / deploys 或工作流 image: 实际引用" }
+      - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "依赖该工具的脚本或部署资产（仓库相对）" }
+
+  - name: services
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: id
+    description: "自建或可独立部署的外部运行时服务/引擎版本：数据库、缓存等；版本决定可用的 SQL/命令与对应库能力，必须与 data.storage.supported_tables / supported_caches 及服务镜像 tag 对账；托管第三方 SaaS 集成不登记在这里"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "服务/引擎标识（与 data.storage 引擎键、镜像仓库名一致）；全限定引用为 plug.versions.services.<id>" }
+      - { name: description, type: _types.basics.string, required: true, max_len: 20, description: "服务用途（20 字以内）" }
+      - { name: version, type: _types.basics.string, required: true, pattern: '^\d+(\.\d+){0,2}$', description: "引擎主版本或精确版本（不允许 latest/范围）" }
+      - { name: dockers, type: '_types.structures.map<_types.basics.string, _types.basics.string>', required: false, min_items: 1, key_patterns: [ '^[a-z0-9][a-z0-9._:/-]*$' ], description: "关联容器镜像：镜像标识（仓库名可含路径） → 镜像 tag；一个条目可声明多个镜像；不使用镜像时省略；值必须被仓库 Dockerfile FROM / deploys 或工作流 image: 实际引用" }
+      - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明或消费该服务版本的文件（仓库相对，必须提到服务 id）" }
+
+  - name: third_parties
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: id
+    description: "托管第三方服务集成：华为云短信、Sentry、华为云 OBS 等；不参与 data.storage 的运行时引擎集合对账，也不要求本地容器镜像；与 services 独立命名"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "第三方集成标识；全限定引用为 plug.versions.third_parties.<id>" }
+      - { name: description, type: _types.basics.string, required: true, max_len: 20, description: "第三方服务的集成用途（20 字以内）" }
+      - { name: provider, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "服务提供方标识" }
+      - { name: version, type: _types.basics.string, required: true, pattern: '^\d+(\.\d+){0,2}$', description: "对外 API/协议或 SDK 的版本基线（数字点分版本，禁止 latest/范围）；不含项目自身版本" }
+      - { name: dockers, type: '_types.structures.map<_types.basics.string, _types.basics.string>', required: false, min_items: 1, key_patterns: [ '^[a-z0-9][a-z0-9._:/-]*$' ], description: "关联容器镜像：镜像标识（仓库名可含路径） → 镜像 tag；一个条目可声明多个镜像；不使用镜像时省略；值必须被仓库 Dockerfile FROM / deploys 或工作流 image: 实际引用" }
+      - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明或消费该集成版本的文件（仓库相对，必须提到集成 id）" }
+
+  - name: specs
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    unique_key: id
+    description: "契约与生成物遵循的外部规范版本：由生成器从本契约读取，不得在代码中另写常量"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, enum: [ openapi ], description: "规范标识；全限定引用为 plug.versions.specs.<id>" }
+      - { name: description, type: _types.basics.string, required: true, max_len: 20, description: "规范用途（20 字以内）" }
+      - { name: version, type: _types.basics.string, required: true, pattern: '^3\.1\.0$', description: "规范版本（当前只支持 kin-openapi 接受的 OpenAPI 3.1.0）" }
+
+  - name: libraries
+    type: _types.structures.map<_types.structures.list<_types.structures.object>>
+    required: true
+    unique_key: id
+    key_patterns: [ '^apps\.[a-z][a-z0-9_]*$' ]
+    description: "只约束 apps 下的直接依赖版本矩阵：组键为 apps.<app>（取 apps/ 下 package.json 或 go.mod 的前两段目录，如 apps.api、apps.web），scripts 等非 apps 目录不在这里定义；跨组共享依赖在各组分别登记"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-z0-9_]*$', description: "库标识；全限定引用为 plug.versions.libraries.<group>.<id>，组内唯一" }
+      - { name: description, type: _types.basics.string, required: true, max_len: 20, description: "库用途（20 字以内）" }
+      - { name: source, type: _types.basics.string, required: true, description: "Go 模块或 npm 包名（与 manifest 声明逐字一致）" }
+      - { name: version, type: _types.basics.string, required: true, description: "版本或范围（与 manifest 声明逐字一致）" }
+      - { name: manifests, type: _types.structures.list<_types.basics.string>, required: true, min_items: 1, description: "声明该版本的清单文件（仓库相对，必须属于本组）" }
+      - name: forbidden
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        unique_key: name
+        description: "相似但不引入的库清单；没有时写空列表"
+        item_fields:
+          - { name: name, type: _types.basics.string, required: true, description: "相似但禁止引入的库/包名（自由文本，不要求已登记）" }
+          - { name: reason, type: _types.basics.string, required: true, description: "不引入该库的原因" }
+
+rules:
+  - { id: versions-toolchain, text: "toolchains 的 id 不限定枚举，可登记其他工具链；go/node/pnpm 条目必须存在，其 manifest 必须存在并声明相同版本（go.mod 的 go 指令、.nvmrc 文件、package.json 的 node 引擎声明与 packageManager）；仓库中出现的其他 go 指令、.nvmrc 与 packageManager 声明必须被登记；其他 id 的每个 manifest 必须存在且为普通文件", implemented_by: [ versions-toolchain ] }
+  - { id: versions-tool, text: "tools 的 id 不限定枚举，可登记其他工具；docker 与 docker_compose 条目必须存在；version 为数字点分最低版本；每个 manifest 必须存在且为普通文件；部署检查脚本在 docker CLI 存在时必须通过 versions-report -check-tools 校验本机 CLI 版本不低于 version（无 docker 时沿用跳过逻辑），未声明 dockers 的宿主工具按 `<id> --version` 校验，声明 dockers 的工具（如 nginx）只校验版本与镜像登记、不要求本机安装；nginx 必须登记在 tools 中", implemented_by: [ versions-tool ] }
+  - { id: versions-image, text: "images 顶层字段已移除；容器镜像只能通过 toolchains/tools/services/third_parties 条目的可选 dockers 映射（镜像标识 → 镜像 tag，可多个）登记；仓库 Dockerfile FROM 与 deploys/.github 工作流中的 image: 引用必须命中某个 dockers 条目（scratch 除外），不得出现未登记、缺 tag 或版本不一致的镜像；每个 dockers 条目也必须至少被一处清单引用，禁止悬空；镜像标识全局唯一", implemented_by: [ versions-image ] }
+  - { id: versions-service, text: "services 必须覆盖 data.storage 的引擎集合：supported_tables 与 supported_caches 的每个引擎都必须在 services 中有同 id 条目；服务 id 唯一性由 schema.unique_key 校验，version 必须为数字版本；每个 manifest 必须存在且提到该服务 id；services 条目的 dockers 中仓库名（最后一个路径段）与服务 id 相同的每个镜像 tag 必须等于该服务版本或在该版本后紧跟分隔符（- . _ +）开头，且被 data.storage 引用的服务至少有一个同 id 镜像；允许登记 data.storage 之外的其他外部服务（仅做 manifest 与镜像一致性校验）", implemented_by: [ versions-service ] }
+  - { id: versions-third-party, text: "third_parties 的 id 唯一性由 schema.unique_key 校验，version 为数字点分版本；每个 manifest 必须存在且提到集成 id；data.storage.supported_objects 的每个引擎必须在 third_parties 中有同 id 条目；托管第三方 SaaS 集成不得同时登记在 services 或被当作容器镜像对账", implemented_by: [ versions-third-party ] }
+  - { id: versions-spec, text: "specs 必须恰好包含 openapi，版本为 3.1.0；OpenAPI 生成器必须从 plug.versions.specs.openapi.version 读取输出版本，不得在代码中另写常量", implemented_by: [ versions-spec ] }
+  - { id: versions-library, text: "libraries 只定义 apps 下的版本约束：组键必须匹配 apps.<app> 且来自 apps/ 内 go.mod/package.json 的前两段目录（点号连接），存在外部依赖的 apps 清单组必须登记，每个 manifest 必须位于 apps/ 且属于所在组；scripts 等非 apps 清单不要求也不得登记；每行必须在 manifests 中声明 source 与 version 且版本逐字一致；apps go.mod 的 require 与 apps package.json 的非 workspace 依赖声明必须被本组某一行完全覆盖，反向不得登记不存在的声明；跨组共享依赖在各组分别登记；组内 id 唯一性由 schema.unique_key 校验；forbidden 每项的 name 自由文本且组内不重名、reason 必填；description 不超过 20 个字符", implemented_by: [ versions-library ] }

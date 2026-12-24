@@ -15,13 +15,13 @@ groups:
   data:
     description: "tables 物理结构，entities 读模型，queries 装载桥，storage 表级约束。"
     layers: [ tables, entities, queries, storage ]
-  capabilities:
+  biz:
     description: "services / lifecycles / 异步任务（queues / crons）/ 协议路由（routes）/ protocols。"
     layers: [ routes, http, external, services, lifecycles, queues, crons ]
-  features:
+  view:
     description: "路由、页面、流程（含业务规则）。"
     layers: [ routes, pages, flows ]
-  platform:
+  plug:
     description: "平台约定：启动编排、环境、日志、访问、权限、质量、协议、注册表、错误、架构、版本矩阵。"
     layers: [ inits, env, logs, access, rbac, quality, protocol, errors, i18n, architecture, configs, registry, versions ]
 
@@ -99,9 +99,9 @@ entries:
   - { id: data.enums.account, path: data/enums/account.yaml, summary: "账号域跨端枚举集合", consumers: [ api, web/admin, worker ], enforcement: generated+tested, stability: draft }
   - { id: data.enums.common, path: data/enums/common.yaml, summary: "通用业务跨端枚举集合", consumers: [ api, web/admin, worker ], enforcement: generated+tested, stability: draft }
 
-  # ---------- capabilities ----------
-  - id: cap.protocols.http.account
-    path: capabilities/protocols/http/account.yaml
+  # ---------- biz ----------
+  - id: biz.protocols.http.account
+    path: biz/protocols/http/account.yaml
     summary: "账号 HTTP 接口"
     consumers: [ api, web/admin ]
     enforcement: generated+tested
@@ -110,193 +110,193 @@ entries:
       - "在 handler 里直接读 r.URL.Query() 而不用生成参数"
       - "逐接口写 400/429/500/503 等并非每个 operation 都会返回的状态"
       - "响应 schema 缺少 additionalProperties: false"
-      - "忘记 service 绑定到 cap.services"
-  - { id: cap.protocols.http.auth, path: capabilities/protocols/http/auth.yaml, summary: "认证 HTTP 接口（登录/刷新/验证码）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: cap.protocols.http.attachment, path: capabilities/protocols/http/attachment.yaml, summary: "附件 HTTP 接口（上传、下载与失败回调）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: cap.protocols.http.dictionary, path: capabilities/protocols/http/dictionary.yaml, summary: "字典 HTTP 接口", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: cap.protocols.http.unit, path: capabilities/protocols/http/unit.yaml, summary: "计量单位 HTTP 接口", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: cap.protocols.http.audit, path: capabilities/protocols/http/audit.yaml, summary: "审计 HTTP 接口（前端审计计数上报）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: cap.protocols.external.huawei_sms, path: capabilities/protocols/external/huawei_sms.yaml, summary: "华为云短信发送外部协议（batchSendSms v1 / X-WSSE）", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: cap.services.account, path: capabilities/services/account.yaml, summary: "账号服务：查询、创建、更新、状态转换与软删编排", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: cap.services.auth, path: capabilities/services/auth.yaml, summary: "认证服务：登录、认证绑定与账号注销编排", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: cap.services.token, path: capabilities/services/token.yaml, summary: "令牌服务：JWT 签发、刷新与校验", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: cap.services.verification, path: capabilities/services/verification.yaml, summary: "验证码服务：发送、校验与作废", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: cap.services.dictionary, path: capabilities/services/dictionary.yaml, summary: "字典读写服务", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: cap.services.unit, path: capabilities/services/unit.yaml, summary: "计量单位读取服务", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: cap.services.audit, path: capabilities/services/audit.yaml, summary: "审计服务：事件消费与 HTTP 上报落库", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
-  - { id: cap.routes, path: capabilities/routes.yaml, summary: "协议路由注册表：按 protocol 汇聚 client / version / 业务路径与访问策略（当前 http）", consumers: [ api, web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: cap.lifecycles.dictionary, path: capabilities/lifecycles/dictionary.yaml, summary: "字典生命周期", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: cap.lifecycles.attachment, path: capabilities/lifecycles/attachment.yaml, summary: "附件生命周期", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: cap.services.attachment, path: capabilities/services/attachment.yaml, summary: "附件读写服务：上传票据、完成/失败、下载签名、读取与软删", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: cap.queues, path: capabilities/queues.yaml, summary: "消息队列：事件广播与命令投递", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
-  - { id: cap.crons, path: capabilities/crons.yaml, summary: "周期任务：按 cron 运行", consumers: [ worker ], enforcement: tested, stability: draft }
+      - "忘记 service 绑定到 biz.services"
+  - { id: biz.protocols.http.auth, path: biz/protocols/http/auth.yaml, summary: "认证 HTTP 接口（登录/刷新/验证码）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: biz.protocols.http.attachment, path: biz/protocols/http/attachment.yaml, summary: "附件 HTTP 接口（上传、下载与失败回调）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: biz.protocols.http.dictionary, path: biz/protocols/http/dictionary.yaml, summary: "字典 HTTP 接口", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: biz.protocols.http.unit, path: biz/protocols/http/unit.yaml, summary: "计量单位 HTTP 接口", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: biz.protocols.http.audit, path: biz/protocols/http/audit.yaml, summary: "审计 HTTP 接口（前端审计计数上报）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: biz.protocols.external.huawei_sms, path: biz/protocols/external/huawei_sms.yaml, summary: "华为云短信发送外部协议（batchSendSms v1 / X-WSSE）", consumers: [ api ], enforcement: tested, stability: draft }
+  - { id: biz.services.account, path: biz/services/account.yaml, summary: "账号服务：查询、创建、更新、状态转换与软删编排", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: biz.services.auth, path: biz/services/auth.yaml, summary: "认证服务：登录、认证绑定与账号注销编排", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: biz.services.token, path: biz/services/token.yaml, summary: "令牌服务：JWT 签发、刷新与校验", consumers: [ api ], enforcement: generated+tested, stability: draft }
+  - { id: biz.services.verification, path: biz/services/verification.yaml, summary: "验证码服务：发送、校验与作废", consumers: [ api ], enforcement: generated+tested, stability: draft }
+  - { id: biz.services.dictionary, path: biz/services/dictionary.yaml, summary: "字典读写服务", consumers: [ api ], enforcement: tested, stability: draft }
+  - { id: biz.services.unit, path: biz/services/unit.yaml, summary: "计量单位读取服务", consumers: [ api ], enforcement: tested, stability: draft }
+  - { id: biz.services.audit, path: biz/services/audit.yaml, summary: "审计服务：事件消费与 HTTP 上报落库", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
+  - { id: biz.routes, path: biz/routes.yaml, summary: "协议路由注册表：按 protocol 汇聚 client / version / 业务路径与访问策略（当前 http）", consumers: [ api, web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: biz.lifecycles.dictionary, path: biz/lifecycles/dictionary.yaml, summary: "字典生命周期", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: biz.lifecycles.attachment, path: biz/lifecycles/attachment.yaml, summary: "附件生命周期", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: biz.services.attachment, path: biz/services/attachment.yaml, summary: "附件读写服务：上传票据、完成/失败、下载签名、读取与软删", consumers: [ api ], enforcement: tested, stability: draft }
+  - { id: biz.queues, path: biz/queues.yaml, summary: "消息队列：事件广播与命令投递", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
+  - { id: biz.crons, path: biz/crons.yaml, summary: "周期任务：按 cron 运行", consumers: [ worker ], enforcement: tested, stability: draft }
 
   # ---------- lifecycles ----------
-  - id: cap.lifecycles.account
-    path: capabilities/lifecycles/account.yaml
+  - id: biz.lifecycles.account
+    path: biz/lifecycles/account.yaml
     summary: "账号生命周期：创建、状态转换与软删"
     consumers: [ api, web/admin ]
     enforcement: tested
     stability: draft
     common_mistakes:
-      - "在 service/query 里手写 status 判断，不引用 cap.lifecycles.*"
+      - "在 service/query 里手写 status 判断，不引用 biz.lifecycles.*"
       - "新增状态却不加转换或 create/destroy 引用"
       - "把 suspended 与 deleted 混用"
-  - { id: cap.lifecycles.auth_pwd, path: capabilities/lifecycles/auth_pwd.yaml, summary: "密码认证绑定生命周期", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: cap.lifecycles.auth_contact, path: capabilities/lifecycles/auth_contact.yaml, summary: "手机/邮箱认证绑定生命周期", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: cap.lifecycles.token, path: capabilities/lifecycles/token.yaml, summary: "令牌生命周期", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: cap.lifecycles.verification, path: capabilities/lifecycles/verification.yaml, summary: "验证体生命周期", consumers: [ api ], enforcement: tested, stability: draft }
+  - { id: biz.lifecycles.auth_pwd, path: biz/lifecycles/auth_pwd.yaml, summary: "密码认证绑定生命周期", consumers: [ api ], enforcement: tested, stability: draft }
+  - { id: biz.lifecycles.auth_contact, path: biz/lifecycles/auth_contact.yaml, summary: "手机/邮箱认证绑定生命周期", consumers: [ api ], enforcement: tested, stability: draft }
+  - { id: biz.lifecycles.token, path: biz/lifecycles/token.yaml, summary: "令牌生命周期", consumers: [ api ], enforcement: tested, stability: draft }
+  - { id: biz.lifecycles.verification, path: biz/lifecycles/verification.yaml, summary: "验证体生命周期", consumers: [ api ], enforcement: tested, stability: draft }
 
-  # ---------- features ----------
-  - { id: feature.routes, path: features/routes.yaml, summary: "路由", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.topics, path: features/topics.yaml, summary: "全局 topic 注册", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.widgets, path: features/widgets.yaml, summary: "页面 widget 使用注册", consumers: [ web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: feature.flows.account, path: features/flows/account.yaml, summary: "账号功能流程：列表、创建、编辑、状态转换与删除", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.flows.auth, path: features/flows/auth.yaml, summary: "认证功能流程：登录、验证码、绑定与令牌刷新", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.flows.dictionary, path: features/flows/dictionary.yaml, summary: "字典业务规则流程：列表、创建、更新、移动、启停、删除与导入", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.flows.attachment, path: features/flows/attachment.yaml, summary: "附件业务规则流程：上传、完成、下载、删除与失败收口", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
-  - id: feature.pages.account_list
-    path: features/pages/account_list.yaml
+  # ---------- view ----------
+  - { id: view.routes, path: view/routes.yaml, summary: "路由", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.topics, path: view/topics.yaml, summary: "全局 topic 注册", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.widgets, path: view/widgets.yaml, summary: "页面 widget 使用注册", consumers: [ web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: view.flows.account, path: view/flows/account.yaml, summary: "账号功能流程：列表、创建、编辑、状态转换与删除", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
+  - { id: view.flows.auth, path: view/flows/auth.yaml, summary: "认证功能流程：登录、验证码、绑定与令牌刷新", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
+  - { id: view.flows.dictionary, path: view/flows/dictionary.yaml, summary: "字典业务规则流程：列表、创建、更新、移动、启停、删除与导入", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
+  - { id: view.flows.attachment, path: view/flows/attachment.yaml, summary: "附件业务规则流程：上传、完成、下载、删除与失败收口", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
+  - id: view.pages.account_list
+    path: view/pages/account_list.yaml
     summary: "账号列表页"
     consumers: [ web/admin ]
     enforcement: tested
     stability: draft
     common_mistakes:
-      - "手写 /v1/account 而不是引用 capability"
+      - "手写 /v1/account 而不是引用 biz"
       - "漏掉 forbidden 态"
       - "在页面里直接引用 data.*"
-  - { id: feature.popups.account_filter_drawer, path: features/popups/account_filter_drawer.yaml, summary: "账号筛选抽屉", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.pages.account_detail, path: features/pages/account_detail.yaml, summary: "账号详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.pages.account_create, path: features/pages/account_create.yaml, summary: "新建账号页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.pages.account_security, path: features/pages/account_security.yaml, summary: "账号认证安全页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.popups.account_delete_confirm, path: features/popups/account_delete_confirm.yaml, summary: "删除账号确认弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.popups.common_toast, path: features/popups/common_toast.yaml, summary: "通用轻提示弹框", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.popups.common_alert, path: features/popups/common_alert.yaml, summary: "通用提示框", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.iframes.attachment_guide, path: features/iframes/attachment_guide.yaml, summary: "附件上传规范说明", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.pages.current_account, path: features/pages/current_account.yaml, summary: "当前账号页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.pages.login, path: features/pages/login.yaml, summary: "登录页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.pages.not_found, path: features/pages/not_found.yaml, summary: "404 页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.popups.account_filter_drawer, path: view/popups/account_filter_drawer.yaml, summary: "账号筛选抽屉", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.account_detail, path: view/pages/account_detail.yaml, summary: "账号详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.account_create, path: view/pages/account_create.yaml, summary: "新建账号页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.account_security, path: view/pages/account_security.yaml, summary: "账号认证安全页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.popups.account_delete_confirm, path: view/popups/account_delete_confirm.yaml, summary: "删除账号确认弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.popups.common_toast, path: view/popups/common_toast.yaml, summary: "通用轻提示弹框", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.popups.common_alert, path: view/popups/common_alert.yaml, summary: "通用提示框", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.iframes.attachment_guide, path: view/iframes/attachment_guide.yaml, summary: "附件上传规范说明", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.current_account, path: view/pages/current_account.yaml, summary: "当前账号页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.login, path: view/pages/login.yaml, summary: "登录页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.not_found, path: view/pages/not_found.yaml, summary: "404 页", consumers: [ web/admin ], enforcement: tested, stability: draft }
 
-  - { id: feature.pages.dictionary_list, path: features/pages/dictionary_list.yaml, summary: "字典列表页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.pages.dictionary_create, path: features/pages/dictionary_create.yaml, summary: "新建字典弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.pages.dictionary_import, path: features/pages/dictionary_import.yaml, summary: "批量导入字典弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.pages.dictionary_detail, path: features/pages/dictionary_detail.yaml, summary: "字典详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.pages.dictionary_code_detail, path: features/pages/dictionary_code_detail.yaml, summary: "字典编码详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.pages.attachment_list, path: features/pages/attachment_list.yaml, summary: "附件列表页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.pages.attachment_detail, path: features/pages/attachment_detail.yaml, summary: "附件详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: feature.pages.attachment_upload, path: features/pages/attachment_upload.yaml, summary: "附件上传弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.dictionary_list, path: view/pages/dictionary_list.yaml, summary: "字典列表页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.dictionary_create, path: view/pages/dictionary_create.yaml, summary: "新建字典弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.dictionary_import, path: view/pages/dictionary_import.yaml, summary: "批量导入字典弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.dictionary_detail, path: view/pages/dictionary_detail.yaml, summary: "字典详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.dictionary_code_detail, path: view/pages/dictionary_code_detail.yaml, summary: "字典编码详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.attachment_list, path: view/pages/attachment_list.yaml, summary: "附件列表页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.attachment_detail, path: view/pages/attachment_detail.yaml, summary: "附件详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
+  - { id: view.pages.attachment_upload, path: view/pages/attachment_upload.yaml, summary: "附件上传弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
 
-  # ---------- platform ----------
-  - { id: platform.inits, path: platform/inits.yaml, summary: "系统启动编排：后端初始化方法，前端按 client 恢复本地状态与会话", consumers: [ worker, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: platform.i18n.base, path: platform/i18n/_base.yaml, summary: "locale 策略、展示格式与跨模块通用文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.i18n.common, path: platform/i18n/common.yaml, summary: "通用业务错误文案（字典、附件、单位）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.i18n.account, path: platform/i18n/account.yaml, summary: "账号与认证错误文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.i18n.system, path: platform/i18n/system.yaml, summary: "系统级运行时错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.i18n.stats, path: platform/i18n/stats.yaml, summary: "审计与统计错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.i18n.notice, path: platform/i18n/notice.yaml, summary: "通知错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.env, path: platform/env.yaml, summary: "环境清单与部署配置", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
-  - { id: platform.protocol.http.request, path: platform/protocol/http/request.yaml, summary: "HTTP 请求：请求头与传输层头", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
-  - { id: platform.protocol.http.response, path: platform/protocol/http/response.yaml, summary: "HTTP 响应：状态映射、错误码、响应头与码表", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: platform.protocol.http.middleware, path: platform/protocol/http/middleware.yaml, summary: "HTTP 请求管线：中间件顺序与认证/限流/超时/HTTPS/CORS/安全头/CSRF/XSS 执行语义", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
-  - { id: platform.errors.base, path: platform/errors/_base.yaml, summary: "跨模块通用错误码（协议基线）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: platform.errors.common, path: platform/errors/common.yaml, summary: "通用业务错误码（字典、附件、单位）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: platform.errors.account, path: platform/errors/account.yaml, summary: "账号与认证错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: platform.errors.system, path: platform/errors/system.yaml, summary: "系统级运行时错误（INFRA_*）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.errors.stats, path: platform/errors/stats.yaml, summary: "审计与统计错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.errors.notice, path: platform/errors/notice.yaml, summary: "通知错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: platform.registry, path: platform/registry.yaml, summary: "终端与模块注册表", consumers: [ api, web/admin, worker, tools ], enforcement: tested, stability: draft }
-  - { id: platform.quality, path: platform/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
-  - { id: platform.configs, path: platform/configs.yaml, summary: "平台配置参数注册表（backend / frontend）", consumers: [ api, web/admin, ops ], enforcement: generated+tested, stability: draft }
-  - { id: platform.architecture, path: platform/architecture.yaml, summary: "架构约束：只负责 apps 目录（规则优先目录树、apps 内映射与目录级单向依赖）", consumers: [ tools ], enforcement: tested, stability: draft }
-  - { id: platform.versions, path: platform/versions.yaml, summary: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、第三方服务、规范与直接依赖版本", consumers: [ tools, ops ], enforcement: tested, stability: draft }
-  - { id: platform.logs, path: platform/logs.yaml, summary: "实现层日志字段切面", consumers: [ api, ops ], enforcement: tested, stability: draft }
-  - { id: platform.access, path: platform/access.yaml, summary: "入口访问策略：协议入口限流与审计事件记录", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
-  - { id: platform.rbac, path: platform/rbac.yaml, summary: "RBAC 权限点目录与 requirements 三组权限要求索引", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
+  # ---------- plug ----------
+  - { id: plug.inits, path: plug/inits.yaml, summary: "系统启动编排：后端初始化方法，前端按 client 恢复本地状态与会话", consumers: [ worker, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: plug.i18n.base, path: plug/i18n/_base.yaml, summary: "locale 策略、展示格式与跨模块通用文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: plug.i18n.common, path: plug/i18n/common.yaml, summary: "通用业务错误文案（字典、附件、单位）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: plug.i18n.account, path: plug/i18n/account.yaml, summary: "账号与认证错误文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: plug.i18n.system, path: plug/i18n/system.yaml, summary: "系统级运行时错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: plug.i18n.stats, path: plug/i18n/stats.yaml, summary: "审计与统计错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: plug.i18n.notice, path: plug/i18n/notice.yaml, summary: "通知错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
+  - { id: plug.env, path: plug/env.yaml, summary: "环境清单与部署配置", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
+  - { id: plug.protocol.http.request, path: plug/protocol/http/request.yaml, summary: "HTTP 请求：请求头与传输层头", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
+  - { id: plug.protocol.http.response, path: plug/protocol/http/response.yaml, summary: "HTTP 响应：状态映射、错误码、响应头与码表", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: plug.protocol.http.middleware, path: plug/protocol/http/middleware.yaml, summary: "HTTP 请求管线：中间件顺序与认证/限流/超时/HTTPS/CORS/安全头/CSRF/XSS 执行语义", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
+  - { id: plug.errors.base, path: plug/errors/_base.yaml, summary: "跨模块通用错误码（协议基线）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: plug.errors.common, path: plug/errors/common.yaml, summary: "通用业务错误码（字典、附件、单位）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: plug.errors.account, path: plug/errors/account.yaml, summary: "账号与认证错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
+  - { id: plug.errors.system, path: plug/errors/system.yaml, summary: "系统级运行时错误（INFRA_*）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: plug.errors.stats, path: plug/errors/stats.yaml, summary: "审计与统计错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: plug.errors.notice, path: plug/errors/notice.yaml, summary: "通知错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
+  - { id: plug.registry, path: plug/registry.yaml, summary: "终端与模块注册表", consumers: [ api, web/admin, worker, tools ], enforcement: tested, stability: draft }
+  - { id: plug.quality, path: plug/quality.yaml, summary: "测试策略与门槛", consumers: [ tools ], enforcement: tested, stability: draft }
+  - { id: plug.configs, path: plug/configs.yaml, summary: "平台配置参数注册表（backend / frontend）", consumers: [ api, web/admin, ops ], enforcement: generated+tested, stability: draft }
+  - { id: plug.architecture, path: plug/architecture.yaml, summary: "架构约束：只负责 apps 目录（规则优先目录树、apps 内映射与目录级单向依赖）", consumers: [ tools ], enforcement: tested, stability: draft }
+  - { id: plug.versions, path: plug/versions.yaml, summary: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、第三方服务、规范与直接依赖版本", consumers: [ tools, ops ], enforcement: tested, stability: draft }
+  - { id: plug.logs, path: plug/logs.yaml, summary: "实现层日志字段切面", consumers: [ api, ops ], enforcement: tested, stability: draft }
+  - { id: plug.access, path: plug/access.yaml, summary: "入口访问策略：协议入口限流与审计事件记录", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
+  - { id: plug.rbac, path: plug/rbac.yaml, summary: "RBAC 权限点目录与 requirements 三组权限要求索引", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
 
 # 跨文件的坑：不属于任何单一契约，但 AI 最容易犯
 global_notes:
-  - "业务错误按状态写在 response.<status> 的变体列表；2xx 只有一个 code=0 变体，非 2xx 每项写 code+msg，code 取自 codes.<owner_module>.codes，msg 必须是该错误在 platform.errors 中的 i18n；status+code 唯一确定 wire 错误"
+  - "业务错误按状态写在 response.<status> 的变体列表；2xx 只有一个 code=0 变体，非 2xx 每项写 code+msg，code 取自 codes.<owner_module>.codes，msg 必须是该错误在 plug.errors 中的 i18n；status+code 唯一确定 wire 错误"
   - "data.entities 是读模型：字段必须投影回列，多表合成只读，JOIN 条件在 query；统计结果用 query.returns"
   - "data.entities 的字段名与表列名可能不同：entity 用 source.column 指明来源；query / service 返回 entity，不重复列映射"
-  - "消息由 cap.queues 的 queues[].emitted_by 与 queues[].consumers 声明；crons 在各自单文件契约中声明；service step 用单值 queue / cron 引用，cron_start / cron_stop 是外部启停步骤并回写 crons[].start_by / stop_by（start_by 至少一项且只能是 platform.inits backend 方法或外部 cron_start step；handler 只执行），不写 emits/event"
-  - "service step 只能引用 data.queries / cap.services / cap.lifecycles / feature.flows / cap.queues / cap.crons，protocol step 只能引用 cap.protocols.external.*；通过 rules 引用流程规则，不得引用 data.tables 或 business.*"
+  - "消息由 biz.queues 的 queues[].emitted_by 与 queues[].consumers 声明；crons 在各自单文件契约中声明；service step 用单值 queue / cron 引用，cron_start / cron_stop 是外部启停步骤并回写 crons[].start_by / stop_by（start_by 至少一项且只能是 plug.inits backend 方法或外部 cron_start step；handler 只执行），不写 emits/event"
+  - "service step 只能引用 data.queries / biz.services / biz.lifecycles / view.flows / biz.queues / biz.crons，protocol step 只能引用 biz.protocols.external.*；通过 rules 引用流程规则，不得引用 data.tables 或 business.*"
   - "类型规则在 _meta/<type>.yaml 的 rules，通用指导在 <group>/README.md 或 <type>/_base.yaml，实例约束在正文 do_not"
   - "table.queries / model.queries / query.used_by / enums[].used_by 由 make gen-graph 写回，不要手改；CI 用 make gen-graph-check 校验漂移"
   - "http operation 的 used_by 必填；API-only 写空列表，非空时必须精确等于页面引用的 flow step"
-  - "HTTP 认证方式（Bearer/None）、版本、deprecated 与 route_policy.permissions 在 cap.routes.http 声明，并与 platform.rbac.requirements.protocols 及 cap.protocols.http 的有效 deprecated 双向对账；cap.protocols.http 只写 mount.services/mount.resources 与 paths.client/version/业务路径/method 及请求/响应形状；auth=Bearer 的 operation 必须在 request.headers 声明 Authorization，auth=None 不得声明，由脚本双向对账"
-  - "队列的 retry/max_concurrency/execution_timeout/lease_ttl 是消费者属性；队列级 timeout 是消息存活时长，不是 handler 执行超时；lease_ttl 是执行租约而非并发数；系统自启动 cron 统一由 platform.inits.backend 方法启动"
+  - "HTTP 认证方式（Bearer/None）、版本、deprecated 与 route_policy.permissions 在 biz.routes.http 声明，并与 plug.rbac.requirements.protocols 及 biz.protocols.http 的有效 deprecated 双向对账；biz.protocols.http 只写 mount.services/mount.resources 与 paths.client/version/业务路径/method 及请求/响应形状；auth=Bearer 的 operation 必须在 request.headers 声明 Authorization，auth=None 不得声明，由脚本双向对账"
+  - "队列的 retry/max_concurrency/execution_timeout/lease_ttl 是消费者属性；队列级 timeout 是消息存活时长，不是 handler 执行超时；lease_ttl 是执行租约而非并发数；系统自启动 cron 统一由 plug.inits.backend 方法启动"
   - "引擎分组与表级物理事实（tables.<engine>/caches/objects/retention）只在 data/storage.yaml 声明；冗余列表直接写在 columns[].redundancy"
-  - "托管第三方服务集成只登记在 platform.versions.third_parties，不放进 services；对象存储引擎必须在 third_parties 以 category=object_storage 登记"
+  - "托管第三方服务集成只登记在 plug.versions.third_parties，不放进 services；对象存储引擎必须在 third_parties 以 category=object_storage 登记"
 
 # 白名单：允许没有入边的根契约
 orphan_whitelist:
   - project
-  - cap.routes
+  - biz.routes
   - data.tables.base
   - data.storage
-  - platform.env
-  - platform.protocol.http.request
-  - platform.protocol.http.response
-  - platform.protocol.http.middleware
-  - platform.quality
-  - platform.configs
-  - platform.architecture
-  - platform.versions
+  - plug.env
+  - plug.protocol.http.request
+  - plug.protocol.http.response
+  - plug.protocol.http.middleware
+  - plug.quality
+  - plug.configs
+  - plug.architecture
+  - plug.versions
 
 # enforcement 的机器可检证据：generated 必须是 Makefile 目标，tested 必须是存在的测试文件。
 enforcement_gates:
   generated:
-    platform.i18n: [ make gen-i18n-usage ]
-    platform.inits: [ make gen-graph ]
+    plug.i18n: [ make gen-i18n-usage ]
+    plug.inits: [ make gen-graph ]
     data.tables: [ make gen-db, make gen-model ]
     data.storage: [ make gen-db ]
     data.entities: [ make gen-model, make gen-openapi ]
     data.enums: [ make gen-model, make gen-openapi ]
-    cap.services: [ make gen-openapi ]
-    cap.protocols.http: [ make gen-openapi, make gen-graph ]
-    cap.routes: [ make gen-openapi, make gen-http-routes, make gen-api-client ]
-    cap.queues: [ make gen-graph, make gen-openapi ]
-    cap.crons: [ make gen-graph ]
-    cap.lifecycles: [ make gen-graph ]
+    biz.services: [ make gen-openapi ]
+    biz.protocols.http: [ make gen-openapi, make gen-graph ]
+    biz.routes: [ make gen-openapi, make gen-http-routes, make gen-api-client ]
+    biz.queues: [ make gen-graph, make gen-openapi ]
+    biz.crons: [ make gen-graph ]
+    biz.lifecycles: [ make gen-graph ]
     project: [ make gen-openapi ]
-    platform.errors: [ make gen-errors ]
-    platform.configs: [ make gen-config, make gen-env ]
-    platform.protocol.http.request: [ make gen-openapi, make gen-routes-coverages ]
-    platform.protocol.http.response: [ make gen-graph, make gen-errors, make gen-openapi ]
-    feature.widgets: [ make gen-widget-usage ]
+    plug.errors: [ make gen-errors ]
+    plug.configs: [ make gen-config, make gen-env ]
+    plug.protocol.http.request: [ make gen-openapi, make gen-routes-coverages ]
+    plug.protocol.http.response: [ make gen-graph, make gen-errors, make gen-openapi ]
+    view.widgets: [ make gen-widget-usage ]
   tested:
-    platform.inits: [ scripts/cmd/internal/check/platform_inits_test.go ]
+    plug.inits: [ scripts/cmd/internal/check/plug_inits_test.go ]
     data.tables: [ scripts/cmd/internal/check/check_test.go ]
     data.entities: [ scripts/cmd/internal/check/entities_test.go ]
     data.enums: [ scripts/cmd/internal/check/check_test.go ]
     data.queries: [ scripts/cmd/internal/check/check_test.go ]
     data.storage: [ scripts/cmd/internal/check/rule_coverage_test.go, scripts/cmd/internal/check/storage_objects_test.go ]
-    cap.services: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
-    cap.queues: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
-    cap.crons: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
-    cap.lifecycles: [ scripts/cmd/internal/check/capabilities_rules_test.go, scripts/cmd/internal/check/check_test.go ]
-    cap.protocols.http: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
-    cap.protocols.external: [ scripts/cmd/internal/check/external_protocol_test.go ]
-    cap.routes: [ scripts/cmd/internal/check/cap_routes_test.go ]
-    feature.pages: [ scripts/cmd/internal/check/feature_contracts_test.go ]
-    feature.iframes: [ scripts/cmd/internal/check/feature_contracts_test.go ]
-    feature.popups: [ scripts/cmd/internal/check/feature_contracts_test.go ]
-    feature.widgets: [ scripts/cmd/internal/check/widget_usage_test.go ]
-    feature.topics: [ scripts/cmd/internal/check/topics_test.go ]
-    feature.routes: [ scripts/cmd/internal/check/routes_test.go ]
-    feature.flows: [ scripts/cmd/internal/check/flows_rules_test.go ]
-    platform.env: [ scripts/cmd/internal/check/routes_test.go ]
-    platform.errors: [ scripts/cmd/internal/check/errors_test.go ]
-    platform.registry: [ scripts/cmd/internal/check/clients_test.go ]
-    platform.protocol.http.request: [ scripts/cmd/internal/check/http_platform_test.go ]
-    platform.protocol.http.response: [ scripts/cmd/internal/check/http_platform_test.go, scripts/cmd/internal/check/errors_test.go ]
-    platform.protocol.http.middleware: [ scripts/cmd/internal/check/http_platform_test.go ]
-    platform.quality: [ scripts/cmd/internal/check/routes_test.go ]
-    platform.configs: [ scripts/cmd/internal/check/platform_configs_test.go ]
-    platform.architecture: [ scripts/cmd/internal/check/architecture_contract_test.go ]
-    platform.versions: [ scripts/cmd/internal/check/versions_test.go ]
-    platform.logs: [ scripts/cmd/internal/check/observability_test.go ]
-    platform.access: [ scripts/cmd/internal/check/access_test.go ]
-    platform.i18n: [ scripts/cmd/internal/check/i18n_test.go ]
-    platform.rbac: [ scripts/cmd/internal/check/rbac_test.go ]
-    project: [ scripts/cmd/internal/check/capabilities_rules_test.go ]
+    biz.services: [ scripts/cmd/internal/check/biz_rules_test.go ]
+    biz.queues: [ scripts/cmd/internal/check/biz_rules_test.go ]
+    biz.crons: [ scripts/cmd/internal/check/biz_rules_test.go ]
+    biz.lifecycles: [ scripts/cmd/internal/check/biz_rules_test.go, scripts/cmd/internal/check/check_test.go ]
+    biz.protocols.http: [ scripts/cmd/internal/check/biz_rules_test.go ]
+    biz.protocols.external: [ scripts/cmd/internal/check/external_protocol_test.go ]
+    biz.routes: [ scripts/cmd/internal/check/biz_routes_test.go ]
+    view.pages: [ scripts/cmd/internal/check/view_contracts_test.go ]
+    view.iframes: [ scripts/cmd/internal/check/view_contracts_test.go ]
+    view.popups: [ scripts/cmd/internal/check/view_contracts_test.go ]
+    view.widgets: [ scripts/cmd/internal/check/widget_usage_test.go ]
+    view.topics: [ scripts/cmd/internal/check/topics_test.go ]
+    view.routes: [ scripts/cmd/internal/check/routes_test.go ]
+    view.flows: [ scripts/cmd/internal/check/flows_rules_test.go ]
+    plug.env: [ scripts/cmd/internal/check/routes_test.go ]
+    plug.errors: [ scripts/cmd/internal/check/errors_test.go ]
+    plug.registry: [ scripts/cmd/internal/check/clients_test.go ]
+    plug.protocol.http.request: [ scripts/cmd/internal/check/http_plug_test.go ]
+    plug.protocol.http.response: [ scripts/cmd/internal/check/http_plug_test.go, scripts/cmd/internal/check/errors_test.go ]
+    plug.protocol.http.middleware: [ scripts/cmd/internal/check/http_plug_test.go ]
+    plug.quality: [ scripts/cmd/internal/check/routes_test.go ]
+    plug.configs: [ scripts/cmd/internal/check/plug_configs_test.go ]
+    plug.architecture: [ scripts/cmd/internal/check/architecture_contract_test.go ]
+    plug.versions: [ scripts/cmd/internal/check/versions_test.go ]
+    plug.logs: [ scripts/cmd/internal/check/observability_test.go ]
+    plug.access: [ scripts/cmd/internal/check/access_test.go ]
+    plug.i18n: [ scripts/cmd/internal/check/i18n_test.go ]
+    plug.rbac: [ scripts/cmd/internal/check/rbac_test.go ]
+    project: [ scripts/cmd/internal/check/biz_rules_test.go ]

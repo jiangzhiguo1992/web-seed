@@ -1,0 +1,106 @@
+# 通用业务错误文案（字典、附件、单位）。
+
+id: plug.i18n.common
+summary: "通用业务错误文案（字典、附件、单位）"
+owner_module: plug.registry.modules.common
+schema_version: 1
+stability: draft
+do_not:
+  - "只写字典、附件、单位等 common 模块业务文案；协议基线放 _base.yaml"
+
+strings:
+  - id: Dictionary.CodeTaken
+    texts:
+      - { locale: zh-CN, text: "字典编码已被使用" }
+      - { locale: en, text: "Dictionary code already in use" }
+    used_by:
+      - { id: biz.protocols.http.dictionary, count: 3 }
+      - { id: plug.errors.common, count: 1 }
+
+  - id: Dictionary.HasChildren
+    texts:
+      - { locale: zh-CN, text: "字典存在子节点，不能删除" }
+      - { locale: en, text: "Dictionary has children and cannot be deleted" }
+    used_by:
+      - { id: biz.protocols.http.dictionary, count: 1 }
+      - { id: plug.errors.common, count: 1 }
+
+  - id: Dictionary.IllegalTransition
+    texts:
+      - { locale: zh-CN, text: "当前状态不允许该操作" }
+      - { locale: en, text: "Operation not allowed in current state" }
+    used_by:
+      - { id: biz.protocols.http.dictionary, count: 1 }
+      - { id: plug.errors.common, count: 1 }
+
+  - id: Dictionary.Invalid
+    texts:
+      - { locale: zh-CN, text: "字典字段不合法" }
+      - { locale: en, text: "Invalid dictionary field" }
+    used_by:
+      - { id: biz.protocols.http.dictionary, count: 3 }
+      - { id: plug.errors.common, count: 1 }
+
+  - id: Dictionary.NotFound
+    texts:
+      - { locale: zh-CN, text: "字典不存在" }
+      - { locale: en, text: "Dictionary not found" }
+    used_by:
+      - { id: biz.protocols.http.dictionary, count: 6 }
+      - { id: plug.errors.common, count: 1 }
+
+  - id: Dictionary.ParentInvalid
+    texts:
+      - { locale: zh-CN, text: "父节点不存在或不可用" }
+      - { locale: en, text: "Parent dictionary not found or unavailable" }
+    used_by:
+      - { id: biz.protocols.http.dictionary, count: 3 }
+      - { id: plug.errors.common, count: 1 }
+
+  - id: Attachment.IllegalTransition
+    texts:
+      - { locale: zh-CN, text: "当前状态不允许该操作" }
+      - { locale: en, text: "Operation not allowed in current state" }
+    used_by:
+      - { id: biz.protocols.http.attachment, count: 4 }
+      - { id: plug.errors.common, count: 1 }
+
+  - id: Attachment.Invalid
+    texts:
+      - { locale: zh-CN, text: "附件字段不合法" }
+      - { locale: en, text: "Invalid attachment field" }
+    used_by:
+      - { id: biz.protocols.http.attachment, count: 2 }
+      - { id: plug.errors.common, count: 1 }
+
+  - id: Attachment.NotFound
+    texts:
+      - { locale: zh-CN, text: "附件不存在" }
+      - { locale: en, text: "Attachment not found" }
+    used_by:
+      - { id: biz.protocols.http.attachment, count: 5 }
+      - { id: plug.errors.common, count: 1 }
+
+  - id: Attachment.ObjectKeyTaken
+    texts:
+      - { locale: zh-CN, text: "对象 key 已被占用" }
+      - { locale: en, text: "Object key already in use" }
+    used_by:
+      - { id: biz.protocols.http.attachment, count: 1 }
+      - { id: plug.errors.common, count: 1 }
+
+  - id: Attachment.OwnerInvalid
+    texts:
+      - { locale: zh-CN, text: "附件所有者不存在或不可用" }
+      - { locale: en, text: "Attachment owner not found or unavailable" }
+    used_by:
+      - { id: biz.protocols.http.attachment, count: 1 }
+      - { id: plug.errors.common, count: 1 }
+
+  - id: Unit.NotFound
+    texts:
+      - { locale: zh-CN, text: "计量单位不存在" }
+      - { locale: en, text: "Unit not found" }
+    used_by:
+      - { id: biz.protocols.http.unit, count: 1 }
+      - { id: plug.errors.common, count: 1 }

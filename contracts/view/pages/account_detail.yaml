@@ -1,0 +1,475 @@
+id: view.pages.account_detail
+summary: "账号详情页"
+owner_client: plug.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "不要在前端判断状态合法性，使用 biz.lifecycles.account 的动作表"
+  - "认证信息只能通过认证接口获取，不要在本页拼装"
+
+info:
+  name: AccountDetailPage
+  params:
+    default:
+      - { id: id, type: _types.customs.Id, required: true, description: "账号 ID" }
+  routes:
+    entry:
+      - { action: view.pages.account_create.actions.submit.steps.navigate, value: default }
+    exit:
+      - { action: view.pages.account_detail.actions.back.steps.close }
+    pages:
+      - { target: view.pages.account_list, action: view.pages.account_detail.actions.delete.steps.navigate }
+      - { target: view.pages.account_security, action: view.pages.account_detail.actions.openSecurity.steps.navigate }
+      - { target: view.pages.attachment_list, action: view.pages.account_detail.actions.openAttachments.steps.navigate }
+    iframes: [ ]
+    popups:
+      - { target: view.popups.account_delete_confirm, action: view.pages.account_detail.actions.openDeleteConfirm.steps.open }
+  topics:
+    - { topic: view.topics.broadcasts.accountDeleted, consumer: view.pages.account_detail.actions.refreshAfterDelete }
+  flows:
+    - view.flows.account.operations.activate.steps.call
+    - view.flows.account.operations.delete.steps.call
+    - view.flows.account.operations.suspend.steps.call
+    - view.flows.account.operations.update.steps.call
+    - view.flows.account.operations.view.steps.load
+  exports: [ ]
+  inits:
+    - view.pages.account_detail.actions.loadDetail
+
+ui:
+  page: _widgets.page.page.variants.default
+  header:
+    - id: numberTitle
+      summary: "账号编号展示"
+      kind: input
+      widget: _widgets.input.field.variants.default
+      bind: [ sources.detail ]
+    - id: statusBadge
+      summary: "账号状态徽标"
+      kind: input
+      widget: _widgets.input.field.variants.default
+      bind: [ sources.detail ]
+    - id: securityBtn
+      summary: "账号安全"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.account_detail.actions.openSecurity, summary: "账号安全" }
+    - id: attachmentsBtn
+      summary: "附件"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.account_detail.actions.openAttachments, summary: "附件" }
+    - id: backBtn
+      summary: "返回账号列表"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.account_detail.actions.back, summary: "返回账号列表" }
+  footer:
+    - id: activateBtn
+      summary: "激活"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.account_detail.actions.activate, summary: "激活" }
+    - id: deleteBtn
+      summary: "删除"
+      kind: action
+      widget: _widgets.action.button.variants.danger
+      triggers:
+        - { event: click, action: view.pages.account_detail.actions.delete, summary: "删除" }
+    - id: deleteConfirmBtn
+      summary: "删除（弹窗确认）"
+      kind: action
+      widget: _widgets.action.button.variants.danger
+      triggers:
+        - { event: click, action: view.pages.account_detail.actions.openDeleteConfirm, summary: "删除（弹窗确认）" }
+  nav: [ ]
+  aside: [ ]
+  body:
+    - id: detailFields
+      summary: "账号资料详情"
+      kind: display
+      widget: _widgets.display.detail.variants.default
+      bind: [ sources.detail ]
+      on_showed: view.pages.account_detail.actions.lifecycleCreated
+      on_hided: view.pages.account_detail.actions.lifecycleDestroyed
+      on_refreshed: view.pages.account_detail.actions.loadDetail
+    - id: editForm
+      summary: "保存账号资料"
+      kind: input
+      widget: _widgets.input.form.variants.default
+      bind: [ sources.detail ]
+      triggers:
+        - { event: click, action: view.pages.account_detail.actions.edit, summary: "保存账号资料" }
+    - id: suspendForm
+      summary: "封禁账号"
+      kind: input
+      widget: _widgets.input.form.variants.default
+      bind: [ sources.form ]
+      triggers:
+        - { event: click, action: view.pages.account_detail.actions.suspend, summary: "封禁账号" }
+
+sources:
+  detail:
+    schemas:
+      - id: account
+        type: data.entities.account
+        fields:
+          - { id: number, description: "账号的永久业务编号，用于检索与审计", value: data.entities.account.number, type: _types.customs.AccountNumber, nullable: true }
+          - { id: status, description: "账号当前生命周期状态：待激活、正常、封禁或已删除", value: data.entities.account.status, type: data.enums.account.enums.AccountStatus, nullable: true }
+          - { id: nickname, description: "账号对外展示的昵称", value: data.entities.account.nickname, type: _types.customs.AccountNickname, nullable: false, edit: true, validation: "不得为空；必须为 1 到 100 个字符的账号昵称。" }
+          - { id: userId, description: "账号关联的用户标识", value: data.entities.account.user_id, type: _types.customs.Id, nullable: true }
+          - { id: createdAt, description: "账号创建时间", value: data.entities.account.created_at, type: _types.basics.timestamp.long, nullable: true }
+          - { id: updatedAt, description: "账号资料最近更新时间", value: data.entities.account.updated_at, type: _types.basics.timestamp.long, nullable: true }
+    actions:
+      - { kind: by_returns, action: view.pages.account_detail.actions.loadDetail, values: [ sources.detail.schemas.account ] }
+    widgets: [ ui.header.numberTitle, ui.header.statusBadge, ui.body.detailFields, ui.body.editForm ]
+  form:
+    schemas:
+      - id: suspendAccountInput
+        type: biz.services.account.schemas.SuspendAccountInput
+        fields:
+          - { id: reason, description: "封禁账号的业务原因，便于审计追溯", value: biz.services.account.schemas.SuspendAccountInput.reason, type: _types.customs.AccountSuspendReason, nullable: false, edit: true, validation: "不得为空；必须填写明确的账号封禁原因。" }
+    actions:
+      - { kind: to_params, action: view.pages.account_detail.actions.suspend, values: [ sources.form.schemas.suspendAccountInput ] }
+    widgets: [ ui.body.suspendForm ]
+
+actions:
+  loadDetail:
+    summary: "加载账号详情"
+    params:
+      - { id: id, type: _types.customs.Id, nullable: false, description: "页面参数 id" }
+    returns:
+      - { id: account, type: data.entities.account, value: view.pages.account_detail.actions.loadDetail.steps.load.output.account, nullable: false, description: "动作产出 account" }
+    steps:
+      - id: load
+        kind: operations
+        summary: "加载账号详情"
+        input:
+          - { id: id, value: params.id, description: "输入 id" }
+        output:
+          - { id: account, type: data.entities.account, nullable: false }
+        errors:
+          - error: plug.errors.account.errors.AccountNotFound
+            code: 60001
+            show: { kind: alert, title: "账号不存在", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.view.steps.read
+              - view.flows.account.operations.view.steps.authorize
+          - error: plug.errors.base.errors.CommonForbidden
+            code: 10003
+            show: { kind: alert, title: "无权限", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.view.steps.read
+              - view.flows.account.operations.view.steps.authorize
+        operation: view.flows.account.operations.view
+        goto: $end
+    used_by:
+      - view.pages.account_detail.info.inits.loadDetail
+      - view.pages.account_detail.ui.body.detailFields
+
+  edit:
+    summary: "保存账号资料"
+    params:
+      - { id: nickname, type: _types.customs.AccountNickname, nullable: false, description: "表单字段 nickname" }
+    returns:
+      - { id: account, type: data.entities.account, value: view.pages.account_detail.actions.edit.steps.call.output.account, nullable: false, description: "动作产出 account" }
+    steps:
+      - id: call
+        kind: operations
+        summary: "调用更新接口"
+        input:
+          - { id: id, value: view.pages.account_detail.info.params.default.id, description: "输入 id" }
+          - { id: nickname, value: params.nickname, description: "输入 nickname" }
+        output:
+          - { id: account, type: data.entities.account, nullable: false, description: "更新后的账号" }
+        errors:
+          - error: plug.errors.account.errors.AccountAlreadyDeleted
+            code: 60007
+            show: { kind: alert, title: "账号已删除", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.update.steps.authorize
+              - view.flows.account.operations.update.steps.validate
+              - view.flows.account.operations.update.steps.update
+          - error: plug.errors.account.errors.AccountNicknameInvalid
+            code: 60004
+            show: { kind: field, title: "昵称长度不合法", target: view.pages.account_detail.ui.body.editForm }
+            sources:
+              - view.flows.account.operations.update.steps.validateForm
+              - view.flows.account.operations.update.steps.authorize
+              - view.flows.account.operations.update.steps.validate
+              - view.flows.account.operations.update.steps.update
+          - error: plug.errors.account.errors.AccountNotFound
+            code: 60001
+            show: { kind: alert, title: "账号不存在", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.update.steps.authorize
+              - view.flows.account.operations.update.steps.validate
+              - view.flows.account.operations.update.steps.update
+          - error: plug.errors.base.errors.CommonForbidden
+            code: 10003
+            show: { kind: alert, title: "无权限", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.update.steps.authorize
+              - view.flows.account.operations.update.steps.validate
+              - view.flows.account.operations.update.steps.update
+        operation: view.flows.account.operations.update
+        goto: $end
+    used_by:
+      - view.pages.account_detail.ui.body.editForm
+
+  activate:
+    summary: "激活账号"
+    params: [ ]
+    returns:
+      - { id: account, type: data.entities.account, value: view.pages.account_detail.actions.activate.steps.call.output.account, nullable: false, description: "动作产出 account" }
+    steps:
+      - id: call
+        kind: operations
+        summary: "调用激活接口"
+        input:
+          - { id: id, value: view.pages.account_detail.info.params.default.id, description: "输入 id" }
+        output:
+          - { id: account, type: data.entities.account, nullable: false, description: "激活后的账号" }
+        errors:
+          - error: plug.errors.account.errors.AccountAlreadyDeleted
+            code: 60007
+            show: { kind: alert, title: "账号已删除", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.activate.steps.guard
+              - view.flows.account.operations.activate.steps.activate
+          - error: plug.errors.account.errors.AccountIllegalTransition
+            code: 60006
+            show: { kind: toast, title: "当前状态不允许该操作", target: view.popups.common_toast }
+            sources:
+              - view.flows.account.operations.activate.steps.guard
+              - view.flows.account.operations.activate.steps.activate
+          - error: plug.errors.account.errors.AccountNotFound
+            code: 60001
+            show: { kind: alert, title: "账号不存在", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.activate.steps.guard
+              - view.flows.account.operations.activate.steps.activate
+        operation: view.flows.account.operations.activate
+        goto: $end
+    used_by:
+      - view.pages.account_detail.ui.footer.activateBtn
+
+  suspend:
+    summary: "封禁账号"
+    params:
+      - { id: reason, type: _types.customs.AccountSuspendReason, nullable: false, description: "表单字段 reason" }
+    returns:
+      - { id: account, type: data.entities.account, value: view.pages.account_detail.actions.suspend.steps.call.output.account, nullable: false, description: "动作产出 account" }
+    steps:
+      - id: call
+        kind: operations
+        summary: "调用封禁接口"
+        input:
+          - { id: id, value: view.pages.account_detail.info.params.default.id, description: "输入 id" }
+          - { id: reason, value: params.reason, description: "输入 reason" }
+        output:
+          - { id: account, type: data.entities.account, nullable: false, description: "封禁后的账号" }
+        errors:
+          - error: plug.errors.account.errors.AccountAlreadyDeleted
+            code: 60007
+            show: { kind: alert, title: "账号已删除", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.suspend.steps.guard
+              - view.flows.account.operations.suspend.steps.suspend
+          - error: plug.errors.account.errors.AccountIllegalTransition
+            code: 60006
+            show: { kind: toast, title: "当前状态不允许该操作", target: view.popups.common_toast }
+            sources:
+              - view.flows.account.operations.suspend.steps.guard
+              - view.flows.account.operations.suspend.steps.suspend
+          - error: plug.errors.account.errors.AccountNotFound
+            code: 60001
+            show: { kind: alert, title: "账号不存在", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.suspend.steps.guard
+              - view.flows.account.operations.suspend.steps.suspend
+        operation: view.flows.account.operations.suspend
+        goto: $end
+    used_by:
+      - view.pages.account_detail.ui.body.suspendForm
+
+  refreshAfterDelete:
+    summary: "删除后重新加载详情"
+    params:
+      - { id: id, type: _types.customs.Id, nullable: false, description: "被删除账号的标识" }
+    returns: [ ]
+    steps:
+      - id: call
+        kind: actions
+        summary: "调用加载详情动作"
+        input:
+          - { id: id, value: params.id, description: "账号 ID" }
+        output: [ ]
+        errors:
+          - error: plug.errors.account.errors.AccountNotFound
+            code: 60001
+            show: { kind: alert, title: "账号不存在", target: view.popups.common_alert }
+            sources:
+              - view.pages.account_detail.actions.loadDetail.steps.load
+          - error: plug.errors.base.errors.CommonForbidden
+            code: 10003
+            show: { kind: alert, title: "无权限查看账号", target: view.popups.common_alert }
+            sources:
+              - view.pages.account_detail.actions.loadDetail.steps.load
+        action: view.pages.account_detail.actions.loadDetail
+        goto: $end
+    used_by:
+      - view.topics.broadcasts.accountDeleted
+
+  openDeleteConfirm:
+    summary: "打开删除确认弹窗"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: open
+        kind: views
+        summary: "打开删除确认弹窗"
+        input:
+          - { id: id, value: view.pages.account_detail.info.params.default.id, description: "输入 id" }
+        output: [ ]
+        errors: [ ]
+        views: { kind: popup_in, target: view.popups.account_delete_confirm }
+        goto: $end
+    used_by:
+      - view.pages.account_detail.ui.footer.deleteConfirmBtn
+
+  delete:
+    summary: "删除账号"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: call
+        kind: operations
+        summary: "调用删除接口"
+        input:
+          - { id: id, value: view.pages.account_detail.info.params.default.id, description: "输入 id" }
+        output: [ ]
+        errors:
+          - error: plug.errors.account.errors.AccountAlreadyDeleted
+            code: 60007
+            show: { kind: alert, title: "账号已删除", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.delete.steps.delete
+          - error: plug.errors.account.errors.AccountIllegalTransition
+            code: 60006
+            show: { kind: toast, title: "当前状态不允许该操作", target: view.popups.common_toast }
+            sources:
+              - view.flows.account.operations.delete.steps.delete
+          - error: plug.errors.account.errors.AccountNotFound
+            code: 60001
+            show: { kind: alert, title: "账号不存在", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.delete.steps.delete
+          - error: plug.errors.account.errors.AuthEmailTaken
+            code: 60012
+            show: { kind: alert, title: "邮箱已被绑定", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.delete.steps.delete
+          - error: plug.errors.account.errors.AuthPhoneTaken
+            code: 60011
+            show: { kind: alert, title: "手机号已被绑定", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.delete.steps.delete
+        operation: view.flows.account.operations.delete
+        goto: navigate
+      - id: navigate
+        kind: views
+        summary: "返回账号列表"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_in, target: view.pages.account_list }
+        goto: $end
+    used_by:
+      - view.pages.account_detail.ui.footer.deleteBtn
+
+  lifecycleCreated:
+    summary: "详情创建后刷新 detail"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: refresh
+        kind: views
+        summary: "详情创建后刷新 detail"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: refresh, target: view.pages.account_detail.ui.body.detailFields }
+        goto: $end
+    used_by:
+      - view.pages.account_detail.ui.body.detailFields
+
+  lifecycleDestroyed:
+    summary: "详情销毁前刷新 detail"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: refresh
+        kind: views
+        summary: "详情销毁前刷新 detail"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: refresh, target: view.pages.account_detail.ui.body.detailFields }
+        goto: $end
+    used_by:
+      - view.pages.account_detail.ui.body.detailFields
+
+  openSecurity:
+    summary: "进入账号安全"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: navigate
+        kind: views
+        summary: "进入账号安全"
+        input:
+          - { id: id, value: view.pages.account_detail.info.params.default.id, description: "输入 id" }
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_in, target: view.pages.account_security }
+        goto: $end
+    used_by:
+      - view.pages.account_detail.ui.header.securityBtn
+
+  openAttachments:
+    summary: "进入附件列表"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: navigate
+        kind: views
+        summary: "进入附件列表"
+        input:
+          - { id: id, value: view.pages.account_detail.info.params.default.id, description: "输入 id" }
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_in, target: view.pages.attachment_list }
+        goto: $end
+    used_by:
+      - view.pages.account_detail.ui.header.attachmentsBtn
+
+  back:
+    summary: "返回账号列表"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "返回账号列表"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_out, target: view.pages.account_detail }
+        goto: $end
+    used_by:
+      - view.pages.account_detail.ui.header.backBtn

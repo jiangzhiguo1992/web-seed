@@ -2,7 +2,7 @@
 
 id: data.entities.auth_email
 summary: "邮箱认证数据实体"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -71,8 +71,8 @@ fields:
 validation:
   - id: domain_parts
     description: "顶级域与完整域名后缀的软约束相关性说明；邮箱格式校验失败时返回 AUTH_EMAIL_INVALID"
-    on_violation: platform.errors.account.errors.AuthEmailInvalid
+    on_violation: plug.errors.account.errors.AuthEmailInvalid
     used_by:
-      - cap.services.auth.services.BindEmail.steps.emailParts
-      - cap.services.auth.services.BindEmail.steps.replaceEmailParts
-      - cap.services.auth.services.Login.steps.splitIdentifier
+      - biz.services.auth.services.BindEmail.steps.emailParts
+      - biz.services.auth.services.BindEmail.steps.replaceEmailParts
+      - biz.services.auth.services.Login.steps.splitIdentifier

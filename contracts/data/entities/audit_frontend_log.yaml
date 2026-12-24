@@ -2,7 +2,7 @@
 
 id: data.entities.audit_frontend_log
 summary: "前端审计日志数据实体"
-owner_module: platform.registry.modules.stats
+owner_module: plug.registry.modules.stats
 schema_version: 1
 stability: draft
 do_not:

@@ -1,0 +1,623 @@
+# 账号服务。
+
+id: biz.services.account
+summary: "账号服务：查询、创建、更新、状态转换与软删编排"
+owner_module: plug.registry.modules.account
+schema_version: 1
+stability: draft
+do_not:
+  - "返回 data.entities.account，不要返回表行"
+  - "不要在 interface 里暴露 *sql.Tx 或 HTTP 类型"
+  - "写操作前必须先完成校验；不要把校验逻辑放在写查询之后"
+
+mount:
+  name: Account
+  handlers:
+    - { service: biz.services.account.services.Activate, protocol: "biz.protocols.http.account.paths.admin.v1.account/{id}/activate.post" }
+    - { service: biz.services.account.services.Create, protocol: biz.protocols.http.account.paths.admin.v1.account.post }
+    - { service: biz.services.account.services.Delete, protocol: "biz.protocols.http.account.paths.admin.v1.account/{id}.delete" }
+    - { service: biz.services.account.services.Get, protocol: "biz.protocols.http.account.paths.admin.v1.account/{id}.get" }
+    - { service: biz.services.account.services.List, protocol: biz.protocols.http.account.paths.admin.v1.account.get }
+    - { service: biz.services.account.services.Suspend, protocol: "biz.protocols.http.account.paths.admin.v1.account/{id}/suspend.post" }
+    - { service: biz.services.account.services.Update, protocol: "biz.protocols.http.account.paths.admin.v1.account/{id}.put" }
+  publics:
+    - biz.services.account.services.NotifyDeleted
+  internals: [ ]
+  transactions:
+    - [ biz.services.account.services.Activate.steps.getAccount, biz.services.account.services.Activate.steps.setAccountStatus ]
+    - [ biz.services.account.services.Create.steps.existsAccountNumber, biz.services.account.services.Create.steps.createAccount ]
+    - [ biz.services.account.services.Delete.steps.getAccount, biz.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPwdByAccount, biz.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPhoneByAccount, biz.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthEmailByAccount, biz.services.token.services.RevokeByAccount.steps.revokeTokensByAccount, biz.services.verification.services.RevokeByAccount.steps.revokeActiveVerificationsByAccount, biz.services.account.services.Delete.steps.softDeleteAccount ]
+    - [ biz.services.account.services.Suspend.steps.getAccount, biz.services.account.services.Suspend.steps.setAccountStatus ]
+    - [ biz.services.account.services.Update.steps.getAccount, biz.services.account.services.Update.steps.updateAccount ]
+  crons: [ ]
+  queues:
+    - biz.queues.queues.NotifyDeleted
+
+schemas:
+  CreateAccountInput:
+    kind: _types.schemas.object
+    properties:
+      - { id: number, schema: { type: _types.customs.AccountNumber }, required: true, description: "账号编号" }
+      - { id: nickname, schema: { type: _types.customs.AccountNickname }, required: true, description: "账号昵称" }
+      - { id: user_id, schema: { type: _types.customs.Id }, nullable: true, description: "关联用户 ID" }
+  UpdateAccountInput:
+    kind: _types.schemas.object
+    properties:
+      - { id: nickname, schema: { type: _types.customs.AccountNickname }, required: true, description: "账号昵称" }
+  SuspendAccountInput:
+    kind: _types.schemas.object
+    properties:
+      - { id: reason, schema: { type: _types.customs.AccountSuspendReason }, required: true, description: "封禁原因" }
+  AccountPage:
+    kind: _types.schemas.object
+    properties:
+      - { id: items, schema: { kind: _types.schemas.array, items: { type: data.entities.account } }, required: true, description: "分页项列表" }
+      - { id: offset, schema: { type: _types.customs.PageOffset }, required: true, description: "当前页偏移" }
+      - { id: limit, schema: { type: _types.customs.PageLimit }, required: true, description: "当前页大小" }
+      - { id: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
+
+services:
+  - id: Get
+    summary: "按 ID 获取账号"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+    returns:
+      - { id: account, type: data.entities.account, value: biz.services.account.services.Get.steps.getAccount.output.account, description: "账号实体" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: getAccount
+        summary: "调用 data.queries.account.queries.GetAccount"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "待读取的账号 ID" }
+        output:
+          - { id: account, type: data.entities.account }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.visible_only
+        query: { ref: data.queries.account.queries.GetAccount, tx: none }
+        goto: load
+      - id: load
+        summary: "校验账号可见性"
+        kind: logic
+        input:
+          - { id: account, value: biz.services.account.services.Get.steps.getAccount.output.account, description: "查询到的账号" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.account.errors.AccountNotFound, sources: [ self ] }
+          - { error: plug.errors.base.errors.CommonForbidden, sources: [ self ] }
+        rules:
+          - biz.services.account.rules.self_only
+        goto: $end
+    used_by:
+      - biz.protocols.http.account.paths.admin.v1.account/{id}.get
+
+  - id: List
+    summary: "列出账号（游标分页）"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: status, type: data.enums.account.enums.AccountStatus, nullable: true, description: "状态", validation: "可为 null；非 null 时必须满足：必须为 data.enums.account.enums.AccountStatus 已声明的合法枚举值之一。" }
+      - { id: offset, type: _types.customs.PageOffset, description: "分页偏移", validation: "不得为 null；必须为非负整数偏移量。" }
+      - { id: limit, type: _types.customs.PageLimit, description: "分页大小", validation: "不得为 null；必须为不超过分页上限的正整数。" }
+    returns:
+      - { id: page, type: biz.services.account.schemas.AccountPage, value: biz.services.account.services.List.steps.paginate.output.page, description: "分页结果" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: listAccounts
+        summary: "调用 data.queries.account.queries.ListAccounts"
+        kind: query
+        input:
+          - { id: status, value: params.status, description: "账号状态筛选" }
+          - { id: offset, value: params.offset, description: "分页偏移" }
+          - { id: limit, value: params.limit, description: "分页上限" }
+        output:
+          - { id: accounts, type: _types.structures.list<data.entities.account> }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.visible_only
+        query: { ref: data.queries.account.queries.ListAccounts, tx: none }
+        goto: paginate
+      - id: paginate
+        summary: "把账号列表包装成分页结果"
+        kind: logic
+        input:
+          - { id: accounts, value: biz.services.account.services.List.steps.listAccounts.output.accounts, description: "查询到的账号列表" }
+          - { id: offset, value: params.offset, description: "分页偏移" }
+          - { id: limit, value: params.limit, description: "分页上限" }
+        output:
+          - { id: page, type: biz.services.account.schemas.AccountPage, description: "账号分页结果" }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.visible_only
+        goto: $end
+    used_by:
+      - biz.protocols.http.account.paths.admin.v1.account.get
+
+  - id: Create
+    summary: "创建账号"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: input, type: biz.services.account.schemas.CreateAccountInput, description: "服务入参", validation: "不得为 null；必须按 biz.services.account.schemas.CreateAccountInput（CreateAccountInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
+    returns:
+      - { id: account, type: data.entities.account, value: biz.services.account.services.Create.steps.createAccount.output.account, description: "账号实体" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: newId
+        summary: "生成新账号 ID"
+        kind: logic
+        input: [ ]
+        output:
+          - { id: id, type: _types.customs.Id, description: "新账号 ID" }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.account_server_identity
+        goto: statusPending
+      - id: statusPending
+        summary: "确定创建后的初始状态 pending"
+        kind: logic
+        input: [ ]
+        output:
+          - { id: status, type: data.enums.account.enums.AccountStatus, description: "初始状态 pending" }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.account_server_identity
+        goto: validate
+      - id: validate
+        summary: "校验编号格式与昵称长度"
+        kind: logic
+        input:
+          - { id: number, value: params.input.number, description: "账号编号" }
+          - { id: nickname, value: params.input.nickname, description: "账号昵称" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.account.errors.AccountNicknameInvalid, sources: [ self ] }
+          - { error: plug.errors.account.errors.AccountNumberInvalid, sources: [ self ] }
+        rules:
+          - biz.services.account.rules.nickname_length
+          - biz.services.account.rules.number_format
+        goto: existsAccountNumber
+      - id: existsAccountNumber
+        summary: "调用 data.queries.account.queries.ExistsAccountNumber"
+        kind: query
+        input:
+          - { id: number, value: params.input.number, description: "待创建账号的编号" }
+        output:
+          - { id: exists, type: _types.basics.boolean }
+        errors:
+          - { error: plug.errors.account.errors.AccountNumberTaken, sources: [ data.queries.account.queries.ExistsAccountNumber ] }
+        rules:
+          - biz.services.account.rules.number_unique
+        query: { ref: data.queries.account.queries.ExistsAccountNumber, tx: write }
+        goto: checkUnique
+      - id: checkUnique
+        summary: "编号已占用时拒绝创建"
+        kind: logic
+        input:
+          - { id: exists, value: biz.services.account.services.Create.steps.existsAccountNumber.output.exists, description: "编号是否已被占用" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.account.errors.AccountNumberTaken, sources: [ self ] }
+        rules:
+          - biz.services.account.rules.number_unique
+        goto: createAccount
+      - id: createAccount
+        summary: "调用 data.queries.account.queries.CreateAccount"
+        kind: query
+        input:
+          - { id: id, value: biz.services.account.services.Create.steps.newId.output.id, description: "新账号 ID" }
+          - { id: number, value: params.input.number, description: "账号编号" }
+          - { id: nickname, value: params.input.nickname, description: "账号昵称" }
+          - { id: userID, value: params.input.user_id, description: "关联用户 ID" }
+          - { id: status, value: biz.services.account.services.Create.steps.statusPending.output.status, description: "初始状态 pending" }
+        output:
+          - { id: account, type: data.entities.account }
+        errors:
+          - { error: plug.errors.account.errors.AccountIllegalTransition, sources: [ data.queries.account.queries.CreateAccount ] }
+          - { error: plug.errors.account.errors.AccountNumberTaken, sources: [ data.queries.account.queries.CreateAccount ] }
+        rules:
+          - biz.services.account.rules.number_unique
+        lifecycles:
+          - biz.lifecycles.account.create
+        query: { ref: data.queries.account.queries.CreateAccount, tx: close }
+        goto: $end
+    used_by:
+      - biz.protocols.http.account.paths.admin.v1.account.post
+
+  - id: Update
+    summary: "更新账号资料"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: input, type: biz.services.account.schemas.UpdateAccountInput, description: "服务入参", validation: "不得为 null；必须按 biz.services.account.schemas.UpdateAccountInput（UpdateAccountInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
+    returns:
+      - { id: account, type: data.entities.account, value: biz.services.account.services.Update.steps.updateAccount.output.account, description: "账号实体" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: getAccount
+        summary: "调用 data.queries.account.queries.GetAccount"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "账号 ID" }
+        output:
+          - { id: account, type: data.entities.account }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.visible_only
+        permissions: [ plug.rbac.permissions.accountUpdate ]
+        query: { ref: data.queries.account.queries.GetAccount, tx: write }
+        goto: validate
+      - id: validate
+        summary: "校验可见性与软删状态后更新资料"
+        kind: logic
+        input:
+          - { id: account, value: biz.services.account.services.Update.steps.getAccount.output.account, description: "当前账号" }
+          - { id: nickname, value: params.input.nickname, description: "新昵称" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.account.errors.AccountAlreadyDeleted, sources: [ self ] }
+          - { error: plug.errors.account.errors.AccountNicknameInvalid, sources: [ self ] }
+          - { error: plug.errors.account.errors.AccountNotFound, sources: [ self ] }
+          - { error: plug.errors.base.errors.CommonForbidden, sources: [ self ] }
+        rules:
+          - biz.services.account.rules.deleted_cannot_modify
+          - biz.services.account.rules.nickname_length
+          - biz.services.account.rules.self_only
+        goto: updateAccount
+      - id: updateAccount
+        summary: "调用 data.queries.account.queries.UpdateAccount"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "待更新账号 ID" }
+          - { id: nickname, value: params.input.nickname, description: "新昵称" }
+        output:
+          - { id: account, type: data.entities.account }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.nickname_length
+        query: { ref: data.queries.account.queries.UpdateAccount, tx: close }
+        goto: $end
+    used_by:
+      - biz.protocols.http.account.paths.admin.v1.account/{id}.put
+
+  - id: Delete
+    summary: "软删账号，并清理认证绑定、验证体与令牌"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+    returns:
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: getAccount
+        summary: "读取待删除账号"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "待删除账号 ID" }
+        output:
+          - { id: account, type: data.entities.account }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.visible_only
+        query: { ref: data.queries.account.queries.GetAccount, tx: write }
+        goto: check
+      - id: check
+        summary: "校验软删前置条件"
+        kind: logic
+        input:
+          - { id: account, value: biz.services.account.services.Delete.steps.getAccount.output.account, description: "待删除账号" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.account.errors.AccountAlreadyDeleted, sources: [ self ] }
+          - { error: plug.errors.account.errors.AccountIllegalTransition, sources: [ self ] }
+          - { error: plug.errors.account.errors.AccountNotFound, sources: [ self ] }
+          - { error: plug.errors.base.errors.CommonInternal, sources: [ self ] }
+        rules:
+          - biz.services.account.rules.delete_revokes_auth
+          - biz.services.account.rules.deleted_cannot_modify
+          - biz.services.account.rules.deleted_status_consistent
+        goto: revokeAuth
+      - id: revokeAuth
+        summary: "软删认证绑定并作废验证体"
+        kind: service
+        input:
+          - { id: accountID, value: params.id, description: "被注销账号 ID" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.account.errors.AccountAlreadyDeleted, sources: [ biz.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthEmailByAccount, biz.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPhoneByAccount, biz.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPwdByAccount ] }
+          - { error: plug.errors.base.errors.CommonInternal, sources: [ biz.services.auth.services.RevokeAllForAccount.steps.revokeTokens, biz.services.auth.services.RevokeAllForAccount.steps.revokeVerifications ] }
+          - { error: plug.errors.account.errors.AuthEmailTaken, sources: [ biz.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthEmailByAccount ] }
+          - { error: plug.errors.account.errors.AuthPhoneTaken, sources: [ biz.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPhoneByAccount ] }
+          - { error: plug.errors.system.errors.InfraDbConstraintViolated, sources: [ biz.services.auth.services.RevokeAllForAccount.steps.revokeTokens, biz.services.auth.services.RevokeAllForAccount.steps.revokeVerifications, biz.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthEmailByAccount, biz.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPhoneByAccount, biz.services.auth.services.RevokeAllForAccount.steps.softDeleteAuthPwdByAccount ] }
+        rules:
+          - biz.services.account.rules.auth_binding_rejects_deleted_account
+        service: biz.services.auth.services.RevokeAllForAccount
+        goto: now
+      - id: now
+        summary: "取当前时间作为软删时间"
+        kind: logic
+        input: [ ]
+        output:
+          - { id: deletedAt, type: _types.basics.timestamp.long, description: "软删时间" }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.delete_revokes_auth
+        goto: statusDeleted
+      - id: statusDeleted
+        summary: "确定软删后的目标状态 deleted"
+        kind: logic
+        input: [ ]
+        output:
+          - { id: status, type: data.enums.account.enums.AccountStatus, description: "目标状态 deleted" }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.deleted_status_consistent
+        goto: softDeleteAccount
+      - id: softDeleteAccount
+        summary: "调用 data.queries.account.queries.SoftDeleteAccount"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "待软删账号 ID" }
+          - { id: status, value: biz.services.account.services.Delete.steps.statusDeleted.output.status, description: "目标状态 deleted" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.account.errors.AccountIllegalTransition, sources: [ data.queries.account.queries.SoftDeleteAccount ] }
+        rules:
+          - biz.services.account.rules.delete_revokes_auth
+        lifecycles:
+          - biz.lifecycles.account.destroy
+          - biz.lifecycles.account.gates.from_active_pending_suspended
+        query: { ref: data.queries.account.queries.SoftDeleteAccount, tx: close }
+        goto: notifyDeleted
+      - id: notifyDeleted
+        summary: "投递账号注销异步通知"
+        kind: queue
+        input:
+          - { id: id, value: params.id, description: "消息 ID，复用被注销账号 ID" }
+          - { id: accountID, value: params.id, description: "账号 ID" }
+          - { id: deletedAt, value: biz.services.account.services.Delete.steps.now.output.deletedAt, description: "软删时间" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.account.errors.AccountNotifierUnavailable, sources: [ biz.queues.queues.NotifyDeleted ] }
+        rules:
+          - biz.services.account.rules.delete_revokes_auth
+        queue: biz.queues.queues.NotifyDeleted
+        goto: $end
+    used_by:
+      - biz.protocols.http.account.paths.admin.v1.account/{id}.delete
+
+  - id: Activate
+    summary: "激活或解封账号"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+    returns:
+      - { id: account, type: data.entities.account, value: biz.services.account.services.Activate.steps.setAccountStatus.output.account, description: "账号实体" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: getAccount
+        summary: "调用 data.queries.account.queries.GetAccount"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "账号 ID" }
+        output:
+          - { id: account, type: data.entities.account }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.visible_only
+        query: { ref: data.queries.account.queries.GetAccount, tx: write_exclusive }
+        goto: check
+      - id: check
+        summary: "校验账号可激活状态"
+        kind: logic
+        input:
+          - { id: account, value: biz.services.account.services.Activate.steps.getAccount.output.account, description: "当前账号" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.account.errors.AccountAlreadyDeleted, sources: [ self ] }
+          - { error: plug.errors.account.errors.AccountIllegalTransition, sources: [ self ] }
+          - { error: plug.errors.account.errors.AccountNotFound, sources: [ self ] }
+        rules:
+          - biz.services.account.rules.activate_requires_pending_or_suspended
+        goto: targetStatus
+      - id: targetStatus
+        summary: "确定激活后的目标状态 active"
+        kind: logic
+        input: [ ]
+        output:
+          - { id: status, type: data.enums.account.enums.AccountStatus, description: "目标状态 active" }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.activate_requires_pending_or_suspended
+        goto: setAccountStatus
+      - id: setAccountStatus
+        summary: "调用 data.queries.account.queries.SetAccountStatus"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "待激活账号 ID" }
+          - { id: status, value: biz.services.account.services.Activate.steps.targetStatus.output.status, description: "目标状态：激活" }
+        output:
+          - { id: account, type: data.entities.account }
+        errors:
+          - { error: plug.errors.account.errors.AccountIllegalTransition, sources: [ data.queries.account.queries.SetAccountStatus ] }
+        rules:
+          - biz.services.account.rules.activate_requires_pending_or_suspended
+        lifecycles:
+          - biz.lifecycles.account.transitions.activate
+          - biz.lifecycles.account.transitions.reactivate
+          - biz.lifecycles.account.gates.from_pending_suspended
+        query: { ref: data.queries.account.queries.SetAccountStatus, tx: close }
+        goto: $end
+    used_by:
+      - biz.protocols.http.account.paths.admin.v1.account/{id}/activate.post
+
+  - id: Suspend
+    summary: "封禁账号"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: input, type: biz.services.account.schemas.SuspendAccountInput, description: "服务入参", validation: "不得为 null；必须按 biz.services.account.schemas.SuspendAccountInput（SuspendAccountInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
+    returns:
+      - { id: account, type: data.entities.account, value: biz.services.account.services.Suspend.steps.setAccountStatus.output.account, description: "账号实体" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: getAccount
+        summary: "调用 data.queries.account.queries.GetAccount"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "账号 ID" }
+        output:
+          - { id: account, type: data.entities.account }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.visible_only
+        query: { ref: data.queries.account.queries.GetAccount, tx: write }
+        goto: check
+      - id: check
+        summary: "校验账号可封禁状态"
+        kind: logic
+        input:
+          - { id: account, value: biz.services.account.services.Suspend.steps.getAccount.output.account, description: "当前账号" }
+          - { id: reason, value: params.input.reason, description: "封禁原因，用于审计" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.account.errors.AccountAlreadyDeleted, sources: [ self ] }
+          - { error: plug.errors.account.errors.AccountIllegalTransition, sources: [ self ] }
+          - { error: plug.errors.account.errors.AccountNotFound, sources: [ self ] }
+        rules:
+          - biz.services.account.rules.suspend_requires_active
+        goto: targetStatus
+      - id: targetStatus
+        summary: "确定封禁后的目标状态 suspended"
+        kind: logic
+        input: [ ]
+        output:
+          - { id: status, type: data.enums.account.enums.AccountStatus, description: "目标状态 suspended" }
+        errors: [ ]
+        rules:
+          - biz.services.account.rules.suspend_requires_active
+        goto: setAccountStatus
+      - id: setAccountStatus
+        summary: "调用 data.queries.account.queries.SetAccountStatus"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "待封禁账号 ID" }
+          - { id: status, value: biz.services.account.services.Suspend.steps.targetStatus.output.status, description: "目标状态：封禁" }
+        output:
+          - { id: account, type: data.entities.account }
+        errors:
+          - { error: plug.errors.account.errors.AccountIllegalTransition, sources: [ data.queries.account.queries.SetAccountStatus ] }
+        rules:
+          - biz.services.account.rules.suspend_requires_active
+        lifecycles:
+          - biz.lifecycles.account.transitions.suspend
+          - biz.lifecycles.account.gates.from_active
+        query: { ref: data.queries.account.queries.SetAccountStatus, tx: close }
+        goto: $end
+    used_by:
+      - biz.protocols.http.account.paths.admin.v1.account/{id}/suspend.post
+
+  - id: NotifyDeleted
+    summary: "异步通知账号注销"
+    kind: public
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: accountID, type: _types.customs.Id, description: "账号 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：账号 ID。" }
+      - { id: deletedAt, type: _types.basics.timestamp.long, description: "deleted_at 参数", validation: "不得为 null；必须为合法的整数时间戳，且符合业务允许的时间范围。" }
+    returns:
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: notify
+        summary: "投递注销通知"
+        kind: logic
+        input:
+          - { id: id, value: params.id, description: "消息 ID，用于识别重复消息" }
+          - { id: accountID, value: params.accountID, description: "账号 ID" }
+          - { id: deletedAt, value: params.deletedAt, description: "软删时间" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.account.errors.AccountNotifierUnavailable, sources: [ self ] }
+        rules:
+          - biz.services.account.rules.delete_revokes_auth
+        goto: $end
+    used_by:
+      - biz.queues.queues.NotifyDeleted.consumers.notify
+
+rules:
+  - id: activate_requires_pending_or_suspended
+    summary: "只有 pending 或 suspended 账号可以激活"
+    used_by:
+      - biz.services.account.services.Activate.steps.check
+      - biz.services.account.services.Activate.steps.setAccountStatus
+      - biz.services.account.services.Activate.steps.targetStatus
+  - id: auth_binding_rejects_deleted_account
+    summary: "已删除账号不可变更认证绑定"
+    used_by:
+      - biz.services.account.services.Delete.steps.revokeAuth
+  - id: delete_revokes_auth
+    summary: "软删账号必须同时软删认证绑定并作废未消费验证体；已签发 JWT 由账号状态校验失效"
+    used_by:
+      - biz.services.account.services.Delete.steps.check
+      - biz.services.account.services.Delete.steps.notifyDeleted
+      - biz.services.account.services.Delete.steps.now
+      - biz.services.account.services.Delete.steps.softDeleteAccount
+      - biz.services.account.services.NotifyDeleted.steps.notify
+  - id: deleted_cannot_modify
+    summary: "已软删账号不可修改、不可再次删除"
+    used_by:
+      - biz.services.account.services.Delete.steps.check
+      - biz.services.account.services.Update.steps.validate
+  - id: deleted_status_consistent
+    summary: "status=deleted 当且仅当 deleted_at 非空"
+    used_by:
+      - biz.services.account.services.Delete.steps.check
+      - biz.services.account.services.Delete.steps.statusDeleted
+  - id: nickname_length
+    summary: "昵称长度 1–100"
+    used_by:
+      - biz.services.account.services.Create.steps.validate
+      - biz.services.account.services.Update.steps.updateAccount
+      - biz.services.account.services.Update.steps.validate
+  - id: number_format
+    summary: "账号编号只允许字母、数字、下划线和短横线，长度 4–64"
+    used_by:
+      - biz.services.account.services.Create.steps.validate
+  - id: number_unique
+    summary: "未删除账号内编号唯一"
+    used_by:
+      - biz.services.account.services.Create.steps.checkUnique
+      - biz.services.account.services.Create.steps.createAccount
+      - biz.services.account.services.Create.steps.existsAccountNumber
+  - id: self_only
+    summary: "非管理员只能查看和修改自己的账号"
+    used_by:
+      - biz.services.account.services.Get.steps.load
+      - biz.services.account.services.Update.steps.validate
+  - id: suspend_requires_active
+    summary: "只有 active 账号可以封禁"
+    used_by:
+      - biz.services.account.services.Suspend.steps.check
+      - biz.services.account.services.Suspend.steps.setAccountStatus
+      - biz.services.account.services.Suspend.steps.targetStatus
+  - id: visible_only
+    summary: "账号列表只返回未删除账号"
+    used_by:
+      - biz.services.account.services.Activate.steps.getAccount
+      - biz.services.account.services.Delete.steps.getAccount
+      - biz.services.account.services.Get.steps.getAccount
+      - biz.services.account.services.List.steps.listAccounts
+      - biz.services.account.services.List.steps.paginate
+      - biz.services.account.services.Suspend.steps.getAccount
+      - biz.services.account.services.Update.steps.getAccount
+  - id: account_server_identity
+    summary: "账号 ID 与初始 pending 状态由服务端确定；新建账号不得直接处于 active。"
+    used_by:
+      - biz.services.account.services.Create.steps.newId
+      - biz.services.account.services.Create.steps.statusPending

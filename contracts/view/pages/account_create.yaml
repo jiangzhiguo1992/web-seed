@@ -1,0 +1,139 @@
+id: view.pages.account_create
+summary: "新建账号页"
+owner_client: plug.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "不要在本页收集密码/手机号/邮箱；认证信息由 auth 模块单独创建"
+  - "编号格式只引用 view.flows.account.rules.numberFormat，不硬编码"
+
+info:
+  name: AccountCreatePage
+  routes:
+    entry:
+      - { action: view.pages.account_list.actions.create.steps.navigate }
+    exit:
+      - { action: view.pages.account_create.actions.back.steps.close }
+    pages:
+      - { target: view.pages.account_detail, action: view.pages.account_create.actions.submit.steps.navigate }
+    iframes: [ ]
+    popups: [ ]
+  topics: [ ]
+  flows:
+    - view.flows.account.operations.create.steps.call
+  exports: [ ]
+  inits: [ ]
+
+ui:
+  page: _widgets.page.page.variants.centered
+  header: [ ]
+  footer:
+    - id: backBtn
+      summary: "返回账号列表"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.account_create.actions.back, summary: "返回账号列表" }
+  nav: [ ]
+  aside: [ ]
+  body:
+    - id: createForm
+      summary: "创建账号"
+      kind: input
+      widget: _widgets.input.form.variants.default
+      bind: [ sources.form ]
+      triggers:
+        - { event: click, action: view.pages.account_create.actions.submit, summary: "创建账号" }
+
+sources:
+  form:
+    schemas:
+      - id: createAccountInput
+        type: biz.services.account.schemas.CreateAccountInput
+        fields:
+          - { id: number, description: "账号编号", value: biz.services.account.schemas.CreateAccountInput.number, type: _types.customs.AccountNumber, nullable: false, edit: true, validation: "不得为空；必须为合法账号编号，满足格式与唯一性要求。" }
+          - { id: nickname, description: "昵称", value: biz.services.account.schemas.CreateAccountInput.nickname, type: _types.customs.AccountNickname, nullable: false, edit: true, validation: "不得为空；必须为 1 到 100 个字符的账号昵称。" }
+          - { id: userID, description: "关联用户", value: biz.services.account.schemas.CreateAccountInput.user_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
+    actions:
+      - { kind: to_params, action: view.pages.account_create.actions.submit, values: [ sources.form.schemas.createAccountInput ] }
+    widgets: [ ui.body.createForm ]
+
+actions:
+  submit:
+    summary: "创建账号"
+    params:
+      - { id: number, type: _types.customs.AccountNumber, nullable: false, description: "表单字段 number" }
+      - { id: nickname, type: _types.customs.AccountNickname, nullable: false, description: "表单字段 nickname" }
+      - { id: userID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段 user_id" }
+    returns:
+      - { id: account, type: data.entities.account, value: view.pages.account_create.actions.submit.steps.call.output.account, nullable: false, description: "动作产出 account" }
+    steps:
+      - id: call
+        kind: operations
+        summary: "调用创建接口"
+        input:
+          - { id: number, value: params.number, description: "输入 number" }
+          - { id: nickname, value: params.nickname, description: "输入 nickname" }
+          - { id: userID, value: params.userID, description: "输入 user_id" }
+        output:
+          - { id: account, type: data.entities.account, nullable: false, description: "创建后的账号" }
+        errors:
+          - error: plug.errors.account.errors.AccountNicknameInvalid
+            code: 60004
+            show: { kind: field, title: "昵称长度不合法", target: view.pages.account_create.ui.body.createForm }
+            sources:
+              - view.flows.account.operations.create.steps.validateForm
+              - view.flows.account.operations.create.steps.validate
+              - view.flows.account.operations.create.steps.create
+          - error: plug.errors.account.errors.AccountNumberInvalid
+            code: 60003
+            show: { kind: field, title: "账号编号格式不合法", target: view.pages.account_create.ui.body.createForm }
+            sources:
+              - view.flows.account.operations.create.steps.validateForm
+              - view.flows.account.operations.create.steps.validate
+              - view.flows.account.operations.create.steps.create
+          - error: plug.errors.account.errors.AccountNumberTaken
+            code: 60002
+            show: { kind: field, title: "账号编号已被使用", target: view.pages.account_create.ui.body.createForm }
+            sources:
+              - view.flows.account.operations.create.steps.validate
+              - view.flows.account.operations.create.steps.create
+          - error: plug.errors.account.errors.AccountUserIdInvalid
+            show: { kind: field, title: "关联用户 ID 格式不合法", target: view.pages.account_create.ui.body.createForm }
+            sources:
+              - view.flows.account.operations.create.steps.validateUser
+          - error: plug.errors.account.errors.AccountIllegalTransition
+            code: 60006
+            show: { kind: toast, title: "当前状态不允许该操作", target: view.popups.common_toast }
+            sources:
+              - view.flows.account.operations.create.steps.validate
+              - view.flows.account.operations.create.steps.create
+        operation: view.flows.account.operations.create
+        goto: navigate
+      - id: navigate
+        kind: views
+        summary: "进入账号详情"
+        input:
+          - { id: id, value: view.pages.account_create.actions.submit.steps.call.output.account.id, description: "输入 id" }
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_in, target: view.pages.account_detail }
+        goto: $end
+    used_by:
+      - view.pages.account_create.ui.body.createForm
+
+  back:
+    summary: "返回账号列表"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "返回账号列表"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_out, target: view.pages.account_create }
+        goto: $end
+    used_by:
+      - view.pages.account_create.ui.footer.backBtn

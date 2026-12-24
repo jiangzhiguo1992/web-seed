@@ -2,7 +2,7 @@
 
 id: data.tables.audit_frontend_log
 summary: "前端审计日志表"
-owner_module: platform.registry.modules.stats
+owner_module: plug.registry.modules.stats
 schema_version: 1
 stability: draft
 do_not:
@@ -109,12 +109,12 @@ columns:
   - id: page
     type: _types.basics.string
     nullable: false
-    comment: "页面 ID：feature.pages.<page>"
+    comment: "页面 ID：view.pages.<page>"
 
   - id: page_action
     type: _types.basics.string
     nullable: false
-    comment: "页面动作 ID：feature.pages.<page>.actions.<id>"
+    comment: "页面动作 ID：view.pages.<page>.actions.<id>"
 
   - id: action_step
     type: _types.basics.string
@@ -129,7 +129,7 @@ columns:
   - id: client
     type: _types.basics.string
     nullable: false
-    comment: "上报 client 名（platform.registry.clients.<name>）"
+    comment: "上报 client 名（plug.registry.clients.<name>）"
 
   - id: page_route
     type: _types.basics.string
@@ -179,7 +179,7 @@ columns:
   - id: error_code
     type: _types.basics.string
     nullable: true
-    comment: "失败时的错误码（platform.errors.<module>.errors.<CODE>）"
+    comment: "失败时的错误码（plug.errors.<module>.errors.<CODE>）"
 
 
 constraints: [ ]

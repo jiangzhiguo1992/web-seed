@@ -2,7 +2,7 @@
 
 id: data.enums.common
 summary: "通用业务跨端枚举集合"
-owner_module: platform.registry.modules.common
+owner_module: plug.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -12,19 +12,19 @@ enums:
   - id: AttachmentStatus
     description: "附件状态"
     lifecycles:
-      - cap.lifecycles.attachment
+      - biz.lifecycles.attachment
     values:
       - { value: Uploading, code: 0, description: "上传中；对象尚未可用" }
       - { value: Available, code: 1, description: "可用；已完成上传" }
       - { value: Deleted, code: 2, description: "已软删；终态" }
       - { value: Failure, code: 3, description: "上传失败；需新建附件重新上传" }
     used_by:
-      - cap.services.attachment.services.CleanupStaleUploads.steps.statusDeleted
-      - cap.services.attachment.services.CompleteUpload.steps.statusAvailable
-      - cap.services.attachment.services.CompleteUpload.steps.statusDeleted
-      - cap.services.attachment.services.CreateUpload.steps.statusUploading
-      - cap.services.attachment.services.Delete.steps.statusDeleted
-      - cap.services.attachment.services.FailUpload.steps.statusFailed
+      - biz.services.attachment.services.CleanupStaleUploads.steps.statusDeleted
+      - biz.services.attachment.services.CompleteUpload.steps.statusAvailable
+      - biz.services.attachment.services.CompleteUpload.steps.statusDeleted
+      - biz.services.attachment.services.CreateUpload.steps.statusUploading
+      - biz.services.attachment.services.Delete.steps.statusDeleted
+      - biz.services.attachment.services.FailUpload.steps.statusFailed
       - data.entities.attachment
 
   - id: AttachmentVisibility
@@ -34,34 +34,34 @@ enums:
       - { value: Private, code: 0, description: "私有；只能通过签名 URL 访问" }
       - { value: Public, code: 1, description: "公开；可直接访问" }
     used_by:
-      - cap.protocols.http.attachment.paths.admin.v1.attachment.post
-      - cap.services.attachment.services.CreateUpload.steps.createAttachment
-      - cap.services.attachment.services.CreateUpload.steps.newObjectKey
-      - cap.services.attachment.services.CreateUpload.steps.signUpload
-      - cap.services.attachment.services.CreateUpload.steps.validate
-      - cap.services.attachment.services.CreateUpload.steps.validateOwner
+      - biz.protocols.http.attachment.paths.admin.v1.attachment.post
+      - biz.services.attachment.services.CreateUpload.steps.createAttachment
+      - biz.services.attachment.services.CreateUpload.steps.newObjectKey
+      - biz.services.attachment.services.CreateUpload.steps.signUpload
+      - biz.services.attachment.services.CreateUpload.steps.validate
+      - biz.services.attachment.services.CreateUpload.steps.validateOwner
       - data.entities.attachment
-      - feature.flows.attachment.operations.createUpload.steps.create
-      - feature.pages.attachment_upload.actions.submit.steps.call
+      - view.flows.attachment.operations.createUpload.steps.create
+      - view.pages.attachment_upload.actions.submit.steps.call
 
   - id: DictionaryStatus
     description: "字典状态"
     lifecycles:
-      - cap.lifecycles.dictionary
+      - biz.lifecycles.dictionary
     values:
       - { value: Enabled, code: 0, description: "启用；可选择" }
       - { value: Disabled, code: 1, description: "停用；不可选择" }
       - { value: Deleted, code: 2, description: "已软删；终态，不再读取" }
     used_by:
-      - cap.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
-      - cap.services.dictionary.services.Create.steps.statusEnabled
-      - cap.services.dictionary.services.Delete.steps.statusDeleted
-      - cap.services.dictionary.services.SetStatus.steps.setDictionaryStatus
-      - cap.services.dictionary.services.SetStatus.steps.validate
+      - biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
+      - biz.services.dictionary.services.Create.steps.statusEnabled
+      - biz.services.dictionary.services.Delete.steps.statusDeleted
+      - biz.services.dictionary.services.SetStatus.steps.setDictionaryStatus
+      - biz.services.dictionary.services.SetStatus.steps.validate
       - data.entities.dictionary
-      - feature.flows.dictionary.operations.setStatus.steps.setStatus
-      - feature.flows.dictionary.operations.setStatus.steps.validateStatus
-      - feature.pages.dictionary_detail.actions.setStatus.steps.call
+      - view.flows.dictionary.operations.setStatus.steps.setStatus
+      - view.flows.dictionary.operations.setStatus.steps.validateStatus
+      - view.pages.dictionary_detail.actions.setStatus.steps.call
 
   - id: UnitStatus
     description: "计量单位状态"

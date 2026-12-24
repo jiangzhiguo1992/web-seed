@@ -1,0 +1,343 @@
+id: view.pages.attachment_detail
+summary: "附件详情页"
+owner_client: plug.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "下载地址只是临时签名，不落库"
+
+info:
+  name: AttachmentDetailPage
+  params:
+    default:
+      - { id: id, type: _types.customs.Id, required: true, description: "附件 ID" }
+  routes:
+    entry:
+      - { action: view.pages.attachment_list.actions.openDetail.steps.navigate, value: default }
+    exit:
+      - { action: view.pages.attachment_detail.actions.back.steps.close }
+    pages:
+      - { target: view.pages.attachment_list, action: view.pages.attachment_detail.actions.delete.steps.navigate }
+    iframes:
+      - { target: view.iframes.attachment_guide, action: view.pages.attachment_detail.actions.openGuide.steps.open }
+    popups: [ ]
+  topics: [ ]
+  flows:
+    - view.flows.attachment.operations.complete.steps.call
+    - view.flows.attachment.operations.delete.steps.call
+    - view.flows.attachment.operations.download.steps.load
+    - view.flows.attachment.operations.fail.steps.call
+    - view.flows.attachment.operations.get.steps.load
+  exports: [ ]
+  inits:
+    - view.pages.attachment_detail.actions.loadDetail
+    - view.pages.attachment_detail.actions.loadDownload
+
+ui:
+  page: _widgets.page.page.variants.default
+  header: [ ]
+  footer:
+    - id: completeBtn
+      summary: "完成上传"
+      kind: action
+      widget: _widgets.action.button.variants.primary
+      triggers:
+        - { event: click, action: view.pages.attachment_detail.actions.complete, summary: "完成上传" }
+    - id: failBtn
+      summary: "标记失败"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.attachment_detail.actions.fail, summary: "标记失败" }
+    - id: guideBtn
+      summary: "查看上传规范"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.attachment_detail.actions.openGuide, summary: "查看上传规范" }
+    - id: backBtn
+      summary: "返回附件列表"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.attachment_detail.actions.back, summary: "返回附件列表" }
+    - id: deleteBtn
+      summary: "删除"
+      kind: action
+      widget: _widgets.action.button.variants.danger
+      triggers:
+        - { event: click, action: view.pages.attachment_detail.actions.delete, summary: "删除" }
+  nav: [ ]
+  aside: [ ]
+  body:
+    - id: detailWidget
+      summary: "附件元数据详情"
+      kind: display
+      widget: _widgets.display.detail.variants.default
+      bind: [ sources.detail ]
+      on_refreshed: view.pages.attachment_detail.actions.loadDetail
+    - id: downloadWidget
+      summary: "附件下载信息"
+      kind: display
+      widget: _widgets.display.detail.variants.default
+      bind: [ sources.download ]
+      on_refreshed: view.pages.attachment_detail.actions.loadDownload
+    - id: guidePanel
+      summary: "附件上传规范内联说明"
+      kind: feedback
+      widget: view.iframes.attachment_guide
+      bind: [ sources.detail ]
+
+sources:
+  detail:
+    schemas:
+      - id: attachment
+        type: data.entities.attachment
+        fields:
+          - { id: originalName, description: "上传时的原始文件名", value: data.entities.attachment.original_name, type: _types.basics.string, nullable: true }
+          - { id: contentType, description: "浏览器上报的 MIME 类型", value: data.entities.attachment.content_type, type: _types.basics.string, nullable: true }
+          - { id: sizeBytes, description: "文件字节大小", value: data.entities.attachment.size_bytes, type: _types.customs.ByteSize, nullable: true }
+          - { id: status, description: "附件生命周期状态：上传中、可用、失败或已删除", value: data.entities.attachment.status, type: data.enums.common.enums.AttachmentStatus, nullable: true }
+          - { id: visibility, description: "附件访问级别：私有或公开", value: data.entities.attachment.visibility, type: data.enums.common.enums.AttachmentVisibility, nullable: true }
+          - { id: sha256, description: "文件内容摘要，用于完整性校验", value: data.entities.attachment.sha256, type: _types.basics.string, nullable: true }
+          - { id: ownerId, description: "附件归属的业务对象标识", value: data.entities.attachment.owner_id, type: _types.customs.Id, nullable: true }
+          - { id: createdAt, description: "附件创建时间", value: data.entities.attachment.created_at, type: _types.basics.timestamp.long, nullable: true }
+          - { id: replacedOriginalName, description: "被替换的旧附件原始文件名，用于追溯替换关系", value: data.entities.attachment.replaces.original_name, type: _types.basics.string, nullable: true }
+    actions:
+      - { kind: by_returns, action: view.pages.attachment_detail.actions.loadDetail, values: [ sources.detail.schemas.attachment ] }
+    widgets: [ ui.body.detailWidget, ui.body.guidePanel ]
+  download:
+    schemas:
+      - id: signedURL
+        type: biz.services.attachment.schemas.SignedURL
+        fields:
+          - { id: url, description: "带签名的临时下载地址", value: biz.services.attachment.schemas.SignedURL.url, type: _types.basics.string, nullable: true }
+          - { id: expiresAt, description: "下载地址失效时间", value: biz.services.attachment.schemas.SignedURL.expires_at, type: _types.basics.timestamp.long, nullable: true }
+    actions:
+      - { kind: by_returns, action: view.pages.attachment_detail.actions.loadDownload, values: [ sources.download.schemas.signedURL ] }
+    widgets: [ ui.body.downloadWidget ]
+
+actions:
+  loadDetail:
+    summary: "加载附件详情"
+    params:
+      - { id: id, type: _types.customs.Id, nullable: false, description: "页面参数 id" }
+    returns:
+      - { id: attachment, type: data.entities.attachment, value: view.pages.attachment_detail.actions.loadDetail.steps.load.output.attachment, nullable: false, description: "动作产出 attachment" }
+    steps:
+      - id: load
+        kind: operations
+        summary: "加载附件详情"
+        input:
+          - { id: id, value: params.id, description: "输入 id" }
+        output:
+          - { id: attachment, type: data.entities.attachment, nullable: false }
+        errors:
+          - error: plug.errors.common.errors.AttachmentNotFound
+            code: 30007
+            show: { kind: alert, title: "附件不存在", target: view.popups.common_alert }
+            sources:
+              - view.flows.attachment.operations.get.steps.get
+        operation: view.flows.attachment.operations.get
+        goto: $end
+    used_by:
+      - view.pages.attachment_detail.info.inits.loadDetail
+      - view.pages.attachment_detail.ui.body.detailWidget
+
+  loadDownload:
+    summary: "加载下载地址"
+    params:
+      - { id: id, type: _types.customs.Id, nullable: false, description: "页面参数 id" }
+    returns:
+      - { id: signed, type: biz.services.attachment.schemas.SignedURL, value: view.pages.attachment_detail.actions.loadDownload.steps.load.output.signed, nullable: false, description: "动作产出 signed" }
+    steps:
+      - id: load
+        kind: operations
+        summary: "加载下载地址"
+        input:
+          - { id: id, value: params.id, description: "输入 id" }
+        output:
+          - { id: signed, type: biz.services.attachment.schemas.SignedURL, nullable: false }
+        errors:
+          - error: plug.errors.common.errors.AttachmentIllegalTransition
+            code: 30011
+            show: { kind: toast, title: "当前状态不允许该操作", target: view.popups.common_toast }
+            sources:
+              - view.flows.attachment.operations.download.steps.download
+          - error: plug.errors.common.errors.AttachmentNotFound
+            code: 30007
+            show: { kind: alert, title: "附件不存在", target: view.popups.common_alert }
+            sources:
+              - view.flows.attachment.operations.download.steps.download
+        operation: view.flows.attachment.operations.download
+        goto: $end
+    used_by:
+      - view.pages.attachment_detail.info.inits.loadDownload
+      - view.pages.attachment_detail.ui.body.downloadWidget
+
+  openGuide:
+    summary: "查看上传规范"
+    params:
+      - { id: standalone, type: _types.basics.boolean, nullable: false, default: true, description: "通过 iframe_in 独立打开时传入 true" }
+    returns: [ ]
+    steps:
+      - id: open
+        kind: views
+        summary: "打开上传规范内联页面"
+        input:
+          - { id: attachment, value: view.pages.attachment_detail.actions.loadDetail.steps.load.output.attachment, description: "附件数据" }
+          - { id: standalone, value: params.standalone, description: "独立打开标记" }
+        output: [ ]
+        errors: [ ]
+        views: { kind: iframe_in, target: view.iframes.attachment_guide }
+        goto: $end
+    used_by:
+      - view.pages.attachment_detail.ui.footer.guideBtn
+
+  complete:
+    summary: "完成上传"
+    params: [ ]
+    returns:
+      - { id: attachment, type: data.entities.attachment, value: view.pages.attachment_detail.actions.complete.steps.call.output.attachment, nullable: false, description: "动作产出 attachment" }
+    steps:
+      - id: call
+        kind: operations
+        summary: "调用完成上传接口"
+        input:
+          - { id: id, value: view.pages.attachment_detail.info.params.default.id, description: "输入 id" }
+        output:
+          - { id: attachment, type: data.entities.attachment, nullable: false, description: "完成后的附件" }
+        errors:
+          - error: plug.errors.common.errors.AttachmentIllegalTransition
+            code: 30011
+            show: { kind: alert, title: "当前状态不允许该操作", target: view.popups.common_alert }
+            sources:
+              - view.flows.attachment.operations.complete.steps.complete
+          - error: plug.errors.common.errors.AttachmentInvalid
+            code: 30010
+            show: { kind: alert, title: "附件字段不合法", target: view.popups.common_alert }
+            sources:
+              - view.flows.attachment.operations.complete.steps.complete
+          - error: plug.errors.common.errors.AttachmentNotFound
+            code: 30007
+            show: { kind: alert, title: "附件不存在", target: view.popups.common_alert }
+            sources:
+              - view.flows.attachment.operations.complete.steps.load
+              - view.flows.attachment.operations.complete.steps.complete
+        operation: view.flows.attachment.operations.complete
+        goto: refreshDetail
+      - id: refreshDetail
+        kind: views
+        summary: "刷新附件与下载地址"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: refresh, target: view.pages.attachment_detail.ui.body.detailWidget }
+        goto: refreshDownload
+      - id: refreshDownload
+        kind: views
+        summary: "刷新附件与下载地址"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: refresh, target: view.pages.attachment_detail.ui.body.downloadWidget }
+        goto: $end
+    used_by:
+      - view.pages.attachment_detail.ui.footer.completeBtn
+
+  fail:
+    summary: "标记失败"
+    params: [ ]
+    returns:
+      - { id: attachment, type: data.entities.attachment, value: view.pages.attachment_detail.actions.fail.steps.call.output.attachment, nullable: false, description: "动作产出 attachment" }
+    steps:
+      - id: call
+        kind: operations
+        summary: "调用失败标记接口"
+        input:
+          - { id: id, value: view.pages.attachment_detail.info.params.default.id, description: "输入 id" }
+        output:
+          - { id: attachment, type: data.entities.attachment, nullable: false, description: "标记失败后的附件" }
+        errors:
+          - error: plug.errors.common.errors.AttachmentIllegalTransition
+            code: 30011
+            show: { kind: alert, title: "当前状态不允许该操作", target: view.popups.common_alert }
+            sources:
+              - view.flows.attachment.operations.fail.steps.fail
+          - error: plug.errors.common.errors.AttachmentNotFound
+            code: 30007
+            show: { kind: alert, title: "附件不存在", target: view.popups.common_alert }
+            sources:
+              - view.flows.attachment.operations.fail.steps.fail
+        operation: view.flows.attachment.operations.fail
+        goto: refreshDetail
+      - id: refreshDetail
+        kind: views
+        summary: "刷新附件与下载地址"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: refresh, target: view.pages.attachment_detail.ui.body.detailWidget }
+        goto: refreshDownload
+      - id: refreshDownload
+        kind: views
+        summary: "刷新附件与下载地址"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: refresh, target: view.pages.attachment_detail.ui.body.downloadWidget }
+        goto: $end
+    used_by:
+      - view.pages.attachment_detail.ui.footer.failBtn
+
+  delete:
+    summary: "删除附件"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: call
+        kind: operations
+        summary: "调用删除接口"
+        input:
+          - { id: id, value: view.pages.attachment_detail.info.params.default.id, description: "输入 id" }
+        output: [ ]
+        errors:
+          - error: plug.errors.common.errors.AttachmentIllegalTransition
+            code: 30011
+            show: { kind: alert, title: "当前状态不允许该操作", target: view.popups.common_alert }
+            sources:
+              - view.flows.attachment.operations.delete.steps.delete
+          - error: plug.errors.common.errors.AttachmentNotFound
+            code: 30007
+            show: { kind: alert, title: "附件不存在", target: view.popups.common_alert }
+            sources:
+              - view.flows.attachment.operations.delete.steps.delete
+        operation: view.flows.attachment.operations.delete
+        goto: navigate
+      - id: navigate
+        kind: views
+        summary: "返回附件列表"
+        input:
+          - { id: id, value: view.pages.attachment_detail.actions.loadDetail.steps.load.output.attachment.owner_id, description: "输入 id" }
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_in, target: view.pages.attachment_list }
+        goto: $end
+    used_by:
+      - view.pages.attachment_detail.ui.footer.deleteBtn
+
+  back:
+    summary: "返回附件列表"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "返回附件列表"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_out, target: view.pages.attachment_detail }
+        goto: $end
+    used_by:
+      - view.pages.attachment_detail.ui.footer.backBtn

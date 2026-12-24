@@ -1,0 +1,328 @@
+id: view.pages.login
+summary: "登录页"
+owner_client: plug.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "错误提示必须统一，避免枚举账号是否存在"
+
+info:
+  name: LoginPage
+  routes:
+    entry:
+      - { action: view.pages.current_account.actions.backToLogin.steps.navigate }
+      - { action: view.pages.current_account.actions.logout.steps.navigate }
+    exit:
+      - { action: view.pages.login.actions.back.steps.close }
+    pages:
+      - { target: view.pages.account_list, action: view.pages.login.actions.submit.steps.navigate }
+    iframes: [ ]
+    popups: [ ]
+  topics: [ ]
+  flows:
+    - view.flows.auth.operations.login.steps.call
+    - view.flows.auth.operations.sendCode.steps.call
+    - view.flows.auth.operations.verifyCode.steps.call
+  exports: [ ]
+  inits: [ ]
+
+ui:
+  page: _widgets.page.auth.variants.card
+  header: [ ]
+  footer:
+    - id: backBtn
+      summary: "返回上一页"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.login.actions.back, summary: "返回上一页" }
+  nav: [ ]
+  aside: [ ]
+  body:
+    - id: passwordForm
+      summary: "登录"
+      kind: input
+      widget: _widgets.input.form.variants.default
+      bind: [ sources.form ]
+      triggers:
+        - { event: click, action: view.pages.login.actions.submit, summary: "登录" }
+    - id: codeForm
+      summary: "校验验证码"
+      kind: input
+      widget: _widgets.input.form.variants.default
+      bind: [ sources.verify_code_form ]
+      triggers:
+        - { event: click, action: view.pages.login.actions.verifyCode, summary: "校验验证码" }
+    - id: sendCodeBtn
+      summary: "发送验证码按钮"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.login.actions.sendCode, summary: "发送验证码" }
+
+sources:
+  form:
+    schemas:
+      - id: loginInput
+        type: biz.services.auth.schemas.LoginInput
+        fields:
+          - { id: authType, description: "认证方式", value: biz.services.auth.schemas.LoginInput.auth_type, type: data.enums.account.enums.AuthType, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
+          - { id: identifier, description: "账号标识", value: biz.services.auth.schemas.LoginInput.identifier, type: _types.customs.AuthIdentifier, nullable: false, edit: true, validation: "不得为空；必须为合法登录标识且满足格式要求。", autocomplete: username }
+          - { id: password, description: "密码", value: biz.services.auth.schemas.LoginInput.password, type: _types.basics.string, nullable: true, edit: true, validation: "可空；填写时必须为文本，不能只包含空白字符，并满足字段长度与格式要求。", autocomplete: current-password, secret: true }
+    actions:
+      - { kind: to_params, action: view.pages.login.actions.submit, values: [ sources.form.schemas.loginInput ] }
+    widgets: [ ui.body.passwordForm ]
+  verify_code_form:
+    schemas:
+      - id: verifyCodeInput
+        type: biz.services.verification.schemas.VerifyCodeInput
+        fields:
+          - { id: authType, description: "认证方式", value: biz.services.verification.schemas.VerifyCodeInput.auth_type, type: data.enums.account.enums.AuthType, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
+          - { id: identifier, description: "账号标识", value: biz.services.verification.schemas.VerifyCodeInput.target, type: _types.customs.VerificationTarget, nullable: false, edit: true, validation: "不得为空；必须为合法的验证码接收目标。", autocomplete: username }
+          - { id: purpose, description: "验证用途", value: biz.services.verification.schemas.VerifyCodeInput.purpose, type: data.enums.account.enums.VerificationPurpose, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
+          - { id: accountID, description: "账号 ID", value: biz.services.verification.schemas.VerifyCodeInput.account_id, type: _types.customs.Id, nullable: true, edit: true, validation: "可空；填写时必须为正整数标识，并确保对应记录存在。" }
+          - { id: code, description: "验证码", value: biz.services.verification.schemas.VerifyCodeInput.code, type: _types.customs.VerificationCode, nullable: false, edit: true, validation: "不得为空；必须为合法验证码。", autocomplete: one-time-code, secret: true }
+    actions:
+      - { kind: to_params, action: view.pages.login.actions.verifyCode, values: [ sources.verify_code_form.schemas.verifyCodeInput ] }
+    widgets: [ ui.body.codeForm ]
+
+actions:
+  submit:
+    summary: "登录"
+    params:
+      - { id: authType, type: data.enums.account.enums.AuthType, nullable: false, description: "表单字段 auth_type" }
+      - { id: identifier, type: _types.customs.AuthIdentifier, nullable: false, description: "表单字段 identifier" }
+      - { id: password, type: _types.basics.string, nullable: false, description: "表单字段 password" }
+    returns:
+      - { id: result, type: biz.services.auth.schemas.AuthResult, value: view.pages.login.actions.submit.steps.call.output.result, nullable: false, description: "动作产出 result" }
+    steps:
+      - id: readDevice
+        kind: providers
+        summary: "读取当前设备标识"
+        input: [ ]
+        output:
+          - { id: deviceID, type: _types.basics.string, nullable: false }
+        errors: [ ]
+        provider: "读取浏览器本地保存的当前设备标识，缺失时由客户端生成并持久化。"
+        goto: call
+      - id: call
+        kind: operations
+        summary: "调用登录接口"
+        input:
+          - { id: authType, value: params.authType, description: "输入 auth_type" }
+          - { id: identifier, value: params.identifier, description: "输入 identifier" }
+          - { id: password, value: params.password, description: "输入 password" }
+          - { id: deviceID, value: view.pages.login.actions.submit.steps.readDevice.output.deviceID, description: "输入 device_id" }
+        output:
+          - { id: result, type: biz.services.auth.schemas.AuthResult, nullable: false, description: "登录结果" }
+        errors:
+          - error: plug.errors.account.errors.AccountSuspended
+            code: 60005
+            show: { kind: field, title: "账号已被封禁", target: view.pages.login.ui.body.passwordForm }
+            sources:
+              - view.flows.auth.operations.login.steps.validate
+              - view.flows.auth.operations.login.steps.login
+          - error: plug.errors.account.errors.AuthEmailInvalid
+            code: 60014
+            show: { kind: field, title: "邮箱格式不合法", target: view.pages.login.ui.body.passwordForm }
+            sources:
+              - view.flows.auth.operations.login.steps.login
+          - error: plug.errors.account.errors.AuthInvalidCredentials
+            code: 60008
+            show: { kind: field, title: "账号标识或凭据不正确", target: view.pages.login.ui.body.passwordForm }
+            sources:
+              - view.flows.auth.operations.login.steps.validateLoginForm
+              - view.flows.auth.operations.login.steps.validate
+              - view.flows.auth.operations.login.steps.login
+          - error: plug.errors.account.errors.AuthLocked
+            code: 60009
+            show: { kind: field, title: "认证已锁定，请稍后再试", target: view.pages.login.ui.body.passwordForm }
+            sources:
+              - view.flows.auth.operations.login.steps.validate
+              - view.flows.auth.operations.login.steps.login
+          - error: plug.errors.account.errors.AuthEmailTaken
+            code: 60012
+            show: { kind: field, title: "邮箱已被绑定", target: view.pages.login.ui.body.passwordForm }
+            sources:
+              - view.flows.auth.operations.login.steps.login
+          - error: plug.errors.account.errors.AuthPhoneTaken
+            code: 60011
+            show: { kind: field, title: "手机号已被绑定", target: view.pages.login.ui.body.passwordForm }
+            sources:
+              - view.flows.auth.operations.login.steps.login
+          - error: plug.errors.account.errors.AuthUsernameTaken
+            code: 60010
+            show: { kind: field, title: "登录名已被使用", target: view.pages.login.ui.body.passwordForm }
+            sources:
+              - view.flows.auth.operations.login.steps.login
+        operation: view.flows.auth.operations.login
+        goto: navigate
+      - id: navigate
+        kind: views
+        summary: "进入账号列表"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_in, target: view.pages.account_list }
+        goto: $end
+    used_by:
+      - view.pages.login.ui.body.passwordForm
+
+  sendCode:
+    summary: "发送验证码"
+    params:
+      - { id: authType, type: data.enums.account.enums.AuthType, nullable: false, description: "表单字段 auth_type" }
+      - { id: identifier, type: _types.customs.VerificationTarget, nullable: false, description: "表单字段 identifier" }
+      - { id: purpose, type: data.enums.account.enums.VerificationPurpose, nullable: false, description: "表单字段 purpose" }
+      - { id: accountID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段 account_id" }
+    returns:
+      - { id: verification, type: biz.services.verification.schemas.VerificationSent, value: view.pages.login.actions.sendCode.steps.call.output.verification, nullable: false, description: "动作产出 verification" }
+    steps:
+      - id: call
+        kind: operations
+        summary: "调用发送验证码接口"
+        input:
+          - { id: authType, value: params.authType, description: "输入 auth_type" }
+          - { id: target, value: params.identifier, description: "输入 target" }
+          - { id: purpose, value: params.purpose, description: "输入 purpose" }
+          - { id: accountID, value: params.accountID, description: "输入 account_id" }
+        output:
+          - { id: verification, type: biz.services.verification.schemas.VerificationSent, nullable: false, description: "验证码票据" }
+        errors:
+          - error: plug.errors.account.errors.AuthEmailInvalid
+            code: 60014
+            show: { kind: alert, title: "邮箱格式不合法", target: view.popups.common_alert }
+            sources:
+              - view.flows.auth.operations.sendCode.steps.validateTarget
+              - view.flows.auth.operations.sendCode.steps.normalize
+              - view.flows.auth.operations.sendCode.steps.send
+          - error: plug.errors.account.errors.AuthPhoneInvalid
+            code: 60013
+            show: { kind: alert, title: "手机号格式不合法", target: view.popups.common_alert }
+            sources:
+              - view.flows.auth.operations.sendCode.steps.validateTarget
+              - view.flows.auth.operations.sendCode.steps.normalize
+              - view.flows.auth.operations.sendCode.steps.send
+          - error: plug.errors.account.errors.AuthVerificationInvalid
+            code: 60016
+            show: { kind: alert, title: "验证码不正确", target: view.popups.common_alert }
+            sources:
+              - view.flows.auth.operations.sendCode.steps.validate
+              - view.flows.auth.operations.sendCode.steps.send
+          - error: plug.errors.account.errors.AuthVerificationTargetInvalid
+            code: 60019
+            show: { kind: alert, title: "验证目标格式不合法", target: view.popups.common_alert }
+            sources:
+              - view.flows.auth.operations.sendCode.steps.validateTarget
+              - view.flows.auth.operations.sendCode.steps.normalize
+              - view.flows.auth.operations.sendCode.steps.validate
+              - view.flows.auth.operations.sendCode.steps.send
+          - error: plug.errors.account.errors.AuthEmailTaken
+            code: 60012
+            show: { kind: alert, title: "邮箱已被绑定", target: view.popups.common_alert }
+            sources:
+              - view.flows.auth.operations.sendCode.steps.send
+          - error: plug.errors.account.errors.AuthPhoneTaken
+            code: 60011
+            show: { kind: alert, title: "手机号已被绑定", target: view.popups.common_alert }
+            sources:
+              - view.flows.auth.operations.sendCode.steps.send
+        operation: view.flows.auth.operations.sendCode
+        goto: $end
+    used_by:
+      - view.pages.login.ui.body.sendCodeBtn
+
+  verifyCode:
+    summary: "校验验证码"
+    params:
+      - { id: authType, type: data.enums.account.enums.AuthType, nullable: false, description: "表单字段 auth_type" }
+      - { id: identifier, type: _types.customs.VerificationTarget, nullable: false, description: "表单字段 identifier" }
+      - { id: purpose, type: data.enums.account.enums.VerificationPurpose, nullable: false, description: "表单字段 purpose" }
+      - { id: code, type: _types.customs.VerificationCode, nullable: false, description: "表单字段 code" }
+      - { id: accountID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段 account_id" }
+    returns:
+      - { id: result, type: biz.services.verification.schemas.VerificationResult, value: view.pages.login.actions.verifyCode.steps.call.output.result, nullable: false, description: "动作产出 result" }
+    steps:
+      - id: call
+        kind: operations
+        summary: "调用校验验证码接口"
+        input:
+          - { id: authType, value: params.authType, description: "输入 auth_type" }
+          - { id: target, value: params.identifier, description: "输入 target" }
+          - { id: purpose, value: params.purpose, description: "输入 purpose" }
+          - { id: code, value: params.code, description: "输入 code" }
+          - { id: accountID, value: params.accountID, description: "输入 account_id" }
+        output:
+          - { id: result, type: biz.services.verification.schemas.VerificationResult, nullable: false, description: "校验结果" }
+        errors:
+          - error: plug.errors.account.errors.AccountIllegalTransition
+            code: 60006
+            show: { kind: toast, title: "当前状态不允许该操作", target: view.popups.common_toast }
+            sources:
+              - view.flows.auth.operations.verifyCode.steps.validate
+              - view.flows.auth.operations.verifyCode.steps.verify
+          - error: plug.errors.account.errors.AuthEmailInvalid
+            code: 60014
+            show: { kind: field, title: "邮箱格式不合法", target: view.pages.login.ui.body.codeForm }
+            sources:
+              - view.flows.auth.operations.verifyCode.steps.verify
+          - error: plug.errors.account.errors.AuthPhoneInvalid
+            code: 60013
+            show: { kind: field, title: "手机号格式不合法", target: view.pages.login.ui.body.codeForm }
+            sources:
+              - view.flows.auth.operations.verifyCode.steps.verify
+          - error: plug.errors.account.errors.AuthVerificationAttemptsExceeded
+            code: 60018
+            show: { kind: field, title: "验证码尝试次数过多", target: view.pages.login.ui.body.codeForm }
+            sources:
+              - view.flows.auth.operations.verifyCode.steps.validate
+              - view.flows.auth.operations.verifyCode.steps.verify
+          - error: plug.errors.account.errors.AuthVerificationExpired
+            code: 60017
+            show: { kind: field, title: "验证码已过期", target: view.pages.login.ui.body.codeForm }
+            sources:
+              - view.flows.auth.operations.verifyCode.steps.validate
+              - view.flows.auth.operations.verifyCode.steps.verify
+          - error: plug.errors.account.errors.AuthVerificationInvalid
+            code: 60016
+            show: { kind: field, title: "验证码不正确", target: view.pages.login.ui.body.codeForm }
+            sources:
+              - view.flows.auth.operations.verifyCode.steps.validateCode
+              - view.flows.auth.operations.verifyCode.steps.validate
+              - view.flows.auth.operations.verifyCode.steps.verify
+          - error: plug.errors.account.errors.AuthVerificationTargetInvalid
+            code: 60019
+            show: { kind: field, title: "验证目标格式不合法", target: view.pages.login.ui.body.codeForm }
+            sources:
+              - view.flows.auth.operations.verifyCode.steps.validate
+              - view.flows.auth.operations.verifyCode.steps.verify
+          - error: plug.errors.account.errors.AuthEmailTaken
+            code: 60012
+            show: { kind: field, title: "邮箱已被绑定", target: view.pages.login.ui.body.codeForm }
+            sources:
+              - view.flows.auth.operations.verifyCode.steps.verify
+          - error: plug.errors.account.errors.AuthPhoneTaken
+            code: 60011
+            show: { kind: field, title: "手机号已被绑定", target: view.pages.login.ui.body.codeForm }
+            sources:
+              - view.flows.auth.operations.verifyCode.steps.verify
+        operation: view.flows.auth.operations.verifyCode
+        goto: $end
+    used_by:
+      - view.pages.login.ui.body.codeForm
+
+  back:
+    summary: "返回上一页"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "返回上一页"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_out, target: view.pages.login }
+        goto: $end
+    used_by:
+      - view.pages.login.ui.footer.backBtn

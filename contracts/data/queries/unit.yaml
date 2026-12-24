@@ -2,7 +2,7 @@
 
 id: data.queries.unit
 summary: "计量单位查询集"
-owner_module: platform.registry.modules.common
+owner_module: plug.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -76,9 +76,9 @@ crud:
     unit.sort: [ GetUnitByCode, ListUnits, ListUnitChildren ]
     unit.remark: [ GetUnitByCode, ListUnits, ListUnitChildren ]
   services:
-    - cap.services.unit.services.Get.steps.load
-    - cap.services.unit.services.List.steps.listUnits
-    - cap.services.unit.services.ListChildren.steps.children
+    - biz.services.unit.services.Get.steps.load
+    - biz.services.unit.services.List.steps.listUnits
+    - biz.services.unit.services.ListChildren.steps.children
 
 queries:
   - id: GetUnitByCode
@@ -92,11 +92,11 @@ queries:
       - { id: unit, kind: entity, type: data.entities.unit, nullable: true, description: "计量单位实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.system.errors.InfraDbConstraintViolated
+      - plug.errors.system.errors.InfraDbConstraintViolated
     index_ref:
       - { index: data.tables.unit.indexes.uq_unit_code, columns: [ code ] }
     used_by:
-      - cap.services.unit.services.Get.steps.load
+      - biz.services.unit.services.Get.steps.load
 
   - id: ListUnits
     description: "按量纲分页列出计量单位"
@@ -114,7 +114,7 @@ queries:
     index_ref:
       - { index: data.tables.unit.indexes.idx_unit_dimension_sort, columns: [ deleted_at, dimension, sort, id ] }
     used_by:
-      - cap.services.unit.services.List.steps.listUnits
+      - biz.services.unit.services.List.steps.listUnits
 
   - id: ListUnitChildren
     description: "按父单位列出直接子单位"
@@ -132,4 +132,4 @@ queries:
     index_ref:
       - { index: data.tables.unit.indexes.idx_unit_parent, columns: [ parent_id ] }
     used_by:
-      - cap.services.unit.services.ListChildren.steps.children
+      - biz.services.unit.services.ListChildren.steps.children

@@ -5,7 +5,7 @@ styles: contracts/_meta/_styles.yaml
 summary: "前端 widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组，每个条目声明 renders（component/tag/attrs/props/slots/variants）与结构（props/triggers/variant）/视觉配方（base/parts/sizes 等）。"
 
 page:
-  $description: "页面外壳组；feature.pages.ui.page 从这里引用，提供通用、认证与工作台三类页面外壳及其布局变体"
+  $description: "页面外壳组；view.pages.ui.page 从这里引用，提供通用、认证与工作台三类页面外壳及其布局变体"
   page:
     $description: "通用页面外壳：标准内容页，可切换居中与宽屏布局。"
     renders:

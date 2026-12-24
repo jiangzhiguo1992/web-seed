@@ -1,0 +1,103 @@
+# 实现层日志字段切面规范。
+
+id: meta.plug.logs
+title: "实现层日志字段切面"
+targets:
+  dir: "contracts/plug"
+  glob: "logs.yaml"
+  id: "plug.logs"
+  naming: "snake_case"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: plug.logs
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: schema_version
+    type: _types.basics.integer.32
+    required: true
+    const: 1
+    description: "格式版本"
+
+  - name: stability
+    type: _types.basics.string
+    required: true
+    enum: [ draft, stable, deprecated ]
+    default: draft
+    description: "稳定度"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: required
+    type: _types.structures.list<_types.structures.object>
+    required: true
+    min_items: 1
+    unique_key: id
+    description: "所有实现层日志都必须输出的公共信封字段"
+    item_fields:
+      - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "字段 id（lowerCamelCase 参数名）" }
+      - { name: type, type: _types.basics.string, required: true, pattern: '^_types\.(basics|customs)\.[A-Za-z][A-Za-z0-9_]*(\.[a-z0-9_]+)?$', description: "类型 ID" }
+      - { name: enum, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, description: "取值集合" }
+
+  - name: fields
+    type: _types.structures.object
+    required: true
+    description: "按实现层划分的日志字段切面：queries / services / protocols / flows / actions；对应实现层打印的日志带该分组声明的字段"
+    fields:
+      - name: queries
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        min_items: 1
+        unique_key: id
+        node_ref: log_field
+        description: "queries 实现层（data.queries 查询执行）的日志字段切面：查询标识、操作类型、表、影响行数、缓存命中与执行耗时"
+      - name: services
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        min_items: 1
+        unique_key: id
+        node_ref: log_field
+        description: "services 实现层（biz.services 服务执行）的日志字段切面：service/step 标识、步骤类型、事务模式、重试与审计失败上下文"
+      - name: protocols
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        min_items: 1
+        unique_key: id
+        node_ref: log_field
+        description: "protocols 实现层（biz.protocols.http 协议接入）的日志字段切面：请求/响应标识、HTTP 语义、流量与身份上下文"
+      - name: flows
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        min_items: 1
+        unique_key: id
+        node_ref: log_field
+        description: "flows 实现层（view.flows 业务流程）的日志字段切面：flow/operation/step 标识、执行侧与流程管线"
+      - name: actions
+        type: _types.structures.list<_types.structures.object>
+        required: true
+        min_items: 1
+        unique_key: id
+        node_ref: log_field
+        description: "actions 实现层（view.pages 页面动作）的日志字段切面：page/action/step 标识、步骤类型与触发事件"
+
+nodes:
+  log_field:
+    - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "字段 id（lowerCamelCase 参数名）" }
+    - { name: type, type: _types.basics.string, required: true, pattern: '^_types\.(basics|customs)\.[A-Za-z][A-Za-z0-9_]*(\.[a-z0-9_]+)?$', description: "类型 ID" }
+    - { name: enum, type: _types.structures.list<_types.basics.string>, required: false, min_items: 1, description: "取值集合" }
+    - { name: pii, type: _types.basics.boolean, required: true, description: "是否 PII" }
+    - { name: note, type: _types.basics.string, required: false, description: "说明" }
+
+rules:
+  - { id: log-field-groups, text: "required/fields 的结构约束（字段 id 唯一、五个切面分组存在且非空、未知分组与字段类型）由 plug.logs 的 schema 校验（schema.required / schema.range / schema.unique / schema.unknown-field）；本规则负责语义约束：每组至少声明一个其他组没有的字段（按实现层定制，不得照抄其他分组）；fields 切面字段不得与 required 重 id；跨组同名切面字段的 type、enum 与 pii 必须一致", implemented_by: [ log-field-groups ] }

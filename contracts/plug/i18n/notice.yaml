@@ -1,0 +1,11 @@
+# 通知错误文案。
+
+id: plug.i18n.notice
+summary: "通知错误文案"
+owner_module: plug.registry.modules.notice
+schema_version: 1
+stability: draft
+do_not:
+  - "通知错误文案尚未登记"
+
+strings: [ ]

@@ -2,7 +2,7 @@
 
 id: data.entities.dictionary
 summary: "字典实体"
-owner_module: platform.registry.modules.common
+owner_module: plug.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:

@@ -2,7 +2,7 @@
 
 id: data.tables.account
 summary: "账号主表"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -56,7 +56,7 @@ constraints:
   - id: ck_account_deleted_consistent
     description: "账号状态为 deleted 当且仅当 deleted_at 非空"
     columns: [ status, deleted_at ]
-    on_violation: platform.errors.account.errors.AccountIllegalTransition
+    on_violation: plug.errors.account.errors.AccountIllegalTransition
     used_by:
       - data.queries.account.queries.CreateAccount
       - data.queries.account.queries.SetAccountStatus
@@ -67,7 +67,7 @@ indexes:
     columns: [ number ]
     comment: "账号编号全局唯一；软删后不释放"
     unique: true
-    on_violation: platform.errors.account.errors.AccountNumberTaken
+    on_violation: plug.errors.account.errors.AccountNumberTaken
     used_by:
       - data.queries.account.queries.CreateAccount
       - data.queries.account.queries.ExistsAccountNumber

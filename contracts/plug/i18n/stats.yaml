@@ -1,0 +1,11 @@
+# 审计与统计错误文案。
+
+id: plug.i18n.stats
+summary: "审计与统计错误文案"
+owner_module: plug.registry.modules.stats
+schema_version: 1
+stability: draft
+do_not:
+  - "审计与统计错误文案尚未登记"
+
+strings: [ ]

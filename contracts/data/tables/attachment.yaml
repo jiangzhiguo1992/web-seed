@@ -2,7 +2,7 @@
 
 id: data.tables.attachment
 summary: "附件表"
-owner_module: platform.registry.modules.common
+owner_module: plug.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -116,7 +116,7 @@ indexes:
     columns: [ object_key ]
     comment: "对象 key 全局唯一；软删后不释放"
     unique: true
-    on_violation: platform.errors.common.errors.AttachmentObjectKeyTaken
+    on_violation: plug.errors.common.errors.AttachmentObjectKeyTaken
     used_by:
       - data.queries.attachment.queries.CreateAttachment
 

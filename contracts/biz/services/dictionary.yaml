@@ -1,0 +1,829 @@
+# 字典读取服务。
+
+id: biz.services.dictionary
+summary: "字典读写服务"
+owner_module: plug.registry.modules.common
+schema_version: 1
+stability: draft
+do_not:
+  - "字典值只用于展示；不要按 code 做业务分支"
+  - "读取服务必须过滤 deleted_at 非空的行；停用节点由调用方按 status 处理"
+  - "code 创建后不可变；更新只改展示字段"
+  - "import 的 items 由 DictionaryImportInput.items -> DictionaryImportItem 强类型约束；不要在 handler 里另造字段"
+
+mount:
+  name: Dictionary
+  handlers:
+    - { service: biz.services.dictionary.services.Create, protocol: biz.protocols.http.dictionary.paths.admin.v1.dictionary.post }
+    - { service: biz.services.dictionary.services.Delete, protocol: "biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete" }
+    - { service: biz.services.dictionary.services.Get, protocol: "biz.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get" }
+    - { service: biz.services.dictionary.services.GetByID, protocol: "biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get" }
+    - { service: biz.services.dictionary.services.Import, protocol: biz.protocols.http.dictionary.paths.admin.v1.dictionary/import.post }
+    - { service: biz.services.dictionary.services.ListChildren, protocol: "biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get" }
+    - { service: biz.services.dictionary.services.ListRoots, protocol: biz.protocols.http.dictionary.paths.admin.v1.dictionary.get }
+    - { service: biz.services.dictionary.services.Move, protocol: "biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post" }
+    - { service: biz.services.dictionary.services.SetStatus, protocol: "biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post" }
+    - { service: biz.services.dictionary.services.Update, protocol: "biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put" }
+  publics: [ ]
+  internals: [ ]
+  transactions:
+    - [ biz.services.dictionary.services.Create.steps.existsCode, biz.services.dictionary.services.Create.steps.createDictionary ]
+    - [ biz.services.dictionary.services.Create.steps.existsCode, biz.services.dictionary.services.Create.steps.loadParent, biz.services.dictionary.services.Create.steps.createDictionary ]
+    - [ biz.services.dictionary.services.Delete.steps.getDictionary, biz.services.dictionary.services.Delete.steps.existsChildren, biz.services.dictionary.services.Delete.steps.softDeleteDictionary ]
+    - [ biz.services.dictionary.services.Move.steps.getDictionary, biz.services.dictionary.services.Move.steps.loadParent, biz.services.dictionary.services.Move.steps.moveDictionary ]
+    - [ biz.services.dictionary.services.Move.steps.getDictionary, biz.services.dictionary.services.Move.steps.moveDictionary ]
+    - [ biz.services.dictionary.services.SetStatus.steps.getDictionary, biz.services.dictionary.services.SetStatus.steps.setDictionaryStatus ]
+    - [ biz.services.dictionary.services.Update.steps.getDictionary, biz.services.dictionary.services.Update.steps.updateDictionary ]
+  crons: [ ]
+  queues: [ ]
+
+schemas:
+  DictionaryPage:
+    kind: _types.schemas.object
+    properties:
+      - { id: items, schema: { kind: _types.schemas.array, items: { type: data.entities.dictionary } }, required: true, description: "分页项列表" }
+      - { id: offset, schema: { type: _types.customs.PageOffset }, required: true, description: "当前页偏移" }
+      - { id: limit, schema: { type: _types.customs.PageLimit }, required: true, description: "当前页大小" }
+      - { id: has_more, schema: { type: _types.basics.boolean }, required: true, description: "是否还有下一页" }
+  CreateDictionaryInput:
+    kind: _types.schemas.object
+    properties:
+      - { id: parent_id, schema: { type: _types.customs.Id }, nullable: true, description: "父节点 ID；顶级为空" }
+      - { id: code, schema: { type: _types.basics.string }, required: true, description: "全局唯一编码" }
+      - { id: name, schema: { type: _types.basics.string }, required: true, description: "展示名" }
+      - { id: color, schema: { type: _types.basics.string }, nullable: true, description: "展示颜色 #RRGGBB" }
+      - { id: sort, schema: { type: _types.basics.integer.32 }, required: true, description: "排序" }
+      - { id: remark, schema: { type: _types.basics.string }, nullable: true, description: "备注" }
+      - { id: extra, schema: { type: _types.basics.json }, nullable: true, description: "扩展元数据" }
+  UpdateDictionaryInput:
+    kind: _types.schemas.object
+    properties:
+      - { id: name, schema: { type: _types.basics.string }, required: true, description: "展示名" }
+      - { id: color, schema: { type: _types.basics.string }, nullable: true, description: "展示颜色 #RRGGBB" }
+      - { id: sort, schema: { type: _types.basics.integer.32 }, required: true, description: "排序" }
+      - { id: remark, schema: { type: _types.basics.string }, nullable: true, description: "备注" }
+      - { id: extra, schema: { type: _types.basics.json }, nullable: true, description: "扩展元数据" }
+  SetDictionaryStatusInput:
+    kind: _types.schemas.object
+    properties:
+      - { id: status, schema: { type: data.enums.common.enums.DictionaryStatus }, required: true, description: "目标状态" }
+  MoveDictionaryInput:
+    kind: _types.schemas.object
+    properties:
+      - { id: parent_id, schema: { type: _types.customs.Id }, nullable: true, description: "新父节点；null 表示移到顶级" }
+  DictionaryImportItem:
+    kind: _types.schemas.object
+    properties:
+      - { id: parent_id, schema: { type: _types.customs.Id }, nullable: true, description: "父节点 ID；null 表示顶级" }
+      - { id: code, schema: { type: _types.basics.string }, required: true, description: "全局唯一编码" }
+      - { id: name, schema: { type: _types.basics.string }, required: true, description: "展示名" }
+      - { id: color, schema: { type: _types.basics.string }, nullable: true, description: "展示颜色 #RRGGBB" }
+      - { id: sort, schema: { type: _types.basics.integer.32 }, required: true, description: "排序" }
+      - { id: remark, schema: { type: _types.basics.string }, nullable: true, description: "备注" }
+      - { id: extra, schema: { type: _types.basics.json }, nullable: true, description: "扩展元数据" }
+  DictionaryImportInput:
+    kind: _types.schemas.object
+    properties:
+      - id: items
+        schema:
+          kind: _types.schemas.array
+          items: { type: biz.services.dictionary.schemas.DictionaryImportItem }
+        required: true
+        description: "字典项数组"
+  ImportResult:
+    kind: _types.schemas.object
+    properties:
+      - { id: affected_rows, schema: { type: _types.basics.integer.32 }, required: true, description: "成功写入的行数" }
+
+services:
+  - id: ListRoots
+    summary: "分页列出顶级字典节点"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: offset, type: _types.customs.PageOffset, description: "分页偏移", validation: "不得为 null；必须为非负整数偏移量。" }
+      - { id: limit, type: _types.customs.PageLimit, description: "分页大小", validation: "不得为 null；必须为不超过分页上限的正整数。" }
+    returns:
+      - { id: page, type: biz.services.dictionary.schemas.DictionaryPage, value: biz.services.dictionary.services.ListRoots.steps.paginate.output.page, description: "分页结果" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: listRootDictionaries
+        summary: "调用 data.queries.dictionary.queries.ListRootDictionaries"
+        kind: query
+        input:
+          - { id: offset, value: params.offset, description: "分页偏移" }
+          - { id: limit, value: params.limit, description: "分页大小" }
+        output:
+          - { id: dictionaries, type: _types.structures.list<data.entities.dictionary>, description: "顶级字典节点列表" }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        query: { ref: data.queries.dictionary.queries.ListRootDictionaries, tx: none }
+        goto: paginate
+      - id: paginate
+        summary: "把字典列表包装成分页结果"
+        kind: logic
+        input:
+          - { id: dictionaries, value: biz.services.dictionary.services.ListRoots.steps.listRootDictionaries.output.dictionaries, description: "查询到的字典列表" }
+          - { id: offset, value: params.offset, description: "分页偏移" }
+          - { id: limit, value: params.limit, description: "分页大小" }
+        output:
+          - { id: page, type: biz.services.dictionary.schemas.DictionaryPage, description: "字典分页结果" }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        goto: $end
+    used_by:
+      - biz.protocols.http.dictionary.paths.admin.v1.dictionary.get
+
+  - id: ListChildren
+    summary: "按父节点列出子节点"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: parentID, type: _types.customs.Id, description: "parent_id 参数", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：parent_id 参数。" }
+      - { id: offset, type: _types.customs.PageOffset, description: "分页偏移", validation: "不得为 null；必须为非负整数偏移量。" }
+      - { id: limit, type: _types.customs.PageLimit, description: "分页大小", validation: "不得为 null；必须为不超过分页上限的正整数。" }
+    returns:
+      - { id: page, type: biz.services.dictionary.schemas.DictionaryPage, value: biz.services.dictionary.services.ListChildren.steps.paginate.output.page, description: "分页结果" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: listDictionaryChildren
+        summary: "调用 data.queries.dictionary.queries.ListDictionaryChildren"
+        kind: query
+        input:
+          - { id: parentID, value: params.parentID, description: "父节点 ID" }
+          - { id: offset, value: params.offset, description: "分页偏移" }
+          - { id: limit, value: params.limit, description: "分页大小" }
+        output:
+          - { id: children, type: _types.structures.list<data.entities.dictionary>, description: "子节点列表" }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        query: { ref: data.queries.dictionary.queries.ListDictionaryChildren, tx: none }
+        goto: paginate
+      - id: paginate
+        summary: "把子节点列表包装成分页结果"
+        kind: logic
+        input:
+          - { id: children, value: biz.services.dictionary.services.ListChildren.steps.listDictionaryChildren.output.children, description: "查询到的子节点列表" }
+          - { id: offset, value: params.offset, description: "分页偏移" }
+          - { id: limit, value: params.limit, description: "分页大小" }
+        output:
+          - { id: page, type: biz.services.dictionary.schemas.DictionaryPage, description: "子节点分页结果" }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        goto: $end
+    used_by:
+      - biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get
+
+  - id: Get
+    summary: "按编码读取字典节点"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: code, type: _types.basics.string, description: "编码", validation: "不得为 null；必须为非空字符串并满足对应业务格式、长度与字符集约束；校验逻辑：编码。" }
+    returns:
+      - { id: dictionary, type: data.entities.dictionary, value: biz.services.dictionary.services.Get.steps.getDictionary.output.dictionary, nullable: true, description: "dictionary 返回值" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: getDictionary
+        summary: "调用 data.queries.dictionary.queries.GetDictionary"
+        kind: query
+        input:
+          - { id: code, value: params.code, description: "字典编码" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, description: "字典节点；不存在时为 null", nullable: true }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryCodeTaken, sources: [ data.queries.dictionary.queries.GetDictionary ] }
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        query: { ref: data.queries.dictionary.queries.GetDictionary, tx: none }
+        goto: check
+      - id: check
+        summary: "软删行按不存在处理"
+        kind: logic
+        input:
+          - { id: dictionary, value: biz.services.dictionary.services.Get.steps.getDictionary.output.dictionary, description: "查询到的字典节点" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryNotFound, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        goto: $end
+    used_by:
+      - biz.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
+
+  - id: GetByID
+    summary: "按 ID 读取字典节点"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+    returns:
+      - { id: dictionary, type: data.entities.dictionary, value: biz.services.dictionary.services.GetByID.steps.getDictionary.output.dictionary, nullable: true, description: "dictionary 返回值" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: getDictionary
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "字典 ID" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, description: "字典节点；不存在时为 null", nullable: true }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: none }
+        goto: check
+      - id: check
+        summary: "软删行按不存在处理"
+        kind: logic
+        input:
+          - { id: dictionary, value: biz.services.dictionary.services.GetByID.steps.getDictionary.output.dictionary, description: "查询到的字典节点" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryNotFound, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        goto: $end
+    used_by:
+      - biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
+
+  - id: Create
+    summary: "创建字典节点"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: input, type: biz.services.dictionary.schemas.CreateDictionaryInput, description: "服务入参", validation: "不得为 null；必须按 biz.services.dictionary.schemas.CreateDictionaryInput（CreateDictionaryInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
+    returns:
+      - { id: dictionary, type: data.entities.dictionary, value: biz.services.dictionary.services.Create.steps.createDictionary.output.dictionary, description: "dictionary 返回值" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: newId
+        summary: "生成新字典 ID"
+        kind: logic
+        input: [ ]
+        output:
+          - { id: id, type: _types.customs.Id, description: "新字典 ID" }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.dictionary_write_state
+        goto: statusEnabled
+      - id: statusEnabled
+        summary: "确定创建后的初始状态 enabled"
+        kind: logic
+        input: [ ]
+        output:
+          - { id: status, type: data.enums.common.enums.DictionaryStatus, description: "初始状态 enabled" }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.dictionary_write_state
+        goto: validate
+      - id: validate
+        summary: "校验 code/name/color"
+        kind: logic
+        input:
+          - { id: code, value: params.input.code, description: "字典编码" }
+          - { id: name, value: params.input.name, description: "展示名" }
+          - { id: color, value: params.input.color, description: "展示颜色" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryInvalid, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.code_format
+          - biz.services.dictionary.rules.color_format
+          - biz.services.dictionary.rules.name_length
+        goto: existsCode
+      - id: existsCode
+        summary: "调用 data.queries.dictionary.queries.ExistsDictionaryCode"
+        kind: query
+        input:
+          - { id: code, value: params.input.code, description: "待创建字典编码" }
+        output:
+          - { id: exists, type: _types.basics.boolean }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryCodeTaken, sources: [ data.queries.dictionary.queries.ExistsDictionaryCode ] }
+        rules:
+          - biz.services.dictionary.rules.code_format
+        query: { ref: data.queries.dictionary.queries.ExistsDictionaryCode, tx: write }
+        goto: checkCode
+      - id: checkCode
+        summary: "编码已占用时拒绝创建"
+        kind: logic
+        input:
+          - { id: exists, value: biz.services.dictionary.services.Create.steps.existsCode.output.exists, description: "编码是否已被占用" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryCodeTaken, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.code_format
+        goto: parentBranch
+      - id: parentBranch
+        summary: "无父节点时直接创建；有父节点时先读取"
+        kind: when
+        input:
+          - { id: parentID, value: params.input.parent_id, description: "父节点 ID" }
+        output: [ ]
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.dictionary_input_format
+        when:
+          - { inputs: [ parentID ], description: "未指定父节点（根节点）时走该分支", goto: createDictionary }
+        goto: loadParent
+      - id: loadParent
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID"
+        kind: query
+        input:
+          - { id: id, value: params.input.parent_id, description: "父节点 ID" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, description: "父节点；不存在时为 null", nullable: true }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.move_target_format
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: none }
+        goto: checkParent
+      - id: checkParent
+        summary: "父节点不存在或已软删时拒绝创建"
+        kind: logic
+        input:
+          - { id: parent, value: biz.services.dictionary.services.Create.steps.loadParent.output.dictionary, description: "父节点" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryParentInvalid, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.dictionary_input_format
+        goto: createDictionary
+      - id: createDictionary
+        summary: "调用 data.queries.dictionary.queries.CreateDictionary"
+        kind: query
+        input:
+          - { id: id, value: biz.services.dictionary.services.Create.steps.newId.output.id, description: "新字典 ID" }
+          - { id: parentID, value: params.input.parent_id, description: "父节点 ID；顶级为 null" }
+          - { id: code, value: params.input.code, description: "字典编码" }
+          - { id: name, value: params.input.name, description: "展示名" }
+          - { id: color, value: params.input.color, description: "展示颜色" }
+          - { id: sort, value: params.input.sort, description: "排序" }
+          - { id: remark, value: params.input.remark, description: "备注" }
+          - { id: extra, value: params.input.extra, description: "扩展元数据" }
+          - { id: status, value: biz.services.dictionary.services.Create.steps.statusEnabled.output.status, description: "初始状态 enabled" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryCodeTaken, sources: [ data.queries.dictionary.queries.CreateDictionary ] }
+          - { error: plug.errors.common.errors.DictionaryInvalid, sources: [ data.queries.dictionary.queries.CreateDictionary ] }
+          - { error: plug.errors.common.errors.DictionaryParentInvalid, sources: [ data.queries.dictionary.queries.CreateDictionary ] }
+        rules:
+          - biz.services.dictionary.rules.dictionary_input_format
+        lifecycles:
+          - biz.lifecycles.dictionary.create
+        query: { ref: data.queries.dictionary.queries.CreateDictionary, tx: close }
+        goto: $end
+    used_by:
+      - biz.protocols.http.dictionary.paths.admin.v1.dictionary.post
+
+  - id: Update
+    summary: "更新字典展示字段"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: input, type: biz.services.dictionary.schemas.UpdateDictionaryInput, description: "服务入参", validation: "不得为 null；必须按 biz.services.dictionary.schemas.UpdateDictionaryInput（UpdateDictionaryInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
+    returns:
+      - { id: dictionary, type: data.entities.dictionary, value: biz.services.dictionary.services.Update.steps.updateDictionary.output.dictionary, description: "dictionary 返回值" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: getDictionary
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "字典 ID" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, description: "当前字典；不存在时为 null", nullable: true }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: write }
+        goto: check
+      - id: check
+        summary: "不存在或已软删时按不存在处理"
+        kind: logic
+        input:
+          - { id: dictionary, value: biz.services.dictionary.services.Update.steps.getDictionary.output.dictionary, description: "当前字典" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryNotFound, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        goto: validate
+      - id: validate
+        summary: "校验 name/color"
+        kind: logic
+        input:
+          - { id: name, value: params.input.name, description: "展示名" }
+          - { id: color, value: params.input.color, description: "展示颜色" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryInvalid, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.color_format
+          - biz.services.dictionary.rules.name_length
+        goto: updateDictionary
+      - id: updateDictionary
+        summary: "调用 data.queries.dictionary.queries.UpdateDictionary"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "字典 ID" }
+          - { id: name, value: params.input.name, description: "展示名" }
+          - { id: color, value: params.input.color, description: "展示颜色" }
+          - { id: sort, value: params.input.sort, description: "排序" }
+          - { id: remark, value: params.input.remark, description: "备注" }
+          - { id: extra, value: params.input.extra, description: "扩展元数据" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryInvalid, sources: [ data.queries.dictionary.queries.UpdateDictionary ] }
+        rules:
+          - biz.services.dictionary.rules.dictionary_input_format
+        query: { ref: data.queries.dictionary.queries.UpdateDictionary, tx: close }
+        goto: $end
+    used_by:
+      - biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put
+
+  - id: SetStatus
+    summary: "启用或停用字典"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: input, type: biz.services.dictionary.schemas.SetDictionaryStatusInput, description: "服务入参", validation: "不得为 null；必须按 biz.services.dictionary.schemas.SetDictionaryStatusInput（SetDictionaryStatusInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
+    returns:
+      - { id: dictionary, type: data.entities.dictionary, value: biz.services.dictionary.services.SetStatus.steps.setDictionaryStatus.output.dictionary, description: "dictionary 返回值" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: getDictionary
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "字典 ID" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, description: "当前字典；不存在时为 null", nullable: true }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: write }
+        goto: check
+      - id: check
+        summary: "不存在或已软删时按不存在处理"
+        kind: logic
+        input:
+          - { id: dictionary, value: biz.services.dictionary.services.SetStatus.steps.getDictionary.output.dictionary, description: "当前字典" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryNotFound, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        goto: validate
+      - id: validate
+        summary: "只允许启停，不允许通过 set_status 软删"
+        kind: logic
+        input:
+          - { id: status, value: params.input.status, description: "目标状态" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryIllegalTransition, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.status_transition
+        goto: setDictionaryStatus
+      - id: setDictionaryStatus
+        summary: "调用 data.queries.dictionary.queries.SetDictionaryStatus"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "字典 ID" }
+          - { id: status, value: params.input.status, description: "目标状态" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryIllegalTransition, sources: [ data.queries.dictionary.queries.SetDictionaryStatus ] }
+        rules:
+          - biz.services.dictionary.rules.status_transition
+        lifecycles:
+          - biz.lifecycles.dictionary.transitions.enable
+          - biz.lifecycles.dictionary.transitions.disable
+          - biz.lifecycles.dictionary.gates.from_disabled_enabled
+        query: { ref: data.queries.dictionary.queries.SetDictionaryStatus, tx: close }
+        goto: $end
+    used_by:
+      - biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
+
+  - id: Delete
+    summary: "软删字典"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+    returns:
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: getDictionary
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "字典 ID" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, description: "当前字典；不存在时为 null", nullable: true }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: write }
+        goto: check
+      - id: check
+        summary: "不存在或已软删时按不存在处理"
+        kind: logic
+        input:
+          - { id: dictionary, value: biz.services.dictionary.services.Delete.steps.getDictionary.output.dictionary, description: "当前字典" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryNotFound, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        goto: existsChildren
+      - id: existsChildren
+        summary: "调用 data.queries.dictionary.queries.ExistsDictionaryChildren"
+        kind: query
+        input:
+          - { id: parentID, value: params.id, description: "字典 ID" }
+        output:
+          - { id: exists, type: _types.basics.boolean }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.delete_has_children
+        query: { ref: data.queries.dictionary.queries.ExistsDictionaryChildren, tx: write }
+        goto: checkChildren
+      - id: checkChildren
+        summary: "存在子节点时拒绝软删"
+        kind: logic
+        input:
+          - { id: exists, value: biz.services.dictionary.services.Delete.steps.existsChildren.output.exists, description: "是否存在子节点" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryHasChildren, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.delete_has_children
+        goto: statusDeleted
+      - id: statusDeleted
+        summary: "确定软删后的目标状态 deleted"
+        kind: logic
+        input: [ ]
+        output:
+          - { id: status, type: data.enums.common.enums.DictionaryStatus, description: "目标状态 deleted" }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.dictionary_write_state
+        goto: softDeleteDictionary
+      - id: softDeleteDictionary
+        summary: "调用 data.queries.dictionary.queries.SoftDeleteDictionary"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "字典 ID" }
+          - { id: status, value: biz.services.dictionary.services.Delete.steps.statusDeleted.output.status, description: "目标状态 deleted" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryHasChildren, sources: [ data.queries.dictionary.queries.SoftDeleteDictionary ] }
+        rules:
+          - biz.services.dictionary.rules.dictionary_write_state
+        lifecycles:
+          - biz.lifecycles.dictionary.destroy
+          - biz.lifecycles.dictionary.gates.from_disabled_enabled
+        query: { ref: data.queries.dictionary.queries.SoftDeleteDictionary, tx: close }
+        goto: $end
+    used_by:
+      - biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete
+
+  - id: Move
+    summary: "移动字典节点"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: id, type: _types.customs.Id, description: "资源 ID", validation: "不得为 null；必须为非空且格式合法的 ID，并校验对应记录存在且归属正确；校验逻辑：资源 ID。" }
+      - { id: input, type: biz.services.dictionary.schemas.MoveDictionaryInput, description: "服务入参", validation: "不得为 null；必须按 biz.services.dictionary.schemas.MoveDictionaryInput（MoveDictionaryInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
+    returns:
+      - { id: dictionary, type: data.entities.dictionary, value: biz.services.dictionary.services.Move.steps.moveDictionary.output.dictionary, description: "dictionary 返回值" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: getDictionary
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "字典 ID" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, description: "当前字典；不存在时为 null", nullable: true }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: write }
+        goto: check
+      - id: check
+        summary: "不存在或已软删时按不存在处理"
+        kind: logic
+        input:
+          - { id: dictionary, value: biz.services.dictionary.services.Move.steps.getDictionary.output.dictionary, description: "当前字典" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryNotFound, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.visible_only
+        goto: parentBranch
+      - id: parentBranch
+        summary: "无父节点时移到顶级；有父节点时先读取"
+        kind: when
+        input:
+          - { id: parentID, value: params.input.parent_id, description: "新父节点 ID；null 表示顶级" }
+        output: [ ]
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.move_acyclic
+        when:
+          - { inputs: [ parentID ], description: "未指定父节点（根节点）时走该分支", goto: moveDictionary }
+        goto: loadParent
+      - id: loadParent
+        summary: "调用 data.queries.dictionary.queries.GetDictionaryByID 读取新父节点"
+        kind: query
+        input:
+          - { id: id, value: params.input.parent_id, description: "新父节点 ID" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, description: "新父节点；不存在时为 null", nullable: true }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.move_target_format
+        query: { ref: data.queries.dictionary.queries.GetDictionaryByID, tx: write }
+        goto: checkParent
+      - id: checkParent
+        summary: "新父节点必须存在且未软删"
+        kind: logic
+        input:
+          - { id: parent, value: biz.services.dictionary.services.Move.steps.loadParent.output.dictionary, description: "新父节点" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryParentInvalid, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.move_target_format
+        goto: validateCycle
+      - id: validateCycle
+        summary: "拒绝移动到自身或后代，避免环"
+        kind: logic
+        input:
+          - { id: id, value: params.id, description: "待移动节点 ID" }
+          - { id: parentID, value: params.input.parent_id, description: "新父节点 ID" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryParentInvalid, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.move_acyclic
+        goto: moveDictionary
+      - id: moveDictionary
+        summary: "调用 data.queries.dictionary.queries.MoveDictionary"
+        kind: query
+        input:
+          - { id: id, value: params.id, description: "待移动节点 ID" }
+          - { id: parentID, value: params.input.parent_id, description: "新父节点 ID；null 表示顶级" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryParentInvalid, sources: [ data.queries.dictionary.queries.MoveDictionary ] }
+        rules:
+          - biz.services.dictionary.rules.move_acyclic
+        query: { ref: data.queries.dictionary.queries.MoveDictionary, tx: close }
+        goto: $end
+    used_by:
+      - biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
+
+  - id: Import
+    summary: "批量导入字典"
+    kind: protocol
+    params:
+      - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
+      - { id: input, type: biz.services.dictionary.schemas.DictionaryImportInput, description: "服务入参", validation: "不得为 null；必须按 biz.services.dictionary.schemas.DictionaryImportInput（DictionaryImportInput）的字段定义校验全部必填、类型、长度、格式与枚举约束，任何缺失或非法值都拒绝。" }
+    returns:
+      - { id: result, type: biz.services.dictionary.schemas.ImportResult, value: biz.services.dictionary.services.Import.steps.buildResult.output.result, description: "执行结果" }
+      - { id: err, type: error, value: "*", description: "错误" }
+    steps:
+      - id: validateImport
+        summary: "校验 items 是合法的字典项数组"
+        kind: logic
+        input:
+          - { id: items, value: params.input.items, description: "字典项数组" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryInvalid, sources: [ self ] }
+        rules:
+          - biz.services.dictionary.rules.import_codes_unique
+        goto: bulkCreateDictionaries
+      - id: bulkCreateDictionaries
+        summary: "调用 data.queries.dictionary.queries.BulkCreateDictionaries"
+        kind: query
+        input:
+          - { id: items, value: params.input.items, description: "字典项数组" }
+        output:
+          - { id: affectedRows, type: _types.basics.integer.32 }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryCodeTaken, sources: [ data.queries.dictionary.queries.BulkCreateDictionaries ] }
+          - { error: plug.errors.common.errors.DictionaryInvalid, sources: [ data.queries.dictionary.queries.BulkCreateDictionaries ] }
+          - { error: plug.errors.common.errors.DictionaryParentInvalid, sources: [ data.queries.dictionary.queries.BulkCreateDictionaries ] }
+        rules:
+          - biz.services.dictionary.rules.import_codes_unique
+        query: { ref: data.queries.dictionary.queries.BulkCreateDictionaries, tx: none }
+        goto: buildResult
+      - id: buildResult
+        summary: "把写入行数包装成导入结果"
+        kind: logic
+        input:
+          - { id: affectedRows, value: biz.services.dictionary.services.Import.steps.bulkCreateDictionaries.output.affectedRows, description: "写入行数" }
+        output:
+          - { id: result, type: biz.services.dictionary.schemas.ImportResult, description: "导入结果" }
+        errors: [ ]
+        rules:
+          - biz.services.dictionary.rules.dictionary_write_state
+        goto: $end
+    used_by:
+      - biz.protocols.http.dictionary.paths.admin.v1.dictionary/import.post
+
+rules:
+  - id: code_format
+    summary: "code 只允许小写字母、数字和下划线，且以字母开头"
+    used_by:
+      - biz.services.dictionary.services.Create.steps.checkCode
+      - biz.services.dictionary.services.Create.steps.existsCode
+      - biz.services.dictionary.services.Create.steps.validate
+  - id: color_format
+    summary: "color 为 #RRGGBB；为空表示使用默认样式"
+    used_by:
+      - biz.services.dictionary.services.Create.steps.validate
+      - biz.services.dictionary.services.Update.steps.validate
+  - id: delete_has_children
+    summary: "存在子节点的字典不可删除"
+    used_by:
+      - biz.services.dictionary.services.Delete.steps.checkChildren
+      - biz.services.dictionary.services.Delete.steps.existsChildren
+  - id: dictionary_input_format
+    summary: "字典编码、名称、颜色与排序必须合法"
+    used_by:
+      - biz.services.dictionary.services.Create.steps.checkParent
+      - biz.services.dictionary.services.Create.steps.createDictionary
+      - biz.services.dictionary.services.Create.steps.parentBranch
+      - biz.services.dictionary.services.Update.steps.updateDictionary
+  - id: import_codes_unique
+    summary: "批量导入的字典编码不可重复"
+    used_by:
+      - biz.services.dictionary.services.Import.steps.bulkCreateDictionaries
+      - biz.services.dictionary.services.Import.steps.validateImport
+  - id: move_acyclic
+    summary: "字典不能移动到自身或其后代节点"
+    used_by:
+      - biz.services.dictionary.services.Move.steps.moveDictionary
+      - biz.services.dictionary.services.Move.steps.parentBranch
+      - biz.services.dictionary.services.Move.steps.validateCycle
+  - id: move_target_format
+    summary: "字典 ID 与父节点 ID 必须合法"
+    used_by:
+      - biz.services.dictionary.services.Create.steps.loadParent
+      - biz.services.dictionary.services.Move.steps.checkParent
+      - biz.services.dictionary.services.Move.steps.loadParent
+  - id: name_length
+    summary: "name 长度 1–100"
+    used_by:
+      - biz.services.dictionary.services.Create.steps.validate
+      - biz.services.dictionary.services.Update.steps.validate
+  - id: status_transition
+    summary: "字典状态必须发生实际变化"
+    used_by:
+      - biz.services.dictionary.services.SetStatus.steps.setDictionaryStatus
+      - biz.services.dictionary.services.SetStatus.steps.validate
+  - id: visible_only
+    summary: "字典读取只返回未删除记录"
+    used_by:
+      - biz.services.dictionary.services.Delete.steps.check
+      - biz.services.dictionary.services.Delete.steps.getDictionary
+      - biz.services.dictionary.services.Get.steps.check
+      - biz.services.dictionary.services.Get.steps.getDictionary
+      - biz.services.dictionary.services.GetByID.steps.check
+      - biz.services.dictionary.services.GetByID.steps.getDictionary
+      - biz.services.dictionary.services.ListChildren.steps.listDictionaryChildren
+      - biz.services.dictionary.services.ListChildren.steps.paginate
+      - biz.services.dictionary.services.ListRoots.steps.listRootDictionaries
+      - biz.services.dictionary.services.ListRoots.steps.paginate
+      - biz.services.dictionary.services.Move.steps.check
+      - biz.services.dictionary.services.Move.steps.getDictionary
+      - biz.services.dictionary.services.SetStatus.steps.check
+      - biz.services.dictionary.services.SetStatus.steps.getDictionary
+      - biz.services.dictionary.services.Update.steps.check
+      - biz.services.dictionary.services.Update.steps.getDictionary
+  - id: dictionary_write_state
+    summary: "字典 ID、创建初始状态 enabled、软删目标状态 deleted 与导入实际写入行数由服务端确定；写操作只能修改未删除记录。"
+    used_by:
+      - biz.services.dictionary.services.Create.steps.newId
+      - biz.services.dictionary.services.Create.steps.statusEnabled
+      - biz.services.dictionary.services.Delete.steps.softDeleteDictionary
+      - biz.services.dictionary.services.Delete.steps.statusDeleted
+      - biz.services.dictionary.services.Import.steps.buildResult

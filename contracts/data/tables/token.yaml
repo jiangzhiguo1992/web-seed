@@ -2,13 +2,13 @@
 
 id: data.tables.token
 summary: "令牌表"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
   - "access_token_hash / refresh_token_hash 只存哈希，不存原文"
   - "token 原文只在 /auth/login、/auth/refresh 的签发响应中返回一次；不落库、不写日志"
-  - "access_token_hash 用于 cap.services.token.services.Verify 校验 JWT 吊销状态；JWT 原文不落库"
+  - "access_token_hash 用于 biz.services.token.services.Verify 校验 JWT 吊销状态；JWT 原文不落库"
 
 table:
   name: token
@@ -93,7 +93,7 @@ constraints:
   - id: ck_token_status
     description: "status 只能取值 0、1、2（有效/已吊销/已过期）"
     columns: [ status ]
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.token.queries.CreateToken
       - data.queries.token.queries.ExpireTokens
@@ -103,7 +103,7 @@ constraints:
   - id: ck_token_expire_order
     description: "refresh_expire_at 必须晚于 access_expire_at"
     columns: [ refresh_expire_at, access_expire_at ]
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.token.queries.CreateToken
       - data.queries.token.queries.DeleteExpiredTokens
@@ -111,7 +111,7 @@ constraints:
   - id: ck_token_revoked_consistent
     description: "status 为 revoked（1）当且仅当 revoked_at 非空"
     columns: [ status, revoked_at ]
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.token.queries.ExpireTokens
       - data.queries.token.queries.RevokeToken
@@ -120,7 +120,7 @@ constraints:
   - id: ck_token_revoke_reason_consistent
     description: "status 为 revoked（1）当且仅当 revoke_reason 非空"
     columns: [ status, revoke_reason ]
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.token.queries.ExpireTokens
       - data.queries.token.queries.RevokeToken
@@ -129,7 +129,7 @@ constraints:
   - id: ck_token_replaced_by_self
     description: "replaced_by_id 为空或不能等于 id 自身"
     columns: [ replaced_by_id, id ]
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.token.queries.CreateToken
       - data.queries.token.queries.RevokeToken
@@ -139,7 +139,7 @@ indexes:
     columns: [ access_token_hash ]
     comment: "访问令牌哈希全局唯一查找"
     unique: true
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.token.queries.CreateToken
       - data.queries.token.queries.GetTokenByAccess
@@ -148,7 +148,7 @@ indexes:
     columns: [ refresh_token_hash ]
     comment: "刷新令牌哈希全局唯一查找"
     unique: true
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.token.queries.CreateToken
       - data.queries.token.queries.GetTokenByRefresh

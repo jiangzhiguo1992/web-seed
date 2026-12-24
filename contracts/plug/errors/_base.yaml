@@ -1,0 +1,105 @@
+# 跨模块通用错误码：所有模块共享的协议基线，不属于任何业务模块。
+
+id: plug.errors.base
+summary: "跨模块通用错误码（协议基线）"
+schema_version: 1
+stability: draft
+do_not:
+  - "只放所有模块共享的协议基线错误；业务错误归对应模块"
+  - "base 文件不写 owner_module"
+
+errors:
+  - id: CommonBadRequest
+    kind: wire
+    i18n: plug.i18n.base.strings.BadRequest
+    used_by:
+      - { id: plug.protocol.http.middleware, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+
+  - id: CommonUnauthorized
+    kind: wire
+    i18n: plug.i18n.base.strings.Unauthorized
+    used_by:
+      - { id: plug.protocol.http.middleware, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+
+  - id: CommonForbidden
+    kind: wire
+    i18n: plug.i18n.base.strings.Forbidden
+    used_by:
+      - { id: biz.services.account, count: 2 }
+      - { id: plug.protocol.http.middleware, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.account, count: 5 }
+      - { id: view.pages.account_detail, count: 3 }
+      - { id: view.pages.account_security, count: 1 }
+
+  - id: CommonNotFound
+    kind: wire
+    i18n: plug.i18n.base.strings.NotFound
+    used_by:
+      - { id: plug.protocol.http.response, count: 1 }
+
+  - id: CommonConflict
+    kind: wire
+    i18n: plug.i18n.base.strings.Conflict
+    used_by:
+      - { id: plug.protocol.http.response, count: 1 }
+
+  - id: CommonRateLimited
+    kind: wire
+    i18n: plug.i18n.base.strings.RateLimited
+    used_by:
+      - { id: plug.protocol.http.middleware, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+
+  - id: CommonInternal
+    kind: wire
+    i18n: plug.i18n.base.strings.Internal
+    used_by:
+      - { id: biz.protocols.external.huawei_sms, count: 10 }
+      - { id: biz.services.account, count: 2 }
+      - { id: biz.services.auth, count: 16 }
+      - { id: biz.services.token, count: 3 }
+      - { id: biz.services.verification, count: 9 }
+      - { id: plug.protocol.http.middleware, count: 1 }
+      - { id: plug.protocol.http.response, count: 3 }
+      - { id: view.flows.account, count: 1 }
+      - { id: view.flows.auth, count: 13 }
+
+  - id: CommonLoopExhausted
+    kind: wire
+    i18n: plug.i18n.base.strings.LoopExhausted
+    used_by:
+      - { id: plug.protocol.http.response, count: 1 }
+
+  - id: CommonUnavailable
+    kind: wire
+    i18n: plug.i18n.base.strings.Unavailable
+    used_by:
+      - { id: plug.protocol.http.response, count: 2 }
+
+  - id: CommonPayloadTooLarge
+    kind: wire
+    i18n: plug.i18n.base.strings.PayloadTooLarge
+    used_by:
+      - { id: plug.protocol.http.middleware, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+
+  - id: CommonUnsupportedMediaType
+    kind: wire
+    i18n: plug.i18n.base.strings.UnsupportedMediaType
+    used_by:
+      - { id: plug.protocol.http.response, count: 1 }
+
+  - id: CommonGone
+    kind: wire
+    i18n: plug.i18n.base.strings.Gone
+    used_by:
+      - { id: plug.protocol.http.response, count: 1 }
+
+  - id: CommonMethodNotAllowed
+    kind: wire
+    i18n: plug.i18n.base.strings.MethodNotAllowed
+    used_by:
+      - { id: plug.protocol.http.response, count: 1 }

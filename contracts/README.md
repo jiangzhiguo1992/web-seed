@@ -57,7 +57,7 @@
 
 `generated` 只给被现有 `make gen-*` 消费并产出受检产物的类型（DDL、OpenAPI、errors、
 HTTP components）；只由 checker 校验、没有生成器消费的契约（queries、lifecycles、
-pages、platform.rbac）标 `tested`。`tested` gate 对声明了 `_meta.rules` 的类型要求测试文件
+pages、plug.rbac）标 `tested`。`tested` gate 对声明了 `_meta.rules` 的类型要求测试文件
 至少断言一条该类型规则；没有 `_meta.rules` 的类型只校验测试文件存在。
 
 **没有 `enforcement` 声明的文件不算契约。**
@@ -67,7 +67,7 @@ pages、platform.rbac）标 `tested`。`tested` gate 对声明了 `_meta.rules` 
 | 契约 + 闸门能保证 | 契约无法保证 | 靠什么补 |
 |---|---|---|
 | 接口形状不漂移 | 字段语义是否被正确理解 | `docs/reference/glossary.md` + review |
-| 状态转换穷举 | 业务规则是否被正确实现 | `features/flows` 的可执行用例 |
+| 状态转换穷举 | 业务规则是否被正确实现 | `view/flows` 的可执行用例 |
 | 表结构与迁移一致 | 事务边界与并发是否正确 | 集成测试 + race |
 | 前后端类型一致 | 性能是否退化 | 基准测试 |
 | 枚举、权限、错误码一致 | 契约本身是否写错 | review + 真实用例回归 |
@@ -102,7 +102,7 @@ contracts/
 │   ├── types.yaml            #   单例：项目级值类型词汇（type + 固定参数）
 │   └── migrations/           #   迁移策略契约（占位；生成 SQL 在 apps/api/migrations）
 │
-├── capabilities/             # ② 能力层：services + lifecycles + queues/crons + protocols
+├── biz/             # ② 能力层：services + lifecycles + queues/crons + protocols
 │   ├── services/<module>.yaml #   服务：services + schemas（interface 名由 owner_module + file 派生）
 │   ├── lifecycles/<dimension>.yaml # 状态机生命周期：subjects(entity+field)、states、create/destroy/transitions，锚到 service step
 │   ├── queues.yaml               #   消息队列：event 广播 / command 点对点，不按模块拆分
@@ -115,13 +115,13 @@ contracts/
 │       ├── rpc/               #   占位：协议契约待设计
 │       └── graphql/           #   占位：协议契约待设计
 │
-├── features/                 # ③ 功能契约（面向用户）
+├── view/                 # ③ 功能契约（面向用户）
 │   ├── routes.yaml           #   路由、菜单、布局
 │   ├── pages/<page>.yaml     #   页面：info、ui（widget/字段）、sources、actions
 │   ├── widgets.yaml          #   全局 widget 使用注册（页面引用 → widget/pages/variants）
 │   └── flows/<flow>.yaml     #   operation 的 input/output/steps（每步 rules、params.validation） + 分层规则
 │
-├── platform/                 # ⑤ 平台契约（工程约束）
+├── plug/                 # ⑤ 平台契约（工程约束）
 │   ├── inits.yaml            #   系统启动编排：后端初始化方法 + 前端 client 方法 map
 │   ├── env.yaml              #   环境清单与部署配置（域名、连接串、密钥占位、安全开关）
 │   ├── logs.yaml             #   实现层日志字段切面（queries / services / protocols / flows / actions）
@@ -149,9 +149,9 @@ contracts/
 |---|---|
 | `_meta/README.md` | 写 / 改任何契约字段前 |
 | `data/README.md` | 加表 / 写查询前 |
-| `capabilities/README.md` | 加 API / 生命周期 / 异步任务 / 跨模块 service 前 |
-| `features/README.md` | 改页面 / 流程 / 规则前 |
-| `platform/README.md` | 改错误码 / 权限 / 配置 / 观测约定前 |
+| `biz/README.md` | 加 API / 生命周期 / 异步任务 / 跨模块 service 前 |
+| `view/README.md` | 改页面 / 流程 / 规则前 |
+| `plug/README.md` | 改错误码 / 权限 / 配置 / 观测约定前 |
 
 ---
 
@@ -166,13 +166,13 @@ contracts/
 | 组 | 示例 |
 |---|---|
 | data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.AccountStatus`、`data.queries.account.queries.GetAccount`、`data.storage`、`data.tables.base` |
-| capabilities | `cap.services.account.services.Get`、`cap.lifecycles.account`、`cap.crons.crons.PurgeExpired`、`feature.flows.account.rules.number_format`、`cap.queues.queues.TokenIssued`、`cap.routes`、`cap.protocols.http.account.paths.admin.v1.account.post` |
-| features | `feature.routes.admin.account_list`、`feature.pages.account_list` |
-| platform | `platform.errors.account.errors.AccountNotFound`、`platform.rbac.permissions.accountRead`、`platform.rbac.permissions.accountCreate` |
+| biz | `biz.services.account.services.Get`、`biz.lifecycles.account`、`biz.crons.crons.PurgeExpired`、`view.flows.account.rules.number_format`、`biz.queues.queues.TokenIssued`、`biz.routes`、`biz.protocols.http.account.paths.admin.v1.account.post` |
+| view | `view.routes.admin.account_list`、`view.pages.account_list` |
+| plug | `plug.errors.account.errors.AccountNotFound`、`plug.rbac.permissions.accountRead`、`plug.rbac.permissions.accountCreate` |
 
 规则：
 
-- 只用小写、数字、下划线、点分隔；`feature.routes.<client>` 的 client 段允许连字符（取 platform.registry.clients.<client> 中已登记的 client 名）
+- 只用小写、数字、下划线、点分隔；`view.routes.<client>` 的 client 段允许连字符（取 plug.registry.clients.<client> 中已登记的 client 名）
 - **ID 一旦发布不可改名**；改名 = 新 ID + 旧 ID 标 `deprecated`
 - 跨文件引用一律写 ID，**禁止写文件路径**
 
@@ -184,68 +184,68 @@ contracts/
 | `data/tables/<file>.yaml` | `data.tables.<file>` | `data.tables.<file>.columns.<column>` / `data.tables.<file>.constraints.<name>` |
 | `data/queries/<scope>.yaml` | `data.queries.<scope>` | `data.queries.<scope>.queries.<id>`（id 显式） |
 | `data/enums/<module>.yaml` | `data.enums.<module>` | `data.enums.<module>.enums.<id>`（id 显式；跨文件全局唯一） |
-| `platform/rbac.yaml` | `platform.rbac` | `platform.rbac.permissions.<id>` |
-| `platform/errors/<module>.yaml` | `platform.errors.<module>` | `platform.errors.<module>.errors.<CODE>`（code 全局唯一，模块参与身份） |
+| `plug/rbac.yaml` | `plug.rbac` | `plug.rbac.permissions.<id>` |
+| `plug/errors/<module>.yaml` | `plug.errors.<module>` | `plug.errors.<module>.errors.<CODE>`（code 全局唯一，模块参与身份） |
 
-`platform.errors` 的项 ID 是 `platform.errors.<module>.errors.<CODE>`：文件 stem 即模块，code 归属由文件决定；文件 stem 必须与 `platform.registry.modules` 一一对应，`owner_module` 必须登记且等于 `platform.registry.modules.<stem>`。kind 为 `frontend | wire | backend`：wire 必须映射 HTTP code，backend 仅后端并经 `wire_mappings` 转换，frontend 为前端自产生错误。业务码的分配真相源是 `platform/protocol/http/response.yaml` 的 `codes.<module>.codes`，`errors` 登记每个 wire 错误的 `code / status`，status 来自 `status`。
+`plug.errors` 的项 ID 是 `plug.errors.<module>.errors.<CODE>`：文件 stem 即模块，code 归属由文件决定；文件 stem 必须与 `plug.registry.modules` 一一对应，`owner_module` 必须登记且等于 `plug.registry.modules.<stem>`。kind 为 `frontend | wire | backend`：wire 必须映射 HTTP code，backend 仅后端并经 `wire_mappings` 转换，frontend 为前端自产生错误。业务码的分配真相源是 `plug/protocol/http/response.yaml` 的 `codes.<module>.codes`，`errors` 登记每个 wire 错误的 `code / status`，status 来自 `status`。
 
-所有带 `owner_module` 的契约文件（capabilities / data / platform.errors / platform.i18n）都必须指向已登记模块；`cap.services` / `cap.lifecycles` / `cap.protocols.*` 与 data 的 queries/entities/tables/enums 还必须登记在 `platform.registry.modules.<module>` 的对应列表，`module-inventory` 双向校验。`feature.pages` / `feature.flows` / `cap.protocols.*` 的 `owner_client` 必须是已登记 client，并分别登记在 `platform.registry.clients.<client>.pages/flows/protocols`，`client-inventory` 双向校验；协议同时登记到 module 的 `protocols`。
+所有带 `owner_module` 的契约文件（biz / data / plug.errors / plug.i18n）都必须指向已登记模块；`biz.services` / `biz.lifecycles` / `biz.protocols.*` 与 data 的 queries/entities/tables/enums 还必须登记在 `plug.registry.modules.<module>` 的对应列表，`module-inventory` 双向校验。`view.pages` / `view.flows` / `biz.protocols.*` 的 `owner_client` 必须是已登记 client，并分别登记在 `plug.registry.clients.<client>.pages/flows/protocols`，`client-inventory` 双向校验；协议同时登记到 module 的 `protocols`。
 
 `data.storage` 是单例契约，但表/缓存/对象条目有 ID：`data.storage.tables.<engine>.<database>.<id>` / `data.storage.caches.<engine>.<key>` / `data.storage.objects.<engine>.<bucket>.<object>`；`tables/_base.yaml` 的 ID 固定为 `data.tables.base`，由 checker 写死识别。
 
 ### 3.2 唯一顺序：单向链
 
 ```
-feature ──> capabilities ──> data
+view ──> biz ──> data
               ├── services ──> data.queries
               ├── services ──> lifecycles / rules / queues
               ├── lifecycles ──> services（step 锚点）
               └── queues / crons ──> services
 
-platform.inits ──> services / crons（backend 方法）/ feature.flows operation（frontend 方法）
+plug.inits ──> services / crons（backend 方法）/ view.flows operation（frontend 方法）
 ```
 
-除 `platform.inits` 这个启动入口例外，契约依赖只有这一条链，**没有反向**。capabilities 内部允许 `services → lifecycles/rules/queues`（业务依据）；`lifecycles/rules` 允许引用 `data.entities.*` 作为业务主体，但禁止引用 `data.tables` / `data.queries` / `data.storage`。
+除 `plug.inits` 这个启动入口例外，契约依赖只有这一条链，**没有反向**。biz 内部允许 `services → lifecycles/rules/queues`（业务依据）；`lifecycles/rules` 允许引用 `data.entities.*` 作为业务主体，但禁止引用 `data.tables` / `data.queries` / `data.storage`。
 
 | 环节 | 职责 | 锚点写在哪 |
 |---|---|---|
-| feature | 定义用户功能 | 锚 `capabilities`（service / lifecycle / rule / event） |
-| capabilities | 实现 + 业务规格 | service 锚 `data`（steps → queries；写表由 query 反向推导）；service 锚 `lifecycles/rules/queues` |
+| view | 定义用户功能 | 锚 `biz`（service / lifecycle / rule / event） |
+| biz | 实现 + 业务规格 | service 锚 `data`（steps → queries；写表由 query 反向推导）；service 锚 `lifecycles/rules/queues` |
 | data | 持久化 | 无下游 |
 
 **所有跨层关系只在上游写一处**：
 
 | 边 | 写在 | 字段 |
 |---|---|---|
-| feature → capabilities | 页面契约 | `actions.steps[].operation`（flow operation）；`visible` / `enable` 守卫动作 |
-| capabilities/protocols → capabilities/services | protocol operation | `service` |
-| capabilities/services → capabilities/services | service steps | `kind: service` + `service` |
-| capabilities/services → features/flows | service steps | `kind: logic/when` + `rules` |
-| capabilities/services → capabilities/lifecycles | service steps | `lifecycles[]`（create/destroy/transitions.<id>） |
-| capabilities/lifecycles → capabilities/services | lifecycle action | `implemented_by`（由 step.lifecycles 生成） |
-| capabilities/services → capabilities/queues.yaml | service steps | `kind: queue` + `queue` |
-| capabilities/crons → capabilities/services | cron 声明 | `service` 只执行；`start_by` 至少一项，指向 `platform.inits.backend.<id>` 或外部 `kind: cron_start`；`stop_by` 回写外部 `cron_stop`，可为空 |
-| capabilities/queues.yaml + crons.yaml → capabilities/services | consumers/crons | `service` |
-| capabilities/services → data | service 契约 | `steps[].query` / query `errors` |
+| view → biz | 页面契约 | `actions.steps[].operation`（flow operation）；`visible` / `enable` 守卫动作 |
+| biz/protocols → biz/services | protocol operation | `service` |
+| biz/services → biz/services | service steps | `kind: service` + `service` |
+| biz/services → view/flows | service steps | `kind: logic/when` + `rules` |
+| biz/services → biz/lifecycles | service steps | `lifecycles[]`（create/destroy/transitions.<id>） |
+| biz/lifecycles → biz/services | lifecycle action | `implemented_by`（由 step.lifecycles 生成） |
+| biz/services → biz/queues.yaml | service steps | `kind: queue` + `queue` |
+| biz/crons → biz/services | cron 声明 | `service` 只执行；`start_by` 至少一项，指向 `plug.inits.backend.<id>` 或外部 `kind: cron_start`；`stop_by` 回写外部 `cron_stop`，可为空 |
+| biz/queues.yaml + crons.yaml → biz/services | consumers/crons | `service` |
+| biz/services → data | service 契约 | `steps[].query` / query `errors` |
 | data.queries → data.tables | 查询项 | `tables`（kind/columns）/ `crud` / `index_ref` / `constraints` / `caches` / `archive` |
 | data.entities → data.tables | 实体 | `model.tables` / `source.column` / `type` + `source.join.from/to` |
 | data.tables → 上游（反向） | 表文件 | `table.entities` / `table.references` / `table.referenced_by` / `table.queries`（生成物，checker 校验） |
 | data.entities → 上游（反向） | 实体文件 | `model.includes` / `model.included_by`（`{field, entity, cardinality}` 生成物）/ `model.queries`（生成物） |
-| data.queries → 上游（反向） | 查询项 | `used_by`（生成物，指向 `cap.services.*`，不得为空） |
+| data.queries → 上游（反向） | 查询项 | `used_by`（生成物，指向 `biz.services.*`，不得为空） |
 
-### 3.2.1 capabilities 的业务规格引用
+### 3.2.1 biz 的业务规格引用
 
-capabilities 契约内部按业务主体引用 `rules` / `states` / `queues`，不再有 `business.*`：
+biz 契约内部按业务主体引用 `rules` / `states` / `queues`，不再有 `business.*`：
 
 | 不要写 | 改写为 |
 |---|---|
 | `returns: data.entities.account` | `returns: data.entities.account` |
-| `emits: cap.queues.*` | 由 `queues[].emitted_by` 声明；service 的 `kind: queue` step 用单值 `queue` 引用 |
-| `service 条目声明 preconditions` | 由 `feature.flows.*.implemented_by` 声明；service 的 `kind: logic/when` step 用 `rules` 引用规则 |
+| `emits: biz.queues.*` | 由 `queues[].emitted_by` 声明；service 的 `kind: queue` step 用单值 `queue` 引用 |
+| `service 条目声明 preconditions` | 由 `view.flows.*.implemented_by` 声明；service 的 `kind: logic/when` step 用 `rules` 引用规则 |
 
 理由：service 是规则的实现，**实现不反向声明"我实现了谁"**——那由 `implemented_by` / `emitted_by` 锚点。两处都写必然漂移。
 
-capabilities 内部允许 `services → lifecycles/rules/queues/crons`：`kind: logic/protocol` 的 `rules`、任意 kind 的 `lifecycles`、`kind: queue` / `kind: cron_start` / `kind: cron_stop` 的单值目标。`kind: protocol` 必须写 `cap.protocols.external.<file>.operations.<id>` 并指向已声明的外部协议 operation（契约类型 `cap.protocols.external`，目录 `contracts/capabilities/protocols/external/`）；`kind: cron_start` / `cron_stop` 是外部启停步骤，不得位于 handler service。这是同组内的业务依据，不是跨层引用。
+biz 内部允许 `services → lifecycles/rules/queues/crons`：`kind: logic/protocol` 的 `rules`、任意 kind 的 `lifecycles`、`kind: queue` / `kind: cron_start` / `kind: cron_stop` 的单值目标。`kind: protocol` 必须写 `biz.protocols.external.<file>.operations.<id>` 并指向已声明的外部协议 operation（契约类型 `biz.protocols.external`，目录 `contracts/biz/protocols/external/`）；`kind: cron_start` / `cron_stop` 是外部启停步骤，不得位于 handler service。这是同组内的业务依据，不是跨层引用。
 
 `lifecycles` / `rules` 允许引用 `data.entities.*` 作为业务主体（生命周期的 `subjects[].entity`、规则的实体），但禁止引用 `data.tables` / `data.queries` / `data.storage`。生命周期必须同时写 `subjects[].field`：一个契约描述一个状态机，`subjects[]` 可列出共享该状态机的多个实体状态字段（同枚举、同 `owner_module`）；同一 `(entity, field)` 只能被一份契约声明。`business.*` 已全部移除。
 
@@ -268,15 +268,15 @@ capabilities 内部允许 `services → lifecycles/rules/queues/crons`：`kind: 
 血缘**自动推导，不手写**：
 
 ```
-feature.pages.account_list
-  ├─ cap.protocols.http.account.list ─service→ cap.services.account.list
+view.pages.account_list
+  ├─ biz.protocols.http.account.list ─service→ biz.services.account.list
   │    └─ kind=logic → data.queries.account.queries.ListAccounts
-  └─ cap.protocols.http.account.paths.admin.v1.account.post ─service→ cap.services.account.create
+  └─ biz.protocols.http.account.paths.admin.v1.account.post ─service→ biz.services.account.create
        ├─ kind=logic → data.queries.account.queries.CreateAccount
-       └─ rules → feature.flows.account.rules.*
-            └─ implemented_by → cap.services.account.create
+       └─ rules → view.flows.account.rules.*
+            └─ implemented_by → biz.services.account.create
 
-cap.lifecycles.account ─subjects(status)→ data.entities.account ─table→ data.storage.tables.postgres.webseed.account
+biz.lifecycles.account ─subjects(status)→ data.entities.account ─table→ data.storage.tables.postgres.webseed.account
 ```
 
 ### 3.4 契约变更流程
@@ -358,13 +358,13 @@ table:
 |---|---|---|
 | `data/tables/*` | 一物理表一文件 | **不限** |
 | `data/entities/*` | 一逻辑实体一文件 | 150 |
-| `capabilities/services/*` | 一模块一文件（services + schemas；interface 名由 owner_module + file 派生） | 250 |
-| `capabilities/queues.yaml` / `crons.yaml` | 单文件，按触发源拆分 | 不限 |
-| `capabilities/protocols/http/*` | 一模块一文件；>15 接口按子域再拆 | 200 |
-| `capabilities/lifecycles/*` | 一个状态机一文件 | 150 |
-| `features/flows/*` | 一业务主体一 flow（operations + rules + steps） | 300 |
-| `features/pages/*` | 一页面一文件 | 150 |
-| `platform/**` | 一关注点一文件 | 150 |
+| `biz/services/*` | 一模块一文件（services + schemas；interface 名由 owner_module + file 派生） | 250 |
+| `biz/queues.yaml` / `crons.yaml` | 单文件，按触发源拆分 | 不限 |
+| `biz/protocols/http/*` | 一模块一文件；>15 接口按子域再拆 | 200 |
+| `biz/lifecycles/*` | 一个状态机一文件 | 150 |
+| `view/flows/*` | 一业务主体一 flow（operations + rules + steps） | 300 |
+| `view/pages/*` | 一页面一文件 | 150 |
+| `plug/**` | 一关注点一文件 | 150 |
 | `index.yaml` | 只放摘要 | 400 |
 | 各组 `README.md` | 规范正文（含图示与对照表） | 450 |
 
@@ -391,11 +391,11 @@ table:
 |---|---|---|---|
 | **类型级（可执行）** | `_meta/<type>.yaml` 的 `rules` | "所有表必须写 table.queries" | 机器校验 |
 | **类型级（指导）** | `<group>/README.md` 或 `<type>/_base.yaml` 的 `do_not` | "所有表不要手写 migrations" | 一处定义，全类继承 |
-| **组级** | `<group>/README.md` | "features 不引用 data"、"实体在 data 层" | 手写，稳定 |
+| **组级** | `<group>/README.md` | "view 不引用 data"、"实体在 data 层" | 手写，稳定 |
 | **实例级** | 契约正文 `do_not` | "account.status 使用 integer；枚举只在 entity"、"游标分页要有 tiebreaker" | 就近，只写本文件特有约束 |
 | **全局** | `index.yaml` 的 `global_notes` | "错误响应由生成器注入" | 跨文件坑，极少 |
 
-例外：`features/flows/*` 的 `rules` 是领域规则集正文，不是类型规则清单；除此以外具体契约禁止顶层 `rules`；嵌套的数据属性可以叫 `rules`，不视为契约规则。
+例外：`view/flows/*` 的 `rules` 是领域规则集正文，不是类型规则清单；除此以外具体契约禁止顶层 `rules`；嵌套的数据属性可以叫 `rules`，不视为契约规则。
 
 **不建目录级 index 汇总约束**，原因：
 
@@ -430,10 +430,10 @@ table:
 
 | 文件 | 来源 | 状态 |
 |---|---|---|
-| `errors.md` | `platform/errors/*.yaml` | ✅ `make gen-errors` |
-| `rbac.md` | `platform/rbac.yaml` | ✅ `make gen-rbac` |
+| `errors.md` | `plug/errors/*.yaml` | ✅ `make gen-errors` |
+| `rbac.md` | `plug/rbac.yaml` | ✅ `make gen-rbac` |
 | `data.md` | `data/tables/*.yaml` | ⬜ P2 |
-| `lineage.md` | `make gen-graph`（当前含 `platform.configs` 参数 `applies_to` 应用关系） | ✅ |
+| `lineage.md` | `make gen-graph`（当前含 `plug.configs` 参数 `applies_to` 应用关系） | ✅ |
 
 AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
@@ -443,14 +443,14 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
 | 产物 | 来源 | 消费者 | 生成 |
 |---|---|---|---|
-| `openapi/admin.yaml` | `capabilities/protocols/http/*.yaml` + `platform/protocol/http/{request,response,middleware}.yaml` + services/entities/enums/errors/queues | `gen_openapi_types`（读取 `apps/build/contracts/openapi/admin.yaml`）、`contract-compat`（临时生成）、oapi-codegen、Swagger UI/Scalar | `make gen-openapi` |
+| `openapi/admin.yaml` | `biz/protocols/http/*.yaml` + `plug/protocol/http/{request,response,middleware}.yaml` + services/entities/enums/errors/queues | `gen_openapi_types`（读取 `apps/build/contracts/openapi/admin.yaml`）、`contract-compat`（临时生成）、oapi-codegen、Swagger UI/Scalar | `make gen-openapi` |
 
 已删除的投影物：
 
 | 产物 | 原因 |
 |---|---|
-| `async/manifest.yaml` | 没有 worker 消费者；内容只是 ID/name/排序。worker 落地时再从 `cap.queues` / `cap.crons` 生成。 |
-| `features/flow-closure.yaml` | 没有代码消费者；属于人读视图，按需生成，不入库。 |
+| `async/manifest.yaml` | 没有 worker 消费者；内容只是 ID/name/排序。worker 落地时再从 `biz.queues` / `biz.crons` 生成。 |
+| `view/flow-closure.yaml` | 没有代码消费者；属于人读视图，按需生成，不入库。 |
 
 `graph.json` 仍按需生成（临时目录 / CI）；`lineage.md` 等人读文档统一进 `docs/contracts/generated/`。
 `db` 产物（`schema.sql`、`migrations/*.sql`）输出到 `apps/api/`，不在 `contracts/`。
@@ -470,15 +470,15 @@ AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
 
 | 生成器 | 输出 | 状态 |
 |---|---|---|
-| graph | `used_by` 写回；rules/states/queues 锚点；`lineage.md`（当前含 `platform.configs` 的 `applies_to` 应用关系） | ✅ 写回 / ⬜ 全量 lineage |
-| errors | `platform/errors/*.yaml` → 错误码文档 | ✅ |
+| graph | `used_by` 写回；rules/states/queues 锚点；`lineage.md`（当前含 `plug.configs` 的 `applies_to` 应用关系） | ✅ 写回 / ⬜ 全量 lineage |
+| errors | `plug/errors/*.yaml` → 错误码文档 | ✅ |
 | db | DDL / migrations / sqlc 输入 | ✅ `schema.sql` + `0001_baseline.sql`；增量 diff ⬜ P5 |
 | openapi | 合并 spec 并展开 service schemas | ✅ |
 | model | `data.entities` / `data.enums` → Go/TS 模型 | ✅ |
-| web | `features/routes.yaml` + `features/pages/*.yaml` → 前端代码 | ⬜ P2（暂不生成 apps 代码） |
-| features | 流程/规则到校验函数、类型 | ⬜ P2 |
-| platform | 配置校验、常量、CSS 变量 | ⬜ P2 |
-| flows/lifecycles | `feature.flows` / `cap.lifecycles` → 校验函数 / 生命周期 | ⬜ P2 |
+| web | `view/routes.yaml` + `view/pages/*.yaml` → 前端代码 | ⬜ P2（暂不生成 apps 代码） |
+| view | 流程/规则到校验函数、类型 | ⬜ P2 |
+| plug | 配置校验、常量、CSS 变量 | ⬜ P2 |
+| flows/lifecycles | `view.flows` / `biz.lifecycles` → 校验函数 / 生命周期 | ⬜ P2 |
 | service / usecase / handler / worker | apps 代码生成 | ⬜ P2 |
 
 apps 代码生成属于实现层，不在契约阶段生成。
@@ -553,7 +553,7 @@ data/storage.yaml ──> 按引擎分组的表条目 + 表级物理事实
 | 算法、并发实现 | 技术决策；影响行为的已进 tables / rules |
 | 日志格式 | 字段名进契约，格式不进 |
 
-按需扩展（有真实需求再建）：`capabilities/integrations.yaml`、`platform/compliance.yaml`、`platform/features.yaml`、`platform/notifications.yaml`。错误文案的 locale 目录由 `platform/i18n` 按模块拆分承担；只有 `platform.errors` 契约引用全路径 `platform.i18n.<module>.strings.<id>`，页面文案不进入该目录。
+按需扩展（有真实需求再建）：`biz/integrations.yaml`、`plug/compliance.yaml`、`plug/view.yaml`、`plug/notifications.yaml`。错误文案的 locale 目录由 `plug/i18n` 按模块拆分承担；只有 `plug.errors` 契约引用全路径 `plug.i18n.<module>.strings.<id>`，页面文案不进入该目录。
 
 ---
 

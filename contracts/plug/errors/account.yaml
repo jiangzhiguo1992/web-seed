@@ -1,0 +1,282 @@
+# 账号与认证错误码。
+
+id: plug.errors.account
+summary: "账号与认证错误码"
+owner_module: plug.registry.modules.account
+schema_version: 1
+stability: draft
+do_not:
+  - "账号错误与认证错误同属 account；认证失败不要暴露账号是否存在"
+
+errors:
+  - id: AccountNotFound
+    kind: wire
+    i18n: plug.i18n.account.strings.NotFound
+    used_by:
+      - { id: biz.services.account, count: 5 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.account, count: 10 }
+      - { id: view.pages.account_detail, count: 6 }
+      - { id: view.pages.account_list, count: 2 }
+      - { id: view.pages.account_security, count: 1 }
+      - { id: view.popups.account_delete_confirm, count: 1 }
+
+  - id: AccountNumberTaken
+    kind: wire
+    i18n: plug.i18n.account.strings.NumberTaken
+    used_by:
+      - { id: biz.services.account, count: 3 }
+      - { id: data.queries.account, count: 2 }
+      - { id: data.tables.account, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.account, count: 2 }
+      - { id: view.pages.account_create, count: 1 }
+
+  - id: AccountNumberInvalid
+    kind: wire
+    i18n: plug.i18n.account.strings.NumberInvalid
+    used_by:
+      - { id: biz.services.account, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.account, count: 3 }
+      - { id: view.pages.account_create, count: 1 }
+
+  - id: AccountNicknameInvalid
+    kind: wire
+    i18n: plug.i18n.account.strings.NicknameInvalid
+    used_by:
+      - { id: biz.services.account, count: 2 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.account, count: 7 }
+      - { id: view.pages.account_create, count: 1 }
+      - { id: view.pages.account_detail, count: 1 }
+
+  - id: AccountSuspended
+    kind: wire
+    i18n: plug.i18n.account.strings.Suspended
+    used_by:
+      - { id: biz.services.auth, count: 5 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.auth, count: 8 }
+      - { id: view.pages.account_security, count: 3 }
+      - { id: view.pages.login, count: 1 }
+
+  - id: AccountIllegalTransition
+    kind: wire
+    i18n: plug.i18n.account.strings.IllegalTransition
+    used_by:
+      - { id: biz.lifecycles.auth_contact, count: 4 }
+      - { id: biz.lifecycles.auth_pwd, count: 3 }
+      - { id: biz.services.account, count: 7 }
+      - { id: biz.services.auth, count: 11 }
+      - { id: biz.services.verification, count: 2 }
+      - { id: data.queries.account, count: 3 }
+      - { id: data.tables.account, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.account, count: 7 }
+      - { id: view.flows.auth, count: 5 }
+      - { id: view.pages.account_create, count: 1 }
+      - { id: view.pages.account_detail, count: 3 }
+      - { id: view.pages.account_list, count: 2 }
+      - { id: view.pages.account_security, count: 3 }
+      - { id: view.pages.login, count: 1 }
+      - { id: view.popups.account_delete_confirm, count: 1 }
+
+  - id: AccountAlreadyDeleted
+    kind: wire
+    i18n: plug.i18n.account.strings.AlreadyDeleted
+    used_by:
+      - { id: biz.lifecycles.auth_contact, count: 1 }
+      - { id: biz.lifecycles.auth_pwd, count: 1 }
+      - { id: biz.services.account, count: 5 }
+      - { id: biz.services.auth, count: 8 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.account, count: 8 }
+      - { id: view.flows.auth, count: 6 }
+      - { id: view.pages.account_detail, count: 4 }
+      - { id: view.pages.account_list, count: 2 }
+      - { id: view.pages.account_security, count: 3 }
+      - { id: view.popups.account_delete_confirm, count: 1 }
+
+  - id: AccountNotifierUnavailable
+    kind: backend
+    log_level: error
+    message: "Account deletion notifier unavailable"
+    used_by:
+      - { id: biz.services.account, count: 2 }
+      - { id: plug.protocol.http.response, count: 1 }
+
+  - id: AuthInvalidCredentials
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.InvalidCredentials
+    used_by:
+      - { id: biz.services.auth, count: 7 }
+      - { id: data.queries.auth, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.auth, count: 5 }
+      - { id: view.pages.account_security, count: 1 }
+      - { id: view.pages.login, count: 1 }
+
+  - id: AuthLocked
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.Locked
+    used_by:
+      - { id: biz.services.auth, count: 4 }
+      - { id: data.entities.auth_pwd, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.auth, count: 2 }
+      - { id: view.pages.login, count: 1 }
+
+  - id: AuthUsernameTaken
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.UsernameTaken
+    used_by:
+      - { id: biz.services.auth, count: 2 }
+      - { id: data.queries.auth, count: 2 }
+      - { id: data.tables.auth_pwd, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.auth, count: 2 }
+      - { id: view.pages.account_security, count: 1 }
+      - { id: view.pages.login, count: 1 }
+
+  - id: AuthPhoneTaken
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.PhoneTaken
+    used_by:
+      - { id: biz.services.account, count: 1 }
+      - { id: biz.services.auth, count: 5 }
+      - { id: biz.services.verification, count: 2 }
+      - { id: data.queries.auth, count: 4 }
+      - { id: data.tables.auth_phone, count: 2 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.account, count: 1 }
+      - { id: view.flows.auth, count: 4 }
+      - { id: view.pages.account_detail, count: 1 }
+      - { id: view.pages.account_list, count: 1 }
+      - { id: view.pages.account_security, count: 1 }
+      - { id: view.pages.login, count: 3 }
+      - { id: view.popups.account_delete_confirm, count: 1 }
+
+  - id: AuthEmailTaken
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.EmailTaken
+    used_by:
+      - { id: biz.services.account, count: 1 }
+      - { id: biz.services.auth, count: 5 }
+      - { id: biz.services.verification, count: 2 }
+      - { id: data.queries.auth, count: 4 }
+      - { id: data.tables.auth_email, count: 2 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.account, count: 1 }
+      - { id: view.flows.auth, count: 4 }
+      - { id: view.pages.account_detail, count: 1 }
+      - { id: view.pages.account_list, count: 1 }
+      - { id: view.pages.account_security, count: 1 }
+      - { id: view.pages.login, count: 3 }
+      - { id: view.popups.account_delete_confirm, count: 1 }
+
+  - id: AuthPhoneInvalid
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.PhoneInvalid
+    used_by:
+      - { id: biz.services.auth, count: 2 }
+      - { id: biz.services.verification, count: 4 }
+      - { id: data.queries.auth, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.auth, count: 6 }
+      - { id: view.pages.account_security, count: 1 }
+      - { id: view.pages.login, count: 2 }
+
+  - id: AuthEmailInvalid
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.EmailInvalid
+    used_by:
+      - { id: biz.services.auth, count: 7 }
+      - { id: biz.services.verification, count: 4 }
+      - { id: data.entities.auth_email, count: 1 }
+      - { id: data.queries.auth, count: 2 }
+      - { id: data.tables.auth_email, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.auth, count: 7 }
+      - { id: view.pages.account_security, count: 1 }
+      - { id: view.pages.login, count: 3 }
+
+  - id: AuthWeakPassword
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.WeakPassword
+    used_by:
+      - { id: biz.services.auth, count: 2 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.auth, count: 3 }
+      - { id: view.pages.account_security, count: 1 }
+
+  - id: AuthVerificationInvalid
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.VerificationInvalid
+    used_by:
+      - { id: biz.lifecycles.verification, count: 4 }
+      - { id: biz.services.verification, count: 13 }
+      - { id: data.queries.verification, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.auth, count: 5 }
+      - { id: view.pages.login, count: 2 }
+
+  - id: AuthVerificationExpired
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.VerificationExpired
+    used_by:
+      - { id: biz.services.verification, count: 2 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.auth, count: 2 }
+      - { id: view.pages.login, count: 1 }
+
+  - id: AuthVerificationAttemptsExceeded
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.VerificationAttemptsExceeded
+    used_by:
+      - { id: biz.services.verification, count: 2 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.auth, count: 2 }
+      - { id: view.pages.login, count: 1 }
+
+
+  - id: AuthVerificationTargetInvalid
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.VerificationTargetInvalid
+    used_by:
+      - { id: biz.services.auth, count: 5 }
+      - { id: biz.services.verification, count: 8 }
+      - { id: data.queries.auth, count: 1 }
+      - { id: data.queries.verification, count: 1 }
+      - { id: data.tables.verification_body, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.auth, count: 11 }
+      - { id: view.pages.account_security, count: 3 }
+      - { id: view.pages.login, count: 2 }
+
+  - id: AuthTokenInvalid
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.TokenInvalid
+    used_by:
+      - { id: biz.lifecycles.token, count: 1 }
+      - { id: biz.services.auth, count: 1 }
+      - { id: biz.services.token, count: 10 }
+      - { id: data.queries.token, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.auth, count: 5 }
+
+  - id: AuthTokenExpired
+    kind: wire
+    i18n: plug.i18n.account.strings.Auth.TokenExpired
+    used_by:
+      - { id: biz.services.token, count: 2 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.auth, count: 2 }
+
+  - id: AccountUserIdInvalid
+    kind: frontend
+    i18n: plug.i18n.account.strings.UserIdInvalid
+    used_by:
+      - { id: view.flows.account, count: 1 }
+      - { id: view.pages.account_create, count: 1 }
+

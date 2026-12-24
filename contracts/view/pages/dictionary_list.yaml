@@ -1,0 +1,197 @@
+id: view.pages.dictionary_list
+summary: "字典列表页"
+owner_client: plug.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "字典列表只展示根节点；子节点在详情页读取"
+
+info:
+  name: DictionaryListPage
+  routes:
+    entry:
+      - { action: view.pages.account_list.actions.openDictionary.steps.navigate }
+      - { action: view.pages.dictionary_detail.actions.delete.steps.navigate }
+    exit:
+      - { action: view.pages.dictionary_list.actions.backHome.steps.close }
+    pages:
+      - { target: view.pages.dictionary_code_detail, action: view.pages.dictionary_list.actions.openCode.steps.navigate }
+      - { target: view.pages.dictionary_create, action: view.pages.dictionary_list.actions.openCreate.steps.open }
+      - { target: view.pages.dictionary_detail, action: view.pages.dictionary_list.actions.openDetail.steps.navigate }
+      - { target: view.pages.dictionary_import, action: view.pages.dictionary_list.actions.openImport.steps.open }
+    iframes: [ ]
+    popups: [ ]
+  topics: [ ]
+  flows:
+    - view.flows.dictionary.operations.list.steps.load
+  exports: [ ]
+  inits:
+    - view.pages.dictionary_list.actions.loadList
+
+ui:
+  page: _widgets.page.dashboard.variants.compact
+  header:
+    - id: createBtn
+      summary: "新建字典"
+      kind: action
+      widget: _widgets.action.button.variants.primary
+      triggers:
+        - { event: click, action: view.pages.dictionary_list.actions.openCreate, summary: "新建字典" }
+    - id: importBtn
+      summary: "批量导入"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.dictionary_list.actions.openImport, summary: "批量导入" }
+    - id: backBtn
+      summary: "返回账号列表"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.dictionary_list.actions.backHome, summary: "返回账号列表" }
+  footer:
+    - id: pager
+      summary: "字典列表分页导航"
+      kind: navigation
+      widget: _widgets.navigation.pagination.variants.default
+      bind: [ sources.list ]
+      triggers:
+        - { event: click, action: view.pages.dictionary_list.actions.loadList, summary: "翻页加载" }
+  nav: [ ]
+  aside: [ ]
+  body:
+    - id: dictionaryTable
+      summary: "字典节点表格"
+      kind: display
+      widget: _widgets.display.table.variants.default
+      bind: [ sources.list ]
+      triggers:
+        - { event: row_click, action: view.pages.dictionary_list.actions.openDetail, summary: "查看字典" }
+        - { event: row_click, action: view.pages.dictionary_list.actions.openCode, summary: "查看编码" }
+
+sources:
+  list:
+    schemas:
+      - id: dictionaryPage
+        type: biz.services.dictionary.schemas.DictionaryPage
+        fields:
+          - id: items
+            description: "当前页字典节点"
+            value: biz.services.dictionary.schemas.DictionaryPage.items
+            type: _types.structures.list<data.entities.dictionary>
+            nullable: true
+            fields:
+              - { id: code, description: "字典节点唯一编码", value: "biz.services.dictionary.schemas.DictionaryPage.items[].code", type: _types.basics.string, nullable: true }
+              - { id: name, description: "字典节点展示名称", value: "biz.services.dictionary.schemas.DictionaryPage.items[].name", type: _types.basics.string, nullable: true }
+              - { id: status, description: "字典节点启停状态", value: "biz.services.dictionary.schemas.DictionaryPage.items[].status", type: data.enums.common.enums.DictionaryStatus, nullable: true }
+              - { id: sort, description: "同级字典节点排序值", value: "biz.services.dictionary.schemas.DictionaryPage.items[].sort", type: _types.basics.integer.32, nullable: true }
+              - { id: createdAt, description: "字典节点创建时间", value: "biz.services.dictionary.schemas.DictionaryPage.items[].created_at", type: _types.basics.timestamp.long, nullable: true }
+    actions:
+      - { kind: by_returns, action: view.pages.dictionary_list.actions.loadList, values: [ sources.list.schemas.dictionaryPage ] }
+    widgets: [ ui.footer.pager, ui.body.dictionaryTable ]
+
+actions:
+  loadList:
+    summary: "加载字典列表"
+    params:
+      - { id: offset, type: _types.customs.PageOffset, nullable: false, default: 0, description: "分页偏移" }
+      - { id: limit, type: _types.customs.PageLimit, nullable: false, default: 20, description: "分页上限" }
+    returns:
+      - { id: page, type: biz.services.dictionary.schemas.DictionaryPage, value: view.pages.dictionary_list.actions.loadList.steps.load.output.page, nullable: false, description: "动作产出 page" }
+    steps:
+      - id: load
+        kind: operations
+        summary: "加载字典列表"
+        input:
+          - { id: offset, value: params.offset, description: "输入 offset", default: 0 }
+          - { id: limit, value: params.limit, description: "输入 limit", default: 20 }
+        output:
+          - { id: page, type: biz.services.dictionary.schemas.DictionaryPage, nullable: false }
+        errors: [ ]
+        operation: view.flows.dictionary.operations.list
+        goto: $end
+    used_by:
+      - view.pages.dictionary_list.info.inits.loadList
+      - view.pages.dictionary_list.ui.footer.pager
+
+  openCreate:
+    summary: "新建字典"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: open
+        kind: views
+        summary: "打开新建字典弹窗"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_in, target: view.pages.dictionary_create }
+        goto: $end
+    used_by:
+      - view.pages.dictionary_list.ui.header.createBtn
+
+  openImport:
+    summary: "批量导入字典"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: open
+        kind: views
+        summary: "打开批量导入弹窗"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_in, target: view.pages.dictionary_import }
+        goto: $end
+    used_by:
+      - view.pages.dictionary_list.ui.header.importBtn
+
+  openDetail:
+    summary: "查看字典详情"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: navigate
+        kind: views
+        summary: "进入字典详情"
+        input:
+          - { id: id, value: view.pages.dictionary_list.actions.loadList.steps.load.output.page.items.id, description: "输入 id" }
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_in, target: view.pages.dictionary_detail }
+        goto: $end
+    used_by:
+      - view.pages.dictionary_list.ui.body.dictionaryTable
+
+  backHome:
+    summary: "返回账号列表"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "返回账号列表"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_out, target: view.pages.dictionary_list }
+        goto: $end
+    used_by:
+      - view.pages.dictionary_list.ui.header.backBtn
+
+  openCode:
+    summary: "查看编码详情"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: navigate
+        kind: views
+        summary: "进入编码详情"
+        input:
+          - { id: code, value: view.pages.dictionary_list.actions.loadList.steps.load.output.page.items.code, description: "输入 code" }
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_in, target: view.pages.dictionary_code_detail }
+        goto: $end
+    used_by:
+      - view.pages.dictionary_list.ui.body.dictionaryTable

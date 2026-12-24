@@ -23,7 +23,7 @@ fields:
   - name: owner_module
     type: _types.basics.string
     required: true
-    pattern: '^platform\.registry\.modules\.[a-z][a-z0-9_]*$'
+    pattern: '^plug\.registry\.modules\.[a-z][a-z0-9_]*$'
     description: "归属模块"
 
   - name: schema_version
@@ -65,7 +65,7 @@ fields:
       - { name: delete, type: _types.structures.map<_types.structures.list<_types.basics.string>>, required: true, generated: true, write: forbidden, key_patterns: [ '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$' ], pattern: '^[A-Z][A-Za-z0-9]*$', description: "DELETE 涉及的列（定位列 + 软删墓碑列）：<table>.<column> → 查询名；由 gen-graph 生成，值为空表示没有查询删除该列" }
       - { name: update, type: _types.structures.map<_types.structures.list<_types.basics.string>>, required: true, generated: true, write: forbidden, key_patterns: [ '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$' ], pattern: '^[A-Z][A-Za-z0-9]*$', description: "UPDATE 改写的列：<table>.<column> → 查询名；由 gen-graph 生成，值为空表示没有查询改写该列" }
       - { name: read, type: _types.structures.map<_types.structures.list<_types.basics.string>>, required: true, generated: true, write: forbidden, key_patterns: [ '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$' ], pattern: '^[A-Z][A-Za-z0-9]*$', description: "SELECT 读取的列（过滤/排序/投影/实体整行扫描）：<table>.<column> → 查询名；由 gen-graph 生成，值为空表示没有查询读取该列" }
-      - { name: services, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*$', description: "引用本查询文件内任一查询的 kind=query service step ID 集合；至少一个，由 gen-graph 写入并双向对账" }
+      - { name: services, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^biz\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*$', description: "引用本查询文件内任一查询的 kind=query service step ID 集合；至少一个，由 gen-graph 写入并双向对账" }
 
   - name: queries
     type: _types.structures.list<_types.structures.object>
@@ -114,7 +114,7 @@ fields:
           - { name: columns, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.columns\.[a-z][a-z0-9_]*$', description: "kind=columns 的投影列；没有对应 entity 时使用" }
           - { name: nullable, type: _types.basics.boolean, required: false, default: false, description: "结果是否可空" }
           - { name: description, type: _types.basics.string, required: true, description: "返回字段说明" }
-      - { name: errors, type: _types.structures.set<_types.basics.string>, required: true, unique: true, pattern: '^platform\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$', description: "查询可能返回的错误；必须覆盖所引用 constraints[].on_violation 与 create/update 写表所用 index_ref 索引的 on_violation；无则写 []" }
+      - { name: errors, type: _types.structures.set<_types.basics.string>, required: true, unique: true, pattern: '^plug\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$', description: "查询可能返回的错误；必须覆盖所引用 constraints[].on_violation 与 create/update 写表所用 index_ref 索引的 on_violation；无则写 []" }
       - { name: constraints, type: _types.structures.set<_types.basics.string>, required: false, unique: true, min_items: 1, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.constraints\.ck_[a-z][a-z0-9_]*$', description: "本查询写入时依赖的表约束 ID；非 read 写列命中 constraints[].columns 时必须全部引入；反向 constraint.used_by 按此字段写回" }
       - name: index_ref
         type: _types.structures.list<_types.structures.object>
@@ -125,7 +125,7 @@ fields:
         item_fields:
           - { name: index, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*\.indexes\.(pk|(idx|uq)_[a-z][a-z0-9_]*)$', description: "索引 ID：data.tables.<t>.pk 或 indexes[].id" }
           - { name: columns, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^[a-z][a-z0-9_]*$', description: "索引完整列；由 gen-graph 从 data.tables indexes[].columns 写入（PK 为 [id]），禁止手改" }
-      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^cap\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*$', description: "引用本查询的 kind=query service step；至少一个，由 gen-graph 写入" }
+      - { name: used_by, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^biz\.services\.[a-z][a-z0-9_]*\.services\.[A-Za-z][A-Za-z0-9]*\.steps\.[a-z][a-zA-Z0-9]*$', description: "引用本查询的 kind=query service step；至少一个，由 gen-graph 写入" }
 
 rules:
   - { id: query-key-order, text: "查询契约字段顺序必须与 _meta/data.queries.yaml 的 fields 顺序一致；嵌套对象同序", implemented_by: [ query-key-order ] }
@@ -143,9 +143,9 @@ rules:
   - { id: query-returns, text: "最后一项必须是 {id: err, kind: error} 且只能出现一次；id 必须唯一；每项 kind 合法，kind 对应字段必须出现且互斥字段不得出现；kind=entity 的 type 必须是存在的实体且主表在 tables 中，且不得写 columns；kind=columns 必须有 columns 且不得写 type；kind=scalar 必须写 type 且不得写 columns；scalar.type 必须是 _types.basics.*、_types.customs.* 或 data.enums.*；同一 query 的 list 必须一致", implemented_by: [ query-returns ] }
   - { id: query-return-columns, text: "kind=columns 的 columns（data.tables.<t>.columns.<c>）必须是查询表上的列", implemented_by: [ query-return-columns ] }
   - { id: query-sensitive-columns, text: "sensitivity: secret 的列/字段不得被跨模块查询返回；kind=columns 的 secret 只有同模块可显式列出；entity 默认投影由生成器排除 secret，source.description secret 跨模块一律拒绝", implemented_by: [ query-sensitive-columns ] }
-  - { id: query-errors, text: "errors 每项必须是存在的 platform.errors.*；[] 表示无错误", implemented_by: [ query-errors ] }
+  - { id: query-errors, text: "errors 每项必须是存在的 plug.errors.*；[] 表示无错误", implemented_by: [ query-errors ] }
   - { id: query-error-sources, text: "每个 query 的 errors 必须包含其 constraints[] 的 on_violation，以及 index_ref 所引用索引的 indexes[].on_violation；允许额外领域错误", implemented_by: [ query-error-sources ] }
-  - { id: query-error-owner, text: "queries[].errors 的每项错误必须属于本查询文件 owner_module，或 _base（platform.errors.base）与 system", implemented_by: [ query-error-owner ] }
+  - { id: query-error-owner, text: "queries[].errors 的每项错误必须属于本查询文件 owner_module，或 _base（plug.errors.base）与 system", implemented_by: [ query-error-owner ] }
   - { id: query-table-references, text: "tables[].references 只在 kind=delete 出现且必须存在（无则 []）；由 gen-graph 从 columns[].references 反向写回引用本表的物理表集合；其他 kind 禁止出现", implemented_by: [ query-table-references ] }
   - { id: query-table-redundancy, text: "tables[].redundancy 只在 kind=update 且 columns 触及任一冗余组（按 group 聚合全部表声明，含非本表声明列）时出现，必须等于由 gen-graph 写回的触及组内其他物理表集合的并集；具体 group/列关系由 columns[].redundancy 唯一表达，query 层不重复 group 粒度；其他 kind 或未触及时禁止出现", implemented_by: [ query-table-redundancy ] }
   - { id: query-index-ref, text: "index_ref 每项必须指向查询表的 PK 或 indexes[].id；columns 由 gen-graph 写入，禁止手改，必须与 data.tables 对应索引的 columns 精确一致（顺序一致，PK 为 [id]）；显式索引的 used_by 必须包含该查询", implemented_by: [ query-index-ref ] }

@@ -1,0 +1,184 @@
+# 终端与模块注册表；本文件内的 client / module 使用短名，跨契约引用使用全路径 ID。
+
+id: plug.registry
+summary: "终端与模块注册表"
+schema_version: 1
+stability: draft
+do_not:
+  - "client 名只增不改；重命名必须同步 routes、pages/flows/protocol 的 owner_client 与 project.yaml"
+  - "模块名只增不改；重命名必须同步所有 owner_module"
+  - "不要在本文件写 project app 映射；应用拓扑由 project.yaml 独立维护"
+  - "不要在 pages/routes/protocols 里另写 client 白名单；文件头 owner_client 是唯一归属"
+
+clients:
+  admin:
+    summary: "管理端"
+    modules: [ system, common, stats, notice, account ]
+    pages:
+      - view.pages.account_create
+      - view.pages.account_detail
+      - view.pages.account_list
+      - view.pages.account_security
+      - view.pages.attachment_detail
+      - view.pages.attachment_list
+      - view.pages.attachment_upload
+      - view.pages.current_account
+      - view.pages.dictionary_code_detail
+      - view.pages.dictionary_create
+      - view.pages.dictionary_detail
+      - view.pages.dictionary_import
+      - view.pages.dictionary_list
+      - view.pages.login
+      - view.pages.not_found
+    iframes:
+      - view.iframes.attachment_guide
+    popups:
+      - view.popups.account_delete_confirm
+      - view.popups.account_filter_drawer
+      - view.popups.common_toast
+      - view.popups.common_alert
+    flows:
+      - view.flows.account
+      - view.flows.attachment
+      - view.flows.auth
+      - view.flows.dictionary
+    protocols:
+      http:
+        - biz.protocols.http.account
+        - biz.protocols.http.attachment
+        - biz.protocols.http.auth
+        - biz.protocols.http.dictionary
+        - biz.protocols.http.unit
+        - biz.protocols.http.audit
+
+  web:
+    summary: "网页端"
+    modules: [ system, common, stats, notice, account ]
+    pages: [ ]
+    iframes: [ ]
+    popups: [ ]
+    flows: [ ]
+    protocols: { }
+
+  mobile:
+    summary: "移动端"
+    modules: [ system, common, stats, notice, account ]
+    pages: [ ]
+    iframes: [ ]
+    popups: [ ]
+    flows: [ ]
+    protocols: { }
+
+modules:
+  system:
+    summary: "系统级运行时与基础设施"
+    clients: [ admin, web, mobile ]
+    protocols: { }
+    services: [ ]
+    lifecycles: [ ]
+    queries: [ ]
+    entities: [ ]
+    tables: [ ]
+    enums: [ ]
+
+  common:
+    summary: "通用业务与协议基线"
+    clients: [ admin, web, mobile ]
+    protocols:
+      http:
+        - biz.protocols.http.attachment
+        - biz.protocols.http.dictionary
+        - biz.protocols.http.unit
+    services:
+      - biz.services.attachment
+      - biz.services.dictionary
+      - biz.services.unit
+    lifecycles:
+      - biz.lifecycles.attachment
+      - biz.lifecycles.dictionary
+    queries:
+      - data.queries.attachment
+      - data.queries.dictionary
+      - data.queries.unit
+    entities:
+      - data.entities.attachment
+      - data.entities.dictionary
+      - data.entities.unit
+    tables:
+      - data.tables.attachment
+      - data.tables.dictionary
+      - data.tables.unit
+    enums:
+      - data.enums.common
+
+  stats:
+    summary: "审计与统计"
+    clients: [ admin, web, mobile ]
+    protocols:
+      http:
+        - biz.protocols.http.audit
+    services:
+      - biz.services.audit
+    lifecycles: [ ]
+    queries:
+      - data.queries.audit
+    entities:
+      - data.entities.audit_backend_log
+      - data.entities.audit_frontend_log
+    tables:
+      - data.tables.audit_backend_log
+      - data.tables.audit_frontend_log
+    enums: [ ]
+
+  notice:
+    summary: "通知"
+    clients: [ admin, web, mobile ]
+    protocols: { }
+    services: [ ]
+    lifecycles: [ ]
+    queries: [ ]
+    entities: [ ]
+    tables: [ ]
+    enums: [ ]
+
+  account:
+    summary: "账号、认证、令牌与验证码"
+    clients: [ admin, web, mobile ]
+    protocols:
+      http:
+        - biz.protocols.http.account
+        - biz.protocols.http.auth
+    services:
+      - biz.services.account
+      - biz.services.auth
+      - biz.services.token
+      - biz.services.verification
+    lifecycles:
+      - biz.lifecycles.account
+      - biz.lifecycles.auth_contact
+      - biz.lifecycles.auth_pwd
+      - biz.lifecycles.token
+      - biz.lifecycles.verification
+    queries:
+      - data.queries.account
+      - data.queries.auth
+      - data.queries.token
+      - data.queries.verification
+    entities:
+      - data.entities.account
+      - data.entities.auth_email
+      - data.entities.auth_phone
+      - data.entities.auth_pwd
+      - data.entities.token
+      - data.entities.verification_action
+      - data.entities.verification_body
+    tables:
+      - data.tables.account
+      - data.tables.auth_email
+      - data.tables.auth_phone
+      - data.tables.auth_pwd
+      - data.tables.token
+      - data.tables.verification_action
+      - data.tables.verification_body
+    enums:
+      - data.enums.account

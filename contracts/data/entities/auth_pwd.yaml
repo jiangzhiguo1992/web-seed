@@ -2,7 +2,7 @@
 
 id: data.entities.auth_pwd
 summary: "密码认证数据实体"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -74,6 +74,6 @@ fields:
 validation:
   - id: lock_consistency
     description: "锁定截止时间与连续失败次数的软约束相关性说明；登录校验失败时返回 AUTH_LOCKED"
-    on_violation: platform.errors.account.errors.AuthLocked
+    on_violation: plug.errors.account.errors.AuthLocked
     used_by:
-      - cap.services.auth.services.Login.steps.check
+      - biz.services.auth.services.Login.steps.check

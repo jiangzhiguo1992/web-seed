@@ -2,7 +2,7 @@
 
 id: data.queries.account
 summary: "账号查询集"
-owner_module: platform.registry.modules.account
+owner_module: plug.registry.modules.account
 schema_version: 1
 stability: draft
 do_not:
@@ -50,27 +50,27 @@ crud:
     account.nickname: [ GetAccount, ListAccounts, CreateAccount, UpdateAccount, SetAccountStatus ]
     account.user_id: [ GetAccount, ListAccounts, CreateAccount, UpdateAccount, SetAccountStatus ]
   services:
-    - cap.services.account.services.Activate.steps.getAccount
-    - cap.services.account.services.Activate.steps.setAccountStatus
-    - cap.services.account.services.Create.steps.createAccount
-    - cap.services.account.services.Create.steps.existsAccountNumber
-    - cap.services.account.services.Delete.steps.getAccount
-    - cap.services.account.services.Delete.steps.softDeleteAccount
-    - cap.services.account.services.Get.steps.getAccount
-    - cap.services.account.services.List.steps.listAccounts
-    - cap.services.account.services.Suspend.steps.getAccount
-    - cap.services.account.services.Suspend.steps.setAccountStatus
-    - cap.services.account.services.Update.steps.getAccount
-    - cap.services.account.services.Update.steps.updateAccount
-    - cap.services.auth.services.BindEmail.steps.loadAccount
-    - cap.services.auth.services.BindPassword.steps.loadAccount
-    - cap.services.auth.services.BindPhone.steps.loadAccount
-    - cap.services.auth.services.Login.steps.loadAccount
-    - cap.services.token.services.Issue.steps.loadAccount
-    - cap.services.token.services.Refresh.steps.loadAccount
-    - cap.services.token.services.Verify.steps.getAccount
-    - cap.services.verification.services.Send.steps.loadAccount
-    - cap.services.verification.services.Verify.steps.loadAccount
+    - biz.services.account.services.Activate.steps.getAccount
+    - biz.services.account.services.Activate.steps.setAccountStatus
+    - biz.services.account.services.Create.steps.createAccount
+    - biz.services.account.services.Create.steps.existsAccountNumber
+    - biz.services.account.services.Delete.steps.getAccount
+    - biz.services.account.services.Delete.steps.softDeleteAccount
+    - biz.services.account.services.Get.steps.getAccount
+    - biz.services.account.services.List.steps.listAccounts
+    - biz.services.account.services.Suspend.steps.getAccount
+    - biz.services.account.services.Suspend.steps.setAccountStatus
+    - biz.services.account.services.Update.steps.getAccount
+    - biz.services.account.services.Update.steps.updateAccount
+    - biz.services.auth.services.BindEmail.steps.loadAccount
+    - biz.services.auth.services.BindPassword.steps.loadAccount
+    - biz.services.auth.services.BindPhone.steps.loadAccount
+    - biz.services.auth.services.Login.steps.loadAccount
+    - biz.services.token.services.Issue.steps.loadAccount
+    - biz.services.token.services.Refresh.steps.loadAccount
+    - biz.services.token.services.Verify.steps.getAccount
+    - biz.services.verification.services.Send.steps.loadAccount
+    - biz.services.verification.services.Verify.steps.loadAccount
 
 queries:
   - id: GetAccount
@@ -89,20 +89,20 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.Activate.steps.getAccount
-      - cap.services.account.services.Delete.steps.getAccount
-      - cap.services.account.services.Get.steps.getAccount
-      - cap.services.account.services.Suspend.steps.getAccount
-      - cap.services.account.services.Update.steps.getAccount
-      - cap.services.auth.services.BindEmail.steps.loadAccount
-      - cap.services.auth.services.BindPassword.steps.loadAccount
-      - cap.services.auth.services.BindPhone.steps.loadAccount
-      - cap.services.auth.services.Login.steps.loadAccount
-      - cap.services.token.services.Issue.steps.loadAccount
-      - cap.services.token.services.Refresh.steps.loadAccount
-      - cap.services.token.services.Verify.steps.getAccount
-      - cap.services.verification.services.Send.steps.loadAccount
-      - cap.services.verification.services.Verify.steps.loadAccount
+      - biz.services.account.services.Activate.steps.getAccount
+      - biz.services.account.services.Delete.steps.getAccount
+      - biz.services.account.services.Get.steps.getAccount
+      - biz.services.account.services.Suspend.steps.getAccount
+      - biz.services.account.services.Update.steps.getAccount
+      - biz.services.auth.services.BindEmail.steps.loadAccount
+      - biz.services.auth.services.BindPassword.steps.loadAccount
+      - biz.services.auth.services.BindPhone.steps.loadAccount
+      - biz.services.auth.services.Login.steps.loadAccount
+      - biz.services.token.services.Issue.steps.loadAccount
+      - biz.services.token.services.Refresh.steps.loadAccount
+      - biz.services.token.services.Verify.steps.getAccount
+      - biz.services.verification.services.Send.steps.loadAccount
+      - biz.services.verification.services.Verify.steps.loadAccount
 
   - id: ExistsAccountNumber
     description: "判断账号编号是否已被占用（含软删账号）"
@@ -117,11 +117,11 @@ queries:
       - { id: exists, kind: scalar, type: _types.basics.boolean, description: "是否存在" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AccountNumberTaken
+      - plug.errors.account.errors.AccountNumberTaken
     index_ref:
       - { index: data.tables.account.indexes.uq_account_number, columns: [ number ] }
     used_by:
-      - cap.services.account.services.Create.steps.existsAccountNumber
+      - biz.services.account.services.Create.steps.existsAccountNumber
 
   - id: ListAccounts
     description: "按状态与归属筛选账号列表"
@@ -141,7 +141,7 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.idx_account_created_at_id, columns: [ deleted_at, created_at, id ] }
     used_by:
-      - cap.services.account.services.List.steps.listAccounts
+      - biz.services.account.services.List.steps.listAccounts
 
   - id: CreateAccount
     description: "创建账号并返回实体"
@@ -161,14 +161,14 @@ queries:
       - { id: account, kind: entity, type: data.entities.account, description: "账号数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AccountNumberTaken
-      - platform.errors.account.errors.AccountIllegalTransition
+      - plug.errors.account.errors.AccountNumberTaken
+      - plug.errors.account.errors.AccountIllegalTransition
     constraints:
       - data.tables.account.constraints.ck_account_deleted_consistent
     index_ref:
       - { index: data.tables.account.indexes.uq_account_number, columns: [ number ] }
     used_by:
-      - cap.services.account.services.Create.steps.createAccount
+      - biz.services.account.services.Create.steps.createAccount
 
   - id: UpdateAccount
     description: "更新账号昵称并返回更新后的实体"
@@ -188,7 +188,7 @@ queries:
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.Update.steps.updateAccount
+      - biz.services.account.services.Update.steps.updateAccount
 
   - id: SetAccountStatus
     description: "设置账号状态并返回更新后的实体；用于激活与封禁"
@@ -205,14 +205,14 @@ queries:
       - { id: account, kind: entity, type: data.entities.account, description: "账号数据实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AccountIllegalTransition
+      - plug.errors.account.errors.AccountIllegalTransition
     constraints:
       - data.tables.account.constraints.ck_account_deleted_consistent
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.Activate.steps.setAccountStatus
-      - cap.services.account.services.Suspend.steps.setAccountStatus
+      - biz.services.account.services.Activate.steps.setAccountStatus
+      - biz.services.account.services.Suspend.steps.setAccountStatus
 
   - id: SoftDeleteAccount
     description: "软删账号并同步 status 与 deleted_at"
@@ -229,10 +229,10 @@ queries:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.account.errors.AccountIllegalTransition
+      - plug.errors.account.errors.AccountIllegalTransition
     constraints:
       - data.tables.account.constraints.ck_account_deleted_consistent
     index_ref:
       - { index: data.tables.account.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.account.services.Delete.steps.softDeleteAccount
+      - biz.services.account.services.Delete.steps.softDeleteAccount

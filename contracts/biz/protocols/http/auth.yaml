@@ -1,0 +1,294 @@
+# 认证 HTTP 接口。
+
+id: biz.protocols.http.auth
+summary: "认证 HTTP 接口"
+owner_client: plug.registry.clients.admin
+owner_module: plug.registry.modules.account
+schema_version: 1
+stability: draft
+do_not:
+  - "不要把 password_hash 或 token 写入日志、事件"
+  - "JWT 只通过响应体和 Authorization header 传递"
+
+mount:
+  name: Auth
+  services:
+    - biz.services.auth.services.BindEmail
+    - biz.services.auth.services.BindPassword
+    - biz.services.auth.services.BindPhone
+    - biz.services.auth.services.Login
+    - biz.services.token.services.Logout
+    - biz.services.token.services.Refresh
+    - biz.services.token.services.Verify
+    - biz.services.verification.services.Send
+    - biz.services.verification.services.Verify
+  flows:
+    - view.flows.auth.operations.bindEmail.steps.bind
+    - view.flows.auth.operations.bindPassword.steps.bind
+    - view.flows.auth.operations.bindPhone.steps.bind
+    - view.flows.auth.operations.login.steps.login
+    - view.flows.auth.operations.logout.steps.logout
+    - view.flows.auth.operations.profile.steps.verify
+    - view.flows.auth.operations.refresh.steps.refresh
+    - view.flows.auth.operations.sendCode.steps.send
+    - view.flows.auth.operations.verifyCode.steps.verify
+
+paths:
+  admin:
+    v1:
+      auth/login:
+        post:
+          summary: "登录"
+          service: biz.services.auth.services.Login
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: biz.services.auth.schemas.LoginInput, to: biz.services.auth.services.Login.params.input }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: biz.services.auth.schemas.AuthResult, from: biz.services.auth.services.Login.returns.result }
+            401:
+              - { code: 60008, msg: plug.i18n.account.strings.Auth.InvalidCredentials }
+              - { code: 60020, msg: plug.i18n.account.strings.Auth.TokenInvalid }
+            403:
+              - { code: 60005, msg: plug.i18n.account.strings.Suspended }
+            409:
+              - { code: 60010, msg: plug.i18n.account.strings.Auth.UsernameTaken }
+              - { code: 60011, msg: plug.i18n.account.strings.Auth.PhoneTaken }
+              - { code: 60012, msg: plug.i18n.account.strings.Auth.EmailTaken }
+            422:
+              - { code: 60014, msg: plug.i18n.account.strings.Auth.EmailInvalid }
+            423:
+              - { code: 60009, msg: plug.i18n.account.strings.Auth.Locked }
+            500:
+              - { code: 10007, msg: plug.i18n.base.strings.Internal }
+          used_by:
+            - view.flows.auth.operations.login.steps.login
+
+      auth/verification/send:
+        post:
+          summary: "发送验证码"
+          service: biz.services.verification.services.Send
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: biz.services.verification.schemas.SendVerificationInput, to: biz.services.verification.services.Send.params.input }
+          response:
+            202:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Accepted
+                data: { kind: json, type: biz.services.verification.schemas.VerificationSent, from: biz.services.verification.services.Send.returns.verification }
+            409:
+              - { code: 60011, msg: plug.i18n.account.strings.Auth.PhoneTaken }
+              - { code: 60012, msg: plug.i18n.account.strings.Auth.EmailTaken }
+            422:
+              - { code: 60013, msg: plug.i18n.account.strings.Auth.PhoneInvalid }
+              - { code: 60014, msg: plug.i18n.account.strings.Auth.EmailInvalid }
+              - { code: 60016, msg: plug.i18n.account.strings.Auth.VerificationInvalid }
+              - { code: 60019, msg: plug.i18n.account.strings.Auth.VerificationTargetInvalid }
+            500:
+              - { code: 10007, msg: plug.i18n.base.strings.Internal }
+          used_by:
+            - view.flows.auth.operations.sendCode.steps.send
+
+      auth/verification/verify:
+        post:
+          summary: "校验验证码"
+          service: biz.services.verification.services.Verify
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: biz.services.verification.schemas.VerifyCodeInput, to: biz.services.verification.services.Verify.params.input }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: biz.services.verification.schemas.VerificationResult, from: biz.services.verification.services.Verify.returns.result }
+            409:
+              - { code: 60006, msg: plug.i18n.account.strings.IllegalTransition }
+              - { code: 60011, msg: plug.i18n.account.strings.Auth.PhoneTaken }
+              - { code: 60012, msg: plug.i18n.account.strings.Auth.EmailTaken }
+            422:
+              - { code: 60013, msg: plug.i18n.account.strings.Auth.PhoneInvalid }
+              - { code: 60014, msg: plug.i18n.account.strings.Auth.EmailInvalid }
+              - { code: 60016, msg: plug.i18n.account.strings.Auth.VerificationInvalid }
+              - { code: 60017, msg: plug.i18n.account.strings.Auth.VerificationExpired }
+              - { code: 60019, msg: plug.i18n.account.strings.Auth.VerificationTargetInvalid }
+            423:
+              - { code: 60018, msg: plug.i18n.account.strings.Auth.VerificationAttemptsExceeded }
+            500:
+              - { code: 10007, msg: plug.i18n.base.strings.Internal }
+          used_by:
+            - view.flows.auth.operations.verifyCode.steps.verify
+
+      auth/refresh:
+        post:
+          summary: "刷新 JWT"
+          service: biz.services.token.services.Refresh
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: biz.services.token.schemas.RefreshInput, to: biz.services.token.services.Refresh.params.input }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: biz.services.token.schemas.RefreshResult, from: biz.services.token.services.Refresh.returns.result }
+            401:
+              - { code: 60020, msg: plug.i18n.account.strings.Auth.TokenInvalid }
+              - { code: 60021, msg: plug.i18n.account.strings.Auth.TokenExpired }
+            500:
+              - { code: 10007, msg: plug.i18n.base.strings.Internal }
+          used_by:
+            - view.flows.auth.operations.refresh.steps.refresh
+
+      auth/logout:
+        post:
+          summary: "吊销 refresh JWT"
+          service: biz.services.token.services.Logout
+          request:
+            headers:
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: biz.services.token.schemas.RefreshInput, to: biz.services.token.services.Logout.params.input }
+          response:
+            204:
+              - { code: 0, msg: plug.i18n.base.strings.NoContent }
+            401:
+              - { code: 60020, msg: plug.i18n.account.strings.Auth.TokenInvalid }
+            500:
+              - { code: 10007, msg: plug.i18n.base.strings.Internal }
+          used_by:
+            - view.flows.auth.operations.logout.steps.logout
+
+      auth/bind/password:
+        post:
+          summary: "创建、修改或启停密码认证绑定"
+          service: biz.services.auth.services.BindPassword
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: biz.services.auth.schemas.BindPasswordInput, to: biz.services.auth.services.BindPassword.params.input }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: biz.services.auth.schemas.AuthPwdBinding, from: biz.services.auth.services.BindPassword.returns.binding }
+            401:
+              - { code: 60008, msg: plug.i18n.account.strings.Auth.InvalidCredentials }
+            403:
+              - { code: 60005, msg: plug.i18n.account.strings.Suspended }
+            409:
+              - { code: 60006, msg: plug.i18n.account.strings.IllegalTransition }
+              - { code: 60007, msg: plug.i18n.account.strings.AlreadyDeleted }
+              - { code: 60010, msg: plug.i18n.account.strings.Auth.UsernameTaken }
+            422:
+              - { code: 60015, msg: plug.i18n.account.strings.Auth.WeakPassword }
+              - { code: 60019, msg: plug.i18n.account.strings.Auth.VerificationTargetInvalid }
+            500:
+              - { code: 10007, msg: plug.i18n.base.strings.Internal }
+          used_by:
+            - view.flows.auth.operations.bindPassword.steps.bind
+
+      auth/bind/phone:
+        post:
+          summary: "创建、换绑或启停手机号认证绑定"
+          service: biz.services.auth.services.BindPhone
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: biz.services.auth.schemas.BindPhoneInput, to: biz.services.auth.services.BindPhone.params.input }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: biz.services.auth.schemas.AuthContactBinding, from: biz.services.auth.services.BindPhone.returns.binding }
+            403:
+              - { code: 60005, msg: plug.i18n.account.strings.Suspended }
+            409:
+              - { code: 60006, msg: plug.i18n.account.strings.IllegalTransition }
+              - { code: 60007, msg: plug.i18n.account.strings.AlreadyDeleted }
+              - { code: 60011, msg: plug.i18n.account.strings.Auth.PhoneTaken }
+            422:
+              - { code: 60013, msg: plug.i18n.account.strings.Auth.PhoneInvalid }
+              - { code: 60019, msg: plug.i18n.account.strings.Auth.VerificationTargetInvalid }
+            500:
+              - { code: 10007, msg: plug.i18n.base.strings.Internal }
+          used_by:
+            - view.flows.auth.operations.bindPhone.steps.bind
+
+      auth/bind/email:
+        post:
+          summary: "创建、换绑或启停邮箱认证绑定"
+          service: biz.services.auth.services.BindEmail
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: biz.services.auth.schemas.BindEmailInput, to: biz.services.auth.services.BindEmail.params.input }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: biz.services.auth.schemas.AuthContactBinding, from: biz.services.auth.services.BindEmail.returns.binding }
+            403:
+              - { code: 60005, msg: plug.i18n.account.strings.Suspended }
+            409:
+              - { code: 60006, msg: plug.i18n.account.strings.IllegalTransition }
+              - { code: 60007, msg: plug.i18n.account.strings.AlreadyDeleted }
+              - { code: 60012, msg: plug.i18n.account.strings.Auth.EmailTaken }
+            422:
+              - { code: 60014, msg: plug.i18n.account.strings.Auth.EmailInvalid }
+              - { code: 60019, msg: plug.i18n.account.strings.Auth.VerificationTargetInvalid }
+            500:
+              - { code: 10007, msg: plug.i18n.base.strings.Internal }
+          used_by:
+            - view.flows.auth.operations.bindEmail.steps.bind
+
+      auth/me:
+        get:
+          summary: "校验访问令牌并返回当前账号"
+          service: biz.services.token.services.Verify
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: data.entities.account, from: biz.services.token.services.Verify.returns.account }
+            401:
+              - { code: 60020, msg: plug.i18n.account.strings.Auth.TokenInvalid }
+              - { code: 60021, msg: plug.i18n.account.strings.Auth.TokenExpired }
+            500:
+              - { code: 10007, msg: plug.i18n.base.strings.Internal }
+          used_by:
+            - view.flows.auth.operations.profile.steps.verify

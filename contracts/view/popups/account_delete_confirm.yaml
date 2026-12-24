@@ -1,0 +1,129 @@
+id: view.popups.account_delete_confirm
+summary: "删除账号确认弹窗"
+owner_client: plug.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "删除动作不可撤销；确认按钮必须是 danger"
+  - "不要从列表页直接删除，必须先打开本弹窗"
+
+info:
+  name: AccountDeleteConfirmPage
+  params:
+    default:
+      - { id: id, type: _types.customs.Id, required: true, description: "账号 ID" }
+  routes:
+    entry:
+      - { view: view.pages.account_detail, action: view.pages.account_detail.actions.openDeleteConfirm.steps.open, value: default }
+    pages: [ ]
+    iframes: [ ]
+    popups: [ ]
+  topics: [ ]
+  flows:
+    - view.flows.account.operations.delete.steps.call
+  exports: [ ]
+  inits: [ ]
+
+ui:
+  - id: cancelBtn
+    summary: "取消"
+    kind: action
+    widget: _widgets.action.button.variants.secondary
+    triggers:
+      - event: click
+        action: view.popups.account_delete_confirm.actions.cancel
+        summary: "取消"
+  - id: confirmBtn
+    summary: "确认删除"
+    kind: action
+    widget: _widgets.action.button.variants.danger
+    triggers:
+      - event: click
+        action: view.popups.account_delete_confirm.actions.confirm
+        summary: "确认删除"
+  - id: deleteWarning
+    summary: "删除账号不可恢复的确认提示"
+    kind: feedback
+    widget: _widgets.feedback.empty_state.variants.default
+
+sources: { }
+
+actions:
+  cancel:
+    summary: "取消删除"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "关闭确认弹窗"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: popup_out, target: view.popups.account_delete_confirm }
+        goto: $end
+    used_by:
+      - view.popups.account_delete_confirm.ui.cancelBtn
+
+  confirm:
+    summary: "确认删除账号"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: call
+        kind: operations
+        summary: "调用删除接口"
+        input:
+          - id: id
+            value: view.popups.account_delete_confirm.info.params.default.id
+            description: "输入 id"
+        output: [ ]
+        errors:
+          - error: plug.errors.account.errors.AccountAlreadyDeleted
+            code: 60007
+            show: { kind: alert, title: "账号已删除", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.delete.steps.delete
+          - error: plug.errors.account.errors.AccountIllegalTransition
+            code: 60006
+            show: { kind: alert, title: "当前状态不允许该操作", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.delete.steps.delete
+          - error: plug.errors.account.errors.AccountNotFound
+            code: 60001
+            show: { kind: alert, title: "账号不存在", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.delete.steps.delete
+          - error: plug.errors.account.errors.AuthEmailTaken
+            code: 60012
+            show: { kind: alert, title: "邮箱已被绑定", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.delete.steps.delete
+          - error: plug.errors.account.errors.AuthPhoneTaken
+            code: 60011
+            show: { kind: alert, title: "手机号已被绑定", target: view.popups.common_alert }
+            sources:
+              - view.flows.account.operations.delete.steps.delete
+        operation: view.flows.account.operations.delete
+        goto: notify
+      - id: notify
+        kind: broadcasts
+        summary: "广播账号删除"
+        input:
+          - id: id
+            value: view.popups.account_delete_confirm.info.params.default.id
+            description: "输入 id"
+        output: [ ]
+        errors: [ ]
+        broadcast: view.topics.broadcasts.accountDeleted
+        goto: close
+      - id: close
+        kind: views
+        summary: "关闭确认弹窗"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: popup_out, target: view.popups.account_delete_confirm }
+        goto: $end
+    used_by:
+      - view.popups.account_delete_confirm.ui.confirmBtn

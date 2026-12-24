@@ -1,0 +1,52 @@
+# 字典生命周期：创建、启停与软删。
+
+id: biz.lifecycles.dictionary
+summary: "字典生命周期"
+owner_module: plug.registry.modules.common
+schema_version: 1
+stability: draft
+do_not:
+  - "父节点软删前必须先软删子节点；生命周期不表达父子约束"
+
+enum: data.enums.common.enums.DictionaryStatus
+states:
+  values: [ Enabled, Disabled, Deleted ]
+  initial: Enabled
+  final:
+    - Deleted
+subjects:
+  - { id: dictionary_status, entity: data.entities.dictionary, field: Status }
+
+create:
+  requires: [ ]
+  implemented_by:
+    - biz.services.dictionary.services.Create.steps.createDictionary
+destroy:
+  requires: [ ]
+  implemented_by:
+    - biz.services.dictionary.services.Delete.steps.softDeleteDictionary
+transitions:
+  - id: disable
+    description: "停用字典"
+    from: [ Enabled ]
+    to: Disabled
+    requires: [ ]
+    implemented_by:
+      - biz.services.dictionary.services.SetStatus.steps.setDictionaryStatus
+  - id: enable
+    description: "启用字典"
+    from: [ Disabled ]
+    to: Enabled
+    requires: [ ]
+    implemented_by:
+      - biz.services.dictionary.services.SetStatus.steps.setDictionaryStatus
+
+gates:
+  - id: from_disabled_enabled
+    description: "仅允许当前状态为 disabled 或 enabled 的字典执行启停或软删"
+    values:
+      - Disabled
+      - Enabled
+    implemented_by:
+      - biz.services.dictionary.services.SetStatus.steps.setDictionaryStatus
+      - biz.services.dictionary.services.Delete.steps.softDeleteDictionary

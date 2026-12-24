@@ -2,7 +2,7 @@
 
 id: data.tables.unit
 summary: "计量单位表"
-owner_module: platform.registry.modules.common
+owner_module: plug.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -97,7 +97,7 @@ indexes:
     columns: [ code ]
     comment: "单位编码全局唯一；停用或软删后不释放"
     unique: true
-    on_violation: platform.errors.system.errors.InfraDbConstraintViolated
+    on_violation: plug.errors.system.errors.InfraDbConstraintViolated
     used_by:
       - data.queries.unit.queries.GetUnitByCode
 

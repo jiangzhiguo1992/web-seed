@@ -1,0 +1,561 @@
+# 字典功能流程：查看、创建、更新、移动、启停、删除与批量导入。
+
+id: view.flows.dictionary
+summary: "字典功能流程"
+owner_client: plug.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "字典只表达展示选项；不要在这里写业务分支规则"
+  - "name 允许重复；只有 code 全局唯一且不可变"
+
+info:
+  name: Dictionary
+  pages:
+    - view.pages.dictionary_code_detail
+    - view.pages.dictionary_create
+    - view.pages.dictionary_detail
+    - view.pages.dictionary_import
+    - view.pages.dictionary_list
+  iframes: [ ]
+  popups: [ ]
+  protocols:
+    - biz.protocols.http.dictionary.paths.admin.v1.dictionary.get
+    - biz.protocols.http.dictionary.paths.admin.v1.dictionary.post
+    - biz.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
+    - biz.protocols.http.dictionary.paths.admin.v1.dictionary/import.post
+    - biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete
+    - biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
+    - biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put
+    - biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get
+    - biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
+    - biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
+  exports:
+    - view.flows.dictionary.operations.children
+    - view.flows.dictionary.operations.create
+    - view.flows.dictionary.operations.delete
+    - view.flows.dictionary.operations.get
+    - view.flows.dictionary.operations.getByCode
+    - view.flows.dictionary.operations.import
+    - view.flows.dictionary.operations.list
+    - view.flows.dictionary.operations.move
+    - view.flows.dictionary.operations.setStatus
+    - view.flows.dictionary.operations.update
+
+operations:
+  - id: list
+    summary: "列出字典根节点"
+    export: true
+    params:
+      - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移", validation: "省略时默认为 0；必须为非负的 32 位整数偏移量。" }
+      - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小", validation: "省略时默认为 20；必须为 1–100 的 32 位整数。" }
+    returns:
+      - { id: page, type: biz.services.dictionary.schemas.DictionaryPage, value: view.flows.dictionary.operations.list.steps.list.output.page, nullable: false, description: "根节点分页" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
+    steps:
+      - id: validatePaging
+        summary: "本地校验分页参数"
+        kind: frontend
+        input:
+          - { id: offset, value: params.offset, description: "本地校验输入" }
+          - { id: limit, value: params.limit, description: "本地校验输入" }
+        output: [ ]
+        errors: [ ]
+        rules:
+          - view.flows.dictionary.rules.paging_format
+        goto: list
+      - id: list
+        summary: "读取根节点"
+        kind: backend
+        input:
+          - { id: offset, value: params.offset, description: "分页偏移" }
+          - { id: limit, value: params.limit, description: "分页大小" }
+        output:
+          - { id: page, type: biz.services.dictionary.schemas.DictionaryPage, nullable: false, description: "根节点分页" }
+        errors: [ ]
+        rules:
+          - view.flows.dictionary.rules.visible_only
+        protocol: biz.protocols.http.dictionary.paths.admin.v1.dictionary.get
+        goto: $end
+    used_by:
+      - view.pages.dictionary_list.actions.loadList.steps.load
+
+  - id: children
+    summary: "列出字典子节点"
+    export: true
+    params:
+      - { id: parentID, type: _types.customs.Id, description: "父节点 ID", validation: "不得为 null；必须为存在的字典 ID（大于 0 的 64 位整数）。" }
+      - { id: offset, type: _types.basics.integer.32, default: 0, description: "分页偏移", validation: "省略时默认为 0；必须为非负的 32 位整数偏移量。" }
+      - { id: limit, type: _types.basics.integer.32, default: 20, description: "分页大小", validation: "省略时默认为 20；必须为 1–100 的 32 位整数。" }
+    returns:
+      - { id: page, type: biz.services.dictionary.schemas.DictionaryPage, value: view.flows.dictionary.operations.children.steps.children.output.page, nullable: false, description: "子节点分页" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
+    steps:
+      - id: validateChildrenInput
+        summary: "本地校验父节点与分页参数"
+        kind: frontend
+        input:
+          - { id: parentID, value: params.parentID, description: "本地校验输入" }
+          - { id: offset, value: params.offset, description: "本地校验输入" }
+          - { id: limit, value: params.limit, description: "本地校验输入" }
+        output: [ ]
+        errors: [ ]
+        rules:
+          - view.flows.dictionary.rules.children_input_format
+        goto: children
+      - id: children
+        summary: "读取子节点"
+        kind: backend
+        input:
+          - { id: parentID, value: params.parentID, description: "父节点 ID" }
+          - { id: offset, value: params.offset, description: "分页偏移" }
+          - { id: limit, value: params.limit, description: "分页大小" }
+        output:
+          - { id: page, type: biz.services.dictionary.schemas.DictionaryPage, nullable: false, description: "子节点分页" }
+        errors: [ ]
+        rules:
+          - view.flows.dictionary.rules.visible_only
+        protocol: biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/children.get
+        goto: $end
+    used_by:
+      - view.pages.dictionary_detail.actions.loadChildren.steps.load
+
+  - id: get
+    summary: "按 ID 查看字典"
+    export: true
+    params:
+      - { id: id, type: _types.customs.Id, description: "字典 ID", validation: "不得为 null；必须为大于 0 的 64 位字典 ID，并校验字典存在且未删除。" }
+    returns:
+      - { id: dictionary, type: data.entities.dictionary, value: view.flows.dictionary.operations.get.steps.get.output.dictionary, nullable: false, description: "字典详情" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
+    steps:
+      - id: validateDictionaryId
+        summary: "本地校验字典 ID 格式"
+        kind: frontend
+        input:
+          - { id: id, value: params.id, description: "本地校验输入" }
+        output: [ ]
+        errors: [ ]
+        rules:
+          - view.flows.dictionary.rules.dictionary_id_format
+        goto: get
+      - id: get
+        summary: "按 ID 读取"
+        kind: backend
+        input:
+          - { id: id, value: params.id, description: "字典 ID" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "字典详情" }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryNotFound, code: 30001, sources: [ 'biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get.response.404' ] }
+        rules:
+          - view.flows.dictionary.rules.visible_only
+        protocol: biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.get
+        goto: $end
+    used_by:
+      - view.pages.dictionary_detail.actions.loadDetail.steps.load
+
+  - id: getByCode
+    summary: "按 code 查看字典"
+    export: true
+    params:
+      - { id: code, type: _types.basics.string, description: "字典 code", validation: "不得为 null；去除首尾空白后必须为非空字符串，只允许小写字母、数字和下划线且以字母开头，并校验编码存在且未删除。" }
+    returns:
+      - { id: dictionary, type: data.entities.dictionary, value: view.flows.dictionary.operations.getByCode.steps.get.output.dictionary, nullable: false, description: "字典详情" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
+    steps:
+      - id: validateDictionaryCode
+        summary: "本地校验字典编码格式"
+        kind: frontend
+        input:
+          - { id: code, value: params.code, description: "本地校验输入" }
+        output: [ ]
+        errors: [ ]
+        rules:
+          - view.flows.dictionary.rules.dictionary_code_format
+        goto: get
+      - id: get
+        summary: "按 code 读取"
+        kind: backend
+        input:
+          - { id: code, value: params.code, description: "字典 code" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "字典详情" }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryNotFound, code: 30001, sources: [ 'biz.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get.response.404' ] }
+          - { error: plug.errors.common.errors.DictionaryCodeTaken, code: 30002, sources: [ 'biz.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get.response.409' ] }
+        rules:
+          - view.flows.dictionary.rules.visible_only
+        protocol: biz.protocols.http.dictionary.paths.admin.v1.dictionary/code/{code}.get
+        goto: $end
+    used_by:
+      - view.pages.dictionary_code_detail.actions.loadDetail.steps.load
+
+  - id: create
+    summary: "创建字典"
+    export: true
+    params:
+      - { id: parentID, type: _types.customs.Id, nullable: true, default: null, description: "父节点 ID", validation: "可为 null；非 null 时必须为存在的字典 ID（大于 0 的 64 位整数）；null 表示创建根节点。" }
+      - { id: code, type: _types.basics.string, description: "字典 code", validation: "不得为 null；必须为非空字符串，只允许小写字母、数字和下划线且以字母开头；同一父节点下编码不可重复。" }
+      - { id: name, type: _types.basics.string, description: "展示名", validation: "不得为 null；去除首尾空白后长度必须为 1–100 个字符。" }
+      - { id: color, type: _types.basics.string, nullable: true, default: null, description: "颜色", validation: "可为 null；非 null 时必须为 #RRGGBB 十六进制颜色；null 表示使用默认样式。" }
+      - { id: sort, type: _types.basics.integer.32, description: "排序", validation: "不得为 null；必须为合法的 32 位整数排序值。" }
+      - { id: remark, type: _types.basics.string, nullable: true, default: null, description: "备注", validation: "可为 null；非 null 时必须为合法文本字符串。" }
+      - { id: extra, type: _types.basics.json, nullable: true, default: null, description: "扩展数据", validation: "可为 null；非 null 时必须为可序列化保存的合法 JSON 值。" }
+    returns:
+      - { id: dictionary, type: data.entities.dictionary, value: view.flows.dictionary.operations.create.steps.create.output.dictionary, nullable: false, description: "创建后的字典" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
+    steps:
+      - id: validateDictionaryInput
+        summary: "本地校验字典创建字段"
+        kind: frontend
+        input:
+          - { id: code, value: params.code, description: "本地校验输入" }
+          - { id: name, value: params.name, description: "本地校验输入" }
+          - { id: color, value: params.color, description: "本地校验输入" }
+          - { id: sort, value: params.sort, description: "本地校验输入" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryInvalid, sources: [ view.flows.dictionary.rules.dictionary_input_format ] }
+        rules:
+          - view.flows.dictionary.rules.dictionary_input_format
+        goto: validate
+      - id: validate
+        summary: "校验 code、name 与 color"
+        kind: backend
+        input:
+          - { id: code, value: params.code, description: "字典 code" }
+          - { id: name, value: params.name, description: "展示名" }
+          - { id: color, value: params.color, description: "颜色" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryInvalid, code: 30003, sources: [ self ] }
+        rules:
+          - view.flows.dictionary.rules.code_format
+          - view.flows.dictionary.rules.name_length
+          - view.flows.dictionary.rules.color_format
+        goto: create
+      - id: create
+        summary: "写入字典"
+        kind: backend
+        input:
+          - { id: parentID, value: params.parentID, description: "父节点 ID" }
+          - { id: code, value: params.code, description: "字典 code" }
+          - { id: name, value: params.name, description: "展示名" }
+          - { id: color, value: params.color, description: "颜色" }
+          - { id: sort, value: params.sort, description: "排序" }
+          - { id: remark, value: params.remark, description: "备注" }
+          - { id: extra, value: params.extra, description: "扩展数据" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "创建后的字典" }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryCodeTaken, code: 30002, sources: [ biz.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.409 ] }
+          - { error: plug.errors.common.errors.DictionaryInvalid, code: 30003, sources: [ biz.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422 ] }
+          - { error: plug.errors.common.errors.DictionaryParentInvalid, code: 30004, sources: [ biz.protocols.http.dictionary.paths.admin.v1.dictionary.post.response.422 ] }
+        rules:
+          - view.flows.dictionary.rules.code_format
+        protocol: biz.protocols.http.dictionary.paths.admin.v1.dictionary.post
+        goto: $end
+    used_by:
+      - view.pages.dictionary_create.actions.submit.steps.call
+
+  - id: update
+    summary: "更新字典"
+    export: true
+    params:
+      - { id: id, type: _types.customs.Id, description: "字典 ID", validation: "不得为 null；必须为大于 0 的 64 位字典 ID，并校验字典存在且未删除。" }
+      - { id: name, type: _types.basics.string, description: "展示名", validation: "不得为 null；去除首尾空白后长度必须为 1–100 个字符。" }
+      - { id: color, type: _types.basics.string, nullable: true, default: null, description: "颜色", validation: "可为 null；非 null 时必须为 #RRGGBB 十六进制颜色；null 表示使用默认样式。" }
+      - { id: sort, type: _types.basics.integer.32, description: "排序", validation: "不得为 null；必须为合法的 32 位整数排序值。" }
+      - { id: remark, type: _types.basics.string, nullable: true, default: null, description: "备注", validation: "可为 null；非 null 时必须为合法文本字符串。" }
+      - { id: extra, type: _types.basics.json, nullable: true, default: null, description: "扩展数据", validation: "可为 null；非 null 时必须为可序列化保存的合法 JSON 值。" }
+    returns:
+      - { id: dictionary, type: data.entities.dictionary, value: view.flows.dictionary.operations.update.steps.update.output.dictionary, nullable: false, description: "更新后的字典" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
+    steps:
+      - id: validateDictionaryInput
+        summary: "本地校验字典 ID 与更新字段"
+        kind: frontend
+        input:
+          - { id: id, value: params.id, description: "本地校验输入" }
+          - { id: name, value: params.name, description: "本地校验输入" }
+          - { id: color, value: params.color, description: "本地校验输入" }
+          - { id: sort, value: params.sort, description: "本地校验输入" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryInvalid, sources: [ view.flows.dictionary.rules.dictionary_update_format ] }
+        rules:
+          - view.flows.dictionary.rules.dictionary_id_format
+          - view.flows.dictionary.rules.dictionary_update_format
+        goto: validate
+      - id: validate
+        summary: "校验 name 与 color"
+        kind: backend
+        input:
+          - { id: name, value: params.name, description: "展示名" }
+          - { id: color, value: params.color, description: "颜色" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryInvalid, code: 30003, sources: [ self ] }
+        rules:
+          - view.flows.dictionary.rules.name_length
+          - view.flows.dictionary.rules.visible_only
+          - view.flows.dictionary.rules.color_format
+        goto: update
+      - id: update
+        summary: "写入字典"
+        kind: backend
+        input:
+          - { id: id, value: params.id, description: "字典 ID" }
+          - { id: name, value: params.name, description: "展示名" }
+          - { id: color, value: params.color, description: "颜色" }
+          - { id: sort, value: params.sort, description: "排序" }
+          - { id: remark, value: params.remark, description: "备注" }
+          - { id: extra, value: params.extra, description: "扩展数据" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "更新后的字典" }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryInvalid, code: 30003, sources: [ 'biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put.response.422' ] }
+          - { error: plug.errors.common.errors.DictionaryNotFound, code: 30001, sources: [ 'biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put.response.404' ] }
+        rules:
+          - view.flows.dictionary.rules.name_length
+        protocol: biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.put
+        goto: $end
+    used_by:
+      - view.pages.dictionary_detail.actions.update.steps.call
+
+  - id: move
+    summary: "移动字典节点"
+    export: true
+    params:
+      - { id: id, type: _types.customs.Id, description: "字典 ID", validation: "不得为 null；必须为大于 0 的 64 位字典 ID，并校验字典存在且未删除。" }
+      - { id: parentID, type: _types.customs.Id, nullable: true, default: null, description: "新父节点 ID", validation: "可为 null；非 null 时必须为存在的字典 ID（大于 0 的 64 位整数）；移动不得形成环。" }
+    returns:
+      - { id: dictionary, type: data.entities.dictionary, value: view.flows.dictionary.operations.move.steps.move.output.dictionary, nullable: false, description: "移动后的字典" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
+    steps:
+      - id: validateMoveTarget
+        summary: "本地校验字典 ID 与父节点 ID 格式"
+        kind: frontend
+        input:
+          - { id: id, value: params.id, description: "本地校验输入" }
+          - { id: parentID, value: params.parentID, description: "本地校验输入" }
+        output: [ ]
+        errors: [ ]
+        rules:
+          - view.flows.dictionary.rules.move_target_format
+        goto: move
+      - id: move
+        summary: "更新父节点"
+        kind: backend
+        input:
+          - { id: id, value: params.id, description: "字典 ID" }
+          - { id: parentID, value: params.parentID, description: "新父节点 ID" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "移动后的字典" }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryNotFound, code: 30001, sources: [ 'biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post.response.404' ] }
+          - { error: plug.errors.common.errors.DictionaryParentInvalid, code: 30004, sources: [ 'biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post.response.422' ] }
+        rules:
+          - view.flows.dictionary.rules.move_acyclic
+          - view.flows.dictionary.rules.visible_only
+        protocol: biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/move.post
+        goto: $end
+    used_by:
+      - view.pages.dictionary_detail.actions.move.steps.call
+
+  - id: setStatus
+    summary: "启停字典"
+    export: true
+    params:
+      - { id: id, type: _types.customs.Id, description: "字典 ID", validation: "不得为 null；必须为大于 0 的 64 位字典 ID，并校验字典存在且未删除。" }
+      - { id: status, type: data.enums.common.enums.DictionaryStatus, description: "目标状态", validation: "不得为 null；必须为 data.enums.common.enums.DictionaryStatus 已声明的合法枚举值之一，且必须与当前状态不同。" }
+    returns:
+      - { id: dictionary, type: data.entities.dictionary, value: view.flows.dictionary.operations.setStatus.steps.setStatus.output.dictionary, nullable: false, description: "启停后的字典" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
+    steps:
+      - id: validateStatus
+        summary: "本地校验字典状态输入"
+        kind: frontend
+        input:
+          - { id: id, value: params.id, description: "本地校验输入" }
+          - { id: status, value: params.status, description: "本地校验输入" }
+        output: [ ]
+        errors: [ ]
+        rules:
+          - view.flows.dictionary.rules.status_input_format
+        goto: setStatus
+      - id: setStatus
+        summary: "更新状态"
+        kind: backend
+        input:
+          - { id: id, value: params.id, description: "字典 ID" }
+          - { id: status, value: params.status, description: "目标状态" }
+        output:
+          - { id: dictionary, type: data.entities.dictionary, nullable: false, description: "启停后的字典" }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryIllegalTransition, code: 30005, sources: [ 'biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post.response.409' ] }
+          - { error: plug.errors.common.errors.DictionaryNotFound, code: 30001, sources: [ 'biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post.response.404' ] }
+        rules:
+          - view.flows.dictionary.rules.status_transition
+          - view.flows.dictionary.rules.visible_only
+        protocol: biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}/status.post
+        goto: $end
+    used_by:
+      - view.pages.dictionary_detail.actions.setStatus.steps.call
+
+  - id: delete
+    summary: "软删字典"
+    export: true
+    params:
+      - { id: id, type: _types.customs.Id, description: "字典 ID", validation: "不得为 null；必须为大于 0 的 64 位字典 ID，并校验字典存在且未删除。" }
+    returns:
+      - { id: err, type: error, value: '*', nullable: false, description: "删除失败时返回错误" }
+    steps:
+      - id: validateDictionaryId
+        summary: "本地校验字典 ID 格式"
+        kind: frontend
+        input:
+          - { id: id, value: params.id, description: "本地校验输入" }
+        output: [ ]
+        errors: [ ]
+        rules:
+          - view.flows.dictionary.rules.dictionary_id_format
+        goto: delete
+      - id: delete
+        summary: "软删字典"
+        kind: backend
+        input:
+          - { id: id, value: params.id, description: "字典 ID" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryHasChildren, code: 30006, sources: [ 'biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete.response.409' ] }
+          - { error: plug.errors.common.errors.DictionaryNotFound, code: 30001, sources: [ 'biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete.response.404' ] }
+        rules:
+          - view.flows.dictionary.rules.delete_has_children
+          - view.flows.dictionary.rules.visible_only
+        protocol: biz.protocols.http.dictionary.paths.admin.v1.dictionary/{id}.delete
+        goto: $end
+    used_by:
+      - view.pages.dictionary_detail.actions.delete.steps.call
+
+  - id: import
+    summary: "批量导入字典"
+    export: true
+    params:
+      - { id: input, type: biz.services.dictionary.schemas.DictionaryImportInput, description: "导入批次", validation: "不得为 null；必须按 biz.services.dictionary.schemas.DictionaryImportInput 校验 items 必填且每个条目的 code、name、color、sort、remark、extra 合法，导入编码不得重复。" }
+    returns:
+      - { id: result, type: biz.services.dictionary.schemas.ImportResult, value: view.flows.dictionary.operations.import.steps.import.output.result, nullable: false, description: "导入结果" }
+      - { id: err, type: error, value: '*', nullable: false, description: "失败时返回错误" }
+    steps:
+      - id: validateImportInput
+        summary: "本地校验导入数据"
+        kind: frontend
+        input:
+          - { id: input, value: params.input, description: "本地校验输入" }
+        output: [ ]
+        errors:
+          - { error: plug.errors.common.errors.DictionaryInvalid, sources: [ view.flows.dictionary.rules.import_input_format ] }
+        rules:
+          - view.flows.dictionary.rules.import_input_format
+        goto: import
+      - id: import
+        summary: "批量写入字典"
+        kind: backend
+        input:
+          - { id: input, value: params.input, description: "导入批次" }
+        output:
+          - { id: result, type: biz.services.dictionary.schemas.ImportResult, nullable: false, description: "导入结果" }
+        errors:
+          - { error: plug.errors.common.errors.DictionaryCodeTaken, code: 30002, sources: [ biz.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.409 ] }
+          - { error: plug.errors.common.errors.DictionaryInvalid, code: 30003, sources: [ biz.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.422 ] }
+          - { error: plug.errors.common.errors.DictionaryParentInvalid, code: 30004, sources: [ biz.protocols.http.dictionary.paths.admin.v1.dictionary/import.post.response.422 ] }
+        rules:
+          - view.flows.dictionary.rules.import_codes_unique
+        protocol: biz.protocols.http.dictionary.paths.admin.v1.dictionary/import.post
+        goto: $end
+    used_by:
+      - view.pages.dictionary_import.actions.submit.steps.call
+
+rules:
+  - id: code_format
+    summary: "code 只允许小写字母、数字和下划线，且以字母开头"
+    used_by:
+      - view.flows.dictionary.operations.create.steps.create
+      - view.flows.dictionary.operations.create.steps.validate
+  - id: name_length
+    summary: "name 长度 1–100"
+    used_by:
+      - view.flows.dictionary.operations.create.steps.validate
+      - view.flows.dictionary.operations.update.steps.update
+      - view.flows.dictionary.operations.update.steps.validate
+  - id: color_format
+    summary: "color 为 #RRGGBB；为空表示使用默认样式"
+    used_by:
+      - view.flows.dictionary.operations.create.steps.validate
+      - view.flows.dictionary.operations.update.steps.validate
+  - id: visible_only
+    summary: "字典读取只返回未删除记录"
+    used_by:
+      - view.flows.dictionary.operations.children.steps.children
+      - view.flows.dictionary.operations.delete.steps.delete
+      - view.flows.dictionary.operations.get.steps.get
+      - view.flows.dictionary.operations.getByCode.steps.get
+      - view.flows.dictionary.operations.list.steps.list
+      - view.flows.dictionary.operations.move.steps.move
+      - view.flows.dictionary.operations.setStatus.steps.setStatus
+      - view.flows.dictionary.operations.update.steps.validate
+  - id: move_acyclic
+    summary: "字典不能移动到自身或其后代节点"
+    used_by:
+      - view.flows.dictionary.operations.move.steps.move
+  - id: status_transition
+    summary: "字典状态必须发生实际变化"
+    used_by:
+      - view.flows.dictionary.operations.setStatus.steps.setStatus
+  - id: delete_has_children
+    summary: "存在子节点的字典不可删除"
+    used_by:
+      - view.flows.dictionary.operations.delete.steps.delete
+  - id: import_codes_unique
+    summary: "批量导入的字典编码不可重复"
+    used_by:
+      - view.flows.dictionary.operations.import.steps.import
+  - id: paging_format
+    summary: "分页偏移与上限必须为非负整数"
+    used_by:
+      - view.flows.dictionary.operations.list.steps.validatePaging
+  - id: children_input_format
+    summary: "父节点 ID 与分页参数必须合法"
+    used_by:
+      - view.flows.dictionary.operations.children.steps.validateChildrenInput
+  - id: dictionary_id_format
+    summary: "字典 ID 必须为正整数"
+    used_by:
+      - view.flows.dictionary.operations.delete.steps.validateDictionaryId
+      - view.flows.dictionary.operations.get.steps.validateDictionaryId
+      - view.flows.dictionary.operations.update.steps.validateDictionaryInput
+  - id: dictionary_code_format
+    summary: "字典编码只允许字母、数字、下划线和短横线"
+    used_by:
+      - view.flows.dictionary.operations.getByCode.steps.validateDictionaryCode
+  - id: dictionary_input_format
+    summary: "字典编码、名称、颜色与排序必须合法"
+    used_by:
+      - view.flows.dictionary.operations.create.steps.validateDictionaryInput
+  - id: dictionary_update_format
+    summary: "字典名称、颜色与排序必须合法"
+    used_by:
+      - view.flows.dictionary.operations.update.steps.validateDictionaryInput
+  - id: status_input_format
+    summary: "状态必须是已声明的字典状态"
+    used_by:
+      - view.flows.dictionary.operations.setStatus.steps.validateStatus
+  - id: move_target_format
+    summary: "字典 ID 与父节点 ID 必须合法"
+    used_by:
+      - view.flows.dictionary.operations.move.steps.validateMoveTarget
+  - id: import_input_format
+    summary: "导入条目必须包含合法编码与名称"
+    used_by:
+      - view.flows.dictionary.operations.import.steps.validateImportInput

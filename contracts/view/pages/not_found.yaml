@@ -1,0 +1,82 @@
+id: view.pages.not_found
+summary: "404 页"
+owner_client: plug.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "不要展示原始路径（可能含敏感参数）"
+
+info:
+  name: NotFoundPage
+  routes:
+    entry:
+      - { action: "*" }
+    exit:
+      - { action: view.pages.not_found.actions.back.steps.close }
+    pages:
+      - { target: view.pages.account_list, action: view.pages.not_found.actions.backHome.steps.navigate }
+    iframes: [ ]
+    popups: [ ]
+  topics: [ ]
+  flows: [ ]
+  exports: [ ]
+  inits: [ ]
+
+ui:
+  page: _widgets.page.page.variants.centered
+  header: [ ]
+  footer:
+    - id: backHomeBtn
+      summary: "返回首页"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.not_found.actions.backHome, summary: "返回首页" }
+    - id: backBtn
+      summary: "返回上一页"
+      kind: action
+      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: view.pages.not_found.actions.back, summary: "返回上一页" }
+  nav: [ ]
+  aside: [ ]
+  body:
+    - id: notFoundState
+      summary: "页面不存在时的空态提示"
+      kind: feedback
+      widget: _widgets.feedback.empty_state.variants.not_found
+
+sources: { }
+
+actions:
+  backHome:
+    summary: "返回首页"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: navigate
+        kind: views
+        summary: "返回账号列表"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_in, target: view.pages.account_list }
+        goto: $end
+    used_by:
+      - view.pages.not_found.ui.footer.backHomeBtn
+
+  back:
+    summary: "返回上一页"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "返回上一页"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: page_out, target: view.pages.not_found }
+        goto: $end
+    used_by:
+      - view.pages.not_found.ui.footer.backBtn

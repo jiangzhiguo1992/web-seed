@@ -1,0 +1,285 @@
+# 架构契约：apps 源码目录树由规则优先定义（地基性特殊节点显式、.gitkeep 忽略），
+# relations 是 apps 源码内文件映射，dependencies 是 apps 目录级单向依赖树；目录 props.derived 绑定契约集合。
+
+id: plug.architecture
+summary: "架构约束：apps 源码规则优先目录树（特殊节点显式、.gitkeep 忽略）、源码内级联映射与目录级单向依赖"
+schema_version: 1
+stability: draft
+do_not:
+  - "plug.architecture 只负责 apps 目录下的约束：tree、dependencies、relations 只允许 apps 路径，contracts、docs、scripts 等 apps 之外的内容一律不管"
+  - "tree 只定义地基性特殊节点；范式化文件/子目录写在所在目录的 file_naming/file_formats/dir_naming/dir_file_formats 规则中隐式覆盖，不得每次新增文件都改 tree，也不得为个别特殊文件放宽规则兼容所有；.gitkeep 不写入 tree、不参与任何校验"
+  - "fixed=true 的条目不可删除、改名或移动；apps 内 relations 的 primary 缺失时 mapped 必须同步清理或重新生成，mapped 缺失时必须按 primary 重建（通配模板按 {name} 捕获的文件名映射）"
+  - "依赖方向只能沿 dependencies 目录级树向祖先链单向依赖；只有 apps 内目录可作为依赖节点（可由 tree 或 dir_naming 规则隐式覆盖），未列出的依赖一律禁止；外部库由 plug.versions 对账，不在 architecture 中声明 imports/forbidden_imports"
+  - "public=false 的文件/目录不得被其允许访问范围之外的源码 import"
+
+tree:
+  - id: apps
+    props: { description: "应用源码根目录：后端 Go API、前端 Web 工作区与构建产物目录 apps/build；plug.architecture 只约束此处", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+    children:
+      - id: api
+        props: { description: "Go 后端 API 应用：入口、模块、平台适配、生成物与数据库产物", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+        children:
+          - id: .dockerignore
+            props: { description: "API 镜像构建上下文（apps/api）的 Docker 忽略清单：排除 .git、本地产物与测试输出", kind: file, fixed: false, ignore: none, public: false }
+          - id: cmd
+            props: { description: "后端命令入口根目录：每个可执行程序独占一个子目录，只做启动与装配", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+            children:
+              - id: adminapi
+                props: { description: "adminapi 管理端 API 进程入口包：只做启动与装配，业务逻辑全部下沉到 internal", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
+                children:
+                  - id: main.go
+                    props: { description: "adminapi 进程入口：初始化日志、加载配置、构造应用、等待信号并优雅关闭；禁止承载业务逻辑", kind: file, fixed: true, ignore: none, public: false }
+          - id: coverage.out
+            props: { description: "Go 覆盖率本地产物（gitignore 忽略，不参与源码校验）", kind: file, fixed: false, ignore: all, public: false }
+          - id: go.mod
+            props: { description: "Go API module 定义、Go 版本与直接依赖清单（与 plug.versions 对账）", kind: file, fixed: true, ignore: none, public: false }
+          - id: go.sum
+            props: { description: "Go API 依赖校验和锁定（与 go.mod 同步）", kind: file, fixed: true, ignore: none, public: false }
+          - id: internal
+            props: { description: "后端内部实现根目录（Go internal 语义禁止外部模块直接引用）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
+            children:
+              - id: composition
+                props: { description: "应用装配层：按进程组合业务模块、平台基础设施与路由，不写业务逻辑", kind: dir, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
+                children:
+                  - id: adminapi
+                    props: { description: "adminapi 应用装配包：配置、日志、HTTP 服务与模块挂载", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
+                    children:
+                      - id: handlers
+                        props: { description: "adminapi HTTP 处理器装配目录（当前为空，后续放生成契约处理器接线）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
+              - id: generated
+                props: { description: "契约生成的 Go 产物目录（禁止手改）：gen-config/gen-errors/gen-db 输出的 *_gen.go 由规则隐式覆盖，gen-model 输出在 model 子目录", kind: dir, fixed: true, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*_gen[.]go$', file_formats: [ .go ], can_create_dirs: false }
+                children:
+                  - id: model
+                    props: { description: "契约生成的 Go 读模型目录（make gen-model 输出 model_gen.go，禁止手改）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*_gen[.]go$', file_formats: [ .go ], can_create_dirs: false }
+              - id: modules
+                props: { description: "业务模块根目录：由 derived=module 强制每个 registry module 恰好一个同名子目录；子目录命名与目录内隐式文件格式由 dir_naming/dir_file_formats 规则覆盖", kind: dir, derived: module, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: true, dir_naming: '^[a-z][a-z0-9_]*$', dir_file_formats: [ .go ] }
+              - id: plug
+                props: { description: "平台适配层：配置、HTTP 服务器装配、可观测性与追踪", kind: dir, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
+                children:
+                  - id: config
+                    props: { description: "平台配置加载与校验（消费生成的 internal/generated/config_gen.go）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
+                  - id: httpserver
+                    props: { description: "HTTP 服务器装配、problem 响应与请求管线适配", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
+                  - id: observability
+                    props: { description: "平台可观测性适配包（当前为空，后续接日志/追踪/指标适配）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
+                  - id: trace
+                    props: { description: "W3C traceparent 追踪上下文与请求关联工具", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]go$', file_formats: [ .go ], can_create_dirs: false }
+          - id: migrations
+            props: { description: "数据库迁移产物目录：goose 基线迁移由 make gen-db 生成，编号命名 NNNN_name.sql 由规则隐式覆盖，禁止手改", kind: dir, fixed: true, ignore: none, public: false, can_create_files: true, file_naming: '^[0-9]{4}_[a-z][a-z0-9_]*[.]sql$', file_formats: [ .sql ], can_create_dirs: false }
+          - id: queries
+            props: { description: "SQL 查询文件目录（sqlc 输入）；查询文件按 snake_case.sql 规则隐式覆盖", kind: dir, fixed: true, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9_]*[.]sql$', file_formats: [ .sql ], can_create_dirs: false }
+          - id: schema.sql
+            props: { description: "由 make gen-db 生成：当前契约的 PostgreSQL 目标态 DDL（sqlc 输入，禁止手改；与迁移基线同源）", kind: file, fixed: false, ignore: none, public: false }
+      - id: build
+        props: { description: "仓库生成物根目录（gitignored）：承载契约投影物（OpenAPI、env.example）与本地构建缓存，不参与源码与契约校验", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
+      - id: web
+        props: { description: "前端 Web 工作区根目录（pnpm workspace）：管理端应用与共享包", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+        children:
+          - id: .dockerignore
+            props: { description: "Web 镜像构建上下文（apps/web）的 Docker 忽略清单：排除仓库元数据、node_modules、构建与测试产物", kind: file, fixed: false, ignore: none, public: false }
+          - id: .nvmrc
+            props: { description: "Web 工作区 Node 版本声明（26，与 plug.versions toolchains.node 对账）", kind: file, fixed: true, ignore: none, public: false }
+          - id: admin
+            props: { description: "管理端 Vue 应用根目录：Vite 构建入口、源码、生成物与 E2E", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+            children:
+              - id: dist
+                props: { description: "管理端 Vite 构建产物（gitignore 忽略）", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
+              - id: e2e
+                props: { description: "管理端 Playwright E2E 测试目录：普通用例按 *.spec.ts 命名规则隐式覆盖，UI 验收承载页显式声明", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]spec[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
+                children:
+                  - id: ui.html
+                    props: { description: "E2E UI 验收承载页（加载通用 ui-kit 组件与交互）", kind: file, fixed: false, ignore: none, public: false }
+              - id: index.html
+                props: { description: "管理端 Vite HTML 入口：挂载 #app 并加载 src/main.ts", kind: file, fixed: false, ignore: none, public: false }
+              - id: node_modules
+                props: { description: "管理端依赖目录（gitignore 忽略）", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
+              - id: package.json
+                props: { description: "管理端应用包配置：Vite/Playwright/Vue 脚本与依赖声明（与 plug.versions 对账）", kind: file, fixed: true, ignore: none, public: false }
+              - id: playwright.config.ts
+                props: { description: "Playwright 配置：测试目录 ./e2e、本地 5173 服务复用与浏览器通道", kind: file, fixed: false, ignore: none, public: false }
+              - id: src
+                props: { description: "管理端源码根目录：入口文件、功能目录、生成物与共享层；根级文件与直接子目录均为结构性条目，显式声明", kind: dir, fixed: true, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
+                children:
+                  - id: App.vue
+                    props: { description: "管理端根组件：展示 ui-kit 组件与交互的通用工作台", kind: file, fixed: false, ignore: none, public: false }
+                  - id: app
+                    props: { description: "应用级扩展目录：layouts/providers/router 等子目录按 dir_naming 规则隐式覆盖，子目录内文件仅允许 Web 源码格式", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: true, dir_naming: '^[a-z][a-z0-9-]*$', dir_file_formats: [ .ts, .tsx, .vue, .css, .json ] }
+                  - id: view
+                    props: { description: "管理端功能模块目录：功能子目录按 dir_naming 规则隐式覆盖，子目录内仅允许 Web 源码格式", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: true, dir_naming: '^[a-z][a-z0-9-]*$', dir_file_formats: [ .ts, .tsx, .vue, .css, .json ] }
+                  - id: generated
+                    props: { description: "契约生成的错误目录（禁止手改）：由 make gen-errors 生成", kind: dir, fixed: false, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
+                    children:
+                      - id: errors.ts
+                        props: { description: "由 make gen-errors 生成：错误码、i18n 与 HTTP 码表派生前端错误目录", kind: file, fixed: false, ignore: none, public: true }
+                  - id: main.ts
+                    props: { description: "管理端应用入口：创建 Vue 应用、挂载路由壳并加载全局样式", kind: file, fixed: false, ignore: none, public: false }
+                  - id: pages
+                    props: { description: "管理端手写页面组件目录：直接页面组件按 PascalCase Vue 规则隐式覆盖，页面子目录按 dir_naming 规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[A-Z][A-Za-z0-9]*[.]vue$', file_formats: [ .vue ], can_create_dirs: true, dir_naming: '^[a-z][a-z0-9-]*$', dir_file_formats: [ .ts, .tsx, .vue, .css, .json ] }
+                  - id: shared
+                    props: { description: "管理端共享错误模型与目录：顶层 TS 模块按命名规则隐式覆盖，测试文件与子域显式声明", kind: dir, fixed: false, ignore: none, public: true, can_create_files: true, file_naming: '^([A-Z][A-Za-z0-9]*[.]vue|[a-z][A-Za-z0-9-]*[.]ts)$', file_formats: [ .ts, .vue ], can_create_dirs: false }
+                    children:
+                      - id: api
+                        props: { description: "共享 API 适配目录：TS 适配模块按 snake/kebab 命名规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
+                      - id: frontend-error.test.mjs
+                        props: { description: "前端错误模型单元测试（node:test）：验证 frontendError 消费生成错误目录", kind: file, fixed: false, ignore: none, public: false }
+                      - id: lib
+                        props: { description: "共享工具库目录：TS 工具模块按 snake/kebab 命名规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
+                      - id: locales
+                        props: { description: "前端 i18n 文案投影（JSON，按 locale 分文件；语言标签命名由规则隐式覆盖）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z]{2}(-[A-Z]{2})?[.]json$', file_formats: [ .json ], can_create_dirs: false }
+                      - id: ui
+                        props: { description: "共享 UI 组件目录：PascalCase Vue 组件按命名规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[A-Z][A-Za-z0-9]*[.]vue$', file_formats: [ .vue ], can_create_dirs: false }
+                  - id: style.css
+                    props: { description: "管理端全局样式入口：引入 Tailwind 与 design-system 主题变量", kind: file, fixed: false, ignore: none, public: true }
+              - id: test-results
+                props: { description: "Playwright 验收测试结果（gitignore 忽略）", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
+              - id: tsconfig.json
+                props: { description: "管理端 TypeScript 配置：继承 @webseed/tsconfig，包含 src、e2e 与 Vite/Playwright 配置", kind: file, fixed: false, ignore: none, public: false }
+              - id: vite.config.ts
+                props: { description: "管理端 Vite 配置：Vue/Tailwind 插件、5173 端口、/v1 代理与构建分包", kind: file, fixed: false, ignore: none, public: false }
+          - id: node_modules
+            props: { description: "前端 workspace 依赖目录（gitignore 忽略）", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
+          - id: package.json
+            props: { description: "前端 pnpm workspace 根包配置：Node 引擎、脚本与共享开发依赖", kind: file, fixed: true, ignore: none, public: false }
+          - id: packages
+            props: { description: "前端 workspace 包根目录：ui-kit、api-client、design-system、eslint-config、tsconfig；包目录全部显式声明", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+            children:
+              - id: api-client
+                props: { description: "前端契约 API 客户端 workspace 包（@webseed/api-client）", kind: dir, fixed: true, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+                children:
+                  - id: package.json
+                    props: { description: "API 客户端包配置：导出入口、单元测试与 typecheck 脚本", kind: file, fixed: true, ignore: none, public: false }
+                  - id: src
+                    props: { description: "API client 源码、OpenAPI/operation 生成物与测试：TS 模块按命名规则隐式覆盖，单测与生成物目录显式声明", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9.-]*[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
+                    children:
+                      - id: client.test.mjs
+                        props: { description: "API 客户端单元测试（node:test）：覆盖请求封装与错误映射", kind: file, fixed: false, ignore: none, public: false }
+                      - id: generated
+                        props: { description: "契约生成的 API 类型与 operation 清单（禁止手改）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
+                        children:
+                          - id: model.ts
+                            props: { description: "由 make gen-model 生成：实体与枚举契约派生前端 TS 读模型", kind: file, fixed: false, ignore: none, public: true }
+                          - id: openapi.ts
+                            props: { description: "由 make gen-openapi-types 生成：HTTP 协议契约派生前端 OpenAPI 类型", kind: file, fixed: false, ignore: none, public: true }
+                          - id: operations.ts
+                            props: { description: "由 make gen-api-client 生成：HTTP 协议与路由契约派生前端 operation 清单", kind: file, fixed: false, ignore: none, public: true }
+                      - id: index.ts
+                        props: { description: "API client 包公开入口：导出生成的类型/openapi/operation 与 fetch client", kind: file, fixed: false, ignore: none, public: false }
+                  - id: tsconfig.json
+                    props: { description: "API 客户端 TypeScript 配置（strict、bundler 解析）", kind: file, fixed: false, ignore: none, public: false }
+              - id: design-system
+                props: { description: "设计系统投影包（@webseed/design-system）：theme.css 与 design-system.json 由 make gen-styles 生成，禁止手改", kind: dir, fixed: true, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+                children:
+                  - id: design-system.json
+                    props: { description: "由 make gen-styles 生成：样式契约派生的设计系统 token 与组件配方清单", kind: file, fixed: false, ignore: none, public: false }
+                  - id: package.json
+                    props: { description: "设计系统包配置：导出 theme.css 与 design-system.json 投影", kind: file, fixed: true, ignore: none, public: false }
+                  - id: theme.css
+                    props: { description: "由 make gen-styles 生成：样式契约派生主题 CSS（primitives/semantics/brand 变量）", kind: file, fixed: false, ignore: none, public: false }
+              - id: eslint-config
+                props: { description: "前端共享 ESLint 配置 workspace 包（@webseed/eslint-config）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+                children:
+                  - id: index.js
+                    props: { description: "共享 ESLint flat config 入口：管理端与 UI Kit 复用同一规则集", kind: file, fixed: false, ignore: none, public: false }
+                  - id: package.json
+                    props: { description: "ESLint 配置包清单", kind: file, fixed: true, ignore: none, public: false }
+              - id: tsconfig
+                props: { description: "前端共享 TypeScript 配置 workspace 包（@webseed/tsconfig）", kind: dir, fixed: false, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+                children:
+                  - id: base.json
+                    props: { description: "共享 TypeScript 基础配置：strict 与 bundler 解析基线", kind: file, fixed: false, ignore: none, public: false }
+                  - id: package.json
+                    props: { description: "共享 TypeScript 配置包清单", kind: file, fixed: true, ignore: none, public: false }
+              - id: ui-kit
+                props: { description: "前端共享 UI Kit workspace 包（@webseed/ui-kit）：组件、样式与生成物", kind: dir, fixed: true, ignore: none, public: false, can_create_files: false, can_create_dirs: false }
+                children:
+                  - id: README.md
+                    props: { description: "UI Kit 组件清单与使用约定说明", kind: file, fixed: false, ignore: none, public: false }
+                  - id: components.json
+                    props: { description: "shadcn-vue 风格配置：组件别名、样式变量与图标库", kind: file, fixed: false, ignore: none, public: false }
+                  - id: node_modules
+                    props: { description: "UI Kit 包依赖目录（gitignore 忽略）", kind: dir, fixed: false, ignore: all, public: false, can_create_files: false, can_create_dirs: false }
+                  - id: package.json
+                    props: { description: "UI Kit 包配置：公开导出、组件依赖与单元测试脚本", kind: file, fixed: true, ignore: none, public: false }
+                  - id: src
+                    props: { description: "UI Kit 组件源码、类型、工具与生成物入口：PascalCase Vue 组件与 camelCase TS 模块按规则隐式覆盖，单测文件、生成物与 lib 子目录显式声明", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^([A-Z][A-Za-z0-9]*[.]vue|[a-z][A-Za-z0-9-]*[.]ts)$', file_formats: [ .ts, .vue ], can_create_dirs: false }
+                    children:
+                      - id: chart-slices.test.mjs
+                        props: { description: "图表分片单元测试（node:test）：覆盖 chart-slices 纯计算逻辑", kind: file, fixed: false, ignore: none, public: false }
+                      - id: generated
+                        props: { description: "widget 结构生成的 UI Kit 组件与渲染器（禁止手改）", kind: dir, fixed: false, ignore: none, public: true, can_create_files: false, can_create_dirs: false }
+                        children:
+                          - id: button.ts
+                            props: { description: "由 make gen-widgets 生成：Button widget 变体组件与样式映射", kind: file, fixed: false, ignore: none, public: true }
+                          - id: flex.ts
+                            props: { description: "由 make gen-widgets 生成：Flex 布局 widget 组件", kind: file, fixed: false, ignore: none, public: true }
+                          - id: panels.ts
+                            props: { description: "由 make gen-widgets 生成：Drawer/Panel 等面板 widget 组件", kind: file, fixed: false, ignore: none, public: true }
+                          - id: renderers.ts
+                            props: { description: "由 make gen-widgets 生成：widget 注册表与渲染器映射", kind: file, fixed: false, ignore: none, public: true }
+                          - id: table.ts
+                            props: { description: "由 make gen-widgets 生成：Table/DataGrid widget 组件", kind: file, fixed: false, ignore: none, public: true }
+                      - id: lib
+                        props: { description: "UI Kit 内部工具目录（cn 等样式合并工具）；TS 模块按规则隐式覆盖", kind: dir, fixed: false, ignore: none, public: false, can_create_files: true, file_naming: '^[a-z][a-z0-9-]*[.]ts$', file_formats: [ .ts ], can_create_dirs: false }
+                      - id: index.ts
+                        props: { description: "UI Kit 公开导出入口：导出全部组件、生成变体与渲染器（组件清单据此推导）", kind: file, fixed: false, ignore: none, public: false }
+                  - id: styles.css
+                    props: { description: "UI Kit 样式入口：引入设计系统变量与组件基础样式", kind: file, fixed: false, ignore: none, public: false }
+                  - id: tsconfig.json
+                    props: { description: "UI Kit TypeScript 配置：strict、bundler 解析与源码包含范围", kind: file, fixed: false, ignore: none, public: false }
+          - id: pnpm-lock.yaml
+            props: { description: "前端 pnpm 精确依赖锁定（与 apps/web/package.json 及各 workspace 包一致）", kind: file, fixed: true, ignore: none, public: false }
+          - id: pnpm-workspace.yaml
+            props: { description: "前端 pnpm workspace 包范围：admin 与 packages/*", kind: file, fixed: true, ignore: none, public: false }
+
+dependencies:
+  - id: apps/api/internal/generated
+    description: "契约生成的 Go 产物：依赖树根作用域，不依赖任何业务或平台内部模块"
+    children:
+      - id: apps/api/internal/plug
+        description: "平台适配层的依赖约束：可沿祖先链依赖 generated，不反向依赖业务模块"
+        children:
+          - id: apps/api/internal/modules/account
+            description: "account 子目录级约束：位于 plug 之下、modules 之上，可沿祖先链依赖 plug/generated，不依赖同级或上层业务模块"
+            children:
+              - id: apps/api/internal/modules
+                description: "业务模块目录级约束：位于 account 之下，可沿祖先链依赖 account/plug/generated，业务模块不直接承担 HTTP 传输"
+                children:
+                  - id: apps/api/internal/composition
+                    description: "后端应用装配层的依赖约束：可沿祖先链组合 account/modules/plug/generated"
+                    children:
+                      - id: apps/api/cmd
+                        description: "后端命令入口的依赖约束：只做启动装配，沿依赖树祖先链可依赖 composition、modules、plug 等下层，不直接写业务"
+  - id: apps/web/admin
+    description: "管理端根目录：目录级依赖作用域，覆盖 admin 根目录直属 TypeScript 配置文件（vite/playwright），不依赖任何内部模块"
+  - id: apps/web/admin/src/generated
+    description: "管理端生成物：依赖树根作用域，不依赖任何手写内部模块"
+    children:
+      - id: apps/web/admin/src/shared
+        description: "管理端共享层的依赖约束：可依赖 generated，允许 ui-kit/api-client 与 node:test 断言"
+        children:
+          - id: apps/web/admin/src/view
+            description: "管理端功能模块目录的依赖约束"
+            children:
+              - id: apps/web/admin/src/pages
+                description: "管理端页面代码目录的依赖约束"
+                children:
+                  - id: apps/web/admin/src/app
+                    description: "管理端 app 子目录（布局/Provider/路由）的依赖约束"
+                    children:
+                      - id: apps/web/admin/src
+                        description: "管理端源码根目录的入口文件（App.vue/main.ts）依赖约束：可沿祖先链引用各功能子目录与 generated"
+          - id: apps/web/admin/e2e
+            description: "管理端 E2E 验收脚本的依赖约束：可沿祖先链引用 shared/generated，不引入前端框架"
+  - id: apps/web/packages/ui-kit
+    description: "UI Kit 包：依赖树根作用域，不依赖内部应用模块"
+  - id: apps/web/packages/api-client
+    description: "API 客户端包：依赖树根作用域，不依赖内部应用模块"
+  - id: apps/web/packages/eslint-config
+    description: "共享 ESLint 配置包：依赖树根作用域，不依赖内部应用模块"
+
+relations:
+  - { id: model-outputs, description: "Go 读模型与前端 TS 模型同由 make gen-model 从实体/枚举契约生成：model_gen.go 存在则 model.ts 必须存在且同源，model_gen.go 缺失时 model.ts 也须重新生成或跟随清理", primary: apps/api/internal/generated/model/model_gen.go, mapped: [ apps/web/packages/api-client/src/generated/model.ts ] }
+  - { id: db-outputs, description: "数据库目标态 DDL 与基线迁移同由 make gen-db 生成：schema.sql 存在则基线迁移必须存在且同源，schema.sql 缺失时跟随清理或重新生成", primary: apps/api/schema.sql, mapped: [ apps/api/migrations/0001_baseline.sql ] }
+  - { id: error-outputs, description: "Go 后端错误常量与前端错误目录同由 make gen-errors 生成：errors_gen.go 存在则 errors.ts 必须存在且同源，errors_gen.go 缺失时跟随清理或重新生成", primary: apps/api/internal/generated/errors_gen.go, mapped: [ apps/web/admin/src/generated/errors.ts ] }
+  - { id: style-outputs, description: "主题 CSS 与设计系统 JSON 同由 make gen-styles 生成：theme.css 存在则 design-system.json 必须存在且同源，theme.css 缺失时跟随清理或重新生成", primary: apps/web/packages/design-system/theme.css, mapped: [ apps/web/packages/design-system/design-system.json ] }
+  - { id: widget-outputs, description: "widget 渲染器与 UI Kit 生成组件同由 make gen-widgets 为 _widgets 生成：renderers.ts 存在则其余生成物必须存在且同源，renderers.ts 缺失时跟随清理或重新生成", primary: apps/web/packages/ui-kit/src/generated/renderers.ts, mapped: [ apps/web/packages/ui-kit/src/generated/button.ts, apps/web/packages/ui-kit/src/generated/flex.ts, apps/web/packages/ui-kit/src/generated/panels.ts, apps/web/packages/ui-kit/src/generated/table.ts ] }

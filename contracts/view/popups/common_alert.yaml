@@ -1,0 +1,112 @@
+id: view.popups.common_alert
+summary: "通用提示框"
+owner_client: plug.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "alert 用于需要用户主动确认的提示，不得自动消失；需要自动消失的反馈必须使用 common_toast"
+  - "alert 的 message 必须完整说明需要用户确认或知悉的事项，tone 仅表达提示语气"
+
+info:
+  name: CommonAlertPage
+  params:
+    default:
+      - { id: message, type: _types.basics.string, required: true, description: "要展示的提示文案" }
+      - { id: tone, type: _types.basics.string, required: true, description: "提示语气：default、success、warning 或 error" }
+  routes:
+    entry:
+      - { view: view.pages.account_detail, action: view.pages.account_detail.actions.activate.steps.call }
+      - { view: view.pages.account_detail, action: view.pages.account_detail.actions.delete.steps.call }
+      - { view: view.pages.account_detail, action: view.pages.account_detail.actions.edit.steps.call }
+      - { view: view.pages.account_detail, action: view.pages.account_detail.actions.loadDetail.steps.load }
+      - { view: view.pages.account_detail, action: view.pages.account_detail.actions.refreshAfterDelete.steps.call }
+      - { view: view.pages.account_detail, action: view.pages.account_detail.actions.suspend.steps.call }
+      - { view: view.pages.account_list, action: view.pages.account_list.actions.delete.steps.call }
+      - { view: view.pages.account_security, action: view.pages.account_security.actions.bindEmail.steps.call }
+      - { view: view.pages.account_security, action: view.pages.account_security.actions.bindPassword.steps.call }
+      - { view: view.pages.account_security, action: view.pages.account_security.actions.bindPhone.steps.call }
+      - { view: view.pages.account_security, action: view.pages.account_security.actions.loadAccount.steps.load }
+      - { view: view.pages.attachment_detail, action: view.pages.attachment_detail.actions.complete.steps.call }
+      - { view: view.pages.attachment_detail, action: view.pages.attachment_detail.actions.delete.steps.call }
+      - { view: view.pages.attachment_detail, action: view.pages.attachment_detail.actions.fail.steps.call }
+      - { view: view.pages.attachment_detail, action: view.pages.attachment_detail.actions.loadDetail.steps.load }
+      - { view: view.pages.attachment_detail, action: view.pages.attachment_detail.actions.loadDownload.steps.load }
+      - { view: view.pages.dictionary_code_detail, action: view.pages.dictionary_code_detail.actions.loadDetail.steps.load }
+      - { view: view.pages.dictionary_detail, action: view.pages.dictionary_detail.actions.delete.steps.call }
+      - { view: view.pages.dictionary_detail, action: view.pages.dictionary_detail.actions.loadDetail.steps.load }
+      - { view: view.pages.dictionary_detail, action: view.pages.dictionary_detail.actions.move.steps.call }
+      - { view: view.pages.dictionary_detail, action: view.pages.dictionary_detail.actions.setStatus.steps.call }
+      - { view: view.pages.dictionary_detail, action: view.pages.dictionary_detail.actions.update.steps.call }
+      - { view: view.pages.login, action: view.pages.login.actions.sendCode.steps.call }
+      - { view: view.popups.account_delete_confirm, action: view.popups.account_delete_confirm.actions.confirm.steps.call }
+    pages: [ ]
+    iframes: [ ]
+    popups: [ ]
+  topics: [ ]
+  flows: [ ]
+  exports: [ ]
+  inits:
+    - view.popups.common_alert.actions.present
+
+ui:
+  - id: messageCopy
+    summary: "提示正文"
+    kind: input
+    widget: _widgets.input.field.variants.default
+    bind: [ sources.alert ]
+  - id: closeBtn
+    summary: "确认并关闭提示"
+    kind: action
+    widget: _widgets.action.button.variants.primary
+    triggers:
+      - { event: click, action: view.popups.common_alert.actions.close, summary: "确认并关闭提示" }
+
+sources:
+  alert:
+    schemas:
+      - id: alert
+        type: _types.structures.object
+        fields:
+          - { id: message, description: "要展示的提示文案", value: _types.structures.object.message, type: _types.basics.string, nullable: false }
+          - { id: tone, description: "提示语气：default、success、warning 或 error", value: _types.structures.object.tone, type: _types.basics.string, nullable: false }
+    actions:
+      - { kind: to_params, action: view.popups.common_alert.actions.present, values: [ sources.alert.schemas.alert ] }
+    widgets: [ ui.messageCopy ]
+
+actions:
+  present:
+    summary: "接收并确认提示参数"
+    params:
+      - { id: message, type: _types.basics.string, nullable: false, description: "要展示的提示文案" }
+      - { id: tone, type: _types.basics.string, nullable: false, description: "提示语气：default、success、warning 或 error" }
+    returns: [ ]
+    steps:
+      - id: accept
+        kind: when
+        summary: "确认提示参数后展示"
+        input:
+          - { id: message, value: params.message, description: "提示文案" }
+          - { id: tone, value: params.tone, description: "提示语气" }
+        output: [ ]
+        errors: [ ]
+        when:
+          - { inputs: [ message, tone ], description: "文案与语气均已传入时完成初始化", goto: $end }
+        goto: $end
+    used_by:
+      - view.popups.common_alert.info.inits.present
+
+  close:
+    summary: "关闭通用提示框"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "关闭通用提示框"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: popup_out, target: view.popups.common_alert }
+        goto: $end
+    used_by:
+      - view.popups.common_alert.ui.closeBtn

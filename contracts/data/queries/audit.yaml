@@ -2,7 +2,7 @@
 
 id: data.queries.audit
 summary: "审计日志查询集"
-owner_module: platform.registry.modules.stats
+owner_module: plug.registry.modules.stats
 schema_version: 1
 stability: draft
 do_not:
@@ -316,8 +316,8 @@ crud:
     audit_frontend_log.duration_ms: [ ]
     audit_frontend_log.error_code: [ ]
   services:
-    - cap.services.audit.services.Record.steps.insertAuditBackendLog
-    - cap.services.audit.services.Report.steps.insertAuditFrontendLog
+    - biz.services.audit.services.Record.steps.insertAuditBackendLog
+    - biz.services.audit.services.Report.steps.insertAuditFrontendLog
 
 queries:
   - id: InsertAuditBackendLog
@@ -368,7 +368,7 @@ queries:
       - { index: data.tables.audit_backend_log.indexes.pk, columns: [ id ] }
       - { index: data.tables.audit_backend_log.indexes.uq_audit_backend_log_event_request, columns: [ event_id, request_id ] }
     used_by:
-      - cap.services.audit.services.Record.steps.insertAuditBackendLog
+      - biz.services.audit.services.Record.steps.insertAuditBackendLog
 
   - id: InsertAuditFrontendLog
     description: "追加一条前端审计日志记录"
@@ -416,4 +416,4 @@ queries:
       - { index: data.tables.audit_frontend_log.indexes.pk, columns: [ id ] }
       - { index: data.tables.audit_frontend_log.indexes.uq_audit_frontend_log_event_request, columns: [ event_id, request_id ] }
     used_by:
-      - cap.services.audit.services.Report.steps.insertAuditFrontendLog
+      - biz.services.audit.services.Report.steps.insertAuditFrontendLog

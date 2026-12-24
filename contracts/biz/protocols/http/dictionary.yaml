@@ -1,0 +1,275 @@
+# 字典 HTTP 接口。
+
+id: biz.protocols.http.dictionary
+summary: "字典 HTTP 接口"
+owner_client: plug.registry.clients.admin
+owner_module: plug.registry.modules.common
+schema_version: 1
+stability: draft
+do_not:
+  - "响应返回 data.entities.dictionary；不要暴露表行或内部缓存"
+  - "删除是软删；HTTP DELETE 成功返回 204"
+
+mount:
+  name: Dictionary
+  services:
+    - biz.services.dictionary.services.Create
+    - biz.services.dictionary.services.Delete
+    - biz.services.dictionary.services.Get
+    - biz.services.dictionary.services.GetByID
+    - biz.services.dictionary.services.Import
+    - biz.services.dictionary.services.ListChildren
+    - biz.services.dictionary.services.ListRoots
+    - biz.services.dictionary.services.Move
+    - biz.services.dictionary.services.SetStatus
+    - biz.services.dictionary.services.Update
+  flows:
+    - view.flows.dictionary.operations.children.steps.children
+    - view.flows.dictionary.operations.create.steps.create
+    - view.flows.dictionary.operations.delete.steps.delete
+    - view.flows.dictionary.operations.get.steps.get
+    - view.flows.dictionary.operations.getByCode.steps.get
+    - view.flows.dictionary.operations.import.steps.import
+    - view.flows.dictionary.operations.list.steps.list
+    - view.flows.dictionary.operations.move.steps.move
+    - view.flows.dictionary.operations.setStatus.steps.setStatus
+    - view.flows.dictionary.operations.update.steps.update
+
+paths:
+  admin:
+    v1:
+      dictionary:
+        get:
+          summary: "列出顶级字典"
+          service: biz.services.dictionary.services.ListRoots
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            query:
+              - { name: offset, required: false, type: _types.customs.PageOffset, description: "分页偏移；默认 0", to: biz.services.dictionary.services.ListRoots.params.offset }
+              - { name: limit, required: false, type: _types.customs.PageLimit, description: "分页大小；默认 20", to: biz.services.dictionary.services.ListRoots.params.limit }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: biz.services.dictionary.schemas.DictionaryPage, from: biz.services.dictionary.services.ListRoots.returns.page }
+          used_by:
+            - view.flows.dictionary.operations.list.steps.list
+
+        post:
+          summary: "创建字典"
+          service: biz.services.dictionary.services.Create
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: biz.services.dictionary.schemas.CreateDictionaryInput, to: biz.services.dictionary.services.Create.params.input }
+          response:
+            201:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                  - { name: Location, required: true, type: _types.basics.string, description: "新字典资源地址" }
+                code: 0
+                msg: plug.i18n.base.strings.Created
+                data: { kind: json, type: data.entities.dictionary, from: biz.services.dictionary.services.Create.returns.dictionary }
+            409:
+              - { code: 30002, msg: plug.i18n.common.strings.Dictionary.CodeTaken }
+            422:
+              - { code: 30003, msg: plug.i18n.common.strings.Dictionary.Invalid }
+              - { code: 30004, msg: plug.i18n.common.strings.Dictionary.ParentInvalid }
+          used_by:
+            - view.flows.dictionary.operations.create.steps.create
+
+      dictionary/import:
+        post:
+          summary: "批量导入字典"
+          service: biz.services.dictionary.services.Import
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            body: { kind: json, type: biz.services.dictionary.schemas.DictionaryImportInput, to: biz.services.dictionary.services.Import.params.input }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: biz.services.dictionary.schemas.ImportResult, from: biz.services.dictionary.services.Import.returns.result }
+            409:
+              - { code: 30002, msg: plug.i18n.common.strings.Dictionary.CodeTaken }
+            422:
+              - { code: 30003, msg: plug.i18n.common.strings.Dictionary.Invalid }
+              - { code: 30004, msg: plug.i18n.common.strings.Dictionary.ParentInvalid }
+          used_by:
+            - view.flows.dictionary.operations.import.steps.import
+
+      dictionary/code/{code}:
+        get:
+          summary: "按编码获取字典"
+          service: biz.services.dictionary.services.Get
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: code, type: _types.basics.string, description: "字典编码", to: biz.services.dictionary.services.Get.params.code }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: data.entities.dictionary, from: biz.services.dictionary.services.Get.returns.dictionary }
+            404:
+              - { code: 30001, msg: plug.i18n.common.strings.Dictionary.NotFound }
+            409:
+              - { code: 30002, msg: plug.i18n.common.strings.Dictionary.CodeTaken }
+          used_by:
+            - view.flows.dictionary.operations.getByCode.steps.get
+
+      dictionary/{id}:
+        get:
+          summary: "获取字典"
+          service: biz.services.dictionary.services.GetByID
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: id, type: _types.customs.Id, description: "字典 ID", to: biz.services.dictionary.services.GetByID.params.id }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: data.entities.dictionary, from: biz.services.dictionary.services.GetByID.returns.dictionary }
+            404:
+              - { code: 30001, msg: plug.i18n.common.strings.Dictionary.NotFound }
+          used_by:
+            - view.flows.dictionary.operations.get.steps.get
+
+        put:
+          summary: "更新字典"
+          service: biz.services.dictionary.services.Update
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            path:
+              - { name: id, type: _types.customs.Id, description: "字典 ID", to: biz.services.dictionary.services.Update.params.id }
+            body: { kind: json, type: biz.services.dictionary.schemas.UpdateDictionaryInput, to: biz.services.dictionary.services.Update.params.input }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: data.entities.dictionary, from: biz.services.dictionary.services.Update.returns.dictionary }
+            404:
+              - { code: 30001, msg: plug.i18n.common.strings.Dictionary.NotFound }
+            422:
+              - { code: 30003, msg: plug.i18n.common.strings.Dictionary.Invalid }
+          used_by:
+            - view.flows.dictionary.operations.update.steps.update
+
+        delete:
+          summary: "删除字典（软删）"
+          service: biz.services.dictionary.services.Delete
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: id, type: _types.customs.Id, description: "字典 ID", to: biz.services.dictionary.services.Delete.params.id }
+          response:
+            204:
+              - { code: 0, msg: plug.i18n.base.strings.NoContent }
+            404:
+              - { code: 30001, msg: plug.i18n.common.strings.Dictionary.NotFound }
+            409:
+              - { code: 30006, msg: plug.i18n.common.strings.Dictionary.HasChildren }
+          used_by:
+            - view.flows.dictionary.operations.delete.steps.delete
+
+      dictionary/{id}/children:
+        get:
+          summary: "列出字典子节点"
+          service: biz.services.dictionary.services.ListChildren
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+            path:
+              - { name: id, type: _types.customs.Id, description: "父字典 ID", to: biz.services.dictionary.services.ListChildren.params.parentID }
+            query:
+              - { name: offset, required: false, type: _types.customs.PageOffset, description: "分页偏移；默认 0", to: biz.services.dictionary.services.ListChildren.params.offset }
+              - { name: limit, required: false, type: _types.customs.PageLimit, description: "分页大小；默认 20", to: biz.services.dictionary.services.ListChildren.params.limit }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: biz.services.dictionary.schemas.DictionaryPage, from: biz.services.dictionary.services.ListChildren.returns.page }
+          used_by:
+            - view.flows.dictionary.operations.children.steps.children
+
+      dictionary/{id}/status:
+        post:
+          summary: "启用或停用字典"
+          service: biz.services.dictionary.services.SetStatus
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            path:
+              - { name: id, type: _types.customs.Id, description: "字典 ID", to: biz.services.dictionary.services.SetStatus.params.id }
+            body: { kind: json, type: biz.services.dictionary.schemas.SetDictionaryStatusInput, to: biz.services.dictionary.services.SetStatus.params.input }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: data.entities.dictionary, from: biz.services.dictionary.services.SetStatus.returns.dictionary }
+            404:
+              - { code: 30001, msg: plug.i18n.common.strings.Dictionary.NotFound }
+            409:
+              - { code: 30005, msg: plug.i18n.common.strings.Dictionary.IllegalTransition }
+          used_by:
+            - view.flows.dictionary.operations.setStatus.steps.setStatus
+
+      dictionary/{id}/move:
+        post:
+          summary: "移动字典节点"
+          service: biz.services.dictionary.services.Move
+          request:
+            headers:
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
+              - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
+            path:
+              - { name: id, type: _types.customs.Id, description: "字典 ID", to: biz.services.dictionary.services.Move.params.id }
+            body: { kind: json, type: biz.services.dictionary.schemas.MoveDictionaryInput, to: biz.services.dictionary.services.Move.params.input }
+          response:
+            200:
+              - headers:
+                  - { name: Content-Type, value: application/json, description: "响应体媒体类型" }
+                code: 0
+                msg: plug.i18n.base.strings.Ok
+                data: { kind: json, type: data.entities.dictionary, from: biz.services.dictionary.services.Move.returns.dictionary }
+            404:
+              - { code: 30001, msg: plug.i18n.common.strings.Dictionary.NotFound }
+            422:
+              - { code: 30004, msg: plug.i18n.common.strings.Dictionary.ParentInvalid }
+          used_by:
+            - view.flows.dictionary.operations.move.steps.move

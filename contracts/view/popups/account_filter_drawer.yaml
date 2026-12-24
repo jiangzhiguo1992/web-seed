@@ -1,0 +1,73 @@
+id: view.popups.account_filter_drawer
+summary: "账号筛选抽屉"
+owner_client: plug.registry.clients.admin
+schema_version: 1
+stability: draft
+do_not:
+  - "筛选条件必须最终写入 source query，不要只保存在抽屉组件里"
+
+info:
+  name: AccountFilterDrawerPage
+  routes:
+    entry:
+      - { view: view.pages.account_list, action: view.pages.account_list.actions.openFiltersDrawer.steps.open }
+    pages: [ ]
+    iframes: [ ]
+    popups: [ ]
+  topics: [ ]
+  flows: [ ]
+  exports: [ ]
+  inits: [ ]
+
+ui:
+  - id: cancelBtn
+    summary: "取消"
+    kind: action
+    widget: _widgets.action.button.variants.secondary
+    triggers:
+      - event: click
+        action: view.popups.account_filter_drawer.actions.cancel
+        summary: "取消"
+  - id: applyBtn
+    summary: "应用筛选"
+    kind: action
+    widget: _widgets.action.button.variants.primary
+    triggers:
+      - event: click
+        action: view.popups.account_filter_drawer.actions.apply
+        summary: "应用筛选"
+
+sources: { }
+
+actions:
+  cancel:
+    summary: "取消筛选"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "关闭筛选抽屉"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: popup_out, target: view.popups.account_filter_drawer }
+        goto: $end
+    used_by:
+      - view.popups.account_filter_drawer.ui.cancelBtn
+
+  apply:
+    summary: "应用筛选"
+    params: [ ]
+    returns: [ ]
+    steps:
+      - id: close
+        kind: views
+        summary: "关闭筛选抽屉"
+        input: [ ]
+        output: [ ]
+        errors: [ ]
+        views: { kind: popup_out, target: view.popups.account_filter_drawer }
+        goto: $end
+    used_by:
+      - view.popups.account_filter_drawer.ui.applyBtn

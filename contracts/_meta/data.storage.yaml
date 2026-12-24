@@ -40,7 +40,7 @@ fields:
 
   - { name: supported_tables, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "支持的权威存储表引擎；tables 的引擎键必须来自本列表" }
   - { name: supported_caches, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "支持的缓存引擎；caches 的键必须来自本列表" }
-  - { name: supported_objects, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "支持的对象存储引擎；默认集成华为云 OBS（huawei_obs）；objects 的引擎键必须来自本列表，且每个引擎必须在 platform.versions.third_parties 登记" }
+  - { name: supported_objects, type: _types.structures.set<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "支持的对象存储引擎；默认集成华为云 OBS（huawei_obs）；objects 的引擎键必须来自本列表，且每个引擎必须在 plug.versions.third_parties 登记" }
   - { name: id_generations, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^[a-z][a-z0-9_]*$', description: "ID 生成方式枚举；tables 普通条目的 id_generation 必须取自此列表；仅定义枚举，不定义生成器实现" }
 
   - name: tables
@@ -83,7 +83,7 @@ fields:
     item_fields:
       - { name: table, type: _types.basics.string, required: true, pattern: '^data\.tables\.[a-z][a-z0-9_]*$', description: "权威元数据表 ID；对象 key、大小、内容类型、摘要与可见性等元数据以该表的列映射为准（当前为 data.tables.attachment）" }
       - { name: description, type: _types.basics.string, required: true, description: "对象类别用途与生命周期边界说明" }
-      - { name: max_bytes, type: _types.basics.integer.64, required: true, min: 1, description: "单个对象允许的最大字节数；应与上传配置 platform.configs.backend.protocols.http.limits.upload_bytes 的约束一致" }
+      - { name: max_bytes, type: _types.basics.integer.64, required: true, min: 1, description: "单个对象允许的最大字节数；应与上传配置 plug.configs.backend.protocols.http.limits.upload_bytes 的约束一致" }
       - { name: allowed_types, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(\*|[a-z0-9.+-]+)/(\*|[a-z0-9.+-]+)$', description: "允许的 MIME 白名单（支持 type/* 与 */*）；至少一项" }
       - { name: url_ttl_min, type: _types.basics.integer.32, required: false, min: 1, description: "预签名 URL 有效期上限（分钟）；省略表示不设有效期上限" }
       - { name: obj_expire_days, type: _types.basics.integer.32, required: false, min: 1, description: "对象过期天数；到期后由对象存储生命周期规则删除字节；省略表示不设过期限制" }

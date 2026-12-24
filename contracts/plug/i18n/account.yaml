@@ -1,0 +1,190 @@
+# 账号与认证错误文案。
+
+id: plug.i18n.account
+summary: "账号与认证错误文案"
+owner_module: plug.registry.modules.account
+schema_version: 1
+stability: draft
+do_not:
+  - "账号错误与认证错误同属 account"
+
+strings:
+  - id: AlreadyDeleted
+    texts:
+      - { locale: zh-CN, text: "账号已删除" }
+      - { locale: en, text: "Account already deleted" }
+    used_by:
+      - { id: biz.protocols.http.account, count: 4 }
+      - { id: biz.protocols.http.auth, count: 3 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: IllegalTransition
+    texts:
+      - { locale: zh-CN, text: "当前状态不允许该操作" }
+      - { locale: en, text: "Operation not allowed in current state" }
+    used_by:
+      - { id: biz.protocols.http.account, count: 4 }
+      - { id: biz.protocols.http.auth, count: 4 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: NicknameInvalid
+    texts:
+      - { locale: zh-CN, text: "昵称长度不合法" }
+      - { locale: en, text: "Invalid nickname length" }
+    used_by:
+      - { id: biz.protocols.http.account, count: 2 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: NotFound
+    texts:
+      - { locale: zh-CN, text: "账号不存在" }
+      - { locale: en, text: "Account not found" }
+    used_by:
+      - { id: biz.protocols.http.account, count: 5 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: NumberInvalid
+    texts:
+      - { locale: zh-CN, text: "账号编号格式不合法" }
+      - { locale: en, text: "Invalid account number" }
+    used_by:
+      - { id: biz.protocols.http.account, count: 1 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: NumberTaken
+    texts:
+      - { locale: zh-CN, text: "账号编号已被使用" }
+      - { locale: en, text: "Account number already in use" }
+    used_by:
+      - { id: biz.protocols.http.account, count: 1 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Suspended
+    texts:
+      - { locale: zh-CN, text: "账号已被封禁" }
+      - { locale: en, text: "Account suspended" }
+    used_by:
+      - { id: biz.protocols.http.auth, count: 4 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.EmailInvalid
+    texts:
+      - { locale: zh-CN, text: "邮箱格式不合法" }
+      - { locale: en, text: "Invalid email address" }
+    used_by:
+      - { id: biz.protocols.http.auth, count: 4 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.EmailTaken
+    texts:
+      - { locale: zh-CN, text: "邮箱已被绑定" }
+      - { locale: en, text: "Email already bound" }
+    used_by:
+      - { id: biz.protocols.http.account, count: 1 }
+      - { id: biz.protocols.http.auth, count: 4 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.InvalidCredentials
+    texts:
+      - { locale: zh-CN, text: "账号标识或凭据不正确" }
+      - { locale: en, text: "Invalid account identifier or credentials" }
+    used_by:
+      - { id: biz.protocols.http.auth, count: 2 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.Locked
+    texts:
+      - { locale: zh-CN, text: "认证已锁定，请稍后再试" }
+      - { locale: en, text: "Authentication locked, please try again later" }
+    used_by:
+      - { id: biz.protocols.http.auth, count: 1 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.PhoneInvalid
+    texts:
+      - { locale: zh-CN, text: "手机号格式不合法" }
+      - { locale: en, text: "Invalid phone number" }
+    used_by:
+      - { id: biz.protocols.http.auth, count: 3 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.PhoneTaken
+    texts:
+      - { locale: zh-CN, text: "手机号已被绑定" }
+      - { locale: en, text: "Phone number already bound" }
+    used_by:
+      - { id: biz.protocols.http.account, count: 1 }
+      - { id: biz.protocols.http.auth, count: 4 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.TokenExpired
+    texts:
+      - { locale: zh-CN, text: "令牌已过期" }
+      - { locale: en, text: "Token expired" }
+    used_by:
+      - { id: biz.protocols.http.auth, count: 2 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.TokenInvalid
+    texts:
+      - { locale: zh-CN, text: "令牌无效" }
+      - { locale: en, text: "Invalid token" }
+    used_by:
+      - { id: biz.protocols.http.auth, count: 4 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.UsernameTaken
+    texts:
+      - { locale: zh-CN, text: "登录名已被使用" }
+      - { locale: en, text: "Username already in use" }
+    used_by:
+      - { id: biz.protocols.http.auth, count: 2 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.VerificationAttemptsExceeded
+    texts:
+      - { locale: zh-CN, text: "验证码尝试次数过多" }
+      - { locale: en, text: "Too many verification attempts" }
+    used_by:
+      - { id: biz.protocols.http.auth, count: 1 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.VerificationExpired
+    texts:
+      - { locale: zh-CN, text: "验证码已过期" }
+      - { locale: en, text: "Verification code expired" }
+    used_by:
+      - { id: biz.protocols.http.auth, count: 1 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.VerificationInvalid
+    texts:
+      - { locale: zh-CN, text: "验证码不正确" }
+      - { locale: en, text: "Invalid verification code" }
+    used_by:
+      - { id: biz.protocols.http.auth, count: 2 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.VerificationTargetInvalid
+    texts:
+      - { locale: zh-CN, text: "验证目标格式不合法" }
+      - { locale: en, text: "Invalid verification target" }
+    used_by:
+      - { id: biz.protocols.http.auth, count: 5 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: Auth.WeakPassword
+    texts:
+      - { locale: zh-CN, text: "密码强度不足" }
+      - { locale: en, text: "Password is too weak" }
+    used_by:
+      - { id: biz.protocols.http.auth, count: 1 }
+      - { id: plug.errors.account, count: 1 }
+
+  - id: UserIdInvalid
+    texts:
+      - { locale: zh-CN, text: "关联用户 ID 格式不合法" }
+      - { locale: en, text: "Invalid user ID format" }
+    used_by:
+      - { id: plug.errors.account, count: 1 }
+

@@ -1,0 +1,134 @@
+# HTTP 请求管线：chain 顺序即执行顺序；description 是职责摘要，rules 是逐条执行规则。
+
+id: plug.protocol.http.middleware
+summary: "HTTP 请求管线：中间件顺序与逐项执行规则"
+schema_version: 1
+stability: draft
+do_not:
+  - "认证只负责验签与注入 accountID/accessToken；权限由 permission 中间件读取 biz.routes.http 的 route_policy.permissions"
+  - "限流机制只在本文件描述；plug.access.limits 只声明协议入口（protocol）、限流级别（kind）与计数（count），不重复写算法、响应头与错误"
+  - "证书与私钥不进仓库；证书由平台/边缘注入"
+  - "API 不产生 3xx 重定向；HTTPS 跳转只在边缘层"
+  - "直接暴露公网时必须移除 RealIP；只在可信代理后启用"
+  - "输入验证不是注入防御的全部：SQL 必须使用参数化查询，输出必须按响应上下文编码；validate 只负责在边界拒绝畸形与恶意输入"
+
+chain:
+  - id: requestId
+    description: "请求标识：服务端生成并写入上下文"
+    rules:
+      - "服务端为每个请求生成 requestId，写入 context，并作为结构化日志的 requestId 字段输出。"
+      - "忽略客户端传入的 X-Request-Id，不信任客户端提供的请求标识。"
+      - "响应不回写 requestId。"
+
+  - id: traceId
+    description: "链路标识：服务端生成并向出站请求传播"
+    rules:
+      - "服务端生成 W3C traceId（32 位小写十六进制），写入 context 与结构化日志的 traceId 字段。"
+      - "出站 HTTP 请求通过 traceparent 传播 traceId。"
+      - "忽略客户端传入的 traceparent，不信任客户端追踪标识；响应不回写 traceId。"
+
+  - id: problemWriter
+    description: "统一错误响应信封与 Retry-After 头"
+    rules:
+      - "将错误响应统一为 { code, msg, data } 信封：code 为整数业务码，msg 为 plug.i18n 文案，data 为 null。"
+      - "仅当响应状态已在 plug.protocol.http.response.status 中声明需要 Retry-After 时，写入 Retry-After 响应头。"
+      - "错误响应体不携带堆栈或 backend 错误 ID。"
+
+  - id: realIp
+    description: "来源 IP 解析与 HTTPS 边界"
+    rules:
+      - "仅在可信边缘代理之后解析来源 IP；直接暴露公网时移除 RealIP 信任，不信任客户端自报的地址。"
+      - "TLS 在边缘终止，最低版本取 plug.configs.backend.protocols.http.tls.min_version。"
+      - "staging/prod 强制 HTTPS（plug.env.backend[].security.require_https），明文 API 禁止。"
+      - "API 不产生 3xx 重定向；HTTPS 跳转只在边缘层。"
+
+  - id: accessLog
+    description: "结构化访问日志"
+    rules:
+      - "请求处理完成后输出结构化访问日志，字段切面取 plug.logs.fields.protocols。"
+      - "Authorization、请求体与响应体不得写入日志。"
+      - "路径只记录路由模板，不记录实际参数值。"
+
+  - id: recoverer
+    description: "panic 恢复与兜底错误响应"
+    rules:
+      - "捕获 handler 链路中的 panic，并转换为 plug.errors.base.errors.CommonInternal 响应。"
+      - "堆栈只写服务端日志；响应不暴露 panic 内容。"
+
+  - id: securityHeaders
+    description: "安全响应头与响应媒体类型防线"
+    rules:
+      - "所有环境注入 X-Content-Type-Options: nosniff 与 Referrer-Policy: no-referrer。"
+      - "所有环境注入 Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; object-src 'none'。"
+      - "Strict-Transport-Security 取 plug.configs.backend.protocols.http.security_headers.*，覆盖 staging/prod。"
+      - "XSS 防线：响应媒体类型只允许取 plug.protocol.http.response.headers[Content-Type].enum（即 request.header_values.content-types 中排除 form/multipart 后的项），且 kind 必须属于 response.data.kind，禁止 text/html。"
+
+  - id: cors
+    description: "CORS 预检与响应头处理"
+    rules:
+      - "CORS 参数取 plug.configs.backend.protocols.http.cors.*：allow_credentials 取配置且默认 false，预检缓存与允许方法同取该配置。"
+      - "allowed_headers 取 plug.protocol.http.request.headers 中 cors=true 的项；exposed_headers 取 plug.protocol.http.response.headers 中 cors=true 的项；headers[].cors 为唯一真相源。"
+      - "允许来源取 plug.env.backend[].http_cors_origins。"
+      - "处理预检请求并返回上述允许来源、允许方法与允许头，不进入业务 handler。"
+
+  - id: bodyLimit
+    description: "请求体、上传与请求头上限"
+    rules:
+      - "请求体、上传与请求头上限分别取 plug.configs.backend.protocols.http.limits.*。"
+      - "请求体超过上限返回 plug.errors.base.errors.CommonPayloadTooLarge。"
+      - "请求头超过上限由服务器直接拒绝。"
+  - id: timeout
+    description: "HTTP 服务与单请求超时预算"
+    rules:
+      - "HTTP 服务与单请求的预算取 plug.configs.backend.protocols.http.server.*。"
+      - "外部调用超时取 plug.configs.backend.protocols.http.server.external_call_timeout，且不得超过 handler_timeout。"
+
+  - id: authentication
+    description: "Bearer JWT 身份认证"
+    rules:
+      - "从 Authorization 请求头验签 Bearer JWT，通过后向请求上下文注入 accountID 与 accessToken。"
+      - "OpenAPI 的 securityScheme 名为 Bearer。"
+      - "认证仅使用 Authorization Bearer，不使用 Cookie，因此 CSRF 不适用。"
+      - "仅负责认证，不判断具体 route 的权限；缺失、无效或过期令牌返回 401 plug.errors.base.errors.CommonUnauthorized。"
+
+  - id: authorization
+    description: "授权主体：账号状态校验与角色权限装载"
+    rules:
+      - "承接 authentication 的 JWT 验签结果，校验账号状态。"
+      - "将当前用户的角色与有效权限集合装载到请求上下文。"
+      - "不判断具体 route 的权限；与 permission 的分工是 authorization 管用户认证，permission 管权限验证。"
+
+  - id: audits
+    description: "HTTP 入口审计"
+    rules:
+      - "位于 authentication 之后、permission 之前，包裹后续链路与 handler，按 plug.access.audits.backend[].protocol 匹配当前 operation。"
+      - "2xx 成功与非 2xx 失败都要构造 AuditEvent 并投递到 biz.queues.queues.AuditEvent，成功写 result=success、失败写 result=failure；消息 id 取 AuditEvent.event_id。"
+      - "module/sub_module 取协议 owner_module 短名与业务路径首段；before/after 可由 handler 通过 context 提供。"
+      - "无认证入口的 actor_id 写 anonymous；认证失败的 401 不写审计，由 accessLog 记录。"
+      - "审计入队失败只记 error 日志，不影响响应，也不返回审计错误码。"
+
+  - id: permission
+    description: "权限验证：按 route_policy.permissions 判定"
+    rules:
+      - "依赖 authorization 装载的当前用户有效权限集合，按当前 operation 读取 biz.routes.http 的 route_policy.permissions。"
+      - "permissions 为空表示无权限要求（仅认证或公开）；非空时必须全部满足（AND），缺任一权限默认拒绝并返回 403 plug.errors.base.errors.CommonForbidden。"
+      - "auth=None 的公开路径跳过权限检查。"
+      - "权限要求只在 biz.routes.http 的 route_policy.permissions 声明，并与 plug.rbac.requirements.protocols 双向对账；认证方式只在 biz.routes.http 声明。"
+
+  - id: rateLimit
+    description: "协议入口限流"
+    rules:
+      - "限流在进入 handler 前执行；入口点、限流级别、计数与窗口取 plug.access.limits；protocols 为具体 HTTP operation ID 数组，数组内共享同一规则与计数。"
+      - "采用滑动窗口限流：按 kind 维度（global/ip/account/device）在 window_seconds 窗口内计数，最多允许 count 次请求；按 ip 与 account 等已声明维度计数。"
+      - "限流状态存储故障时失败关闭。"
+      - "超过限制时返回 plug.errors.base.errors.CommonRateLimited，并写入 Retry-After、X-RateLimit-Limit、X-RateLimit-Remaining、X-RateLimit-Reset 响应头。"
+      - "限流只在协议入口声明，不在 service 层声明。"
+
+  - id: validate
+    description: "全量输入验证"
+    rules:
+      - "在进入 handler 与任何业务、查询或对象存储 I/O 之前执行输入验证。"
+      - "对 path/query/header/body/form/file 逐项按 OpenAPI strict-server 生成的 schema 验证必填、类型、长度、数值范围、枚举、pattern、数组大小与嵌套深度。"
+      - "拒绝未知字段与未声明的 Content-Type。"
+      - "拒绝空字节、控制字符、CRLF 注入、路径穿越、原型污染键与伪造 MIME 的文件；上传文件校验大小上限与 magic bytes。"
+      - "失败返回 400/422（400 对应 plug.errors.base.errors.CommonBadRequest，422 对应语义校验对应的 wire 错误）；验证不通过不得进入 service、查询或对象存储。"

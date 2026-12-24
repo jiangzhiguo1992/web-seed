@@ -2,7 +2,7 @@
 
 id: data.tables.audit_backend_log
 summary: "后端审计日志表"
-owner_module: platform.registry.modules.stats
+owner_module: plug.registry.modules.stats
 schema_version: 1
 stability: draft
 do_not:
@@ -109,7 +109,7 @@ columns:
   - id: operation
     type: _types.basics.string
     nullable: false
-    comment: "命中的 HTTP operation 完整 ID（cap.protocols.http.<file>.paths.<client>.<version>.<业务路径>.<method>）"
+    comment: "命中的 HTTP operation 完整 ID（biz.protocols.http.<file>.paths.<client>.<version>.<业务路径>.<method>）"
 
   - id: method
     type: _types.basics.string
@@ -134,7 +134,7 @@ columns:
   - id: client
     type: _types.basics.string
     nullable: false
-    comment: "入口 client 名（platform.registry.clients.<name>）"
+    comment: "入口 client 名（plug.registry.clients.<name>）"
 
   - id: auth_mode
     type: _types.basics.string
@@ -164,12 +164,12 @@ columns:
   - id: permissions
     type: _types.basics.json
     nullable: true
-    comment: "本次访问涉及的权限点列表（platform.rbac.permissions.<id>）"
+    comment: "本次访问涉及的权限点列表（plug.rbac.permissions.<id>）"
 
   - id: error_code
     type: _types.basics.string
     nullable: true
-    comment: "失败时的错误码（platform.errors.<module>.errors.<CODE>）"
+    comment: "失败时的错误码（plug.errors.<module>.errors.<CODE>）"
 
   - id: request_bytes
     type: _types.basics.integer.32

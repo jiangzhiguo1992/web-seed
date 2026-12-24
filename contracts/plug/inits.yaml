@@ -1,0 +1,21 @@
+# 系统启动编排：后端启动周期任务与初始化方法，前端按 client 恢复本地状态与登录会话。
+
+id: plug.inits
+summary: "系统启动编排"
+schema_version: 1
+stability: draft
+do_not:
+  - "启动编排只做启动，不承载业务读写"
+  - "系统自启动周期任务只能由 backend 方法启动，handler 不得自启"
+
+backend:
+  - { id: initLogging, summary: "初始化结构化日志", rule: "初始化结构化日志，加载日志级别与输出配置" }
+  - { id: startCleanupStaleUploads, summary: "启动附件滞留清理任务", cron: biz.crons.crons.CleanupStaleUploads }
+  - { id: startExpireTokens, summary: "启动令牌过期标记任务", cron: biz.crons.crons.ExpireTokens }
+  - { id: startPurgeExpired, summary: "启动过期令牌清理任务", cron: biz.crons.crons.PurgeExpired }
+  - { id: startCleanup, summary: "启动验证体终态清理任务", cron: biz.crons.crons.Cleanup }
+
+frontend:
+  admin:
+    - { id: _prepare, summary: "初始化本地客户端状态", rule: "初始化本地客户端状态，清理上次会话缓存" }
+    - { id: _profile, summary: "调用认证流程恢复当前账号", flow: view.flows.auth.operations.profile }

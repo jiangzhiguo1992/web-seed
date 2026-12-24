@@ -1,0 +1,137 @@
+# 通用业务错误码（字典、附件、单位）。
+
+id: plug.errors.common
+summary: "通用业务错误码（字典、附件、单位）"
+owner_module: plug.registry.modules.common
+schema_version: 1
+stability: draft
+do_not:
+  - "只写字典、附件、单位等 common 模块业务错误；协议基线放 _base.yaml"
+
+errors:
+  - id: DictionaryNotFound
+    kind: wire
+    i18n: plug.i18n.common.strings.Dictionary.NotFound
+    used_by:
+      - { id: biz.services.dictionary, count: 6 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.dictionary, count: 6 }
+      - { id: view.pages.dictionary_code_detail, count: 1 }
+      - { id: view.pages.dictionary_detail, count: 5 }
+
+  - id: DictionaryCodeTaken
+    kind: wire
+    i18n: plug.i18n.common.strings.Dictionary.CodeTaken
+    used_by:
+      - { id: biz.services.dictionary, count: 5 }
+      - { id: data.queries.dictionary, count: 4 }
+      - { id: data.tables.dictionary, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.dictionary, count: 3 }
+      - { id: view.pages.dictionary_code_detail, count: 1 }
+      - { id: view.pages.dictionary_create, count: 1 }
+      - { id: view.pages.dictionary_import, count: 1 }
+
+  - id: DictionaryInvalid
+    kind: wire
+    i18n: plug.i18n.common.strings.Dictionary.Invalid
+    used_by:
+      - { id: biz.services.dictionary, count: 6 }
+      - { id: data.queries.dictionary, count: 3 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.dictionary, count: 8 }
+      - { id: view.pages.dictionary_create, count: 1 }
+      - { id: view.pages.dictionary_detail, count: 1 }
+      - { id: view.pages.dictionary_import, count: 1 }
+
+  - id: DictionaryParentInvalid
+    kind: wire
+    i18n: plug.i18n.common.strings.Dictionary.ParentInvalid
+    used_by:
+      - { id: biz.services.dictionary, count: 6 }
+      - { id: data.queries.dictionary, count: 3 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.dictionary, count: 3 }
+      - { id: view.pages.dictionary_create, count: 1 }
+      - { id: view.pages.dictionary_detail, count: 1 }
+      - { id: view.pages.dictionary_import, count: 1 }
+
+  - id: DictionaryIllegalTransition
+    kind: wire
+    i18n: plug.i18n.common.strings.Dictionary.IllegalTransition
+    used_by:
+      - { id: biz.services.dictionary, count: 2 }
+      - { id: data.queries.dictionary, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.dictionary, count: 1 }
+      - { id: view.pages.dictionary_detail, count: 1 }
+
+  - id: DictionaryHasChildren
+    kind: wire
+    i18n: plug.i18n.common.strings.Dictionary.HasChildren
+    used_by:
+      - { id: biz.services.dictionary, count: 2 }
+      - { id: data.queries.dictionary, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.dictionary, count: 1 }
+      - { id: view.pages.dictionary_detail, count: 1 }
+
+  - id: AttachmentNotFound
+    kind: wire
+    i18n: plug.i18n.common.strings.Attachment.NotFound
+    used_by:
+      - { id: biz.services.attachment, count: 5 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.attachment, count: 6 }
+      - { id: view.pages.attachment_detail, count: 5 }
+      - { id: view.pages.attachment_list, count: 1 }
+
+  - id: AttachmentObjectKeyTaken
+    kind: wire
+    i18n: plug.i18n.common.strings.Attachment.ObjectKeyTaken
+    used_by:
+      - { id: biz.services.attachment, count: 2 }
+      - { id: data.queries.attachment, count: 1 }
+      - { id: data.tables.attachment, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.attachment, count: 2 }
+      - { id: view.pages.attachment_upload, count: 1 }
+
+  - id: AttachmentOwnerInvalid
+    kind: wire
+    i18n: plug.i18n.common.strings.Attachment.OwnerInvalid
+    used_by:
+      - { id: biz.services.attachment, count: 2 }
+      - { id: data.queries.attachment, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.attachment, count: 1 }
+      - { id: view.pages.attachment_upload, count: 1 }
+
+  - id: AttachmentInvalid
+    kind: wire
+    i18n: plug.i18n.common.strings.Attachment.Invalid
+    used_by:
+      - { id: biz.services.attachment, count: 3 }
+      - { id: data.queries.attachment, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.attachment, count: 4 }
+      - { id: view.pages.attachment_detail, count: 1 }
+      - { id: view.pages.attachment_upload, count: 1 }
+
+  - id: AttachmentIllegalTransition
+    kind: wire
+    i18n: plug.i18n.common.strings.Attachment.IllegalTransition
+    used_by:
+      - { id: biz.services.attachment, count: 7 }
+      - { id: data.queries.attachment, count: 2 }
+      - { id: plug.protocol.http.response, count: 1 }
+      - { id: view.flows.attachment, count: 4 }
+      - { id: view.pages.attachment_detail, count: 4 }
+      - { id: view.pages.attachment_list, count: 1 }
+
+  - id: UnitNotFound
+    kind: wire
+    i18n: plug.i18n.common.strings.Unit.NotFound
+    used_by:
+      - { id: biz.services.unit, count: 1 }
+      - { id: plug.protocol.http.response, count: 1 }

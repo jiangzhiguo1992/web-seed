@@ -2,7 +2,7 @@
 
 id: data.queries.dictionary
 summary: "字典查询集"
-owner_module: platform.registry.modules.common
+owner_module: plug.registry.modules.common
 schema_version: 1
 stability: draft
 do_not:
@@ -69,24 +69,24 @@ crud:
     dictionary.remark: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, CreateDictionary, UpdateDictionary, SetDictionaryStatus, MoveDictionary ]
     dictionary.extra: [ ListRootDictionaries, ListDictionaryChildren, GetDictionary, GetDictionaryByID, CreateDictionary, UpdateDictionary, SetDictionaryStatus, MoveDictionary ]
   services:
-    - cap.services.dictionary.services.Create.steps.createDictionary
-    - cap.services.dictionary.services.Create.steps.existsCode
-    - cap.services.dictionary.services.Create.steps.loadParent
-    - cap.services.dictionary.services.Delete.steps.existsChildren
-    - cap.services.dictionary.services.Delete.steps.getDictionary
-    - cap.services.dictionary.services.Delete.steps.softDeleteDictionary
-    - cap.services.dictionary.services.Get.steps.getDictionary
-    - cap.services.dictionary.services.GetByID.steps.getDictionary
-    - cap.services.dictionary.services.Import.steps.bulkCreateDictionaries
-    - cap.services.dictionary.services.ListChildren.steps.listDictionaryChildren
-    - cap.services.dictionary.services.ListRoots.steps.listRootDictionaries
-    - cap.services.dictionary.services.Move.steps.getDictionary
-    - cap.services.dictionary.services.Move.steps.loadParent
-    - cap.services.dictionary.services.Move.steps.moveDictionary
-    - cap.services.dictionary.services.SetStatus.steps.getDictionary
-    - cap.services.dictionary.services.SetStatus.steps.setDictionaryStatus
-    - cap.services.dictionary.services.Update.steps.getDictionary
-    - cap.services.dictionary.services.Update.steps.updateDictionary
+    - biz.services.dictionary.services.Create.steps.createDictionary
+    - biz.services.dictionary.services.Create.steps.existsCode
+    - biz.services.dictionary.services.Create.steps.loadParent
+    - biz.services.dictionary.services.Delete.steps.existsChildren
+    - biz.services.dictionary.services.Delete.steps.getDictionary
+    - biz.services.dictionary.services.Delete.steps.softDeleteDictionary
+    - biz.services.dictionary.services.Get.steps.getDictionary
+    - biz.services.dictionary.services.GetByID.steps.getDictionary
+    - biz.services.dictionary.services.Import.steps.bulkCreateDictionaries
+    - biz.services.dictionary.services.ListChildren.steps.listDictionaryChildren
+    - biz.services.dictionary.services.ListRoots.steps.listRootDictionaries
+    - biz.services.dictionary.services.Move.steps.getDictionary
+    - biz.services.dictionary.services.Move.steps.loadParent
+    - biz.services.dictionary.services.Move.steps.moveDictionary
+    - biz.services.dictionary.services.SetStatus.steps.getDictionary
+    - biz.services.dictionary.services.SetStatus.steps.setDictionaryStatus
+    - biz.services.dictionary.services.Update.steps.getDictionary
+    - biz.services.dictionary.services.Update.steps.updateDictionary
 
 queries:
   - id: ListRootDictionaries
@@ -104,7 +104,7 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
-      - cap.services.dictionary.services.ListRoots.steps.listRootDictionaries
+      - biz.services.dictionary.services.ListRoots.steps.listRootDictionaries
 
   - id: ListDictionaryChildren
     description: "按父节点列出子节点并保持展示顺序"
@@ -122,7 +122,7 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
-      - cap.services.dictionary.services.ListChildren.steps.listDictionaryChildren
+      - biz.services.dictionary.services.ListChildren.steps.listDictionaryChildren
 
   - id: GetDictionary
     description: "按编码读取单个字典节点"
@@ -135,11 +135,11 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, nullable: true, description: "字典实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DictionaryCodeTaken
+      - plug.errors.common.errors.DictionaryCodeTaken
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.services.Get.steps.getDictionary
+      - biz.services.dictionary.services.Get.steps.getDictionary
 
   - id: GetDictionaryByID
     description: "按 ID 读取字典节点；调用方判断 deleted_at"
@@ -155,13 +155,13 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.Create.steps.loadParent
-      - cap.services.dictionary.services.Delete.steps.getDictionary
-      - cap.services.dictionary.services.GetByID.steps.getDictionary
-      - cap.services.dictionary.services.Move.steps.getDictionary
-      - cap.services.dictionary.services.Move.steps.loadParent
-      - cap.services.dictionary.services.SetStatus.steps.getDictionary
-      - cap.services.dictionary.services.Update.steps.getDictionary
+      - biz.services.dictionary.services.Create.steps.loadParent
+      - biz.services.dictionary.services.Delete.steps.getDictionary
+      - biz.services.dictionary.services.GetByID.steps.getDictionary
+      - biz.services.dictionary.services.Move.steps.getDictionary
+      - biz.services.dictionary.services.Move.steps.loadParent
+      - biz.services.dictionary.services.SetStatus.steps.getDictionary
+      - biz.services.dictionary.services.Update.steps.getDictionary
 
   - id: ExistsDictionaryCode
     description: "判断 code 是否已被占用（含软删行）"
@@ -174,11 +174,11 @@ queries:
       - { id: exists, kind: scalar, type: _types.basics.boolean, description: "是否存在" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DictionaryCodeTaken
+      - plug.errors.common.errors.DictionaryCodeTaken
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.services.Create.steps.existsCode
+      - biz.services.dictionary.services.Create.steps.existsCode
 
   - id: ExistsDictionaryChildren
     description: "判断是否存在未软删子节点"
@@ -194,7 +194,7 @@ queries:
     index_ref:
       - { index: data.tables.dictionary.indexes.idx_dictionary_parent_sort, columns: [ deleted_at, parent_id, sort, id ] }
     used_by:
-      - cap.services.dictionary.services.Delete.steps.existsChildren
+      - biz.services.dictionary.services.Delete.steps.existsChildren
 
   - id: CreateDictionary
     description: "创建字典节点并返回实体"
@@ -216,13 +216,13 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DictionaryCodeTaken
-      - platform.errors.common.errors.DictionaryParentInvalid
-      - platform.errors.common.errors.DictionaryInvalid
+      - plug.errors.common.errors.DictionaryCodeTaken
+      - plug.errors.common.errors.DictionaryParentInvalid
+      - plug.errors.common.errors.DictionaryInvalid
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.services.Create.steps.createDictionary
+      - biz.services.dictionary.services.Create.steps.createDictionary
 
   - id: UpdateDictionary
     description: "更新字典展示字段并返回实体；code 不在此查询中修改"
@@ -241,11 +241,11 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DictionaryInvalid
+      - plug.errors.common.errors.DictionaryInvalid
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.Update.steps.updateDictionary
+      - biz.services.dictionary.services.Update.steps.updateDictionary
 
   - id: SetDictionaryStatus
     description: "设置字典状态并返回实体"
@@ -260,11 +260,11 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DictionaryIllegalTransition
+      - plug.errors.common.errors.DictionaryIllegalTransition
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.SetStatus.steps.setDictionaryStatus
+      - biz.services.dictionary.services.SetStatus.steps.setDictionaryStatus
 
   - id: SoftDeleteDictionary
     description: "软删字典并同步 status 与 deleted_at"
@@ -279,11 +279,11 @@ queries:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DictionaryHasChildren
+      - plug.errors.common.errors.DictionaryHasChildren
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.Delete.steps.softDeleteDictionary
+      - biz.services.dictionary.services.Delete.steps.softDeleteDictionary
 
   - id: MoveDictionary
     description: "移动字典节点到新父节点；parent_id 为 null 表示移到顶级"
@@ -298,11 +298,11 @@ queries:
       - { id: dictionary, kind: entity, type: data.entities.dictionary, description: "字典实体" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DictionaryParentInvalid
+      - plug.errors.common.errors.DictionaryParentInvalid
     index_ref:
       - { index: data.tables.dictionary.indexes.pk, columns: [ id ] }
     used_by:
-      - cap.services.dictionary.services.Move.steps.moveDictionary
+      - biz.services.dictionary.services.Move.steps.moveDictionary
 
   - id: BulkCreateDictionaries
     description: "批量创建字典节点；items 是 {parent_id, code, name, color, sort, remark, extra} 的 JSON 数组"
@@ -316,10 +316,10 @@ queries:
       - { id: affectedRows, kind: scalar, type: _types.basics.integer.32, description: "受影响行数" }
       - { id: err, kind: error, description: "错误" }
     errors:
-      - platform.errors.common.errors.DictionaryCodeTaken
-      - platform.errors.common.errors.DictionaryParentInvalid
-      - platform.errors.common.errors.DictionaryInvalid
+      - plug.errors.common.errors.DictionaryCodeTaken
+      - plug.errors.common.errors.DictionaryParentInvalid
+      - plug.errors.common.errors.DictionaryInvalid
     index_ref:
       - { index: data.tables.dictionary.indexes.uq_dictionary_code, columns: [ code ] }
     used_by:
-      - cap.services.dictionary.services.Import.steps.bulkCreateDictionaries
+      - biz.services.dictionary.services.Import.steps.bulkCreateDictionaries
