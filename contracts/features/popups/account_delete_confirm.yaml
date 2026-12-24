@@ -14,10 +14,7 @@ info:
       - { id: id, type: _types.customs.Id, required: true, description: "账号 ID" }
   routes:
     entry:
-      - { action: feature.pages.account_detail.actions.openDeleteConfirm.steps.open, value: default }
-    exit:
-      - { action: feature.popups.account_delete_confirm.actions.cancel.steps.close }
-      - { action: feature.popups.account_delete_confirm.actions.confirm.steps.close }
+      - { view: feature.pages.account_detail, action: feature.pages.account_detail.actions.openDeleteConfirm.steps.open, value: default }
     pages: [ ]
     iframes: [ ]
     popups: [ ]

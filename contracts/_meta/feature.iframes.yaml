@@ -48,7 +48,7 @@ fields:
   - name: info
     type: _types.structures.object
     required: true
-    description: "页面身份、入参/出参签名、跨页路由引用、topic 引用与初始化动作"
+    description: "视图身份、绑定参数、跨视图路由引用、topic 引用与初始化动作；iframe/popup 没有 info.returns"
     fields:
       - { name: name, type: _types.basics.string, required: true, pattern: '^[A-Z][A-Za-z0-9]*Page$', description: "契约内页面名称（PascalCase 且以 Page 结尾），与文件 stem 解耦" }
       - { name: deprecated, type: _types.basics.boolean, required: false, default: false, description: "是否废弃；省略按 false" }
@@ -57,29 +57,18 @@ fields:
         required: false
         unique_key: id
         key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-        description: "入参签名；route 页的签名必须等于路由 :param 集合；签名由 page_in/iframe_in/popup_in 的 step.input id 唯一匹配；无入参时整个字段省略，不写空签名"
+        description: "外部 view 通过 page_widget.bind 嵌入或 iframe_in 打开本 iframe 时传入的数据签名；同一 iframe 被多个 view 引用且数据类型不同时可声明多个签名，脚本按变量 id 与数据类型匹配 bind，按 step.input id 匹配 iframe_in 签名并校验来源类型与必填参数覆盖；无外部数据时整个字段省略，不写空签名"
         item_fields:
           - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "参数名" }
           - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[A-Za-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "值类型；必须是契约类型引用" }
           - { name: required, type: _types.basics.boolean, required: true, description: "该参数是否必须提供" }
           - { name: description, type: _types.basics.string, required: true, description: "参数说明" }
-      - name: returns
-        type: _types.structures.map<_types.structures.list<_types.structures.object>>
-        required: false
-        unique_key: id
-        key_patterns: [ '^[a-z][a-z0-9_]*$' ]
-        description: "出参签名；由 page_out/iframe_out/popup_out 的 step.output id 唯一匹配签名；无出参时整个字段省略，不写空签名"
-        item_fields:
-          - { name: id, type: _types.basics.string, required: true, pattern: '^[a-z][a-zA-Z0-9]*$', description: "结果名" }
-          - { name: type, type: _types.basics.string, required: true, pattern: '^(_types\.(basics|customs|structures)\.[A-Za-z][a-zA-Z0-9_.<>]*|(data\.entities\.[a-z][a-z0-9_]*|data\.enums\.[a-z][a-z0-9_]*\.enums\.[A-Z][A-Za-z0-9]*)|cap\.services\.[a-z][a-z0-9_]*\.schemas\.[A-Za-z][A-Za-z0-9_.]*|error)$', description: "结果值类型" }
-          - { name: required, type: _types.basics.boolean, required: true, description: "page_out/iframe_out/popup_out 是否必须提供" }
-          - { name: description, type: _types.basics.string, required: true, description: "结果说明" }
       - name: routes
         type: _types.structures.object
         required: true
         generated: true
         write: forbidden
-        description: "跨页关系索引：entry 是进入本容器或宿主页面的来源 step，exit 是关闭本容器或宿主页面的 step，pages/iframes/popups 是本容器通过 page_in/iframe_in/popup_in 打开的目标；嵌入宿主的 iframe 继承宿主 entry/exit，单独用 iframe_in/iframe_out 打开关闭时另含自身 action 引用；由 gen-graph 写回"
+        description: "跨视图关系索引：entry 记录嵌入本 iframe 的宿主 view 与命中的 params 签名，宿主可以是 page/iframe/popup；pages/iframes/popups 是本 iframe 动作通过 page_in/iframe_in/popup_in 打开的目标；iframe 没有 exit/returns，由 gen-graph 写回"
         fields:
           - name: entry
             type: _types.structures.list<_types.structures.object>
@@ -87,27 +76,17 @@ fields:
             generated: true
             write: forbidden
             min_items: 1
-            description: "入边：进入本容器的 step 引用、嵌入宿主的 entry 继承项，或固定值 *（任意入口，如 404）/ index（根页面）；由 gen-graph 写回"
+            description: "嵌入关系：哪些 page/iframe/popup 通过 page_widget.widget 嵌入或 iframe_in 打开本 iframe；value 是宿主 widget.bind 或 iframe_in step.input 命中的 info.params 签名 key，未声明 params 时省略；由 gen-graph 写回"
             item_fields:
-              - { name: action, type: _types.basics.string, required: true, pattern: '^(\*|index|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "来源 step ID，或固定值 * / index" }
-              - { name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "本容器 params 签名 key；没有命中签名时省略 value，不写 default 占位" }
-          - name: exit
-            type: _types.structures.list<_types.structures.object>
-            required: true
-            generated: true
-            write: forbidden
-            min_items: 1
-            description: "出边：关闭本容器的 page_out/iframe_out/popup_out step、嵌入宿主的 exit 继承项，或固定值 index（根容器无法退出）；由 gen-graph 写回"
-            item_fields:
-              - { name: action, type: _types.basics.string, required: true, pattern: '^(index|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "page_out/iframe_out/popup_out step ID，或固定值 index" }
-              - { name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "关闭本容器时命中的 returns 签名 key；没有命中签名时省略 value，不写 default 占位" }
+              - { name: view, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*$', description: "宿主 view 的完整契约 ID" }
+              - { name: value, type: _types.basics.string, required: false, pattern: '^[a-z][a-z0-9_]*$', description: "宿主 widget.bind 的变量 id 与数据类型唯一命中的本 iframe params 签名 key，或 iframe_in step.input 命中的本 iframe params 签名 key；无 params 时省略 value" }
           - name: pages
             type: _types.structures.list<_types.structures.object>
             required: true
             generated: true
             write: forbidden
             unique_key: action
-            description: "本页通过 views.kind=page_in 打开的页面清单；由 gen-graph 写回"
+            description: "本 iframe 通过 views.kind=page_in 打开的页面清单；由 gen-graph 写回"
             item_fields:
               - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.pages\.[a-z][a-z0-9_]*$', description: "目标契约 ID" }
               - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=page_in 的 step ID" }
@@ -117,7 +96,7 @@ fields:
             generated: true
             write: forbidden
             unique_key: action
-            description: "本页通过 views.kind=iframe_in 打开的内联页面清单；由 gen-graph 写回"
+            description: "本 iframe 通过 views.kind=iframe_in 打开的内联页面清单；由 gen-graph 写回"
             item_fields:
               - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.iframes\.[a-z][a-z0-9_]*$', description: "目标契约 ID" }
               - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=iframe_in 的 step ID" }
@@ -127,7 +106,7 @@ fields:
             generated: true
             write: forbidden
             unique_key: action
-            description: "本页通过 views.kind=popup_in 打开的弹框清单；由 gen-graph 写回"
+            description: "本 iframe 通过 views.kind=popup_in 打开的弹框清单；由 gen-graph 写回"
             item_fields:
               - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.popups\.[a-z][a-z0-9_]*$', description: "目标契约 ID" }
               - { name: action, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*$', description: "views.kind=popup_in 的 step ID" }
@@ -266,7 +245,7 @@ fields:
                 fields:
                   - { name: kind, type: _types.basics.string, required: true, enum: [ page, iframes, alert, field, toast ], description: "错误呈现类型" }
                   - { name: title, type: _types.basics.string, required: true, description: "错误的业务标题" }
-                  - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*(\.ui(\.[a-z][a-zA-Z0-9]*)+)?$', description: "展示目标完整路径：page/iframes/alert/toast 指向对应契约 ID，field 指向本容器 widget 全路径" }
+                  - { name: target, type: _types.basics.string, required: true, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*(\.ui(\.[a-z][a-zA-Z0-9]*)+)?$', description: "展示目标完整路径：page/iframes 指向对应容器契约 ID，alert/toast 指向对应 feature.popups 契约 ID，field 指向出错字段所在 widget 完整路径" }
               - { name: sources, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, pattern: '^(feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*|feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*\.steps\.[a-z][a-zA-Z0-9_]*)$', description: "错误来源：flow operation 的具体 step，或被调用页面 action 的具体 step" }
           - { name: action, type: _types.basics.string, required: false, pattern: '^feature\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.actions\.[a-z][a-zA-Z0-9]*$', description: "kind=actions 调用的其他页面 action；必须存在于页面上，并带入其 params/returns/errors" }
           - { name: operation, type: _types.basics.string, required: false, pattern: '^feature\.flows\.[a-z][a-z0-9_]*\.operations\.[a-z][a-zA-Z0-9]*$', description: "kind=operations 调用的 flow operation" }
@@ -361,6 +340,6 @@ nodes:
 
 rules:
   - id: iframe-structure
-    text: "iframe契约与页面共享 page_widget/sources/actions 规则；id、owner_client、name、可选且无内容即省略的 params/returns、exports、topics、inits、actions、used_by 必须自洽，ui 根列表非空且 widget id 在本容器内唯一；iframe 可作为 page_widget.widget 被 page/iframe/popup 嵌入复用，嵌入时 info.routes.entry/exit 并入宿主路由，仍允许通过 iframe_in/iframe_out 独立打开关闭并保留自身 action 引用"
+    text: "iframe契约与页面共享 page_widget/sources/actions 规则；id、owner_client、name、可选且无内容即省略的 params 必须自洽，没有 info.returns；info.routes.entry 每项为 {view,value?}，view 必须是实际通过 page_widget.widget 嵌入或 iframe_in 打开本 iframe 的 page/iframe/popup 完整契约 ID，value 必须是宿主 widget.bind 变量 id 与数据类型集合唯一命中的本 iframe params 签名 key（schema.id 与 params.id 同名且类型一致），或 iframe_in step.input 命中的 params 签名 key；不生成 exit，多个宿主的引用关系按 (view,value) 去重；iframe 之间不得形成 page_widget 嵌入环；ui 根列表非空且 widget id 在本容器内唯一"
     implemented_by:
       - iframe-structure

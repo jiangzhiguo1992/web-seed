@@ -10,10 +10,7 @@ info:
   name: AccountFilterDrawerPage
   routes:
     entry:
-      - { action: feature.pages.account_list.actions.openFiltersDrawer.steps.open }
-    exit:
-      - { action: feature.popups.account_filter_drawer.actions.apply.steps.close }
-      - { action: feature.popups.account_filter_drawer.actions.cancel.steps.close }
+      - { view: feature.pages.account_list, action: feature.pages.account_list.actions.openFiltersDrawer.steps.open }
     pages: [ ]
     iframes: [ ]
     popups: [ ]

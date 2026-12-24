@@ -15,21 +15,19 @@ info:
       - { id: tone, type: _types.basics.string, required: true, description: "轻提示语气：default、success、warning 或 error" }
   routes:
     entry:
-      - { action: feature.pages.account_create.actions.submit.steps.call }
-      - { action: feature.pages.account_detail.actions.activate.steps.call }
-      - { action: feature.pages.account_detail.actions.delete.steps.call }
-      - { action: feature.pages.account_detail.actions.suspend.steps.call }
-      - { action: feature.pages.account_list.actions.activate.steps.call }
-      - { action: feature.pages.account_list.actions.delete.steps.call }
-      - { action: feature.pages.account_security.actions.bindEmail.steps.call }
-      - { action: feature.pages.account_security.actions.bindPassword.steps.call }
-      - { action: feature.pages.account_security.actions.bindPhone.steps.call }
-      - { action: feature.pages.attachment_detail.actions.loadDownload.steps.load }
-      - { action: feature.pages.attachment_list.actions.delete.steps.call }
-      - { action: feature.pages.current_account.actions.refresh.steps.notify, value: default }
-      - { action: feature.pages.login.actions.verifyCode.steps.call }
-    exit:
-      - { action: feature.popups.common_toast.actions.close.steps.close }
+      - { view: feature.pages.account_create, action: feature.pages.account_create.actions.submit.steps.call }
+      - { view: feature.pages.account_detail, action: feature.pages.account_detail.actions.activate.steps.call }
+      - { view: feature.pages.account_detail, action: feature.pages.account_detail.actions.delete.steps.call }
+      - { view: feature.pages.account_detail, action: feature.pages.account_detail.actions.suspend.steps.call }
+      - { view: feature.pages.account_list, action: feature.pages.account_list.actions.activate.steps.call }
+      - { view: feature.pages.account_list, action: feature.pages.account_list.actions.delete.steps.call }
+      - { view: feature.pages.account_security, action: feature.pages.account_security.actions.bindEmail.steps.call }
+      - { view: feature.pages.account_security, action: feature.pages.account_security.actions.bindPassword.steps.call }
+      - { view: feature.pages.account_security, action: feature.pages.account_security.actions.bindPhone.steps.call }
+      - { view: feature.pages.attachment_detail, action: feature.pages.attachment_detail.actions.loadDownload.steps.load }
+      - { view: feature.pages.attachment_list, action: feature.pages.attachment_list.actions.delete.steps.call }
+      - { view: feature.pages.current_account, action: feature.pages.current_account.actions.refresh.steps.notify, value: default }
+      - { view: feature.pages.login, action: feature.pages.login.actions.verifyCode.steps.call }
     pages: [ ]
     iframes: [ ]
     popups: [ ]

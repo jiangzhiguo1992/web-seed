@@ -15,32 +15,30 @@ info:
       - { id: tone, type: _types.basics.string, required: true, description: "提示语气：default、success、warning 或 error" }
   routes:
     entry:
-      - { action: feature.pages.account_detail.actions.activate.steps.call }
-      - { action: feature.pages.account_detail.actions.delete.steps.call }
-      - { action: feature.pages.account_detail.actions.edit.steps.call }
-      - { action: feature.pages.account_detail.actions.loadDetail.steps.load }
-      - { action: feature.pages.account_detail.actions.refreshAfterDelete.steps.call }
-      - { action: feature.pages.account_detail.actions.suspend.steps.call }
-      - { action: feature.pages.account_list.actions.delete.steps.call }
-      - { action: feature.pages.account_security.actions.bindEmail.steps.call }
-      - { action: feature.pages.account_security.actions.bindPassword.steps.call }
-      - { action: feature.pages.account_security.actions.bindPhone.steps.call }
-      - { action: feature.pages.account_security.actions.loadAccount.steps.load }
-      - { action: feature.pages.attachment_detail.actions.complete.steps.call }
-      - { action: feature.pages.attachment_detail.actions.delete.steps.call }
-      - { action: feature.pages.attachment_detail.actions.fail.steps.call }
-      - { action: feature.pages.attachment_detail.actions.loadDetail.steps.load }
-      - { action: feature.pages.attachment_detail.actions.loadDownload.steps.load }
-      - { action: feature.pages.dictionary_code_detail.actions.loadDetail.steps.load }
-      - { action: feature.pages.dictionary_detail.actions.delete.steps.call }
-      - { action: feature.pages.dictionary_detail.actions.loadDetail.steps.load }
-      - { action: feature.pages.dictionary_detail.actions.move.steps.call }
-      - { action: feature.pages.dictionary_detail.actions.setStatus.steps.call }
-      - { action: feature.pages.dictionary_detail.actions.update.steps.call }
-      - { action: feature.pages.login.actions.sendCode.steps.call }
-      - { action: feature.popups.account_delete_confirm.actions.confirm.steps.call }
-    exit:
-      - { action: feature.popups.common_alert.actions.close.steps.close }
+      - { view: feature.pages.account_detail, action: feature.pages.account_detail.actions.activate.steps.call }
+      - { view: feature.pages.account_detail, action: feature.pages.account_detail.actions.delete.steps.call }
+      - { view: feature.pages.account_detail, action: feature.pages.account_detail.actions.edit.steps.call }
+      - { view: feature.pages.account_detail, action: feature.pages.account_detail.actions.loadDetail.steps.load }
+      - { view: feature.pages.account_detail, action: feature.pages.account_detail.actions.refreshAfterDelete.steps.call }
+      - { view: feature.pages.account_detail, action: feature.pages.account_detail.actions.suspend.steps.call }
+      - { view: feature.pages.account_list, action: feature.pages.account_list.actions.delete.steps.call }
+      - { view: feature.pages.account_security, action: feature.pages.account_security.actions.bindEmail.steps.call }
+      - { view: feature.pages.account_security, action: feature.pages.account_security.actions.bindPassword.steps.call }
+      - { view: feature.pages.account_security, action: feature.pages.account_security.actions.bindPhone.steps.call }
+      - { view: feature.pages.account_security, action: feature.pages.account_security.actions.loadAccount.steps.load }
+      - { view: feature.pages.attachment_detail, action: feature.pages.attachment_detail.actions.complete.steps.call }
+      - { view: feature.pages.attachment_detail, action: feature.pages.attachment_detail.actions.delete.steps.call }
+      - { view: feature.pages.attachment_detail, action: feature.pages.attachment_detail.actions.fail.steps.call }
+      - { view: feature.pages.attachment_detail, action: feature.pages.attachment_detail.actions.loadDetail.steps.load }
+      - { view: feature.pages.attachment_detail, action: feature.pages.attachment_detail.actions.loadDownload.steps.load }
+      - { view: feature.pages.dictionary_code_detail, action: feature.pages.dictionary_code_detail.actions.loadDetail.steps.load }
+      - { view: feature.pages.dictionary_detail, action: feature.pages.dictionary_detail.actions.delete.steps.call }
+      - { view: feature.pages.dictionary_detail, action: feature.pages.dictionary_detail.actions.loadDetail.steps.load }
+      - { view: feature.pages.dictionary_detail, action: feature.pages.dictionary_detail.actions.move.steps.call }
+      - { view: feature.pages.dictionary_detail, action: feature.pages.dictionary_detail.actions.setStatus.steps.call }
+      - { view: feature.pages.dictionary_detail, action: feature.pages.dictionary_detail.actions.update.steps.call }
+      - { view: feature.pages.login, action: feature.pages.login.actions.sendCode.steps.call }
+      - { view: feature.popups.account_delete_confirm, action: feature.popups.account_delete_confirm.actions.confirm.steps.call }
     pages: [ ]
     iframes: [ ]
     popups: [ ]

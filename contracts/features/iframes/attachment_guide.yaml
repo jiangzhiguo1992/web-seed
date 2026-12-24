@@ -8,11 +8,12 @@ do_not:
 
 info:
   name: AttachmentGuidePage
+  params:
+    attachment:
+      - { id: attachment, type: data.entities.attachment, required: true, description: "当前附件元数据，用于匹配对应的上传规范内容" }
   routes:
     entry:
-      - { action: feature.pages.attachment_list.actions.openDetail.steps.navigate, value: default }
-    exit:
-      - { action: feature.pages.attachment_detail.actions.back.steps.close }
+      - { view: feature.pages.attachment_detail, value: attachment }
     pages: [ ]
     iframes: [ ]
     popups: [ ]
