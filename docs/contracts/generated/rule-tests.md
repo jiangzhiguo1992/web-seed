@@ -260,7 +260,7 @@
 | feature.pages | widget-render-interface | widget-render-interface | 3 | 0 |
 | feature.pages | page-widget-ref | page-widget-ref | 2 | 1 |
 | feature.pages | page-widget-binds | page-widget-binds | 9 | 1 |
-| feature.pages | page-widget-binding | page-widget-binding | 1 | 0 |
+| feature.pages | page-widget-binding | page-widget-binding | 2 | 1 |
 | feature.pages | page-field-binding | page-field-binding | 0 | 1 |
 | feature.pages | page-action-steps | page-action-steps | 2 | 0 |
 | feature.pages | page-action-call | page-action-call | 0 | 1 |

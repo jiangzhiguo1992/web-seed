@@ -17,7 +17,7 @@ type featureWidgetInfo struct {
 	Widget       string
 	Bind         []string
 	Triggers     []map[string]any
-	Enable       string
+	Disabled     string
 	Visible      string
 	OnShowed     string
 	OnHided      string
@@ -47,7 +47,7 @@ func parseFeatureWidgets(fd *featureContainerDoc) {
 				Kind:        stringValue(m["kind"]),
 				Ref:         stringValue(m["widget"]),
 				Bind:        stringList(m["bind"]),
-				Enable:      stringValue(m["enable"]),
+				Disabled:    stringValue(m["disabled"]),
 				Visible:     stringValue(m["visible"]),
 				OnShowed:    stringValue(m["on_showed"]),
 				OnHided:     stringValue(m["on_hided"]),

@@ -517,6 +517,7 @@ func (c *Checker) checkFeatureViewInputs(fd *featureContainerDoc, action map[str
 		}
 		srcType, _, known := c.featureInputSource(fd, action, actionName, prior, stringValue(in["value"]))
 		if !known {
+			c.rulef("page-action-effects", "%s: input %s value %s is not a resolvable feature source", where, id, stringValue(in["value"]))
 			continue
 		}
 		dstType := stringValue(param["type"])

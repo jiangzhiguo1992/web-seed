@@ -53,7 +53,14 @@ func TestFeatureContractRewriteTemplateShape(t *testing.T) {
 		if !strings.Contains(bind.Pattern, "sources\\.") || !strings.Contains(bind.Pattern, "info\\.(params|returns)") {
 			t.Fatalf("%s bind pattern must require full sources/info paths: %+v", typ, bind)
 		}
-		requireOrder(t, node, "bind", "enable", "visible")
+		requireOrder(t, node, "bind", "disabled", "visible")
+		if _, ok := contractspec.FindField(node, "enable"); ok {
+			t.Fatalf("%s page_widget must remove enable", typ)
+		}
+		disabled := requireField(t, node, "disabled")
+		if disabled.Type != "_types.basics.string" || disabled.Required || disabled.Default != nil || !strings.Contains(disabled.Pattern, "\\.actions\\.") {
+			t.Fatalf("%s page_widget.disabled must be the optional action-reference guard: %+v", typ, disabled)
+		}
 		if _, ok := contractspec.FindField(node, "on_created"); ok {
 			t.Fatalf("%s page_widget must not keep on_created", typ)
 		}
@@ -951,5 +958,102 @@ func TestAttachmentGuideCloseButtonIsStandaloneOnly(t *testing.T) {
 	}
 	if !featureActionHasBooleanReturn(c.featureAction(guide, "feature.iframes.attachment_guide.actions.canClose"), "visible") {
 		t.Fatal("canClose must return a boolean visible result")
+	}
+}
+
+func TestFeaturePageInTypeRequiredAndSourceBoundaries(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name        string
+		actionParam []any
+		inputs      []any
+		want        string
+	}{
+		{
+			name:        "matching type and required coverage passes",
+			actionParam: []any{map[string]any{"id": "id", "type": "_types.customs.Id", "nullable": false, "description": "页面参数"}},
+			inputs:      []any{map[string]any{"id": "id", "value": "params.id"}},
+		},
+		{
+			name:        "wrong input type is rejected",
+			actionParam: []any{map[string]any{"id": "id", "type": "_types.basics.string", "nullable": false, "description": "页面参数"}},
+			inputs:      []any{map[string]any{"id": "id", "value": "params.id"}},
+			want:        "input id type _types.basics.string does not match feature.pages.dictionary_detail param type _types.customs.Id",
+		},
+		{
+			name:   "missing required input is rejected",
+			inputs: nil,
+			want:   "missing required input id for feature.pages.dictionary_detail",
+		},
+		{
+			name:        "unresolvable input source is rejected",
+			actionParam: []any{map[string]any{"id": "id", "type": "_types.customs.Id", "nullable": false, "description": "页面参数"}},
+			inputs:      []any{map[string]any{"id": "id", "value": "params.missing"}},
+			want:        "input id value params.missing is not a resolvable feature source",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &Checker{root: repoRoot(t)}
+			fd := c.loadFeatureDocs()["feature.pages.dictionary_detail"]
+			if fd == nil {
+				t.Fatal("dictionary_detail contract missing")
+			}
+			step := parseFeatureStep(map[string]any{
+				"id": "open", "kind": "views",
+				"input": tc.inputs,
+				"views": map[string]any{"kind": "page_in", "target": "feature.pages.dictionary_detail"},
+			})
+			c.checkFeatureView(fd, map[string]any{"params": tc.actionParam}, "openSelf", "test", step, nil)
+			got := strings.Join(c.errs, "\n")
+			if tc.want == "" {
+				if got != "" {
+					t.Fatalf("valid page_in input should pass, got:\n%s", got)
+				}
+				return
+			}
+			if !strings.Contains(got, tc.want) {
+				t.Fatalf("page_in input error = %q, want substring %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestFeaturePageWidgetDisabledIsActionReference(t *testing.T) {
+	t.Parallel()
+	const guard = "feature.pages.fixture.actions.guard"
+	fd := &featureContainerDoc{
+		Family:       "pages",
+		WidgetByPath: map[string]*featureWidgetInfo{},
+		WidgetByID:   map[string]*featureWidgetInfo{},
+		Doc: map[string]any{"ui": map[string]any{"body": []any{
+			map[string]any{"id": "guarded", "summary": "有守卫的按钮", "kind": "action", "widget": "_widgets.action.button.variants.secondary", "disabled": guard},
+			map[string]any{"id": "available", "summary": "无守卫按钮", "kind": "action", "widget": "_widgets.action.button.variants.secondary"},
+		}}},
+	}
+	parseFeatureWidgets(fd)
+	if guarded := fd.WidgetByID["guarded"]; guarded == nil || guarded.Disabled != guard {
+		t.Fatalf("disabled action reference was not parsed: %+v", guarded)
+	}
+	if available := fd.WidgetByID["available"]; available == nil || available.Disabled != "" {
+		t.Fatalf("omitted disabled must stay empty: %+v", available)
+	}
+}
+
+func TestFeaturePageWidgetDisabledRequiresBooleanEnabledGuard(t *testing.T) {
+	t.Parallel()
+	errs := mutateFeatureRepo(t, []featureMutation{{
+		"contracts/features/pages/account_create.yaml",
+		`      widget: _widgets.action.button.variants.secondary
+      triggers:
+        - { event: click, action: feature.pages.account_create.actions.back, summary: "返回账号列表" }`,
+		`      widget: _widgets.action.button.variants.secondary
+      disabled: feature.pages.account_create.actions.back
+      triggers:
+        - { event: click, action: feature.pages.account_create.actions.back, summary: "返回账号列表" }`,
+	}})
+	joined := strings.Join(errs, "\n")
+	if !strings.Contains(joined, "[page-widget-binding]") || !strings.Contains(joined, "disabled action feature.pages.account_create.actions.back must declare a boolean enabled return") {
+		t.Fatalf("disabled action guard boolean return must be validated, got:\n%s", joined)
 	}
 }

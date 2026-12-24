@@ -172,7 +172,7 @@ type pageWidgetScaffold struct {
 	Kind        string                 `yaml:"kind"`
 	Widget      string                 `yaml:"widget"`
 	Bind        []string               `yaml:"bind,omitempty"`
-	Enable      string                 `yaml:"enable,omitempty"`
+	Disabled    string                 `yaml:"disabled,omitempty"`
 	Visible     string                 `yaml:"visible,omitempty"`
 	OnShowed    string                 `yaml:"on_showed,omitempty"`
 	OnHided     string                 `yaml:"on_hided,omitempty"`

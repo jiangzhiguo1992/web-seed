@@ -254,11 +254,11 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 				c.rulef("page-widget-binding", "%s: widget %s trigger action references unknown action %s", fd.Rel, w.Path, ref)
 			}
 		}
-		for _, field := range []string{"Enable", "Visible", "OnShowed", "OnHided", "OnRefreshed"} {
+		for _, field := range []string{"Disabled", "Visible", "OnShowed", "OnHided", "OnRefreshed"} {
 			var ref string
 			switch field {
-			case "Enable":
-				ref = w.Enable
+			case "Disabled":
+				ref = w.Disabled
 			case "Visible":
 				ref = w.Visible
 			case "OnShowed":
@@ -278,8 +278,8 @@ func (c *Checker) checkFeatureContainer(fd *featureContainerDoc) {
 			if field == "Visible" && !featureActionHasBooleanReturn(c.featureAction(fd, ref), "visible") {
 				c.rulef("page-widget-binding", "%s: widget %s visible action %s must declare a boolean visible return", fd.Rel, w.Path, ref)
 			}
-			if field == "Enable" && !featureActionHasBooleanReturn(c.featureAction(fd, ref), "enabled") {
-				c.rulef("page-widget-binding", "%s: widget %s enable action %s must declare a boolean enabled return", fd.Rel, w.Path, ref)
+			if field == "Disabled" && !featureActionHasBooleanReturn(c.featureAction(fd, ref), "enabled") {
+				c.rulef("page-widget-binding", "%s: widget %s disabled action %s must declare a boolean enabled return", fd.Rel, w.Path, ref)
 			}
 		}
 		for _, bind := range w.Bind {

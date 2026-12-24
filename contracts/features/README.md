@@ -106,8 +106,8 @@ actions:
 ### 3.3 ui 与 widget
 
 - 页面 `ui` 字段顺序：`page → header → footer → nav → aside → body`；`ui.page` 必填并引用 `_widgets.page.<widget>.variants.<variant>`。iframe/popup 的 `ui` 直接是 widget 列表。
-- page_widget 字段顺序：`id → summary → kind → widget → bind → enable → visible → on_showed → on_hided → on_refreshed → triggers → container → children`。`kind` 必填，枚举为 `layout | navigation | input | display | action | feedback`；`widget` 可引用 `_widgets.<kind>.<widget>.variants.<variant>`（一级分组必须等于 kind），也可引用 `feature.iframes.<id>` 作为可复用内联页面。`kind=layout` 只能引用 `_widgets.layout`，必须声明 `container` 且 `children` 至少一项；非 layout 不得声明 `container` 或 `children`。布局由 `kind=layout` 的 `widget` 表达，`container` 不再有 `layout` 字段。`kind=display` 必须有非空 `bind` 且只引用 `sources`；其他 kind 的 bind 按需声明。
-- `triggers[]` = `{event, action, summary}`；`event` 由目标 widget 的 `_widgets` 声明；`action` 是本容器动作完整 ID。`enable` 已上移为 page_widget.enable（启用守卫动作，必须声明 boolean enabled return）；`visible` 守卫同理。
+- page_widget 字段顺序：`id → summary → kind → widget → bind → disabled → visible → on_showed → on_hided → on_refreshed → triggers → container → children`。`kind` 必填，枚举为 `layout | navigation | input | display | action | feedback`；`widget` 可引用 `_widgets.<kind>.<widget>.variants.<variant>`（一级分组必须等于 kind），也可引用 `feature.iframes.<id>` 作为可复用内联页面。`kind=layout` 只能引用 `_widgets.layout`，必须声明 `container` 且 `children` 至少一项；非 layout 不得声明 `container` 或 `children`。布局由 `kind=layout` 的 `widget` 表达，`container` 不再有 `layout` 字段。`kind=display` 必须有非空 `bind` 且只引用 `sources`；其他 kind 的 bind 按需声明。
+- `triggers[]` = `{event, action, summary}`；`event` 由目标 widget 的 `_widgets` 声明；`action` 是本容器动作完整 ID。`disabled`（原 `enable`）是 page_widget 的启用性守卫动作引用，必须声明 boolean enabled return；`visible` 守卫同理。
 - `container` 只属于 `kind=layout`，字段为 `{scroll, overflow, stretch}`；`kind=layout` 必须同时声明 `container` 与非空 `children`，`container`/`children` 不可出现在其他 kind 上。
 
 ### 3.4 actions、steps、views 与 async
