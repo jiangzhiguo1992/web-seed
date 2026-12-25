@@ -1,290 +1,227 @@
-# 契约索引：读取顺序与登记表；正文与字段规则见各自契约。
+# 契约索引：entries 按 contracts 目录树组织；目录用 $desc；契约文件值含 id/desc/meta/gen/test，_meta 模板值含 id/desc/impl（回指文件簇）。
 
-schema_version: 1
-
-# 读取顺序：index -> playbook 指定的契约 -> 开工
-read_order:
-  - docs/index.md
-  - docs/playbooks/<task>.md
-  - contracts/index.yaml
-  - <playbook.must_read 指定的 2-5 个契约文件>
-
-groups:
-  data:
-    description: "tables 物理结构，entities 读模型，queries 装载桥，storage 表级约束。"
-    layers: [ tables, entities, queries, storage ]
-  biz:
-    description: "services / lifecycles / 异步任务（queues / crons）/ 协议路由（routes）/ protocols。"
-    layers: [ routes, http, external, services, lifecycles, queues, crons ]
-  view:
-    description: "路由、页面、流程（含业务规则）。"
-    layers: [ routes, pages, flows ]
-  plug:
-    description: "平台约定：启动编排、环境、日志、访问、权限、协议、注册表、错误、架构、版本矩阵。"
-    layers: [ inits, env, logs, access, rbac, protocol, errors, i18n, architecture, configs, registry, versions ]
-
-# enforcement: generated | generated+tested | tested | review-only
-# stability: stable | draft | deprecated
 entries:
-  # ---------- data ----------
-  - { id: data.tables.base, path: data/tables/_base.yaml, summary: "表结构基类（5 个基础字段）", consumers: [ tools ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.base, path: data/entities/_base.yaml, summary: "实体字段基类（5 个基础字段）", consumers: [ tools ], enforcement: generated+tested, stability: draft }
-  - { id: data.storage, path: data/storage.yaml, summary: "数据存储约束（引擎/ID 生成方式/表级保留/缓存/对象存储/归档）", consumers: [ api, worker, ops ], enforcement: generated+tested, stability: draft }
-  - id: data.tables.account
-    path: data/tables/account.yaml
-    summary: "账号主表结构"
-    consumers: [ api ]
-    enforcement: generated+tested
-    stability: draft
-    common_mistakes:
-      - "把密码/手机号/邮箱/令牌写进账号主表"
-      - "手写 migrations 而不是改本文件"
-      - "忘记软删过滤（deleted_at IS NULL）"
-      - "唯一索引用普通 CREATE UNIQUE INDEX，导致软删后无法重建同值"
-  - { id: data.tables.token, path: data/tables/token.yaml, summary: "令牌表结构", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.tables.auth_pwd, path: data/tables/auth_pwd.yaml, summary: "密码认证表结构", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.tables.auth_phone, path: data/tables/auth_phone.yaml, summary: "手机号认证表结构", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.tables.auth_email, path: data/tables/auth_email.yaml, summary: "邮箱认证表结构", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - id: data.tables.verification_body
-    path: data/tables/verification_body.yaml
-    summary: "验证体表结构（一次性验证凭证与消息快照）"
-    consumers: [ api ]
-    enforcement: generated+tested
-    stability: draft
-    common_mistakes:
-      - "auth_id 与 auth_type 指向不同种类的认证绑定"
-      - "在验证体里存 target 地址原文而不是 auth_id"
-      - "把验证码原文写进 code_hash"
-      - "在 account 之前创建验证体"
-  - id: data.tables.verification_action
-    path: data/tables/verification_action.yaml
-    summary: "验证动作表结构（校验请求日志）"
-    consumers: [ api, worker ]
-    enforcement: generated+tested
-    stability: draft
-    common_mistakes:
-      - "把 auth_id/auth_type/account_id 复制进动作表"
-      - "用裸哈希存 input_hash"
-      - "更新或软删历史动作"
-  - { id: data.tables.dictionary, path: data/tables/dictionary.yaml, summary: "字典表结构", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.tables.attachment, path: data/tables/attachment.yaml, summary: "附件表结构", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.tables.unit, path: data/tables/unit.yaml, summary: "计量单位表结构", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.tables.audit_backend_log, path: data/tables/audit_backend_log.yaml, summary: "后端审计日志表结构（只追加）", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
-  - { id: data.tables.audit_frontend_log, path: data/tables/audit_frontend_log.yaml, summary: "前端审计日志表结构（只追加）", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.account, path: data/entities/account.yaml, summary: "账号数据实体与关系", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.token, path: data/entities/token.yaml, summary: "令牌数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.auth_pwd, path: data/entities/auth_pwd.yaml, summary: "密码认证数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.auth_phone, path: data/entities/auth_phone.yaml, summary: "手机号认证数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.auth_email, path: data/entities/auth_email.yaml, summary: "邮箱认证数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.verification_body, path: data/entities/verification_body.yaml, summary: "验证体数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.verification_action, path: data/entities/verification_action.yaml, summary: "验证动作数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.dictionary, path: data/entities/dictionary.yaml, summary: "字典数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.unit, path: data/entities/unit.yaml, summary: "计量单位实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.attachment, path: data/entities/attachment.yaml, summary: "附件数据实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.audit_backend_log, path: data/entities/audit_backend_log.yaml, summary: "后端审计日志数据实体（只追加）", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.audit_frontend_log, path: data/entities/audit_frontend_log.yaml, summary: "前端审计日志数据实体（只追加）", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
-  - { id: data.queries.account, path: data/queries/account.yaml, summary: "账号查询集", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: data.queries.token, path: data/queries/token.yaml, summary: "令牌查询集", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: data.queries.auth, path: data/queries/auth.yaml, summary: "认证查询集（密码/手机/邮箱）", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: data.queries.verification, path: data/queries/verification.yaml, summary: "验证查询集（验证体与验证动作）", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: data.queries.dictionary, path: data/queries/dictionary.yaml, summary: "字典查询集", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: data.queries.unit, path: data/queries/unit.yaml, summary: "计量单位查询集", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: data.queries.attachment, path: data/queries/attachment.yaml, summary: "附件查询集", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: data.queries.audit, path: data/queries/audit.yaml, summary: "审计日志查询集（只追加写入）", consumers: [ api, worker ], enforcement: tested, stability: draft }
-  - { id: data.enums.account, path: data/enums/account.yaml, summary: "账号域跨端枚举集合", consumers: [ api, web/admin, worker ], enforcement: generated+tested, stability: draft }
-  - { id: data.enums.common, path: data/enums/common.yaml, summary: "通用业务跨端枚举集合", consumers: [ api, web/admin, worker ], enforcement: generated+tested, stability: draft }
-
-  # ---------- biz ----------
-  - id: biz.protocols.http.account
-    path: biz/protocols/http/account.yaml
-    summary: "账号 HTTP 接口"
-    consumers: [ api, web/admin ]
-    enforcement: generated+tested
-    stability: draft
-    common_mistakes:
-      - "在 handler 里直接读 r.URL.Query() 而不用生成参数"
-      - "逐接口写 400/429/500/503 等并非每个 operation 都会返回的状态"
-      - "响应 schema 缺少 additionalProperties: false"
-      - "忘记 service 绑定到 biz.services"
-  - { id: biz.protocols.http.auth, path: biz/protocols/http/auth.yaml, summary: "认证 HTTP 接口（登录/刷新/验证码）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: biz.protocols.http.attachment, path: biz/protocols/http/attachment.yaml, summary: "附件 HTTP 接口（上传、下载与失败回调）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: biz.protocols.http.dictionary, path: biz/protocols/http/dictionary.yaml, summary: "字典 HTTP 接口", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: biz.protocols.http.unit, path: biz/protocols/http/unit.yaml, summary: "计量单位 HTTP 接口", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: biz.protocols.http.audit, path: biz/protocols/http/audit.yaml, summary: "审计 HTTP 接口（前端审计计数上报）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: biz.protocols.external.huawei_sms, path: biz/protocols/external/huawei_sms.yaml, summary: "华为云短信发送外部协议（batchSendSms v1 / X-WSSE）", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: biz.services.account, path: biz/services/account.yaml, summary: "账号服务：查询、创建、更新、状态转换与软删编排", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: biz.services.auth, path: biz/services/auth.yaml, summary: "认证服务：登录、认证绑定与账号注销编排", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: biz.services.token, path: biz/services/token.yaml, summary: "令牌服务：JWT 签发、刷新与校验", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: biz.services.verification, path: biz/services/verification.yaml, summary: "验证码服务：发送、校验与作废", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: biz.services.dictionary, path: biz/services/dictionary.yaml, summary: "字典读写服务", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: biz.services.unit, path: biz/services/unit.yaml, summary: "计量单位读取服务", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: biz.services.audit, path: biz/services/audit.yaml, summary: "审计服务：事件消费与 HTTP 上报落库", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
-  - { id: biz.routes, path: biz/routes.yaml, summary: "协议路由注册表：按 protocol 汇聚 client / version / 业务路径与访问策略（当前 http）", consumers: [ api, web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: biz.lifecycles.dictionary, path: biz/lifecycles/dictionary.yaml, summary: "字典生命周期", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: biz.lifecycles.attachment, path: biz/lifecycles/attachment.yaml, summary: "附件生命周期", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: biz.services.attachment, path: biz/services/attachment.yaml, summary: "附件读写服务：上传票据、完成/失败、下载签名、读取与软删", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: biz.queues, path: biz/queues.yaml, summary: "消息队列：事件广播与命令投递", consumers: [ api, worker ], enforcement: generated+tested, stability: draft }
-  - { id: biz.crons, path: biz/crons.yaml, summary: "周期任务：按 cron 运行", consumers: [ worker ], enforcement: tested, stability: draft }
-
-  # ---------- lifecycles ----------
-  - id: biz.lifecycles.account
-    path: biz/lifecycles/account.yaml
-    summary: "账号生命周期：创建、状态转换与软删"
-    consumers: [ api, web/admin ]
-    enforcement: tested
-    stability: draft
-    common_mistakes:
-      - "在 service/query 里手写 status 判断，不引用 biz.lifecycles.*"
-      - "新增状态却不加转换或 create/destroy 引用"
-      - "把 suspended 与 deleted 混用"
-  - { id: biz.lifecycles.auth_pwd, path: biz/lifecycles/auth_pwd.yaml, summary: "密码认证绑定生命周期", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: biz.lifecycles.auth_contact, path: biz/lifecycles/auth_contact.yaml, summary: "手机/邮箱认证绑定生命周期", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: biz.lifecycles.token, path: biz/lifecycles/token.yaml, summary: "令牌生命周期", consumers: [ api ], enforcement: tested, stability: draft }
-  - { id: biz.lifecycles.verification, path: biz/lifecycles/verification.yaml, summary: "验证体生命周期", consumers: [ api ], enforcement: tested, stability: draft }
-
-  # ---------- view ----------
-  - { id: view.routes, path: view/routes.yaml, summary: "路由", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.topics, path: view/topics.yaml, summary: "全局 topic 注册", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.widgets, path: view/widgets.yaml, summary: "页面 widget 使用注册", consumers: [ web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: view.flows.account, path: view/flows/account.yaml, summary: "账号功能流程：列表、创建、编辑、状态转换与删除", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
-  - { id: view.flows.auth, path: view/flows/auth.yaml, summary: "认证功能流程：登录、验证码、绑定与令牌刷新", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
-  - { id: view.flows.dictionary, path: view/flows/dictionary.yaml, summary: "字典业务规则流程：列表、创建、更新、移动、启停、删除与导入", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
-  - { id: view.flows.attachment, path: view/flows/attachment.yaml, summary: "附件业务规则流程：上传、完成、下载、删除与失败收口", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
-  - id: view.pages.account_list
-    path: view/pages/account_list.yaml
-    summary: "账号列表页"
-    consumers: [ web/admin ]
-    enforcement: tested
-    stability: draft
-    common_mistakes:
-      - "手写 /v1/account 而不是引用 biz"
-      - "漏掉 forbidden 态"
-      - "在页面里直接引用 data.*"
-  - { id: view.popups.account_filter_drawer, path: view/popups/account_filter_drawer.yaml, summary: "账号筛选抽屉", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.pages.account_detail, path: view/pages/account_detail.yaml, summary: "账号详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.pages.account_create, path: view/pages/account_create.yaml, summary: "新建账号页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.pages.account_security, path: view/pages/account_security.yaml, summary: "账号认证安全页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.popups.account_delete_confirm, path: view/popups/account_delete_confirm.yaml, summary: "删除账号确认弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.popups.common_toast, path: view/popups/common_toast.yaml, summary: "通用轻提示弹框", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.popups.common_alert, path: view/popups/common_alert.yaml, summary: "通用提示框", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.iframes.attachment_guide, path: view/iframes/attachment_guide.yaml, summary: "附件上传规范说明", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.pages.current_account, path: view/pages/current_account.yaml, summary: "当前账号页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.pages.login, path: view/pages/login.yaml, summary: "登录页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.pages.not_found, path: view/pages/not_found.yaml, summary: "404 页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-
-  - { id: view.pages.dictionary_list, path: view/pages/dictionary_list.yaml, summary: "字典列表页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.pages.dictionary_create, path: view/pages/dictionary_create.yaml, summary: "新建字典弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.pages.dictionary_import, path: view/pages/dictionary_import.yaml, summary: "批量导入字典弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.pages.dictionary_detail, path: view/pages/dictionary_detail.yaml, summary: "字典详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.pages.dictionary_code_detail, path: view/pages/dictionary_code_detail.yaml, summary: "字典编码详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.pages.attachment_list, path: view/pages/attachment_list.yaml, summary: "附件列表页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.pages.attachment_detail, path: view/pages/attachment_detail.yaml, summary: "附件详情页", consumers: [ web/admin ], enforcement: tested, stability: draft }
-  - { id: view.pages.attachment_upload, path: view/pages/attachment_upload.yaml, summary: "附件上传弹窗", consumers: [ web/admin ], enforcement: tested, stability: draft }
-
-  # ---------- plug ----------
-  - { id: plug.inits, path: plug/inits.yaml, summary: "系统启动编排：后端初始化方法，前端按 client 恢复本地状态与会话", consumers: [ worker, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: plug.i18n.base, path: plug/i18n/_base.yaml, summary: "locale 策略、展示格式与跨模块通用文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: plug.i18n.common, path: plug/i18n/common.yaml, summary: "通用业务错误文案（字典、附件、单位）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: plug.i18n.account, path: plug/i18n/account.yaml, summary: "账号与认证错误文案", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: plug.i18n.system, path: plug/i18n/system.yaml, summary: "系统级运行时错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: plug.i18n.stats, path: plug/i18n/stats.yaml, summary: "审计与统计错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: plug.i18n.notice, path: plug/i18n/notice.yaml, summary: "通知错误文案（暂无）", consumers: [ web/admin, tools ], enforcement: generated+tested, stability: draft }
-  - { id: plug.env, path: plug/env.yaml, summary: "环境清单与部署配置", consumers: [ ops, api, web/admin ], enforcement: tested, stability: draft }
-  - { id: plug.protocol.http.request, path: plug/protocol/http/request.yaml, summary: "HTTP 请求：请求头与传输层头", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
-  - { id: plug.protocol.http.response, path: plug/protocol/http/response.yaml, summary: "HTTP 响应：状态映射、错误码、响应头与码表", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: plug.protocol.http.middleware, path: plug/protocol/http/middleware.yaml, summary: "HTTP 请求管线：中间件顺序与认证/限流/超时/HTTPS/CORS/安全头/CSRF/XSS 执行语义", consumers: [ api, web/admin, ops ], enforcement: tested, stability: draft }
-  - { id: plug.errors.base, path: plug/errors/_base.yaml, summary: "跨模块通用错误码（协议基线）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: plug.errors.common, path: plug/errors/common.yaml, summary: "通用业务错误码（字典、附件、单位）", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: plug.errors.account, path: plug/errors/account.yaml, summary: "账号与认证错误码", consumers: [ api, web/admin ], enforcement: generated+tested, stability: draft }
-  - { id: plug.errors.system, path: plug/errors/system.yaml, summary: "系统级运行时错误（INFRA_*）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: plug.errors.stats, path: plug/errors/stats.yaml, summary: "审计与统计错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: plug.errors.notice, path: plug/errors/notice.yaml, summary: "通知错误码（暂无）", consumers: [ api, tools ], enforcement: generated+tested, stability: draft }
-  - { id: plug.registry, path: plug/registry.yaml, summary: "终端与模块注册表", consumers: [ api, web/admin, worker, tools ], enforcement: tested, stability: draft }
-  - { id: plug.configs, path: plug/configs.yaml, summary: "平台配置参数注册表（backend / frontend / remote）", consumers: [ api, web/admin, ops ], enforcement: generated+tested, stability: draft }
-  - { id: plug.architecture, path: plug/architecture.yaml, summary: "架构约束：只负责 apps 目录（规则优先目录树、apps 内映射与目录级单向依赖）", consumers: [ tools ], enforcement: tested, stability: draft }
-  - { id: plug.versions, path: plug/versions.yaml, summary: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、第三方服务、规范与直接依赖版本", consumers: [ tools, ops ], enforcement: tested, stability: draft }
-  - { id: plug.logs, path: plug/logs.yaml, summary: "实现层日志字段切面", consumers: [ api, ops ], enforcement: tested, stability: draft }
-  - { id: plug.access, path: plug/access.yaml, summary: "入口访问策略：协议入口限流与审计事件记录", consumers: [ api, worker, tools ], enforcement: tested, stability: draft }
-  - { id: plug.rbac, path: plug/rbac.yaml, summary: "RBAC 权限点目录与 requirements 三组权限要求索引", consumers: [ api, web/admin ], enforcement: tested, stability: draft }
-
-# 跨文件的坑：不属于任何单一契约，但 AI 最容易犯
-global_notes:
-  - "业务错误按状态写在 response.<status> 的变体列表；2xx 只有一个 code=0 变体，非 2xx 每项写 code+msg，code 取自 codes.<owner_module>.codes，msg 必须是该错误在 plug.errors 中的 i18n；status+code 唯一确定 wire 错误"
-  - "data.entities 是读模型：字段必须投影回列，多表合成只读，JOIN 条件在 query；统计结果用 query.returns"
-  - "data.entities 的字段名与表列名可能不同：entity 用 source.column 指明来源；query / service 返回 entity，不重复列映射"
-  - "消息由 biz.queues 的 queues[].emitted_by 与 queues[].consumers 声明；crons 在各自单文件契约中声明；service step 用单值 queue / cron 引用，cron_start / cron_stop 是外部启停步骤并回写 crons[].start_by / stop_by（start_by 至少一项且只能是 plug.inits backend 方法或外部 cron_start step；handler 只执行），不写 emits/event"
-  - "service step 只能引用 data.queries / biz.services / biz.lifecycles / view.flows / biz.queues / biz.crons，protocol step 只能引用 biz.protocols.external.*；通过 rules 引用流程规则，不得引用 data.tables 或 business.*"
-  - "类型规则在 _meta/<type>.yaml 的 rules，通用指导在 <group>/README.md 或 <type>/_base.yaml，实例约束在正文 do_not"
-  - "table.queries / model.queries / query.used_by / enums[].used_by 由 make gen-graph 写回，不要手改；CI 用 make gen-graph-check 校验漂移"
-  - "http operation 的 used_by 必填；API-only 写空列表，非空时必须精确等于页面引用的 flow step"
-  - "HTTP 认证方式（Bearer/None）、版本、deprecated 与 route_policy.permissions 在 biz.routes.http 声明，并与 plug.rbac.requirements.protocols 及 biz.protocols.http 的有效 deprecated 双向对账；biz.protocols.http 只写 mount.services/mount.flows 与 paths.client/version/业务路径/method 及请求/响应形状；auth=Bearer 的 operation 必须在 request.headers 声明 Authorization，auth=None 不得声明，由脚本双向对账"
-  - "队列的 retry/max_concurrency/execution_timeout/lease_ttl 是消费者属性；队列级 timeout 是消息存活时长，不是 handler 执行超时；lease_ttl 是执行租约而非并发数；系统自启动 cron 统一由 plug.inits.backend 方法启动"
-  - "引擎分组与表级物理事实（tables.<engine>/caches/objects/retention）只在 data/storage.yaml 声明；冗余列表直接写在 columns[].redundancy"
-  - "托管第三方服务集成只登记在 plug.versions.third_parties，不放进 services；对象存储引擎必须在 third_parties 以同 id 登记，不设 category 字段"
-
-# 白名单：允许没有入边的根契约
-orphan_whitelist:
-  - biz.routes
-  - data.tables.base
-  - data.storage
-  - plug.env
-  - plug.protocol.http.request
-  - plug.protocol.http.response
-  - plug.protocol.http.middleware
-  - plug.configs
-  - plug.architecture
-  - plug.versions
-
-# enforcement 的机器可检证据：generated 必须是 Makefile 目标，tested 必须是存在的测试文件。
-enforcement_gates:
-  generated:
-    plug.i18n: [ make gen-i18n-usage ]
-    plug.inits: [ make gen-graph ]
-    data.tables: [ make gen-db, make gen-model ]
-    data.storage: [ make gen-db ]
-    data.entities: [ make gen-model ]
-    data.enums: [ make gen-model ]
-    biz.services: [ make gen-graph ]
-    biz.protocols.http: [ make gen-graph ]
-    biz.routes: [ make gen-http-routes ]
-    biz.queues: [ make gen-graph ]
-    biz.crons: [ make gen-graph ]
-    biz.lifecycles: [ make gen-graph ]
-    plug.errors: [ make gen-errors ]
-    plug.configs: [ make gen-config, make gen-env ]
-    plug.protocol.http.response: [ make gen-graph, make gen-errors ]
-    view.widgets: [ make gen-widget-usage ]
-  tested:
-    plug.inits: [ scripts/cmd/internal/check/plug_inits_test.go ]
-    data.tables: [ scripts/cmd/internal/check/check_test.go ]
-    data.entities: [ scripts/cmd/internal/check/entities_test.go ]
-    data.enums: [ scripts/cmd/internal/check/check_test.go ]
-    data.queries: [ scripts/cmd/internal/check/check_test.go ]
-    data.storage: [ scripts/cmd/internal/check/rule_coverage_test.go, scripts/cmd/internal/check/storage_objects_test.go ]
-    biz.services: [ scripts/cmd/internal/check/biz_rules_test.go ]
-    biz.queues: [ scripts/cmd/internal/check/biz_rules_test.go ]
-    biz.crons: [ scripts/cmd/internal/check/biz_rules_test.go ]
-    biz.lifecycles: [ scripts/cmd/internal/check/biz_rules_test.go, scripts/cmd/internal/check/check_test.go ]
-    biz.protocols.http: [ scripts/cmd/internal/check/biz_rules_test.go ]
-    biz.protocols.external: [ scripts/cmd/internal/check/external_protocol_test.go ]
-    biz.routes: [ scripts/cmd/internal/check/biz_routes_test.go ]
-    view.pages: [ scripts/cmd/internal/check/view_contracts_test.go ]
-    view.iframes: [ scripts/cmd/internal/check/view_contracts_test.go ]
-    view.popups: [ scripts/cmd/internal/check/view_contracts_test.go ]
-    view.widgets: [ scripts/cmd/internal/check/widget_usage_test.go ]
-    view.topics: [ scripts/cmd/internal/check/topics_test.go ]
-    view.routes: [ scripts/cmd/internal/check/routes_test.go ]
-    view.flows: [ scripts/cmd/internal/check/flows_rules_test.go ]
-    plug.env: [ scripts/cmd/internal/check/routes_test.go ]
-    plug.errors: [ scripts/cmd/internal/check/errors_test.go ]
-    plug.registry: [ scripts/cmd/internal/check/clients_test.go ]
-    plug.protocol.http.request: [ scripts/cmd/internal/check/http_plug_test.go ]
-    plug.protocol.http.response: [ scripts/cmd/internal/check/http_plug_test.go, scripts/cmd/internal/check/errors_test.go ]
-    plug.protocol.http.middleware: [ scripts/cmd/internal/check/http_plug_test.go ]
-    plug.configs: [ scripts/cmd/internal/check/plug_configs_test.go ]
-    plug.architecture: [ scripts/cmd/internal/check/architecture_contract_test.go ]
-    plug.versions: [ scripts/cmd/internal/check/versions_test.go ]
-    plug.logs: [ scripts/cmd/internal/check/observability_test.go ]
-    plug.access: [ scripts/cmd/internal/check/access_test.go ]
-    plug.i18n: [ scripts/cmd/internal/check/i18n_test.go ]
-    plug.rbac: [ scripts/cmd/internal/check/rbac_test.go ]
+  README: { desc: "契约层总说明：契约判定、分组导览、总体建议与禁止事项。" }
+  index: { desc: "本文件：按 contracts 目录树组织的索引与关键关联（id/meta/gen/test/impl）。" }
+  _meta:
+    $desc: "契约类型的字段规范、机器规则与类型级 do_not；写字段前读对应 .yaml。"
+    _styles: { id: meta.styles, desc: "全局样式契约：primitive/语义/品牌/主题与配方词汇。" }
+    _types: { id: meta.types, desc: "统一类型词汇：标量族、容器与 schema 节点。", impl: data.types }
+    _widgets: { id: meta.widgets, desc: "widget 契约：分组、渲染、props/triggers 与视觉配方。" }
+    biz.crons: { id: meta.biz.crons, desc: "biz.crons 的字段规范与机器规则：周期任务。", impl: biz.crons }
+    biz.lifecycles: { id: meta.biz.lifecycles, desc: "biz.lifecycles 的字段规范与机器规则：状态机。", impl: biz.lifecycles }
+    biz.protocols.external: { id: meta.biz.protocols.external, desc: "biz.protocols.external 的字段规范与机器规则：出站外部协议。", impl: biz.protocols.external }
+    biz.protocols.http: { id: meta.biz.protocols.http, desc: "biz.protocols.http 的字段规范与机器规则：入站 HTTP 绑定。", impl: biz.protocols.http }
+    biz.queues: { id: meta.biz.queues, desc: "biz.queues 的字段规范与机器规则：消息队列。", impl: biz.queues }
+    biz.routes: { id: meta.biz.routes, desc: "biz.routes 的字段规范与机器规则：协议路由注册表。", impl: biz.routes }
+    biz.services: { id: meta.biz.services, desc: "biz.services 的字段规范与机器规则：服务与步骤。", impl: biz.services }
+    data.entities: { id: meta.data.entities, desc: "data.entities 的字段规范与机器规则：业务读模型。", impl: data.entities }
+    data.enums: { id: meta.data.enums, desc: "data.enums 的字段规范与机器规则：跨端枚举。", impl: data.enums }
+    data.queries: { id: meta.data.queries, desc: "data.queries 的字段规范与机器规则：查询形状。", impl: data.queries }
+    data.storage: { id: meta.data.storage, desc: "data.storage 的字段规范与机器规则：存储拓扑。", impl: data.storage }
+    data.tables: { id: meta.data.tables, desc: "data.tables 的字段规范与机器规则：物理表。", impl: data.tables }
+    plug.access: { id: meta.plug.access, desc: "plug.access 的字段规范与机器规则：入口访问与审计。", impl: plug.access }
+    plug.architecture: { id: meta.plug.architecture, desc: "plug.architecture 的字段规范与机器规则：apps 架构约束。", impl: plug.architecture }
+    plug.configs: { id: meta.plug.configs, desc: "plug.configs 的字段规范与机器规则：平台配置参数。", impl: plug.configs }
+    plug.env: { id: meta.plug.env, desc: "plug.env 的字段规范与机器规则：环境与部署配置。", impl: plug.env }
+    plug.errors: { id: meta.plug.errors, desc: "plug.errors 的字段规范与机器规则：错误码。", impl: plug.errors }
+    plug.i18n: { id: meta.plug.i18n, desc: "plug.i18n 的字段规范与机器规则：文案与展示格式。", impl: plug.i18n }
+    plug.inits: { id: meta.plug.inits, desc: "plug.inits 的字段规范与机器规则：启动编排。", impl: plug.inits }
+    plug.logs: { id: meta.plug.logs, desc: "plug.logs 的字段规范与机器规则：日志字段切面。", impl: plug.logs }
+    plug.protocol.http.middleware: { id: meta.plug.protocol.http.middleware, desc: "plug.protocol.http.middleware 的字段规范与机器规则：HTTP 中间件。", impl: plug.protocol.http.middleware }
+    plug.protocol.http.request: { id: meta.plug.protocol.http.request, desc: "plug.protocol.http.request 的字段规范与机器规则：HTTP 请求。", impl: plug.protocol.http.request }
+    plug.protocol.http.response: { id: meta.plug.protocol.http.response, desc: "plug.protocol.http.response 的字段规范与机器规则：HTTP 响应。", impl: plug.protocol.http.response }
+    plug.rbac: { id: meta.plug.rbac, desc: "plug.rbac 的字段规范与机器规则：权限点与要求索引。", impl: plug.rbac }
+    plug.registry: { id: meta.plug.registry, desc: "plug.registry 的字段规范与机器规则：终端与模块注册表。", impl: plug.registry }
+    plug.versions: { id: meta.plug.versions, desc: "plug.versions 的字段规范与机器规则：外部版本矩阵。", impl: plug.versions }
+    view.flows: { id: meta.view.flows, desc: "view.flows 的字段规范与机器规则：用户功能流程。", impl: view.flows }
+    view.iframes: { id: meta.view.iframes, desc: "view.iframes 的字段规范与机器规则：内联页面容器。", impl: view.iframes }
+    view.pages: { id: meta.view.pages, desc: "view.pages 的字段规范与机器规则：页面容器。", impl: view.pages }
+    view.popups: { id: meta.view.popups, desc: "view.popups 的字段规范与机器规则：弹窗/抽屉容器。", impl: view.popups }
+    view.routes: { id: meta.view.routes, desc: "view.routes 的字段规范与机器规则：路由。", impl: view.routes }
+    view.topics: { id: meta.view.topics, desc: "view.topics 的字段规范与机器规则：topic 注册。", impl: view.topics }
+    view.widgets: { id: meta.view.widgets, desc: "view.widgets 的字段规范与机器规则：页面 widget 使用注册。", impl: view.widgets }
+  data:
+    $desc: "持久化事实与读写形状：表、实体、查询、枚举、存储与值类型。"
+    entities:
+      $desc: "业务读模型实例，一实体一文件；基类 _base.yaml 不是实体。"
+      _base: { id: data.entities.base, desc: "实体字段基类（5 个基础字段）", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+      account: { id: data.entities.account, desc: "账号数据实体与关系", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+      attachment: { id: data.entities.attachment, desc: "附件数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+      audit_backend_log: { id: data.entities.audit_backend_log, desc: "后端审计日志数据实体（只追加）", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+      audit_frontend_log: { id: data.entities.audit_frontend_log, desc: "前端审计日志数据实体（只追加）", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+      auth_email: { id: data.entities.auth_email, desc: "邮箱认证数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+      auth_phone: { id: data.entities.auth_phone, desc: "手机号认证数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+      auth_pwd: { id: data.entities.auth_pwd, desc: "密码认证数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+      dictionary: { id: data.entities.dictionary, desc: "字典数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+      token: { id: data.entities.token, desc: "令牌数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+      unit: { id: data.entities.unit, desc: "计量单位实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+      verification_action: { id: data.entities.verification_action, desc: "验证动作数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+      verification_body: { id: data.entities.verification_body, desc: "验证体数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+    enums:
+      $desc: "跨端枚举实例，一模块一文件。"
+      account: { id: data.enums.account, desc: "账号域跨端枚举集合", meta: meta.data.enums, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      common: { id: data.enums.common, desc: "通用业务跨端枚举集合", meta: meta.data.enums, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+    migrations:
+      $desc: "预留迁移策略契约目录（当前无类型）；生成 SQL 在 apps/api/migrations/。"
+    queries:
+      $desc: "查询集实例，一个查询 scope 一文件。"
+      account: { id: data.queries.account, desc: "账号查询集", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      attachment: { id: data.queries.attachment, desc: "附件查询集", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      audit: { id: data.queries.audit, desc: "审计日志查询集（只追加写入）", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      auth: { id: data.queries.auth, desc: "认证查询集（密码/手机/邮箱）", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      dictionary: { id: data.queries.dictionary, desc: "字典查询集", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      token: { id: data.queries.token, desc: "令牌查询集", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      unit: { id: data.queries.unit, desc: "计量单位查询集", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      verification: { id: data.queries.verification, desc: "验证查询集（验证体与验证动作）", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
+    storage: { id: data.storage, desc: "数据存储约束（引擎/ID 生成方式/表级保留/缓存/对象存储/归档）", meta: meta.data.storage, gen: [ "make gen-db" ], test: [ "scripts/cmd/internal/check/rule_coverage_test.go", "scripts/cmd/internal/check/storage_objects_test.go" ] }
+    tables:
+      $desc: "物理表实例，一表一文件；基类 _base.yaml 不是物理表。"
+      _base: { id: data.tables.base, desc: "表结构基类（5 个基础字段）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      account: { id: data.tables.account, desc: "账号主表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      attachment: { id: data.tables.attachment, desc: "附件表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      audit_backend_log: { id: data.tables.audit_backend_log, desc: "后端审计日志表结构（只追加）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      audit_frontend_log: { id: data.tables.audit_frontend_log, desc: "前端审计日志表结构（只追加）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      auth_email: { id: data.tables.auth_email, desc: "邮箱认证表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      auth_phone: { id: data.tables.auth_phone, desc: "手机号认证表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      auth_pwd: { id: data.tables.auth_pwd, desc: "密码认证表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      dictionary: { id: data.tables.dictionary, desc: "字典表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      token: { id: data.tables.token, desc: "令牌表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      unit: { id: data.tables.unit, desc: "计量单位表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      verification_action: { id: data.tables.verification_action, desc: "验证动作表结构（校验请求日志）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      verification_body: { id: data.tables.verification_body, desc: "验证体表结构（一次性验证凭证与消息快照）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+    types: { id: _types, desc: "项目级自定义值类型词汇（type + 固定参数）。", meta: meta.types }
+  biz:
+    $desc: "能力层：服务、生命周期、异步任务与协议路由。"
+    crons: { id: biz.crons, desc: "周期任务：按 cron 运行", meta: meta.biz.crons, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+    lifecycles:
+      $desc: "生命周期实例，一个状态机一文件。"
+      account: { id: biz.lifecycles.account, desc: "账号生命周期：创建、状态转换与软删", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
+      attachment: { id: biz.lifecycles.attachment, desc: "附件生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
+      auth_contact: { id: biz.lifecycles.auth_contact, desc: "手机/邮箱认证绑定生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
+      auth_pwd: { id: biz.lifecycles.auth_pwd, desc: "密码认证绑定生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
+      dictionary: { id: biz.lifecycles.dictionary, desc: "字典生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
+      token: { id: biz.lifecycles.token, desc: "令牌生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
+      verification: { id: biz.lifecycles.verification, desc: "验证体生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
+    protocols:
+      $desc: "协议绑定目录：入站 http、出站 external；其余协议占位。"
+      external:
+        $desc: "出站外部协议实例；不进入 routes/registry 清单。"
+        huawei_sms: { id: biz.protocols.external.huawei_sms, desc: "华为云短信发送外部协议（batchSendSms v1 / X-WSSE）", meta: meta.biz.protocols.external, test: [ "scripts/cmd/internal/check/external_protocol_test.go" ] }
+      graphql:
+        $desc: "协议占位目录：尚无契约类型，不要新增文件。"
+      http:
+        $desc: "入站 HTTP 绑定实例，一模块一文件。"
+        account: { id: biz.protocols.http.account, desc: "账号 HTTP 接口", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+        attachment: { id: biz.protocols.http.attachment, desc: "附件 HTTP 接口（上传、下载与失败回调）", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+        audit: { id: biz.protocols.http.audit, desc: "审计 HTTP 接口（前端审计计数上报）", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+        auth: { id: biz.protocols.http.auth, desc: "认证 HTTP 接口（登录/刷新/验证码）", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+        dictionary: { id: biz.protocols.http.dictionary, desc: "字典 HTTP 接口", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+        unit: { id: biz.protocols.http.unit, desc: "计量单位 HTTP 接口", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+      rpc:
+        $desc: "协议占位目录：尚无契约类型，不要新增文件。"
+      socket:
+        $desc: "协议占位目录：尚无契约类型，不要新增文件。"
+      websocket:
+        $desc: "协议占位目录：尚无契约类型，不要新增文件。"
+    queues: { id: biz.queues, desc: "消息队列：事件广播与命令投递", meta: meta.biz.queues, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+    routes: { id: biz.routes, desc: "协议路由注册表：按 protocol 汇聚 client / version / 业务路径与访问策略（当前 http）", meta: meta.biz.routes, gen: [ "make gen-http-routes" ], test: [ "scripts/cmd/internal/check/biz_routes_test.go" ] }
+    services:
+      $desc: "服务实例，一模块一文件：可调用单元、步骤与本地 schema。"
+      account: { id: biz.services.account, desc: "账号服务：查询、创建、更新、状态转换与软删编排", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+      attachment: { id: biz.services.attachment, desc: "附件读写服务：上传票据、完成/失败、下载签名、读取与软删", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+      audit: { id: biz.services.audit, desc: "审计服务：事件消费与 HTTP 上报落库", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+      auth: { id: biz.services.auth, desc: "认证服务：登录、认证绑定与账号注销编排", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+      dictionary: { id: biz.services.dictionary, desc: "字典读写服务", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+      token: { id: biz.services.token, desc: "令牌服务：JWT 签发、刷新与校验", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+      unit: { id: biz.services.unit, desc: "计量单位读取服务", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+      verification: { id: biz.services.verification, desc: "验证码服务：发送、校验与作废", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+  view:
+    $desc: "功能层：路由、页面容器、业务流程、topic 与 widget 使用。"
+    flows:
+      $desc: "用户功能流程实例，一业务主体一 flow（operations/rules）。"
+      account: { id: view.flows.account, desc: "账号功能流程：列表、创建、编辑、状态转换与删除", meta: meta.view.flows, test: [ "scripts/cmd/internal/check/flows_rules_test.go" ] }
+      attachment: { id: view.flows.attachment, desc: "附件业务规则流程：上传、完成、下载、删除与失败收口", meta: meta.view.flows, test: [ "scripts/cmd/internal/check/flows_rules_test.go" ] }
+      auth: { id: view.flows.auth, desc: "认证功能流程：登录、验证码、绑定与令牌刷新", meta: meta.view.flows, test: [ "scripts/cmd/internal/check/flows_rules_test.go" ] }
+      dictionary: { id: view.flows.dictionary, desc: "字典业务规则流程：列表、创建、更新、移动、启停、删除与导入", meta: meta.view.flows, test: [ "scripts/cmd/internal/check/flows_rules_test.go" ] }
+    iframes:
+      $desc: "内联页面容器实例，一文件一容器。"
+      attachment_guide: { id: view.iframes.attachment_guide, desc: "附件上传规范说明", meta: meta.view.iframes, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+    pages:
+      $desc: "页面容器实例，一页面一文件。"
+      account_create: { id: view.pages.account_create, desc: "新建账号页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      account_detail: { id: view.pages.account_detail, desc: "账号详情页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      account_list: { id: view.pages.account_list, desc: "账号列表页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      account_security: { id: view.pages.account_security, desc: "账号认证安全页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      attachment_detail: { id: view.pages.attachment_detail, desc: "附件详情页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      attachment_list: { id: view.pages.attachment_list, desc: "附件列表页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      attachment_upload: { id: view.pages.attachment_upload, desc: "附件上传弹窗", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      current_account: { id: view.pages.current_account, desc: "当前账号页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      dictionary_code_detail: { id: view.pages.dictionary_code_detail, desc: "字典编码详情页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      dictionary_create: { id: view.pages.dictionary_create, desc: "新建字典弹窗", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      dictionary_detail: { id: view.pages.dictionary_detail, desc: "字典详情页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      dictionary_import: { id: view.pages.dictionary_import, desc: "批量导入字典弹窗", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      dictionary_list: { id: view.pages.dictionary_list, desc: "字典列表页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      login: { id: view.pages.login, desc: "登录页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      not_found: { id: view.pages.not_found, desc: "404 页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+    popups:
+      $desc: "弹窗/抽屉容器实例，一文件一容器。"
+      account_delete_confirm: { id: view.popups.account_delete_confirm, desc: "删除账号确认弹窗", meta: meta.view.popups, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      account_filter_drawer: { id: view.popups.account_filter_drawer, desc: "账号筛选抽屉", meta: meta.view.popups, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      common_alert: { id: view.popups.common_alert, desc: "通用提示框", meta: meta.view.popups, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      common_toast: { id: view.popups.common_toast, desc: "通用轻提示弹框", meta: meta.view.popups, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+    routes: { id: view.routes, desc: "路由", meta: meta.view.routes, test: [ "scripts/cmd/internal/check/routes_test.go" ] }
+    topics: { id: view.topics, desc: "全局 topic 注册", meta: meta.view.topics, test: [ "scripts/cmd/internal/check/topics_test.go" ] }
+    widgets: { id: view.widgets, desc: "页面 widget 使用注册", meta: meta.view.widgets, gen: [ "make gen-widget-usage" ], test: [ "scripts/cmd/internal/check/widget_usage_test.go" ] }
+  plug:
+    $desc: "平台横切契约：注册表、环境/配置、错误/文案、HTTP 约定、权限/访问、日志、架构与版本。"
+    access: { id: plug.access, desc: "入口访问策略：协议入口限流与审计事件记录", meta: meta.plug.access, test: [ "scripts/cmd/internal/check/access_test.go" ] }
+    architecture: { id: plug.architecture, desc: "架构约束：只负责 apps 目录（规则优先目录树、apps 内映射与目录级单向依赖）", meta: meta.plug.architecture, test: [ "scripts/cmd/internal/check/architecture_contract_test.go" ] }
+    configs: { id: plug.configs, desc: "平台配置参数注册表（backend / frontend / remote）", meta: meta.plug.configs, gen: [ "make gen-config", "make gen-env" ], test: [ "scripts/cmd/internal/check/plug_configs_test.go" ] }
+    env: { id: plug.env, desc: "环境清单与部署配置", meta: meta.plug.env, test: [ "scripts/cmd/internal/check/routes_test.go" ] }
+    errors:
+      $desc: "错误码实例：通用 _base + 一模块一文件。"
+      _base: { id: plug.errors.base, desc: "跨模块通用错误码（协议基线）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ "scripts/cmd/internal/check/errors_test.go" ] }
+      account: { id: plug.errors.account, desc: "账号与认证错误码", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ "scripts/cmd/internal/check/errors_test.go" ] }
+      common: { id: plug.errors.common, desc: "通用业务错误码（字典、附件、单位）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ "scripts/cmd/internal/check/errors_test.go" ] }
+      notice: { id: plug.errors.notice, desc: "通知错误码（暂无）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ "scripts/cmd/internal/check/errors_test.go" ] }
+      stats: { id: plug.errors.stats, desc: "审计与统计错误码（暂无）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ "scripts/cmd/internal/check/errors_test.go" ] }
+      system: { id: plug.errors.system, desc: "系统级运行时错误（INFRA_*）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ "scripts/cmd/internal/check/errors_test.go" ] }
+    i18n:
+      $desc: "文案与格式实例：通用 _base + 一模块一文件。"
+      _base: { id: plug.i18n.base, desc: "locale 策略、展示格式与跨模块通用文案", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ "scripts/cmd/internal/check/i18n_test.go" ] }
+      account: { id: plug.i18n.account, desc: "账号与认证错误文案", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ "scripts/cmd/internal/check/i18n_test.go" ] }
+      common: { id: plug.i18n.common, desc: "通用业务错误文案（字典、附件、单位）", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ "scripts/cmd/internal/check/i18n_test.go" ] }
+      notice: { id: plug.i18n.notice, desc: "通知错误文案（暂无）", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ "scripts/cmd/internal/check/i18n_test.go" ] }
+      stats: { id: plug.i18n.stats, desc: "审计与统计错误文案（暂无）", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ "scripts/cmd/internal/check/i18n_test.go" ] }
+      system: { id: plug.i18n.system, desc: "系统级运行时错误文案（暂无）", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ "scripts/cmd/internal/check/i18n_test.go" ] }
+    inits: { id: plug.inits, desc: "系统启动编排：后端初始化方法，前端按 client 恢复本地状态与会话", meta: meta.plug.inits, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/plug_inits_test.go" ] }
+    logs: { id: plug.logs, desc: "实现层日志字段切面", meta: meta.plug.logs, test: [ "scripts/cmd/internal/check/observability_test.go" ] }
+    monitoring:
+      $desc: "预留监控契约目录：尚无类型，不要新增文件。"
+      metrics:
+        $desc: "监控契约占位目录：尚无类型，不要新增文件。"
+      slo:
+        $desc: "监控契约占位目录：尚无类型，不要新增文件。"
+      traces:
+        $desc: "监控契约占位目录：尚无类型，不要新增文件。"
+    protocol:
+      $desc: "HTTP 平台协议约定入口。"
+      http:
+        $desc: "HTTP 请求/响应/中间件平台约定实例。"
+        middleware: { id: plug.protocol.http.middleware, desc: "HTTP 请求管线：中间件顺序与认证/限流/超时/HTTPS/CORS/安全头/CSRF/XSS 执行语义", meta: meta.plug.protocol.http.middleware, test: [ "scripts/cmd/internal/check/http_plug_test.go" ] }
+        request: { id: plug.protocol.http.request, desc: "HTTP 请求：请求头与传输层头", meta: meta.plug.protocol.http.request, test: [ "scripts/cmd/internal/check/http_plug_test.go" ] }
+        response: { id: plug.protocol.http.response, desc: "HTTP 响应：状态映射、错误码、响应头与码表", meta: meta.plug.protocol.http.response, gen: [ "make gen-graph", "make gen-errors" ], test: [ "scripts/cmd/internal/check/http_plug_test.go", "scripts/cmd/internal/check/errors_test.go" ] }
+    rbac: { id: plug.rbac, desc: "RBAC 权限点目录与 requirements 三组权限要求索引", meta: meta.plug.rbac, test: [ "scripts/cmd/internal/check/rbac_test.go" ] }
+    registry: { id: plug.registry, desc: "终端与模块注册表", meta: meta.plug.registry, test: [ "scripts/cmd/internal/check/clients_test.go" ] }
+    versions: { id: plug.versions, desc: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、第三方服务、规范与直接依赖版本", meta: meta.plug.versions, test: [ "scripts/cmd/internal/check/versions_test.go" ] }
+  test:
+    $desc: "测试契约占位目录：已移除（ADR 0063），不要新增文件。"
+    pages:
+      $desc: "测试契约占位目录：已移除（ADR 0063），不要新增文件。"
+    protocols:
+      $desc: "测试契约占位目录：已移除（ADR 0063），不要新增文件。"
+      http:
+        $desc: "测试契约占位目录：已移除（ADR 0063），不要新增文件。"
+    queries:
+      $desc: "测试契约占位目录：已移除（ADR 0063），不要新增文件。"

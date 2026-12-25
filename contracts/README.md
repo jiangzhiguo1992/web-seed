@@ -1,558 +1,156 @@
 # 契约层（contracts）
 
-> **本目录是本仓库的唯一真相源（Single Source of Truth）。**
-> 所有实现——Go 代码、Vue 代码、SQL 迁移、配置、文档、测试——都是本目录的**投影**。
-> 契约表达力不足时，**扩展契约**，而不是把真相下沉到实现。
+> 契约层是跨实现事实的唯一真相源：能被多个实现共同消费、能被机器校验或生成、描述必须成立的事实，而不是实现步骤。
 
----
+本目录只有这一份 README。分工如下：
 
-## 0. 本文件的范围
-
-本文件只写**契约的元规则**：怎么定义、怎么引用、怎么校验、怎么演进、什么不能做。
-它不是教程，也不是操作手册。
-
-| 内容 | 写在哪 |
+| 入口 | 回答什么 |
 |---|---|
-| 契约元规则、ID、分层、拆分、盲区 | **本文件** |
-| 步骤与命令序列 | `docs/playbooks/contract-change.md` |
-| 为什么这样设计、否决了什么 | `docs/adr/` |
-| AI 跨任务硬约束 | 根 `AGENTS.md` |
-| 某条契约的字段与取值 | 各契约文件自身 |
-**判断新内容该不该写进本文件**：它是"所有契约都要遵守的规则"吗？是 → 写；只对某一类契约适用 → 写到该组 README 或文件头。
+| 本文件 | 契约是什么、如何分组与选型、总体建议与禁止事项 |
+| [`index.yaml`](index.yaml) | 去哪找：按目录树组织的索引与关键关联（ID、模板、生成命令、测试、模板回指的文件簇） |
+| [`_meta/<type>.yaml`](_meta/) | 怎么写：每种契约的字段规范、值域、机器规则与类型级 `do_not` |
+| `scripts/contract` / `scripts/cmd` | 怎么执行：checker、生成器与测试；已实现的硬约束只在代码与测试中维护，文档不复述 |
 
----
+`index.yaml` 的 `entries` 按 `contracts/` 目录树组织：key 是目录名或去掉扩展名的文件名；目录值含 `$desc` 和子节点，契约文件值含 `id/desc/meta` 及按需的 `gen/test`，`_meta` 模板值含 `id/desc/impl`。`meta` 指回模板 ID，`impl` 用 entries 点路径由模板指回文件簇（如 `biz.services` 是服务文件簇，`plug.env` 是单文件）；没有实例文件簇的 `_widgets` / `_styles` 不设 `impl`。`gen` / `test` 是写回该契约的生成命令与测试文件关联（旧 enforcement gate 的迁移）。新增、删除或改名文件必须同步 `entries`，索引覆盖全部目录和非隐藏文件，漏项会被校验发现。
 
-## 1. 核心原则
+写或改任何字段前先读对应的 `_meta/<type>.yaml`。操作流程见 [`docs/playbooks/contract-change.md`](../docs/playbooks/contract-change.md)，设计背景见 `docs/adr/`，实现与生成链见 [`docs/guides/architecture.md`](../docs/guides/architecture.md)。本文件不复述字段手册和命令清单。
 
-### 1.1 契约大于一切
+## 什么进入 contracts
 
-| 推论 | 具体含义 |
-|---|---|
-| 实现由契约生成 | 类型、常量、路由、生命周期、DDL 均从本目录产出 |
-| 生成物不可手改 | `**/generated/`、`apps/build/contracts/` 与 `apps/api/migrations/` 是产物；手改会被 CI 拦截 |
-| 需求变更先改契约 | 禁止"先写代码后补契约" |
-| 契约不丢信息 | SQL 特性用结构化字段表达（归档条目、索引 `columns`；约束用 `description`、索引语义用 `comment` 做软描述），禁止塞回原生 DDL |
+三条同时成立才是契约：
 
-### 1.2 契约的判定标准
+1. 跨实现被消费（前后端、应用与模块、代码与运维等）；
+2. 能被机器校验或生成；
+3. 描述“必须成立的事实”，不描述“如何实现”。
 
-只有同时满足三条才是契约：
+不满足的留在 `docs/`：背景、理由、操作步骤、ADR 和解释性文档。纯实现细节——SQL 执行计划、像素级视觉实现、算法与并发实现、CI 流水线、临时计划——也不写进契约。契约决定“能约束什么”，不能替代业务测试、集成测试和真实运行验证。字段语义是否被正确理解、事务边界与并发、性能、真实时序，仍要靠 review、集成/竞态/基准测试和真实用例。
 
-1. 跨实现被消费（前后端、应用与模块、代码与运维）
-2. 可被机器校验或生成
-3. 描述"必须成立的事实"，不描述"如何实现"
+## 总体建议
 
-不满足的放 `docs/`，不要放本目录。
+- **先找要稳定的事实，再选契约类型。** 不要按目录结构、页面布局或代码结构机械映射；先明确谁消费、要防止哪种漂移。
+- **先改契约，再改实现。** 需求或规则变化先落到契约；同一个变更闭环交付契约、生成物、实现和测试，不能把实现留到下一次。
+- **先扩展现有表达力，不加平行概念。** 表达不了时优先扩展 `_meta/<type>.yaml` 的字段、规则或 `do_not`；确实需要新类型时同时设计规范、校验与测试，不要另起一个“第二真相”。
+- **契约不丢信息。** 必须成立的事实应落到结构化字段；不要用原生 DDL 或自由文本替代契约表达力。现有字段不足时先扩展 `_meta`，并用规则或测试锁住。
+- **一个事实只写一次。** 可执行规则写 `_meta/<type>.yaml` 的 `rules` 和 checker/test；同类型通用但不可机检的负面指导写该文件的 `do_not`；仅此实例特有的写实例 `do_not`；跨类型原则写本文件。不要重复抄写同一句话。
+- **可机检优先，软约束显式。** `_meta` 的 `rules` 必须绑定真实存在的 `implemented_by`；不能机器判定的只能留在 `do_not` 或本文件，不能伪装成规则。
+- **派生字段不手写。** `generated: true` 的字段和反向索引由生成器写回；操作步骤与命令顺序见 [`docs/playbooks/contract-change.md`](../docs/playbooks/contract-change.md) 与 `Makefile`。不要手改生成物或投影物。
+- **ID 稳定，引用写 ID。** 契约 ID 是跨文件引用的稳定身份；发布后不改名，改名用新 ID 并把旧 ID 标为 `deprecated`。跨文件引用只写契约 ID，不写文件路径。
+- **破坏性变更先答四问。** 是否破坏兼容、是否需要新版本、是否需要数据迁移、影响面是什么；按 [`docs/playbooks/contract-change.md`](../docs/playbooks/contract-change.md) 处理，不能用文档补丁掩盖 API 或数据破坏。
+- **弃用要留窗口。** API 字段至少保留 90 天，契约条目至少保留一个发布版本；改 ID、删字段、改枚举值或改错误码含义需要额外评审并说明影响面。
+- **用反例守住易错点。** 高风险契约至少有一个能被识别的反例；能机检的进入 checker/test，不能机检的进入 `do_not`。
+- **按内聚拆分。** 一个文件按业务内聚承载一类事实；不要为了行数硬切，也不要拆成要同时读五个以上文件才能理解一个概念。
+- **为事故沉淀回归。** 发现 AI 或实现反复出错，优先补一条具体的 `do_not` 或新增能失败的 checker/test；只写口头提醒不算沉淀。
+- **stability 只表示成熟度。** `draft` / `stable` / `deprecated` 不豁免任何校验；`stable` 或 `deprecated` 由人评定，生成器只产出 `draft`。
 
-### 1.3 enforcement 三档
+## 全局禁止事项
 
-| 档位 | 含义 | 机器证据 |
-|---|---|---|
-| `generated` | 从契约生成代码，手改即漂移 | `enforcement_gates.generated.<type>` 里的 `make <target>` 必须存在 |
-| `tested` | 有测试断言契约 | `enforcement_gates.tested.<type>` 里的测试文件必须存在 |
-| `review-only` | 只能靠 review，必须显式标注 | 不登记 gate，风险可见 |
+- 禁止先写实现再补契约；禁止只改契约或只改实现而不同步其余部分。
+- 禁止手改生成字段、生成物和投影物；禁止通过修改生成物来消除报错。
+- 禁止把 `_meta` 或脚本里已经表达的硬约束再抄进本文件、`do_not` 或注释；重复内容以 `_meta` / 校验为准并删除。
+- 禁止把不可机检的建议写进 `_meta.rules`；禁止只写 `rules` 不写 checker/test；禁止为通过校验而删规则、削弱断言或伪造实现。
+- 禁止在 `_meta` 下另建 `schema/`、`templates/` 或目录级索引的第二份字段规范；`_meta/<type>.yaml` 是唯一维护点。
+- 禁止把需要被引用、执行或校验的业务规则只留在注释、描述或临时计划里；应落到有稳定 ID 的契约锚点。
+- 禁止用自报的强度标签代替真实校验；有没有生成器、校验规则和测试，以工具链和测试的实际执行结果为准。
 
-`generated+tested` 同时要求两组证据。`contracts/index.yaml` 的 `enforcement_gates` 是唯一登记处：
-按契约类型登记生成目标与测试文件，`contract-check` 校验目标/文件存在，并拒绝声明了
-`generated` / `tested` 却没有 gate 的条目。
+## 分组与契约类型
 
-`generated` 只给被现有 `make gen-*` 消费并产出受检产物的类型（DDL、Go/TS 模型、errors 等）；只由 checker 校验、没有生成器消费的契约（queries、lifecycles、
-pages、plug.rbac）标 `tested`。`tested` gate 对声明了 `_meta.rules` 的类型要求测试文件
-至少断言一条该类型规则；没有 `_meta.rules` 的类型只校验测试文件存在。
+下面是契约类型导览，只回答“它解决什么问题、何时用它”。字段形状、取值、机器规则和类型级 `do_not` 一律看对应的 `_meta/<type>.yaml`。
 
-**没有 `enforcement` 声明的文件不算契约。**
+分层依赖只有一条链：
 
-### 1.4 契约能保证什么、不能保证什么
-
-| 契约 + 闸门能保证 | 契约无法保证 | 靠什么补 |
-|---|---|---|
-| 接口形状不漂移 | 字段语义是否被正确理解 | `docs/reference/glossary.md` + review |
-| 状态转换穷举 | 业务规则是否被正确实现 | `view/flows` 的可执行用例 |
-| 表结构与迁移一致 | 事务边界与并发是否正确 | 集成测试 + race |
-| 前后端类型一致 | 性能是否退化 | 基准测试 |
-| 枚举、权限、错误码一致 | 契约本身是否写错 | review + 真实用例回归 |
-| 引用关系不越层 | 时序与重试的真实行为 | 并发与重试测试 |
-
-**结论**：契约决定"能编译什么"，闸门决定"能合入什么"，流程决定"AI 会先做什么"。三者缺一，一致性只是口号。不要指望契约替代测试；契约没覆盖时，先问能否扩展表达力。
-
----
-
-## 2. 目录结构与契约分组
-
-```
-contracts/
-├── README.md                 # 本文件：规范正文
-├── index.yaml                # 契约地图：所有条目的 ID / 路径 / 消费者 / 强度
-├── _meta/                    # 契约元规范（非业务契约，不登记 index）
-│   ├── README.md             #   AI 入口：写前读什么、写后跑什么
-│   ├── _types.yaml           #   共享类型族（值域参数）
-│   ├── data.tables.yaml      #   物理表字段树 + 值域 + 规则（单一源）
-│   ├── data.storage.yaml     #   存储拓扑字段树 + storage-* 规则
-│   ├── data.entities.yaml    #   实体字段树 + 值域 + 规则
-│   ├── data.queries.yaml     #   查询字段树 + 值域 + 规则
-│   └── data.enums.yaml       #   枚举字段树 + 值域 + 规则
-├── data/                     # ① 数据契约（模型、边界与取舍见 data/README.md）
-│   ├── tables/<file>.yaml    #   物理表（_base.yaml 为基类，不是物理表）
-│   ├── entities/<file>.yaml  #   业务读模型（_base.yaml 为基类）
-│   ├── queries/<scope>.yaml  #   读写形状：入参/返回/索引引用，不含 SQL
-│   ├── enums/<module>.yaml   #   跨端枚举：按 owner_module 拆分，integer code ↔ 名称
-│   ├── storage.yaml          #   单例：引擎归属 / ID 生成方式 / 条目化的保留 / 归档 / 多 key 缓存
-│   ├── types.yaml            #   单例：项目级值类型词汇（type + 固定参数）
-│   └── migrations/           #   迁移策略契约（占位；生成 SQL 在 apps/api/migrations）
-│
-├── biz/             # ② 能力层：services + lifecycles + queues/crons + protocols
-│   ├── services/<module>.yaml #   服务：services + schemas（interface 名由 owner_module + file 派生）
-│   ├── lifecycles/<dimension>.yaml # 状态机生命周期：subjects(entity+field)、states、create/destroy/transitions，锚到 service step
-│   ├── queues.yaml               #   消息队列：event 广播 / command 点对点，不按模块拆分
-│   ├── crons.yaml            #   周期任务：全部 cron，不按模块拆分
-│   ├── routes.yaml       #   HTTP 路由注册表：client / version / 业务路径 / auth
-│   └── protocols/
-│       ├── http/<module>.yaml #   HTTP 绑定：只写协议差异，service 指回 service
-│       ├── socket/            #   占位：协议契约待设计
-│       ├── websocket/         #   占位：协议契约待设计
-│       ├── rpc/               #   占位：协议契约待设计
-│       └── graphql/           #   占位：协议契约待设计
-│
-├── view/                 # ③ 功能契约（面向用户）
-│   ├── routes.yaml           #   路由、菜单、布局
-│   ├── pages/<page>.yaml     #   页面：info、ui（widget/字段）、sources、actions
-│   ├── widgets.yaml          #   全局 widget 使用注册（页面引用 → widget/pages/variants）
-│   └── flows/<flow>.yaml     #   operation 的 input/output/steps（每步 rules、params.validation） + 分层规则
-│
-├── plug/                 # ⑤ 平台契约（工程约束）
-│   ├── inits.yaml            #   系统启动编排：后端初始化方法 + 前端 client 方法 map
-│   ├── env.yaml              #   环境清单与部署配置（域名、连接串、密钥占位、安全开关、远程配置中心接入）
-│   ├── logs.yaml             #   实现层日志字段切面（queries / services / protocols / flows / actions）
-│   ├── monitoring/           #   占位（.gitkeep）：监控契约待实现
-│   ├── access.yaml           #   入口限流与审计策略
-│   ├── rbac.yaml             #   RBAC：权限点目录与 requirements 三组权限要求索引
-│   ├── protocol/http/{request,response,middleware}.yaml
-│   ├── registry.yaml         #   终端与模块注册表
-│   ├── configs.yaml          #   平台配置参数注册表（backend / frontend / remote）
-│   ├── errors/               #   _base.yaml + 按模块拆分；errors[] + kind: frontend|wire|backend
-│   ├── versions.yaml        #   全仓外部版本矩阵（工具链 / 工具 / 镜像 / 服务引擎 / 规范 / 直接依赖）
-│   ├── architecture.yaml      #   架构约束：只负责 apps 目录（规则优先目录树 + apps 内映射 + 目录级单向依赖树）
-│   └── i18n/                 #   _base.yaml + 按模块拆分的文案文件
-```
-
-人读视图（`lineage.md` / `data.md` / `errors.md` / `rbac.md`）在 `docs/contracts/generated/`。
-当前处于契约设计阶段，OpenAPI 等机器投影物暂不构建；`apps/build/contracts/` 仍承载 `env.example` 等构建产物，不入库；见 4.7。
-
-### 2.1 组 README 索引
-
-契约元规则在本文件；各组的类型规范在各组 README，按任务取用：
-
-| README | 何时读 |
-|---|---|
-| `_meta/README.md` | 写 / 改任何契约字段前 |
-| `data/README.md` | 加表 / 写查询前 |
-| `biz/README.md` | 加 API / 生命周期 / 异步任务 / 跨模块 service 前 |
-| `view/README.md` | 改页面 / 流程 / 规则前 |
-| `plug/README.md` | 改错误码 / 权限 / 配置 / 观测约定前 |
-
----
-
-## 3. 锚点机制
-
-### 3.1 ID 规范
-
-```
-<group>.<type>.<scope>.<name>[.<item>]
-```
-
-| 组 | 示例 |
-|---|---|
-| data | `data.tables.account`、`data.tables.account.columns.number`、`data.tables.account.constraints.ck_account_deleted_consistent`、`data.enums.account.enums.AccountStatus`、`data.queries.account.queries.GetAccount`、`data.storage`、`data.tables.base` |
-| biz | `biz.services.account.services.Get`、`biz.lifecycles.account`、`biz.crons.crons.PurgeExpired`、`view.flows.account.rules.number_format`、`biz.queues.queues.TokenIssued`、`biz.routes`、`biz.protocols.http.account.paths.admin.v1.account.post` |
-| view | `view.routes.client_admin.pages.account_list`、`view.pages.account_list`、`view.topics.client_admin.accountDeleted` |
-| plug | `plug.errors.account.errors.AccountNotFound`、`plug.rbac.permissions.accountRead`、`plug.rbac.permissions.accountCreate` |
-
-规则：
-
-- 只用小写、数字、下划线、点分隔；`view.routes.<clientKey>` / `view.topics.<clientKey>` 的 clientKey 必须是 `client_<name>`，其中 `<name>` 取 plug.registry.clients 中已登记的 client 名（允许连字符）。
-- **ID 一旦发布不可改名**；改名 = 新 ID + 旧 ID 标 `deprecated`
-- 跨文件引用一律写 ID，**禁止写文件路径**
-
-**集合契约 vs 项契约**：一个文件可以承载一组同类契约。每个可寻址项必须有显式 `id`，或由文件 ID + 显式 `name` 确定性派生；禁止从文件内容猜名称。`data.queries` 的项采用后者：`name` 显式，项 ID = `<文件 id>.<snake_case(name)>`。
-
-| 集合文件 | 文件 ID | 项 ID |
-|---|---|---|
-| `data/types.yaml` | `_types` | `_types.customs.<id>` |
-| `data/tables/<file>.yaml` | `data.tables.<file>` | `data.tables.<file>.columns.<column>` / `data.tables.<file>.constraints.<name>` |
-| `data/queries/<scope>.yaml` | `data.queries.<scope>` | `data.queries.<scope>.queries.<id>`（id 显式） |
-| `data/enums/<module>.yaml` | `data.enums.<module>` | `data.enums.<module>.enums.<id>`（id 显式；跨文件全局唯一） |
-| `plug/rbac.yaml` | `plug.rbac` | `plug.rbac.permissions.<id>` |
-| `plug/errors/<module>.yaml` | `plug.errors.<module>` | `plug.errors.<module>.errors.<CODE>`（code 全局唯一，模块参与身份） |
-
-`plug.errors` 的项 ID 是 `plug.errors.<module>.errors.<CODE>`：文件 stem 即模块，code 归属由文件决定；文件 stem 必须与 `plug.registry.modules` 一一对应，`owner_module` 必须登记且等于 `plug.registry.modules.<stem>`。kind 为 `frontend | wire | backend`：wire 必须映射 HTTP code，backend 仅后端并经 `wire_mappings` 转换，frontend 为前端自产生错误。业务码的分配真相源是 `plug/protocol/http/response.yaml` 的 `codes.<module>.codes`，`errors` 登记每个 wire 错误的 `code / status`，status 来自 `status`。
-
-所有带 `owner_module` 的契约文件（biz / data / plug.errors / plug.i18n）都必须指向已登记模块；`biz.services` / `biz.lifecycles` / `biz.protocols.*` 与 data 的 queries/entities/tables/enums 还必须登记在 `plug.registry.modules.<module>` 的对应列表，`module-inventory` 双向校验。`view.pages` / `view.flows` / `biz.protocols.*` 的 `owner_client` 必须是已登记 client，并分别登记在 `plug.registry.clients.<client>.pages/flows/protocols`，`client-inventory` 双向校验；协议同时登记到 module 的 `protocols`。
-
-`data.storage` 是单例契约，但表/缓存/对象条目有 ID：`data.storage.tables.<engine>.<database>.<id>` / `data.storage.caches.<engine>.<key>` / `data.storage.objects.<engine>.<bucket>.<object>`；`tables/_base.yaml` 的 ID 固定为 `data.tables.base`，由 checker 写死识别。
-
-### 3.2 唯一顺序：单向链
-
-```
+```text
 view ──> biz ──> data
-              ├── services ──> data.queries
-              ├── services ──> lifecycles / rules / queues
-              ├── lifecycles ──> services（step 锚点）
-              └── queues / crons ──> services
-
-plug.inits ──> services / crons（backend 方法）/ view.flows operation（frontend 方法）
+plug：横切约束，只被引用、不反向依赖业务；plug.inits 是启动入口例外
 ```
 
-除 `plug.inits` 这个启动入口例外，契约依赖只有这一条链，**没有反向**。biz 内部允许 `services → lifecycles/rules/queues`（业务依据）；`lifecycles/rules` 允许引用 `data.entities.*` 作为业务主体，但禁止引用 `data.tables` / `data.queries` / `data.storage`。
+### data：持久化事实与读写形状
 
-| 环节 | 职责 | 锚点写在哪 |
-|---|---|---|
-| view | 定义用户功能 | 锚 `biz`（service / lifecycle / rule / event） |
-| biz | 实现 + 业务规格 | service 锚 `data`（steps → queries；写表由 query 反向推导）；service 锚 `lifecycles/rules/queues` |
-| data | 持久化 | 无下游 |
+data 在依赖链末端，描述数据库里有什么、业务如何读取和解释它，以及一次读写涉及哪些表和列。它不负责业务行为、写编排、部署或运行时。
 
-**所有跨层关系只在上游写一处**：
-
-| 边 | 写在 | 字段 |
-|---|---|---|
-| view → biz | 页面契约 | `actions.steps[].operation`（flow operation）；`visible` / `enable` 守卫动作 |
-| biz/protocols → biz/services | protocol operation | `service` |
-| biz/services → biz/services | service steps | `kind: service` + `service` |
-| biz/services → view/flows | service steps | `kind: logic/when` + `rules` |
-| biz/services → biz/lifecycles | service steps | `lifecycles[]`（create/destroy/transitions.<id>） |
-| biz/lifecycles → biz/services | lifecycle action | `implemented_by`（由 step.lifecycles 生成） |
-| biz/services → biz/queues.yaml | service steps | `kind: queue` + `queue` |
-| biz/crons → biz/services | cron 声明 | `service` 只执行；`start_by` 至少一项，指向 `plug.inits.backend.<id>` 或外部 `kind: cron_start`；`stop_by` 回写外部 `cron_stop`，可为空 |
-| biz/queues.yaml + crons.yaml → biz/services | consumers/crons | `service` |
-| biz/services → data | service 契约 | `steps[].query` / query `errors` |
-| data.queries → data.tables | 查询项 | `tables`（kind/columns）/ `crud` / `index_ref` / `constraints` / `caches` / `archive` |
-| data.entities → data.tables | 实体 | `model.tables` / `source.column` / `type` + `source.join.from/to` |
-| data.tables → 上游（反向） | 表文件 | `table.entities` / `table.references` / `table.referenced_by` / `table.queries`（生成物，checker 校验） |
-| data.entities → 上游（反向） | 实体文件 | `model.includes` / `model.included_by`（`{field, entity, cardinality}` 生成物）/ `model.queries`（生成物） |
-| data.queries → 上游（反向） | 查询项 | `used_by`（生成物，指向 `biz.services.*`，不得为空） |
-
-### 3.2.1 biz 的业务规格引用
-
-biz 契约内部按业务主体引用 `rules` / `states` / `queues`，不再有 `business.*`：
-
-| 不要写 | 改写为 |
+| 契约 | 回答什么 |
 |---|---|
-| `returns: data.entities.account` | `returns: data.entities.account` |
-| `emits: biz.queues.*` | 由 `queues[].emitted_by` 声明；service 的 `kind: queue` step 用单值 `queue` 引用 |
-| `service 条目声明 preconditions` | 由 `view.flows.*.implemented_by` 声明；service 的 `kind: logic/when` step 用 `rules` 引用规则 |
+| `data.tables` | 物理表：列、约束、索引；表是写形状的源 |
+| `data.entities` | 业务读模型：字段来源、关系、跨字段校验；不新增写模型 |
+| `data.queries` | 一次读写的输入、输出与表/索引/缓存/归档引用 |
+| `data.enums` | 跨端枚举词汇：值、code、名称与生命周期引用 |
+| `data.storage` | 单例：存储引擎、ID 生成、保留、缓存、对象存储、归档 |
+| `data.types` | 单例：项目级自定义值类型词汇 |
 
-理由：service 是规则的实现，**实现不反向声明"我实现了谁"**——那由 `implemented_by` / `emitted_by` 锚点。两处都写必然漂移。
+`data/tables/_base.yaml` 与 `data/entities/_base.yaml` 是固定基类，不是物理表或实体。
 
-biz 内部允许 `services → lifecycles/rules/queues/crons`：`kind: logic/protocol` 的 `rules`、任意 kind 的 `lifecycles`、`kind: queue` / `kind: cron_start` / `kind: cron_stop` 的单值目标。`kind: protocol` 必须写 `biz.protocols.external.<file>.operations.<id>` 并指向已声明的外部协议 operation（契约类型 `biz.protocols.external`，目录 `contracts/biz/protocols/external/`）；`kind: cron_start` / `cron_stop` 是外部启停步骤，不得位于 handler service。这是同组内的业务依据，不是跨层引用。
+**放置判据**：数据库能拒绝的放 `tables` 的约束/索引；多列、多表的数据形状放 `entities` 的校验；谁在什么条件下能做什么放 `view.flows`；一次读写的形状放 `queries`；引擎、保留、缓存、归档放 `storage`；值域词汇放 `types` / `enums`；状态随时间的迁移放 `biz.lifecycles`。
 
-`lifecycles` / `rules` 允许引用 `data.entities.*` 作为业务主体（生命周期的 `subjects[].entity`、规则的实体），但禁止引用 `data.tables` / `data.queries` / `data.storage`。生命周期必须同时写 `subjects[].field`：一个契约描述一个状态机，`subjects[]` 可列出共享该状态机的多个实体状态字段（同枚举、同 `owner_module`）；同一 `(entity, field)` 只能被一份契约声明。`business.*` 已全部移除。
+**命名**：模块名用单数（如 `account`）；集合字段和动作名按语义保留复数（如 `accounts` / `listAccounts`）。时间/ID 约定、表列取值与迁移禁止项等类型级指导见 `_meta/data.tables.yaml` 的 `do_not`。
 
-### 3.3 图校验（⬜ P2）
+### biz：可调用能力、状态与触发
 
-以下为 P2 目标，尚未实现，当前不提供占位命令；由 `make contract-check` 与 `make contract-compat` 提供现有保护。
+biz 描述系统提供哪些可调用单元、实体状态如何变化、有哪些异步任务与协议边界。业务规则和用户流程在 `view.flows`，持久化形状在 `data`。
 
-```bash
-```
-
-| 检查 | 失败 |
+| 契约 | 回答什么 |
 |---|---|
-| ID 重复 | 报错 |
-| 悬空引用（dangling ref） | 报错 |
-| 越层引用 | 报错 |
-| 循环依赖（未标 `bidirectional: true`） | 报错 |
-| 孤儿契约（无入边，白名单除外） | 警告 |
-| 生成物与契约不一致 | CI 失败 |
+| `biz.services` | 服务、步骤和本地 schema；同步能力与编排 |
+| `biz.lifecycles` | 实体状态机：创建、状态转换、销毁与前置门禁 |
+| `biz.queues` | 消息队列：事件广播与命令投递、发布者与消费者 |
+| `biz.crons` | 周期任务及其调度、并发和启停关系 |
+| `biz.routes` | 协议入口路由策略：client、版本、路径、认证、弃用 |
+| `biz.protocols.http` | 入站 HTTP 绑定：请求/响应形状到 service 的映射 |
+| `biz.protocols.external` | 出站外部协议：请求/响应、鉴权和错误映射 |
 
-血缘**自动推导，不手写**：
+**选型起点**：同步复用与编排用 service；状态随操作迁移用 lifecycle；异步事实或削峰用 queue；周期执行用 cron；对外暴露用入站 HTTP + routes；调用第三方用 external protocol。协议层只表达暴露或调用差异，不承载业务编排。
 
-```
-view.pages.account_list
-  ├─ biz.protocols.http.account.list ─service→ biz.services.account.list
-  │    └─ kind=logic → data.queries.account.queries.ListAccounts
-  └─ biz.protocols.http.account.paths.admin.v1.account.post ─service→ biz.services.account.create
-       ├─ kind=logic → data.queries.account.queries.CreateAccount
-       └─ rules → view.flows.account.rules.*
-            └─ implemented_by → biz.services.account.create
+### view：用户功能与交互结构
 
-biz.lifecycles.account ─subjects(status)→ data.entities.account ─table→ data.storage.tables.postgres.webseed.account
-```
+view 描述路由挂载、页面/内联页面/弹窗容器、用户可执行的 flow、topic 订阅与 widget 使用。它表达“做什么、如何连通”，不规定视觉实现。
 
-### 3.4 契约变更流程
-
-改任何契约前必须回答四问：
-
-1. 是否破坏兼容？是 → 升版本或走弃用流程
-2. 是否需要新版本？URL major（`/v1` → `/v2`）
-3. 是否需要数据迁移？先改 `data/tables`，再生成迁移
-4. 影响面是什么？当前靠人工检索（影响面报告为 P2 未实现目标）
-
-**变更必须原子**：一个 PR 内同时包含 契约 + 生成物 + 实现 + 测试。
-禁止"先合契约、实现下个 PR 补"——那会让 CI 长期红，闸门失效。
-
-评审分级：
-
-| 变更类型 | 要求 |
+| 契约 | 回答什么 |
 |---|---|
-| 改 ID、删字段、改枚举值、改错误码含义 | 额外 review + 影响面报告 |
-| 新增可选字段 / 新端点 / 新契约文件 | 常规 review；新文件必须同步 `index.yaml` |
-| 修改 `do_not`、`summary`、注释 | 无需额外 review |
+| `view.routes` | client 的路由挂载、重定向、404 与公共错误码的视图处理 |
+| `view.pages` | 页面容器：`info`、`ui`、`sources`、`actions` |
+| `view.iframes` | 可嵌入、可独立路由的内联页面容器 |
+| `view.popups` | 弹窗/抽屉容器 |
+| `view.flows` | 用户操作、参数、步骤、导出与前端规则 |
+| `view.topics` | 按 client 归属的 topic 及订阅关系 |
+| `view.widgets` | 页面 widget 使用注册（生成物） |
 
-### 3.5 演进规则
+**页面契约与视觉实现的边界**：`view.pages` / `view.iframes` / `view.popups` 只声明 widget 身份、variant、`bind` 到 `sources`/`info` 的关系，以及动作和生命周期等结构事实；不声明 `_widgets` 的视觉属性、组件 props/slots，也不规定 widget 内部子部件与数据的映射。展示哪些已绑定字段、如何组织内部部件、如何布局与呈现是**实现层的职责**：实现必须消费并展示 `bind` 指定的全部数据，不能以“契约没有规定怎么展示”为由漏展示。要改数据内容就改 `sources`、字段和 `bind`；要改视觉表现就改 widget 实现或样式系统，不回写容器契约。
 
-| 规则 | 说明 |
+widget 的定义、组件接口和视觉配方在 `_meta/_widgets.yaml`，全局样式词汇在 `_meta/_styles.yaml`，不属于页面实例。
+
+### plug：横切平台约定
+
+plug 被所有业务层引用，自身不反向引用 `data` / `biz` / `view`；`plug.inits` 作为启动入口是例外。它承载身份、环境、协议、安全、可观测与工程约束。
+
+| 契约 | 回答什么 |
 |---|---|
-| ID 不可改名 | 改名 = 新 ID + 旧 ID 标 `deprecated` |
-| `schema_version` | 每个契约文件带版本；格式升级写批量迁移脚本，禁止新旧格式长期共存 |
-| 废弃窗口 | API 字段 ≥90 天；契约条目 ≥1 个发布版本 |
-| 契约总量 | 业务契约 ≤60 个文件；超出说明拆太细或范围失控 |
-| 只增不改 | `additive_only`：加字段 / 加端点合法，改语义不合法 |
+| `plug.inits` | 系统启动编排：后端初始化与前端恢复流程 |
+| `plug.registry` | 终端与模块注册表：身份、归属和清单 |
+| `plug.env` | 环境清单与部署配置 |
+| `plug.configs` | 平台配置参数注册表与默认值/边界 |
+| `plug.errors` | 错误码：wire / backend / frontend 三类 |
+| `plug.i18n` | 文案、locale 与展示格式 |
+| `plug.protocol.http.request` / `response` / `middleware` | HTTP 请求头、响应与状态码、中间件管线 |
+| `plug.access` | 入口限流与审计策略 |
+| `plug.rbac` | 权限点目录与 requirements 权限要求索引 |
+| `plug.logs` | 实现层日志字段切面与 PII 标记 |
+| `plug.architecture` | `apps/` 源码目录树、文件映射与目录级依赖 |
+| `plug.versions` | 全仓外部工具链、工具、镜像、服务与依赖版本矩阵 |
 
----
+平台约定中的“实现要遵守但无法由字段结构机检”的内容放在各 `_meta/plug.*.yaml` 的 `do_not`，不在本文件重复。
 
-## 4. 单文件规范
+## 约束写在哪
 
-### 4.0 index.yaml 的 path 约定
-
-`index.yaml` 中的 `path` **相对 `contracts/` 目录**，例如 `data/tables/account.yaml`。
-生成器与校验器统一按此规则拼接，避免仓库绝对路径进入契约。
-
-`_meta/` 是契约字段规范与脚本入口，不登记 `index.yaml`；`apps/build/contracts/` 是构建投影物，不在本目录，也不登记为业务契约。
-
-每个 entry 必填 `id` / `path` / `summary` / `consumers` / `enforcement` / `stability`：`path` 是相对 `contracts/` 的干净路径（禁止绝对路径、`..`、冒号与首尾空白），`consumers` 是非空去重标签列表（允许大小写；段内允许 `_`，段间允许 `-` / `/` / `.`，如 `api`、`web/admin`、`Web/Admin`），`enforcement` 只能是 generated / generated+tested / tested / review-only，`stability` 只能是 stable / draft / deprecated；顶层 `schema_version` 必须为 1；未知键与非法值由 `contract-check` 报 `schema.*`。
-
-### 4.1 文件结构（按职责分层）
-
-| 层 | 位置 | 内容 |
-|---|---|---|
-| 类型规范 | `_meta/<type>.yaml` | 字段树 + 值域 + 可机器校验的类型级 `rules` |
-| 类型指导 | `<group>/README.md` 或 `<type>/_base.yaml` 的 `do_not` | 不可机器化的通用反例 |
-| 实例元数据 | 文件正文 | `id` / `summary` / `stability` / 实例级 `do_not` |
-| 人类注释 | 文件第一行 | 一句 `# <用途>`，不承载机器信息 |
-
-```yaml
-# 账号主表。表结构真相源，migrations 由本文件生成。
-
-id: data.tables.account
-summary: "账号主表"
-stability: stable
-do_not:                        # 只写实例级；通用约束见组 README 或 _base
-  - "number 唯一索引必须全局唯一，不加 live_only"
-
-table:
-  name: account                  # 物理表名；必须显式声明，本仓库保持单数
-  ...
-```
-
-- 契约文件名与物理表名解耦：文件名决定契约 ID；物理表名必须显式声明；本仓库统一单数
-- `stability` 流转见 `contracts/_meta/README.md` §5.1：`stable` 只能用户手动设置/降级，生成器只产出 `draft`；`stable` 前必须替换 TODO 并跑 `make contract-check`
-- 类型由文件级 ID 推导（`data.tables.account` → `data.tables`；`data.enums` 等按完整 ID 匹配 `_meta/<type>.yaml`；`data.storage` 是单文件契约，字段树见 `_meta/data.storage.yaml`，由 `storage-*` 规则校验；`data.tables.base` / `data.entities.base` 由 checker 固定识别），实例文件无需声明 `type`
-- 生效元数据 = `_meta/<type>.yaml` + 继承的 `_base` 字段 + 文件字段覆盖
-- **通用约束不要复制到每个文件**：复制即漂移
-- **不写 `refs`**：依赖关系由脚本从 `service` / `operation` / `protocol` / `query` / `tables` / `columns` / `source` / `target` / `lifecycles` / `topic` / `dispatch` / `cron` 等结构化字段自动推导
-
-### 4.2 拆分与行数
-
-| 类型 | 拆分单位 | 建议上限 |
-|---|---|---|
-| `data/tables/*` | 一物理表一文件 | **不限** |
-| `data/entities/*` | 一逻辑实体一文件 | 150 |
-| `biz/services/*` | 一模块一文件（services + schemas；interface 名由 owner_module + file 派生） | 250 |
-| `biz/queues.yaml` / `crons.yaml` | 单文件，按触发源拆分 | 不限 |
-| `biz/protocols/http/*` | 一模块一文件；>15 接口按子域再拆 | 200 |
-| `biz/lifecycles/*` | 一个状态机一文件 | 150 |
-| `view/flows/*` | 一业务主体一 flow（operations + rules + steps） | 300 |
-| `view/pages/*` | 一页面一文件 | 150 |
-| `plug/**` | 一关注点一文件 | 150 |
-| `index.yaml` | 只放摘要 | 400 |
-| 各组 `README.md` | 规范正文（含图示与对照表） | 450 |
-
-行数是可读性建议，不是机器闸门；按业务内聚拆分，不为行数强行拆文件。
-
-### 4.3 防过度拆分
-
-拆完每个文件 < 20 行，或必须同时读 5 个以上文件才能理解一个概念 → 合并。
-
-### 4.4 示例必填
-
-每个契约至少提供：
-
-- **1 个正例**：合法输入 + 期望输出
-- **1 个反例**：最容易被 AI 写错的用法
-
-没有示例的契约视为不完整——AI 会自行编造"合理但错误"的用法。反例写 `do_not`（实例级）；通用反例写组 README 或 `_base`。
-
-### 4.5 约束写在哪里
-
-四层，按"适用范围从大到小"放：
-
-| 层 | 位置 | 例子 | 维护 |
-|---|---|---|---|
-| **类型级（可执行）** | `_meta/<type>.yaml` 的 `rules` | "所有表必须写 table.queries" | 机器校验 |
-| **类型级（指导）** | `<group>/README.md` 或 `<type>/_base.yaml` 的 `do_not` | "所有表不要手写 migrations" | 一处定义，全类继承 |
-| **组级** | `<group>/README.md` | "view 不引用 data"、"实体在 data 层" | 手写，稳定 |
-| **实例级** | 契约正文 `do_not` | "account.status 使用 integer；枚举只在 entity"、"游标分页要有 tiebreaker" | 就近，只写本文件特有约束 |
-| **全局** | `index.yaml` 的 `global_notes` | "错误响应由生成器注入" | 跨文件坑，极少 |
-
-例外：`view/flows/*` 的 `rules` 是领域规则集正文，不是类型规则清单；除此以外具体契约禁止顶层 `rules`；嵌套的数据属性可以叫 `rules`，不视为契约规则。
-
-**不建目录级 index 汇总约束**，原因：
-
-1. 与 `index.yaml` 功能重叠——后者已是全局索引
-2. 手写必漂移，生成则多一层间接
-3. 违反就近原则：约束离定义越远，越容易在改动时被遗忘
-4. 组级规范已有 `README.md` 承载
-
-判断标准：**改这个契约时会看到它的约束吗？** 会 → 写在该文件；不会 → 上移一层。
-
-### 4.5.1 `do_not` 的去重规则
-
-每条 `do_not` 必须包含**该契约的具体标识**（表名、字段名、枚举 name、方法名、规则名、页面名）。
-
-| 写法 | 判定 |
+| 性质 | 唯一落点 |
 |---|---|
-| `account.status 使用 integer；枚举只在 entity` | ✅ 含字段名，实例级 |
-| `游标分页必须有唯一 tiebreaker（created_at, number）` | ✅ 含字段名，实例级 |
-| `不要手写 migrations` | ❌ 所有表都适用 → 上移组 README 或 `_base` |
-| `不要绕过软删过滤` | ❌ 所有软删表都适用 → 上移 |
+| 可生成、可机器校验的类型规则 | `_meta/<type>.yaml` 的 `rules` + checker/test（`implemented_by` 必须对应真实规则） |
+| 同类型通用、但无法机检的负面指导 | 每个 `_meta/*.yaml` 的 `do_not`（必填、非空；不复述字段、rules 或脚本已表达的约束） |
+| 仅此实例特有的负面指导 | 该实例的 `do_not`，必须提到本实例的具体标识 |
+| 跨类型原则、选型与设计建议 | 本 README |
+| 背景、流程、决策与取舍 | `docs/`（playbook / ADR / guides） |
 
-**同一句话只能出现一次**：在组 README / `_base` 或某个契约文件里，不能两处都有。
-`make contract-check` 的 `schema.do-not-duplicate` 会检查重复并报告。
+补充规则：
 
-### 4.5.2 `fields` 的排版
-
-所有契约的顶层 `fields` 一律竖排（每个键一行）；嵌套 `item_fields` 不限制。`contract-check` 的 `schema.fields-style` 会拦住括号写法，避免 AI 在两种风格间来回切换。
-
-### 4.6 人读视图自动生成
-
-`docs/contracts/generated/` 下的视图由契约生成，**禁止手写**（`errors.md` ✅；其余 ⬜ P2）：
-
-| 文件 | 来源 | 状态 |
-|---|---|---|
-| `errors.md` | `plug/errors/*.yaml` | ✅ `make gen-errors` |
-| `rbac.md` | `plug/rbac.yaml` | ✅ `make gen-rbac` |
-| `data.md` | `data/tables/*.yaml` | ⬜ P2 |
-| `lineage.md` | `make gen-graph`（当前含 `plug.configs` 参数 `applies_to` 应用关系） | ✅ |
-
-AI 读 YAML，人读 Markdown，单一源。手写视图必然与契约漂移。
-
-### 4.7 投影物（`apps/build/contracts/`）
-
-`contracts/` 只保留源。当前处于契约设计阶段，OpenAPI 等机器投影物暂不构建、不入库；`apps/build/contracts/` 仅承载 `env.example` 等构建产物，该目录 gitignored，禁止手改；人读视图在 `docs/contracts/generated/`。
-
-已删除的投影物：
-
-| 产物 | 原因 |
-|---|---|
-| `async/manifest.yaml` | 没有 worker 消费者；内容只是 ID/name/排序。worker 落地时再从 `biz.queues` / `biz.crons` 生成。 |
-| `view/flow-closure.yaml` | 没有代码消费者；属于人读视图，按需生成，不入库。 |
-
-`graph.json` 仍按需生成（临时目录 / CI）；`lineage.md` 等人读文档统一进 `docs/contracts/generated/`。
-`db` 产物（`schema.sql`、`migrations/*.sql`）输出到 `apps/api/`，不在 `contracts/`。
-
-`make gen` 是聚合入口；`make gen-check` 对入库生成物做 diff 校验。
-
----
-
-## 5. 契约层的 AI 规则
-
-阅读顺序与读取预算见 `docs/index.md` §1；本节只写契约层特有的内容。
-
-契约不足 → 先改契约，再实现；禁止"先写代码后补契约"。
-`make gen` 是契约 → 产物，不是生成契约；新建契约用 `make contract-new`。
-
-### 5.1 生成器（已实现）
-
-| 生成器 | 输出 | 状态 |
-|---|---|---|
-| graph | `used_by` 写回；rules/states/queues 锚点；`lineage.md`（当前含 `plug.configs` 的 `applies_to` 应用关系） | ✅ 写回 / ⬜ 全量 lineage |
-| errors | `plug/errors/*.yaml` → 错误码文档 | ✅ |
-| db | DDL / migrations / sqlc 输入 | ✅ `schema.sql` + `0001_baseline.sql`；增量 diff ⬜ P5 |
-| model | `data.entities` / `data.enums` → Go/TS 模型 | ✅ |
-| web | `view/routes.yaml` + `view/pages/*.yaml` → 前端代码 | ⬜ P2（暂不生成 apps 代码） |
-| view | 流程/规则到校验函数、类型 | ⬜ P2 |
-| plug | 配置校验、常量、CSS 变量 | ⬜ P2 |
-| flows/lifecycles | `view.flows` / `biz.lifecycles` → 校验函数 / 生命周期 | ⬜ P2 |
-| service / usecase / handler / worker | apps 代码生成 | ⬜ P2 |
-
-apps 代码生成属于实现层，不在契约阶段生成。
-
-### 5.2 反例优先
-
-AI 对负向约束的敏感度高于正向描述。
-
-- 每个契约必须有 `do_not`；没有实例级反例时写空列表
-- **优先记录已经发生过的错误**，而不是想象出来的风险
-- `index.yaml` 的 `common_mistakes` 是跨文件反例索引，AI 可先扫这一层
-
-### 5.3 漂移回归
-
-每次发现 AI 写错（绕过 API 直接查表、手写状态判断、改生成物、用未登记错误码），必须做且只做其中一件：
-
-1. 在对应契约的 `do_not` 加一条
-2. 或新增一条能失败的测试断言 / `contract-check` 规则
-
-并在 PR 描述里注明"本次沉淀了哪条约束"。
-
-**契约要随事故变强**，而不是靠人一次写全。
-
----
-
-## 6. 数据契约的特殊说明
-
-**生成的迁移 SQL（`apps/api/migrations/*.sql`）是产物，不是真相源；`data/migrations/` 只放迁移策略契约，不放 SQL。**
-
-```
-data/tables/_base.yaml + tables/*.yaml ──> apps/api/schema.sql（目标态）
-                                             ├─ diff 当前 DB ──> apps/api/migrations/<ts>_<name>.sql
-                                             └─> sqlc 输入
-data/storage.yaml ──> 按引擎分组的表条目 + 表级物理事实
-```
-
-`data/migrations/` 预留给迁移顺序、回滚、零停机与破坏性变更窗口等策略契约（尚未定义契约类型），不参与 `gen-db` 生成。
-
-| 规则 | 说明 |
-|---|---|
-| 禁止手写迁移 | 改 `tables/*.yaml` 后跑 `make gen-db` |
-| 目标引擎 | PostgreSQL 权威表 + Redis 缓存；`gen-db` 产出 PostgreSQL `schema.sql`，`live_only` 仅唯一索引可设为 true，用 `WHERE deleted_at IS NULL` partial unique index；非唯一索引需要 live 前导时显式写 `deleted_at` 列 |
-| 允许受控调整 | 仅限生成器无法表达的操作（如 `CONCURRENTLY`），必须标 `-- manual-adjust: <原因>` |
-| CI 双向校验（⬜ P5） | ① 空库 apply 全部迁移后 schema 必须等于契约目标态；② 契约变更必须有对应迁移 |
-| 结构化 DDL | 归档用 `archive_of` 条目（`promotable` 标明能否回迁，能回迁时必须写 `on_conflict`），索引只用 `columns` 声明（不支持表达式索引）；大表索引的并发策略由运行时迁移配置决定；**不设未结构化 DDL 字段** |
-
-### 6.1 迁移禁止操作
-
-生成器落地后（P2），以下操作直接报错、不产出迁移；在此之前靠 review 拦截：
-
-| 禁止 | 替代做法 |
-|---|---|
-| `DROP COLUMN` | 先标 deprecated，停止写入一个版本后再删 |
-| `RENAME COLUMN` | 加新列 → 双写 → 回填 → 切读 → 删旧列 |
-| 给已有数据的表加 `NOT NULL` 且无默认值 | 加可空 → 回填 → 加约束 |
-| 原地改列类型 | 新列 + 回填 + 切换 |
-
-迁移文件名：`<utc_timestamp>_<snake_case_name>.sql`。
-
-**诚实边界**：生产环境的在线 DDL（大表加索引、数据回填）无法全自动。契约约束**最终态**，迁移**过程**允许人工介入，并用 `-- manual-adjust: <原因>` 显式声明。
-
----
-
-## 7. 不设契约与按需扩展
-
-| 对象 | 理由 |
-|---|---|
-| CI 流水线 | 本身就是 YAML，再抽象是双源 |
-| Makefile / Dockerfile / 组件树 / 样式 | 实现细节 |
-| playbooks / ADR | 流程与决策记录 |
-| 依赖版本 | lockfile 是唯一真相源 |
-| 算法、并发实现 | 技术决策；影响行为的已进 tables / rules |
-| 日志格式 | 字段名进契约，格式不进 |
-
-按需扩展（有真实需求再建）：`biz/integrations.yaml`、`plug/compliance.yaml`、`plug/view.yaml`、`plug/notifications.yaml`。错误文案的 locale 目录由 `plug/i18n` 按模块拆分承担；只有 `plug.errors` 契约引用全路径 `plug.i18n.<module>.strings.<id>`，页面文案不进入该目录。
-
----
-
-## 8. 当前阶段
-
-契约与 `contract-check` 已可用；契约产物生成器覆盖 graph/errors/db/model 等，OpenAPI 投影实现已移除（当前只做契约设计）。apps 代码生成待实现（逐项状态见 §5.1）。
-
-`generated` / `tested` 是当前值，不是目标值：没有 gate 的契约只能声明 `review-only`，否则
-`contract-check` 报 `schema.enforcement`。data 层的 enforcement 见 `contracts/index.yaml`，进度见 `docs/guides/architecture.md`；命令入口见 `data/README.md §7`。
-
-`_meta/<type>.yaml` 是字段规范，不是实例契约，不登记 `index.yaml`，也不产生投影物。
+- 契约字段名就是目标代码标识符。设计时按落点直接写名，生成器不做大小写转换；具体命名规则以各 `_meta` 中字段的 `pattern`、`description` 和规则为准。
+- 新增 `_meta` 字段、规则或词汇前先确认有消费者：生成器、checker 或测试。没有执行者的定义不要加进契约；`_meta` 只放类型规范与规则，不放业务实例。
+- 修改 `_meta` 的字段或规则后按 [`docs/playbooks/contract-change.md`](../docs/playbooks/contract-change.md) 与 `Makefile` 重新生成规则表/常量并校验；新增或修改 `do_not` 不需要生成器。
+- 不要在实例 `do_not` 抄写类型级 `do_not` 或本文件的通用条款；同一句话只应在一个适用的最小范围出现。
+- 机器规则和测试必须能失败：新增 `rules` 时同时实现 checker 断言与测试，删除规则时同步删除实现和测试；不要让规则文本存在而无人执行。
