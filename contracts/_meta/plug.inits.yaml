@@ -7,6 +7,9 @@ targets:
   glob: "inits.yaml"
   id: "plug.inits"
   naming: "snake_case"
+do_not:
+  - "启动方法必须在无请求上下文、无用户会话时也可执行；不要依赖请求参数、登录态或页面状态。"
+  - "不要依赖包 init、全局初始化或声明顺序隐式完成有依赖关系的启动；启动步骤及先后必须显式编排。"
 
 fields:
   - name: id

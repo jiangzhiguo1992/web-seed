@@ -1,5 +1,5 @@
-// placement.go 固化 rules / do_not 的位置：rules 只在 _meta（领域规则集除外），
-// do_not 只在具体契约；_meta 下不得出现 do_not。
+// placement.go 固化 rules 的位置：rules 只在 _meta（领域规则集除外）；
+// do_not 可出现在 _meta（类型级指导）或具体契约（实例级指导）。
 package check
 
 import (
@@ -35,9 +35,6 @@ func (c *Checker) checkFieldPlacement() {
 		}
 		// 空行、缩进、flow/block、引号等纯排版由编辑器决定，不进入契约错误。
 		if strings.HasPrefix(rel, "contracts/_meta/") {
-			if nodeHasKey(&doc, "do_not") {
-				c.rulef("schema.meta-placement", "%s: _meta must not declare do_not; put instance negatives in concrete contracts", rel)
-			}
 			continue
 		}
 		if topLevelHasKey(&doc, "rules") && !rulesAllowed(rel) {
@@ -141,8 +138,7 @@ func (c *Checker) checkDoNotDuplicates() {
 
 func (c *Checker) guidanceLines(group string) map[string]bool {
 	out := map[string]bool{}
-	files := append(glob(c.root, "contracts/README.md"), glob(c.root, "contracts/"+group+"/README.md")...)
-	for _, file := range files {
+	for _, file := range glob(c.root, "contracts/README.md") {
 		b, err := os.ReadFile(file)
 		if err != nil {
 			continue
@@ -293,30 +289,6 @@ func topLevelHasKey(n *yaml.Node, key string) bool {
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		if n.Content[i].Value == key {
 			return true
-		}
-	}
-	return false
-}
-
-func nodeHasKey(n *yaml.Node, key string) bool {
-	if n == nil {
-		return false
-	}
-	switch n.Kind {
-	case yaml.DocumentNode, yaml.SequenceNode:
-		for _, child := range n.Content {
-			if nodeHasKey(child, key) {
-				return true
-			}
-		}
-	case yaml.MappingNode:
-		for i := 0; i+1 < len(n.Content); i += 2 {
-			if n.Content[i].Value == key {
-				return true
-			}
-			if nodeHasKey(n.Content[i+1], key) {
-				return true
-			}
 		}
 	}
 	return false

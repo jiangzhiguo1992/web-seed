@@ -238,10 +238,6 @@ enums:
     used_by:
       - data.entities.account
 `)
-	writeFixtureFile(t, root, "contracts/index.yaml", `schema_version: 1
-entries:
-  - { id: data.enums.account, path: data/enums/account.yaml, summary: "账号域枚举", consumers: [api], enforcement: tested, stability: draft }
-`)
 	c := &Checker{
 		root: root,
 		entities: map[string]*entityInfo{

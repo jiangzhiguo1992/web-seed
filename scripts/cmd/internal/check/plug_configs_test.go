@@ -37,13 +37,6 @@ func configsFixtureRoot(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/plug/configs.yaml", configsFixture())
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  - { id: data.storage }
-  - { id: plug.env }
-  - { id: plug.protocol.http.middleware }
-  - { id: plug.logs }
-  - { id: plug.rbac }
-`)
 	writeFixtureFile(t, root, "contracts/plug/env.yaml", "backend: [ { id: dev, remote: [ { provider: etcd, endpoints: [ http://localhost:2379 ] } ] }, { id: prod, remote: [ { provider: etcd, endpoints: [ http://localhost:2379 ] } ] } ]\nfrontend: [ { id: dev }, { id: prod } ]\n")
 	writeFixtureFile(t, root, "contracts/plug/logs.yaml", "required: [ { id: level, enum: [ info ] } ]\n")
 	writeFixtureFile(t, root, "apps/api/internal/plug/config/config.go", "package config\nfunc load() { getenv(\"APP_ENV\", \"\"); getenv(\"HTTP_ADDR\", \"\") }\n")

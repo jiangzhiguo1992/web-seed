@@ -7,6 +7,8 @@ targets:
   glob: "*.yaml"
   id: "plug.i18n.<file>"
   naming: "snake_case"
+do_not:
+  - "文案 key 按业务语义命名，不要按页面位置、控件名或英文原文命名；同一语义跨页面复用一条文案。"
 
 fields:
   - name: id

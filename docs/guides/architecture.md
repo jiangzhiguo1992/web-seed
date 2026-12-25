@@ -192,7 +192,7 @@
 
 ## 2. 契约体系
 
-> 契约清单、粒度纪律、变更三问的唯一正文是 [`contracts/README.md`](../../contracts/README.md)。本节只保留设计意图与生成链。
+> 契约判定、分组导览、总体建议与全局禁止事项见 [`contracts/README.md`](../../contracts/README.md)；字段与机器规则见 `_meta/<type>.yaml`。本节只保留设计意图与生成链。
 
 ### 2.1 为什么是一等公民
 
@@ -209,7 +209,7 @@
 | `view/` | 功能定义：路由、页面（info/ui/datas/actions）、流程（operations/rules/steps） | `view/**` |
 | `plug/` | 横切：环境、版本、错误、枚举、HTTP 约定、配置、架构、设计、观测、埋点、安全 | `plug/**` |
 
-`index.yaml` 是契约地图，`apps/build/contracts/` 是契约投影物（gitignored）。详见 [`contracts/README.md`](../../contracts/README.md)。
+`index.yaml` 是按 contracts 目录树组织的契约索引与关键关联（id、模板、生成命令、测试），`apps/build/contracts/` 是契约投影物（gitignored）。详见 [`contracts/README.md`](../../contracts/README.md)。
 
 ### 2.3 生成链
 
@@ -263,7 +263,7 @@ web-seed/
 ├── apps/build/                        # 契约投影物与本地构建缓存（gitignored）
 │
 ├── contracts/                        [C] 四组契约（唯一真相源）
-│   ├── index.yaml                    #   契约地图（AI 入口）
+│   ├── index.yaml                    #   契约索引与关键关联（目录树）
 │   ├── data/                         #   tables(_base) / entities / queries / storage
 │   ├── biz/                 #   services / lifecycles / queues / crons / protocols
 │   ├── view/                     #   routes / pages / flows
@@ -398,7 +398,7 @@ clients:
 
 ### 5.4 数据层实现约定
 
-契约层规则（基类五列、枚举映射、唯一性、引擎分组、表达式索引）以 `contracts/_meta/data.*.yaml` 与 `contracts/data/{tables,entities}/_base.yaml` 为准；模块职责与放置判据见 `contracts/data/README.md`。本节只列实现侧约定：
+契约层规则（基类五列、枚举映射、唯一性、引擎分组、表达式索引）以 `contracts/_meta/data.*.yaml` 与 `contracts/data/{tables,entities}/_base.yaml` 为准；模块职责与放置判据见 [`contracts/README.md`](../../contracts/README.md) 的 data 分组。本节只列实现侧约定：
 
 - 业务表可选 `version` 做乐观锁；不是基类字段
 - 软删默认过滤（`deleted_at IS NULL`），必须在 repo 层统一，禁止每处手写

@@ -206,7 +206,7 @@ func TestWidgetGroupOrderMatchesRegistry(t *testing.T) {
 	got := []string{}
 	for i := 0; i+1 < len(node.Content); i += 2 {
 		key := node.Content[i].Value
-		if key == "id" || key == "styles" || key == "summary" || strings.HasPrefix(key, "$") {
+		if key == "id" || key == "styles" || key == "summary" || key == "do_not" || strings.HasPrefix(key, "$") {
 			continue
 		}
 		got = append(got, key)

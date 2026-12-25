@@ -720,8 +720,8 @@ func (c *Checker) checkIndexLiveOnly(tableIDs map[string]string) {
 	}
 }
 
-// checkDoNotSpecificity 落实 contracts/README §4.5.1：
-// 每条 do_not 必须含本表的具体标识，通用规则应上移组 README 或 _base。
+// checkDoNotSpecificity 达成实例 do_not 的归属约束：
+// 每条 do_not 必须含本表的具体标识，通用规则应上移到类型级 _meta do_not 或 _base。
 func (c *Checker) checkDoNotSpecificity(doc map[string]any, rel, stem string, table map[string]any, allCols, constraintNames, indexNames map[string]bool) {
 	tokens := map[string]bool{}
 	add := func(s string) {

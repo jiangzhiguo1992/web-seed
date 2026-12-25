@@ -7,6 +7,9 @@ targets:
   glob: "crons.yaml"
   id: "biz.crons"
   naming: "snake_case"
+do_not:
+  - "cron 只描述周期触发，不要用它承载一次性任务或外部事件；同一业务能力需要立即执行时调用其 service。"
+  - "不要让多个 cron 的声明顺序成为隐式依赖；需要顺序执行就在同一个 handler/service 内显式编排。"
 
 fields:
   - name: id

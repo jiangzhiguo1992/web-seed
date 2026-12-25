@@ -7,6 +7,8 @@ targets:
   glob: "routes.yaml"
   id: "biz.routes"
   naming: "snake_case"
+do_not:
+  - "API 版本通过 route 的 version 明确表达；不要用 query/header 或路径别名偷偷表达不兼容版本。"
 
 fields:
   - name: id

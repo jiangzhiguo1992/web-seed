@@ -7,6 +7,9 @@ targets:
   glob: "*.yaml"
   id: "biz.lifecycles.<file>"
   naming: "snake_case"
+do_not:
+  - "生命周期只描述业务实体的状态迁移；不要建模 UI 状态、异步任务进度或一次性流程阶段。"
+  - "幂等转换用 from 自环表达，不要另建幂等标记或平行的幂等列表。"
 
 fields:
   - name: id

@@ -9,8 +9,8 @@
 1. 根 `AGENTS.md` —— 不可协商的硬规则
 2. 本文件 —— 地图与任务路由
 3. `docs/guides/architecture.md` —— 整体设计与实施进度
-4. `contracts/index.yaml` —— **契约地图**：只看摘要，不读正文
-5. 写/改契约时：`contracts/_meta/README.md` + `_meta/<type>.yaml` —— 字段语义、生成行为、易错点
+4. `contracts/index.yaml` —— **契约索引与关键关联**：按目录树查 id/desc、模板与 gen/test，不读契约正文
+5. 写/改契约时：`contracts/README.md` + `index.yaml` + `_meta/<type>.yaml` —— 模型、索引与字段规范
 6. 任务对应的 `docs/playbooks/<task>.md`
 7. playbook 指定的 2–5 个契约文件
 8. 需要决策背景时读 `docs/adr/`
@@ -23,19 +23,19 @@
 
 | 要做的事 | 先读 playbook | 再读契约 |
 |---|---|---|
-| 改任何契约 | `playbooks/contract-change.md` | `_meta/README.md` → `_meta/<type>.yaml` → `index.yaml` → 目标文件 |
-| 新增 / 修改客户端或模块 | `contract-change` | `plug/README.md`、`plug/registry.yaml`、`_meta/plug.registry.yaml` |
-| 新增 / 修改 API | `contract-change` + `add-endpoint`（P7） | `biz/README.md`、`biz/protocols/http/*.yaml`、`plug/registry.yaml`（clients.protocols.http） |
-| 新增表 / 迁移 | `contract-change` + `add-table`（P7） | `data/README.md`、`_meta/data.tables.yaml`、`data/tables/_base.yaml`、`data/tables/*.yaml`、`data/storage.yaml` |
-| 改业务规则 / 跨页流程 | `contract-change` + `add-view` | `view/README.md`、`view/flows/*.yaml`、`biz/services/*.yaml` |
-| 改生命周期 | `contract-change` | `biz/lifecycles/*.yaml`、`biz/README.md` |
+| 改任何契约 | `playbooks/contract-change.md` | `contracts/README.md` → `index.yaml` → `_meta/<type>.yaml` → 目标文件 |
+| 新增 / 修改客户端或模块 | `contract-change` | `contracts/README.md`（plug 段）、`plug/registry.yaml`、`_meta/plug.registry.yaml` |
+| 新增 / 修改 API | `contract-change` + `add-endpoint`（P7） | `contracts/README.md`（biz 段）、`biz/protocols/http/*.yaml`、`plug/registry.yaml`（clients.protocols.http） |
+| 新增表 / 迁移 | `contract-change` + `add-table`（P7） | `contracts/README.md`（data 段）、`_meta/data.tables.yaml`、`data/tables/_base.yaml`、`data/tables/*.yaml`、`data/storage.yaml` |
+| 改业务规则 / 跨页流程 | `contract-change` + `add-view` | `contracts/README.md`（view 段）、`view/flows/*.yaml`、`biz/services/*.yaml` |
+| 改生命周期 | `contract-change` | `biz/lifecycles/*.yaml` |
 | 改存储引擎 | `contract-change` | `data/storage.yaml` |
-| 新增页面 | `contract-change` + `add-view` | `view/README.md`、`view/pages/*.yaml`、`view/routes.yaml`、`view/flows/*.yaml` |
-| 查 / 改页面 widget 使用 | `contract-change` | `view/README.md`、`view/widgets.yaml`、`view/pages/*.yaml`、`_meta/_widgets.yaml` |
+| 新增页面 | `contract-change` + `add-view` | `contracts/README.md`（view 段）、`view/pages/*.yaml`、`view/routes.yaml`、`view/flows/*.yaml` |
+| 查 / 改页面 widget 使用 | `contract-change` | `contracts/README.md`（view 段）、`view/widgets.yaml`、`view/pages/*.yaml`、`_meta/_widgets.yaml` |
 | 改样式 / 基础值 / 语义颜色 / 品牌配色 / 组件视觉 | `design-styles` | `_meta/_styles.yaml`、`_meta/_widgets.yaml`、`view.pages.yaml`（控件枚举） |
-| 改平台约定（错误码 / 权限 / 配置） | `contract-change` | `plug/README.md`、对应文件 |
+| 改平台约定（错误码 / 权限 / 配置） | `contract-change` | `contracts/README.md`（plug 段）、对应文件 |
 | 改测试策略 / 质量门槛 | — | `docs/guides/testing.md`、`scripts/quality/quality.yaml` |
-| 改文件/目录树 / 目录增长 / 依赖与导入约束 | `contract-change` | `plug/README.md`（架构契约模型）、`plug/architecture.yaml`、`_meta/plug.architecture.yaml` |
+| 改文件/目录树 / 目录增长 / 依赖与导入约束 | `contract-change` | `plug/architecture.yaml`、`_meta/plug.architecture.yaml` |
 | 升级工具链 / 宿主工具 / 镜像 / 服务引擎 / 规范 / 依赖库版本 | `contract-change` | `plug/versions.yaml`、`_meta/plug.versions.yaml` |
 
 playbook 未覆盖的任务：**先写 playbook，再动手**。这是硬规则。
@@ -58,11 +58,9 @@ playbook 未覆盖的任务：**先写 playbook，再动手**。这是硬规则�
 |---|---|---|
 | `docs/guides/architecture.md` | 架构、生成链、实施进度、一致性机制 | 每次任务开始 |
 | `docs/guides/testing.md` | 测试入口、质量策略与机器门槛 | 改测试或质量策略时 |
-| `contracts/index.yaml` | 契约地图（摘要级） | 定位契约时 |
-| `contracts/_meta/README.md` | 契约字段规范总入口：全部契约类型、`contract-new` / `contract-check` | 写 / 改契约前 |
-| `contracts/_meta/<type>.yaml` | 该类型每个字段的语义、生成行为、AI 易错点 | 写 / 改该类型契约前 |
-| `contracts/README.md` | 契约元规则：ID、分层、拆分、演进；2.1 是组 README 索引 | 改契约前 |
-| `contracts/data/README.md` | 数据模型：模块职责、关系、放置判据 | 加表 / 写查询前 |
+| `contracts/index.yaml` | 契约索引与关键关联：目录树、id/desc、模板/impl、gen/test | 定位契约、模板与生成/测试依据时 |
+| `contracts/_meta/<type>.yaml` | 该类型每个字段的语义、生成行为、机器规则、类型级 `do_not` | 写 / 改该类型契约前 |
+| `contracts/README.md` | 契约总说明：判定、分组导览、总体建议与禁止事项 | 改契约前 |
 | `docs/playbooks/` | 步骤化操作手册 | 执行具体任务时 |
 | `docs/adr/` | 已定决策与否决方案 | 想改架构前 |
 | `docs/contracts/generated/` | 契约生成的人读视图（禁止手写） | 查生成文档时 |
@@ -77,6 +75,6 @@ playbook 未覆盖的任务：**先写 playbook，再动手**。这是硬规则�
 - 新建契约用 `make contract-new`，改完跑 `make contract-check`；`make gen` 只负责契约 → 产物
 - 禁止手改 `generated/`、`apps/build/contracts/`、`apps/api/migrations/`
 - `view/pages/**` 与 `view/flows/**` 禁止引用 `data.tables` / `data.queries` / `data.storage`
-- 契约引用写 ID，且只写在结构化字段里（`ref` / `refs` / `biz` / `use` / `emits` / `x-*`）
+- 跨文件引用写完整契约 ID，不写文件路径；依赖关系由结构化字段自动推导
 - 新增依赖必须说明"标准库/现有依赖为何不够"
 - 任务超出范围时先停下确认，不要顺手重构

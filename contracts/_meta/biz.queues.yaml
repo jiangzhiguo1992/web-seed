@@ -7,6 +7,9 @@ targets:
   glob: "queues.yaml"
   id: "biz.queues"
   naming: "snake_case"
+do_not:
+  - "只有在需要异步、重试或削峰时才引入队列；需要同步结果的能力留在 service 调用。"
+  - "消息 payload 只放消费者完成业务所需的最小事实；不要把整页状态、查询对象或大块原文塞进消息。"
 
 fields:
   - name: id

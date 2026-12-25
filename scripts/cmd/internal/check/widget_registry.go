@@ -548,7 +548,7 @@ func (c *Checker) loadWidgetRegistry() {
 		}
 	}
 	for key := range raw {
-		if key == "id" || key == "styles" || key == "summary" || strings.HasPrefix(key, "$") || groupNames[key] {
+		if key == "id" || key == "styles" || key == "summary" || key == "do_not" || strings.HasPrefix(key, "$") || groupNames[key] {
 			continue
 		}
 		c.rulef("page-widget-registry", "contracts/_meta/_widgets.yaml: unknown group %s", key)

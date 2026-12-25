@@ -7,6 +7,9 @@ targets:
   glob: "*.yaml"
   id: "biz.protocols.http.<file>"
   naming: "snake_case"
+do_not:
+  - "按稳定的业务能力/资源动作设计 operation 与路径，不要按当前页面、按钮或菜单位置切分；页面组织变化不应改变 HTTP 身份。"
+  - "不要用同一 operation 同时承载多个不相关的业务动作；复合操作在 service 编排，协议保持单一业务语义。"
 
 fields:
   - name: id

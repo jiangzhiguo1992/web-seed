@@ -1,7 +1,6 @@
 package check
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -1172,44 +1171,6 @@ func TestTableIndexColumnsUnique(t *testing.T) {
 	}
 }
 
-func TestIndexStabilityMatchesContract(t *testing.T) {
-	root := t.TempDir()
-	write := func(rel, body string) {
-		p := filepath.Join(root, rel)
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	write("contracts/index.yaml", `
-schema_version: 1
-entries:
-  - { id: data.tables.x, path: data/tables/x.yaml, summary: "x", consumers: [tools], enforcement: tested, stability: stable }
-`)
-	write("contracts/data/tables/x.yaml", `
-id: data.tables.x
-stability: draft
-`)
-	c := &Checker{root: root}
-	c.checkIndex(map[string]string{}, &Schema{}, &Schema{}, &Schema{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "[schema.index-stability]") {
-		t.Fatalf("index stability mismatch not reported: %v", c.errs)
-	}
-
-	c.errs = nil
-	write("contracts/index.yaml", `
-schema_version: 1
-entries:
-  - { id: data.tables.x, path: data/tables/x.yaml, summary: "x", consumers: [tools], enforcement: tested, stability: 1 }
-`)
-	c.checkIndex(map[string]string{}, &Schema{}, &Schema{}, &Schema{})
-	if !strings.Contains(strings.Join(c.errs, "\n"), "stability must be stable/draft/deprecated") {
-		t.Fatalf("invalid index stability not reported: %v", c.errs)
-	}
-}
-
 type scaffoldRenderCase struct {
 	typ     string
 	fullDoc bool
@@ -1245,230 +1206,6 @@ func scaffoldRenderCases() []scaffoldRenderCase {
 		{"biz.protocols.http", true, func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderHTTP(s, "smoke", "smoke", "x", "biz.services.smoke.services.get", "smoke", "get")
 		}},
-	}
-}
-
-func TestIndexAcceptsAllContractTypes(t *testing.T) {
-	root, err := filepath.Abs("../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	cases := scaffoldRenderCases()
-	dir := t.TempDir()
-	entries := make([]string, 0, len(cases))
-	for _, tc := range cases {
-		schema, _, err := contractspec.LoadSchemaByType(root, tc.typ)
-		if err != nil {
-			t.Fatalf("%s: %v", tc.typ, err)
-		}
-		b, err := tc.render(schema)
-		if err != nil {
-			t.Fatalf("%s render: %v", tc.typ, err)
-		}
-		id := schema.Targets.FileID("smoke.yaml")
-		if id == "" {
-			t.Fatalf("%s: cannot derive id from targets.id", tc.typ)
-		}
-		if tc.fullDoc {
-			var doc map[string]any
-			if err := yaml.Unmarshal(b, &doc); err != nil {
-				t.Fatalf("%s: %v", tc.typ, err)
-			}
-			if got, _ := doc["id"].(string); got != id {
-				t.Fatalf("%s: rendered id %q, want %q", tc.typ, got, id)
-			}
-		} else if !strings.Contains(string(b), "data/enums/smoke.yaml") {
-			t.Fatalf("%s: enum item target missing:\n%s", tc.typ, b)
-		}
-		rel := fmt.Sprintf("data/smoke_%s.yaml", strings.ReplaceAll(tc.typ, ".", "_"))
-		entries = append(entries, fmt.Sprintf(
-			"  - { id: %s, path: %s, summary: \"x\", consumers: [tools], enforcement: tested, stability: draft }\n",
-			id, rel,
-		))
-		if err := os.MkdirAll(filepath.Join(dir, "contracts", filepath.Dir(rel)), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, "contracts", rel), []byte("stability: draft\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	p := filepath.Join(dir, "contracts/index.yaml")
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	body := "schema_version: 1\nentries:\n" + strings.Join(entries, "")
-	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	c := &Checker{root: dir}
-	c.checkIndex(map[string]string{}, &Schema{}, &Schema{}, &Schema{})
-	if len(c.errs) != 0 {
-		t.Fatalf("all contract types index reported: %v", c.errs)
-	}
-}
-
-func TestIndexEntryShape(t *testing.T) {
-	root := t.TempDir()
-	write := func(body string) {
-		p := filepath.Join(root, "contracts/index.yaml")
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	check := func(body string) string {
-		write(body)
-		c := &Checker{root: root}
-		c.checkIndex(map[string]string{}, &Schema{}, &Schema{}, &Schema{})
-		return strings.Join(c.errs, "\n")
-	}
-
-	bad := check(`
-schema_version: 2
-unknown: true
-read_order: nope
-groups:
-  data:
-    description: ""
-    layers: []
-entries:
-  - { id: Bad-ID, path: data/x.yaml, enforcment: tested }
-  - id: data.tables.x
-    path: data/x.yaml
-    summary: ""
-    consumers: [tools, tools, ""]
-    enforcement: sometimes
-    stability: forever
-    common_mistakes: [""]
-`)
-	for _, want := range []string{
-		"schema_version must be 1",
-		"unknown top-level field \"unknown\"",
-		"read_order must be a list",
-		"groups.data.description is required",
-		"groups.data.layers must not be empty",
-		"entries[0] has unknown field \"enforcment\"",
-		"Bad-ID: missing summary",
-		"Bad-ID.consumers is required",
-		"Bad-ID: missing enforcement",
-		"Bad-ID: missing stability",
-		"id must match",
-		"must be a non-empty string",
-		"has duplicate value",
-		"enforcement must be",
-		"stability must be",
-	} {
-		if !strings.Contains(bad, want) {
-			t.Fatalf("missing %q in:\n%s", want, bad)
-		}
-	}
-
-	writeFile := func(rel, body string) {
-		t.Helper()
-		p := filepath.Join(root, "contracts", rel)
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	writeFile("data/tables/x.yaml", "id: data.tables.x\nstability: stable\n")
-	writeFile("data/tables/verification_body.yaml", "id: data.tables.verification_body\n")
-
-	good := check(`
-schema_version: 1
-read_order: [docs/index.md]
-groups:
-  data: { description: "x", layers: [tables] }
-entries:
-  - { id: data.tables.x, path: data/tables/x.yaml, summary: "x", consumers: [tools], enforcement: tested, stability: stable, common_mistakes: ["x"] }
-`)
-	if strings.TrimSpace(good) != "" {
-		t.Fatalf("valid index reported: %s", good)
-	}
-
-	// 未来条目：不带 common_mistakes、review-only、deprecated、下划线 ID、根白名单。
-	future := check(`
-schema_version: 1
-global_notes: ["x"]
-orphan_whitelist: [biz.routes]
-entries:
-  - { id: data.tables.verification_body, path: data/tables/verification_body.yaml, summary: "x", consumers: [web/admin], enforcement: review-only, stability: deprecated }
-`)
-	if strings.TrimSpace(future) != "" {
-		t.Fatalf("future index entry reported: %s", future)
-	}
-}
-
-func TestIndexPathAndConsumers(t *testing.T) {
-	root := t.TempDir()
-	write := func(body string) {
-		p := filepath.Join(root, "contracts/index.yaml")
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	check := func(body string) string {
-		write(body)
-		c := &Checker{root: root}
-		c.checkIndex(map[string]string{}, &Schema{}, &Schema{}, &Schema{})
-		return strings.Join(c.errs, "\n")
-	}
-
-	bad := check(`
-schema_version: 1
-entries:
-  - { id: data.tables.escape, path: ../escape.yaml, summary: "x", consumers: [web/user], enforcement: tested, stability: draft }
-  - { id: data.tables.absolute, path: /tmp/x.yaml, summary: "x", consumers: [web/user], enforcement: tested, stability: draft }
-  - { id: data.tables.dupsep, path: data//x.yaml, summary: "x", consumers: [web/user], enforcement: tested, stability: draft }
-  - { id: data.tables.space, path: "data/x.yaml ", summary: "x", consumers: [web/user], enforcement: tested, stability: draft }
-  - { id: data.tables.colon, path: "data/x:y.yaml", summary: "x", consumers: [web/user], enforcement: tested, stability: draft }
-  - { id: data.tables.users, path: data/x.yaml, summary: "x", consumers: ["Web Admin"], enforcement: tested, stability: draft }
-`)
-	for _, want := range []string{
-		"path must be a clean relative path, got \"../escape.yaml\"",
-		"path must be a clean relative path, got \"/tmp/x.yaml\"",
-		"path must be a clean relative path, got \"data//x.yaml\"",
-		"path must be a clean relative path, got \"data/x.yaml \"",
-		"path must be a clean relative path, got \"data/x:y.yaml\"",
-		`consumer "Web Admin" must match`,
-	} {
-		if !strings.Contains(bad, want) {
-			t.Fatalf("missing %q in:\n%s", want, bad)
-		}
-	}
-
-	if err := os.MkdirAll(filepath.Join(root, "contracts/data/tables"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(root, "contracts/data/tables/verification_body.yaml"), []byte("id: data.tables.verification_body\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	good := check(`
-schema_version: 1
-entries:
-  - { id: data.tables.verification_body, path: data/tables/verification_body.yaml, summary: "x", consumers: [web/user, api, worker, data-plug, web_admin, web.admin, Web/Admin, API], enforcement: review-only, stability: draft }
-`)
-	if strings.TrimSpace(good) != "" {
-		t.Fatalf("valid path/consumer reported: %s", good)
-	}
-
-	if err := os.MkdirAll(filepath.Join(root, "contracts/data"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	dirBad := check(`
-schema_version: 1
-entries:
-  - { id: data.tables.dir, path: data, summary: "x", consumers: [tools], enforcement: tested, stability: draft }
-`)
-	if !strings.Contains(dirBad, "path must be a file") {
-		t.Fatalf("directory path not reported: %s", dirBad)
 	}
 }
 
@@ -1744,10 +1481,6 @@ enums:
     used_by:
       - data.entities.note
 `)
-	writeFixtureFile(t, root, "contracts/index.yaml", `schema_version: 1
-entries:
-  - { id: data.enums.notes, path: data/enums/notes.yaml, summary: "备注域枚举", consumers: [api], enforcement: tested, stability: draft }
-`)
 	c := &Checker{
 		root: root,
 		entities: map[string]*entityInfo{
@@ -1762,11 +1495,6 @@ entries:
 	}
 	if !enums["data.enums.notes.enums.NoteStatus"]["Active"] {
 		t.Fatalf("enum values not collected: %v", enums)
-	}
-	c.errs = nil
-	c.checkIndex(map[string]string{}, schema, &Schema{}, &Schema{})
-	if len(c.errs) != 0 {
-		t.Fatalf("index entry reported: %v", c.errs)
 	}
 }
 
@@ -2822,17 +2550,10 @@ func TestScaffoldProseKeysKnownToChecker(t *testing.T) {
 			t.Errorf("scaffold prose key %q is not in checker proseScalarFields", key)
 		}
 	}
-	foundCommonMistakes := false
 	for _, key := range contractspec.ScaffoldProseListKeys() {
 		if !proseListFields[key] {
 			t.Errorf("scaffold prose list key %q is not in checker proseListFields", key)
 		}
-		if key == "common_mistakes" {
-			foundCommonMistakes = true
-		}
-	}
-	if !foundCommonMistakes {
-		t.Error("ScaffoldProseListKeys must include common_mistakes")
 	}
 }
 

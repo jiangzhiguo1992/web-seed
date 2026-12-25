@@ -12,22 +12,6 @@ func (c *Checker) appTreeExists() bool {
 	return err == nil && info.IsDir()
 }
 
-// contractIDs 读取 contracts/index.yaml 的契约 ID 集合。
-func (c *Checker) contractIDs() map[string]bool {
-	out := map[string]bool{}
-	doc, err := c.loadYAML(filepath.Join(c.root, "contracts/index.yaml"))
-	if err != nil {
-		return out
-	}
-	for _, raw := range asList(doc["entries"]) {
-		item, _ := asMap(raw)
-		if id, _ := item["id"].(string); id != "" {
-			out[id] = true
-		}
-	}
-	return out
-}
-
 var makeTargetRe = regexp.MustCompile(`(?m)^([A-Za-z0-9_-]+):`)
 
 func makeTargets(path string) map[string]bool {

@@ -7,6 +7,8 @@ targets:
   glob: "request.yaml"
   id: "plug.protocol.http.request"
   naming: "snake_case"
+do_not:
+  - "请求头注册表只收跨 operation 复用的通用头；不要把单个接口的业务字段塞成 header（能放 path/query/body 的就放那里）。"
 
 fields:
   - name: id

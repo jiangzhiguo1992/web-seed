@@ -243,6 +243,7 @@ func (c *Checker) run() {
 	}()
 	c.checkContractProseQuotes()
 	c.checkFieldPlacement()
+	c.checkMetaDoNotCoverage()
 	c.checkDoNotDuplicates()
 	c.checkModules()
 	c.checkErrorFiles()
@@ -343,7 +344,7 @@ func (c *Checker) run() {
 	c.checkEntityUsedBy()
 	c.checkUsedBy(tableIDs)
 	c.checkQueryUsedBy()
-	c.checkIndex(tableIDs, enumSchema, entitySchema, querySchema)
+	c.checkIndex()
 	c.checkReferences(tableIDs)
 	c.checkTypeVocabulary()
 	c.checkMetaRegistry()
@@ -423,9 +424,8 @@ var proseScalarFields = map[string]bool{
 }
 
 var proseListFields = map[string]bool{
-	"allowed_cases": true, "common_mistakes": true,
-	"definition": true, "do_not": true, "forbidden": true,
-	"forbidden_usage": true, "global_notes": true, "non_breaking": true,
+	"allowed_cases": true, "definition": true, "do_not": true, "forbidden": true,
+	"forbidden_usage": true, "non_breaking": true,
 	"process": true, "scope": true,
 }
 

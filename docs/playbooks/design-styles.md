@@ -33,7 +33,7 @@ targets: [opencode, claude, cursor]
 
 ## 1. 读
 
-- `contracts/_meta/README.md`
+- `contracts/README.md`（契约分层与命名约定）
 - `contracts/_meta/_styles.yaml`（基础值、语义、品牌、主题、属性词汇、字段控件/展示配方、规则）
 - `contracts/_meta/_widgets.yaml`（widget、slot、variant 与组件配方的唯一注册表；一级分组 page/layout/...）
 - `contracts/_meta/_widgets.yaml`（字段控件/展示条目：`placements: [field_control]` / `[field_render]`）
@@ -71,7 +71,7 @@ targets: [opencode, claude, cursor]
 
 新增品牌的顺序：在 `brands` 下补 primary/secondary/accent 三组 50-950 档位；`on` 自动计算；主题的 `brand_stops` 决定每个明暗模式使用哪一档；`make contract-check` 会按全部主题×品牌重算对比度。
 
-> 页面不是独立 widget：`view.pages.page` 声明名称、参数与页面状态；挂载形态由调用方决定；`ui` 是页面骨架，槽位固定为 header/footer/nav/aside/body，widget 直接内联在槽位中。**页面只选择 widget 与 variant，并通过 `bind` 绑定来源；不声明 `_widgets` 的视觉属性、组件 props、slots 或 widget 内部子部件与数据的映射**。`_widgets` 的 `props`/`triggers`/配方是组件实现与设计系统资料；展示哪些已绑定字段及如何组织内部部件由实现层（AI）决定。详见 `contracts/view/README.md` 的 1.1。
+> 页面不是独立 widget：`view.pages.page` 声明名称、参数与页面状态；挂载形态由调用方决定；`ui` 是页面骨架，槽位固定为 header/footer/nav/aside/body，widget 直接内联在槽位中。**页面只选择 widget 与 variant，并通过 `bind` 绑定来源；不声明 `_widgets` 的视觉属性、组件 props、slots 或 widget 内部子部件与数据的映射**。`_widgets` 的 `props`/`triggers`/配方是组件实现与设计系统资料；展示哪些已绑定字段及如何组织内部部件由实现层（AI）决定。详见 `contracts/README.md` 的“页面契约与视觉实现的边界”。
 
 多轴变体：`_widgets.variants[].axis` 声明变体所属轴，省略按 `style`；`default` 所在轴是该 widget 的主轴。页面实例用 `variant` 选主轴，用 `variants` 选其余轴，同一轴只能选一个值：
 

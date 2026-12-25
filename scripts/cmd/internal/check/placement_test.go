@@ -21,3 +21,18 @@ func TestMetaHeaderFormattingIsNotAnError(t *testing.T) {
 		t.Fatalf("comment layout must not be reported: %v", c.errs)
 	}
 }
+
+func TestMetaDoNotIsTypeGuidance(t *testing.T) {
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/_meta/data.tables.yaml", `id: meta.data.tables
+do_not:
+  - "表契约只描述持久化形状。"
+fields:
+  - { name: id, type: _types.basics.string }
+`)
+	c := &Checker{root: root}
+	c.checkFieldPlacement()
+	if len(c.errs) != 0 {
+		t.Fatalf("meta-level do_not must be allowed: %v", c.errs)
+	}
+}

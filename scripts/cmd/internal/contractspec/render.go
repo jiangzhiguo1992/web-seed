@@ -884,7 +884,7 @@ var scaffoldProseKeys = map[string]bool{
 	"when": true,
 }
 
-var scaffoldProseListKeys = map[string]bool{"common_mistakes": true, "do_not": true}
+var scaffoldProseListKeys = map[string]bool{"do_not": true}
 
 // ScaffoldProseKeys 返回 contract-new 会强制双引号的字段名，供 checker 侧做漂移检查。
 func ScaffoldProseKeys() []string {

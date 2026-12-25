@@ -7,6 +7,12 @@ targets:
   glob: "*.yaml"
   id: "data.tables.<file>"
   naming: "snake_case"
+do_not:
+  - "迁移先改本契约再生成，不要手写迁移 SQL 或直接改数据库；生成器无法表达的操作标 -- manual-adjust: <原因>，迁移文件名沿用 <utc_timestamp>_<snake_case_name>.sql。"
+  - "破坏性变更按扩展→回填→切换读→收缩推进：不要直接 DROP/RENAME 列、原地改类型，或给已有数据的表加无默认值 NOT NULL。"
+  - "时间列统一用 _types.basics.timestamp.*（应用层按 UTC 处理），不要使用 datetime 族。"
+  - "实体 ID 与外键 ID 用 _types.customs.Id；计数、偏移、状态码等非 ID 整数用 _types.basics.integer.32。"
+  - "表不存枚举字面量或枚举名：跨端枚举字段只存 integer code，名称映射在 entity。"
 
 fields:
   - name: id
@@ -156,4 +162,4 @@ rules:
   - { id: default-type, text: "列 default 的 YAML 类型必须与列类型族兼容（列类型引用会解析到目标族）；字符串长度/范围按本列声明的 min_len/max_len/min/max 校验，不展开引用目标的长度/范围", implemented_by: [ default-type ] }
   - { id: default-vs-default-sql, text: "default 与 default_sql 互斥", implemented_by: [ default-vs-default-sql ] }
   - { id: physical-primary-key, text: "物理表不得声明 primary_key；主键统一由基类 id 提供", implemented_by: [ physical-primary-key ] }
-  - { id: do-not-specific, text: "物理表 do_not 每条必须含本表标识（文件名、物理表名、列、约束或索引名）；通用规则上移组 README 或 _base", implemented_by: [ do-not-specific ] }
+  - { id: do-not-specific, text: "物理表 do_not 每条必须含本表标识（文件名、物理表名、列、约束或索引名）；通用规则上移对应 _meta 的 do_not 或 _base", implemented_by: [ do-not-specific ] }

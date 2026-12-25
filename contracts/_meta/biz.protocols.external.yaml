@@ -7,6 +7,8 @@ targets:
   glob: "*.yaml"
   id: "biz.protocols.external.<file>"
   naming: "snake_case"
+do_not:
+  - "不要把供应商 SDK 的对象模型或整段文档搬进契约；只声明实际消费的 wire 字段、鉴权和约束。"
 
 fields:
   - name: id

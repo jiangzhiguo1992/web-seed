@@ -41,8 +41,8 @@ var proseKeys = map[string]bool{
 	"explanation": true, "generates": true, "handling": true, "id_policy": true,
 	"instead": true, "naming": true, "on_failure": true, "ordering": true, "rationale": true,
 	"rate_limit_hint": true, "reason": true, "route_label": true, "semantics": true,
-	"storage": true, "ui": true, "why": true, "allowed_cases": true, "common_mistakes": true,
-	"definition": true, "forbidden": true, "forbidden_usage": true, "global_notes": true,
+	"storage": true, "ui": true, "why": true, "allowed_cases": true,
+	"definition": true, "forbidden": true, "forbidden_usage": true,
 	"non_breaking": true, "process": true, "scope": true, "examples": true,
 }
 

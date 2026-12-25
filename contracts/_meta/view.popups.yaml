@@ -7,6 +7,8 @@ targets:
   glob: "*.yaml"
   id: "view.popups.<file>"
   naming: "snake_case"
+do_not:
+  - "popup 只承载单次上下文内交互；不要把需要独立 URL、可刷新、可分享的页面内容做成 popup（用 pages/iframes）。"
 
 fields:
   - name: id

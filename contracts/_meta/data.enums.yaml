@@ -7,6 +7,9 @@ targets:
   glob: "*.yaml"
   id: "data.enums.<file>"
   naming: "snake_case"
+do_not:
+  - "枚举只收跨端共享且稳定的值域；不要为一次性页面选项、内部常量或仅后端使用的开关建 data.enums。"
+  - "状态枚举只表达业务状态，不表达 UI 或异步进度；状态迁移规则在 biz.lifecycles。"
 
 fields:
   - name: id
@@ -72,5 +75,5 @@ rules:
   - { id: enum-code-unique, text: "同一枚举的 code 不得重复", implemented_by: [ enum-code-unique ] }
   - { id: enum-used-by, text: "used_by 必须等于 entity 字段与具体使用点的并集：query、service step、HTTP/外部协议 operation、flow step、page/iframe/popup action step、topic payload；不统计物理表；由 make gen-graph 写入，禁止手改", implemented_by: [ enum-used-by ] }
   - { id: enum-owner-module, text: "文件 stem 必须等于 owner_module；data.enums.<module> 的文件只能放该模块的枚举", implemented_by: [ enum-owner-module ] }
-  - { id: enum-do-not-specific, text: "do_not 每条必须含文件 ID data.enums.<file> 或枚举 id；通用规则放组 README，禁止复制", implemented_by: [ enum-do-not-specific ] }
+  - { id: enum-do-not-specific, text: "do_not 每条必须含文件 ID data.enums.<file> 或枚举 id；通用规则放对应 _meta 的 do_not，禁止复制", implemented_by: [ enum-do-not-specific ] }
   - { id: enum-error-owner, text: "枚举契约内出现的错误引用必须属于本文件 owner_module，或 _base（plug.errors.base）与 system", implemented_by: [ enum-error-owner ] }

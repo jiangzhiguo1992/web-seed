@@ -27,6 +27,8 @@ type Schema struct {
 	Fields       []Field            `yaml:"fields"`
 	Nodes        map[string][]Field `yaml:"nodes"`
 	Rules        []Rule             `yaml:"rules"`
+	// DoNot 是此契约类型共享、但无法机器校验的负面指导；实例级 do_not 写在具体契约。
+	DoNot []string `yaml:"do_not"`
 }
 
 // SharedTypes 是 _meta/_types.yaml 的严格解析结果：类型族是元层词汇，
@@ -35,6 +37,7 @@ type SharedTypes struct {
 	ID           string                     `yaml:"id"`
 	Title        string                     `yaml:"title"`
 	Targets      Targets                    `yaml:"targets"`
+	DoNot        []string                   `yaml:"do_not"`
 	TypeFamilies map[string]ValueTypeFamily `yaml:"basics"`
 	Structures   map[string]Structure       `yaml:"structures"`
 	Schemas      map[string]SchemaKind      `yaml:"schemas"`
@@ -781,6 +784,17 @@ func LoadSchema(path string) (*Schema, error) {
 	}
 	if len(s.Fields) == 0 {
 		return nil, fmt.Errorf("%s: empty schema (fields)", path)
+	}
+	seenDoNot := map[string]bool{}
+	for i, item := range s.DoNot {
+		text := strings.TrimSpace(item)
+		if text == "" {
+			return nil, fmt.Errorf("%s: do_not[%d] must not be empty", path, i)
+		}
+		if seenDoNot[text] {
+			return nil, fmt.Errorf("%s: do_not has duplicate item %q", path, text)
+		}
+		seenDoNot[text] = true
 	}
 	s.Contract = contract
 	if err := validateMetaFieldTypes(s.Fields); err != nil {

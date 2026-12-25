@@ -7,6 +7,9 @@ targets:
   glob: "*.yaml"
   id: "plug.errors.<file>"
   naming: "snake_case"
+do_not:
+  - "错误码只增不改：语义变化时新建错误，不复用旧错误码或旧数字 code。"
+  - "业务错误翻译在 service 层完成；tables/queries/lifecycles 不直接决定 HTTP 状态码或用户文案。"
 
 fields:
   - name: id

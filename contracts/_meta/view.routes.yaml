@@ -7,6 +7,8 @@ targets:
   glob: "routes.yaml"
   id: "view.routes"
   naming: "snake_case"
+do_not:
+  - "路由 path/id 是公开地址的一部分；需要改地址时保留旧路径 redirect 或新版本，不要静默替换语义。"
 
 fields:
   - name: id

@@ -7,6 +7,9 @@ targets:
   glob: "*.yaml"
   id: "view.iframes.<file>"
   naming: "snake_case"
+do_not:
+  - "iframe 只用于需要独立 URL、嵌入边界或可复用内联内容；不要为普通布局分块或样式复用建 iframe。"
+  - "不要依赖宿主与 iframe 共享可变全局状态；跨容器数据只通过 params/returns 显式传递。"
 
 fields:
   - name: id

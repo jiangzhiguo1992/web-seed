@@ -18,7 +18,7 @@ targets: [opencode, claude, cursor]
 1. **契约是唯一真相源**，实现是投影。改行为 = 改契约，不是改代码。
 2. **一个 PR 内闭环**：契约 + 生成物 + 实现 + 测试。禁止"先合契约、实现下个 PR 补"。
 3. **单次最多改 5 个契约文件**。超过说明任务粒度太大，先拆任务。
-4. **写/改前读 `contracts/_meta/README.md` + `_meta/<type>.yaml`**，不要凭字段名猜语义。
+4. **写/改前读 `contracts/README.md` + 对应 `_meta/<type>.yaml`**，不要凭字段名猜语义。
 5. **生成字段**：`generated: true` 字段由 `make gen-graph` 写回，禁止手写；缺失或漂移先运行 `make gen`，不得再用旧版本迁移脚本补字段。
 
 ---
@@ -26,11 +26,11 @@ targets: [opencode, claude, cursor]
 ## 1. 定位要改的契约
 
 ```bash
-# 只看摘要，不读正文
+# 只在索引里查目录、ID、desc 与关联，不读实现正文
 grep -n "<关键词>" contracts/index.yaml
 ```
 
-或在 `contracts/index.yaml` 中按 `summary` / `id` 检索。
+或直接沿 `contracts/index.yaml` 的 `entries` 目录树查找。
 
 **不要凭记忆写契约 ID 或字段名**——必须打开文件确认；字段语义见 `contracts/_meta/<type>.yaml`。
 
@@ -190,7 +190,7 @@ make gen-db
   ```sql
   -- manual-adjust: CONCURRENTLY 无法在事务内执行
   ```
-- 禁止 `DROP COLUMN` / `RENAME COLUMN` / 原地改类型（见 `contracts/README.md` §6.1）
+- 禁止 `DROP COLUMN` / `RENAME COLUMN` / 原地改类型（见 `_meta/data.tables.yaml` 的 `do_not`）
 
 ---
 
@@ -203,7 +203,7 @@ PR 必须包含：
 - [ ] 实现改动
 - [ ] 测试改动
 - [ ] 影响面报告（手工列出；自动报告为 P2 未实现目标）
-- [ ] 若新增约束：说明本次沉淀了哪条（见 `contracts/README.md` 5.4）
+- [ ] 若新增约束：说明本次沉淀了哪条（见 `contracts/README.md` 的“约束写在哪”）
 
 PR 描述模板已包含上述清单。
 
@@ -241,9 +241,8 @@ PR 描述模板已包含上述清单。
 
 ## 11. 相关
 
-- 契约规范：[`contracts/README.md`](../../contracts/README.md)
-- 契约工具链：[`contracts/_meta/README.md`](../../contracts/_meta/README.md)
+- 契约总说明：[`contracts/README.md`](../../contracts/README.md)
+- 契约索引与关联：[`contracts/index.yaml`](../../contracts/index.yaml)
 - 类型规范：[`contracts/_meta/`](../../contracts/_meta/)
 - 一致性机制：[`docs/guides/architecture.md`](../../docs/guides/architecture.md) 附录 A
-- 数据规范：[`contracts/data/README.md`](../../contracts/data/README.md)
-- 迁移策略：[`contracts/README.md`](../../contracts/README.md) §6
+- 数据规范与迁移策略：`_meta/data.tables.yaml` 的 `do_not` 与 `contracts/README.md` 的 data 分组

@@ -185,9 +185,6 @@ func (c *Checker) checkBiz() {
 	}
 	routeInstance := filepath.Join(c.root, routeRel)
 	if _, statErr := os.Stat(routeInstance); os.IsNotExist(statErr) {
-		if c.contractIDs()["biz.routes"] {
-			c.rulef("schema.load", "%s: missing while registered in contracts/index.yaml", relPath(c.root, routeInstance))
-		}
 		routeSchema = nil
 	}
 	if routeSchema != nil {

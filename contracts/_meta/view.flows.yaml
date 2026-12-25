@@ -7,6 +7,9 @@ targets:
   glob: "*.yaml"
   id: "view.flows.<file>"
   naming: "snake_case"
+do_not:
+  - "一个业务主体一个 flow；不要按页面或按钮拆分同一业务流程，页面应复用 operation。"
+  - "flow 的 rules 只承载前端可判定规则；不要把后端 service 的步骤、权限目录或状态机复制进 flow。"
 
 fields:
   - name: id

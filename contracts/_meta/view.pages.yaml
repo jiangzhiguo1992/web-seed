@@ -7,6 +7,8 @@ targets:
   glob: "*.yaml"
   id: "view.pages.<file>"
   naming: "snake_case"
+do_not:
+  - "页面只绑定实际展示/编辑的字段；不要把 service schema 或实体整表无差别搬进 sources，未用的数据应留在 action/flow 层。"
 
 fields:
   - name: id

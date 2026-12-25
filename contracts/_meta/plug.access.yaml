@@ -7,6 +7,8 @@ targets:
   glob: "access.yaml"
   id: "plug.access"
   naming: "snake_case"
+do_not:
+  - "新增或修改写入口时同步设计访问策略；不要先上线再补审计/限流。"
 
 fields:
   - name: id

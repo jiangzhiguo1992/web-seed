@@ -36,6 +36,7 @@ func RecipeID(section, name string) string { return section + "." + name }
 type Doc struct {
 	ID         string         `yaml:"id"`
 	Summary    string         `yaml:"summary"`
+	DoNot      []string       `yaml:"do_not"`
 	Sources    []string       `yaml:"sources"`
 	Primitives map[string]any `yaml:"primitives"`
 	Semantics  map[string]any `yaml:"semantics"`
@@ -339,7 +340,7 @@ func loadWidgetRecipes(path string) (map[string]any, []string, map[string][]stri
 
 func isWidgetMetaKey(key string) bool {
 	switch key {
-	case "id", "styles", "summary":
+	case "id", "styles", "summary", "do_not":
 		return true
 	}
 	return strings.HasPrefix(key, "$")

@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +12,45 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/graph"
 	"go.yaml.in/yaml/v4"
 )
+
+// addIndexLeaf 在临时仓库的目录树索引中新增一个契约文件条目，模拟新契约的登记。
+func addIndexLeaf(t *testing.T, root, dotted string, leaf map[string]any) {
+	t.Helper()
+	path := filepath.Join(root, "contracts/index.yaml")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := yaml.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	entries, ok := doc["entries"].(map[string]any)
+	if !ok {
+		t.Fatal("index entries is not a mapping")
+	}
+	parts := strings.Split(dotted, ".")
+	node := entries
+	for _, part := range parts[:len(parts)-1] {
+		next, ok := node[part].(map[string]any)
+		if !ok {
+			t.Fatalf("index branch for %s missing at %s", dotted, part)
+		}
+		node = next
+	}
+	last := parts[len(parts)-1]
+	if _, exists := node[last]; exists {
+		t.Fatalf("index leaf %s already exists", dotted)
+	}
+	node[last] = leaf
+	out, err := yaml.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
 
 // addPageWidgetUsage 把新页面用到的 widget 合并进临时仓库的 view/widgets.yaml，
 // 模拟开发者新增页面后同步全局使用注册表的动作。只改 Node，保留原有引号与排版。
@@ -689,9 +727,12 @@ validation: [ ]
 		`      unit: { table: data.tables.unit, description: "计量单位表", id_generation: auto_increment }`,
 		`      unit: { table: data.tables.unit, description: "计量单位表", id_generation: auto_increment }
       scaffold_note: { table: data.tables.scaffold_note, description: "脚手架表", id_generation: auto_increment }`)
-	replaceFile("contracts/index.yaml", "  # ---------- biz ----------", `  - { id: data.tables.scaffold_note, path: data/tables/scaffold_note.yaml, summary: "脚手架表", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  - { id: data.entities.scaffold_note, path: data/entities/scaffold_note.yaml, summary: "脚手架实体", consumers: [ api ], enforcement: generated+tested, stability: draft }
-  # ---------- biz ----------`)
+	addIndexLeaf(t, root, "data.tables.scaffold_note", map[string]any{
+		"id": "data.tables.scaffold_note", "desc": "脚手架表", "meta": "meta.data.tables",
+	})
+	addIndexLeaf(t, root, "data.entities.scaffold_note", map[string]any{
+		"id": "data.entities.scaffold_note", "desc": "脚手架实体", "meta": "meta.data.entities",
+	})
 	addRegistryItem(t, root, "account", "tables", "data.tables.scaffold_note")
 	addRegistryItem(t, root, "account", "entities", "data.entities.scaffold_note")
 	return "data.tables.scaffold_note"
@@ -1011,15 +1052,14 @@ paths:
 		addRegistryItem(t, tmp, "account", field, id)
 	}
 
-	indexPath := filepath.Join(tmp, "contracts/index.yaml")
-	indexBytes, err := os.ReadFile(indexPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	indexText := string(indexBytes)
-	indexText = strings.Replace(indexText, "\nglobal_notes:", "\n  - { id: data.queries.scaffold, path: data/queries/scaffold.yaml, summary: \"x\", consumers: [tools], enforcement: tested, stability: draft }\n  - { id: view.flows.scaffold, path: view/flows/scaffold.yaml, summary: \"x\", consumers: [tools], enforcement: tested, stability: draft }\n  - { id: view.pages.scaffold, path: view/pages/scaffold.yaml, summary: \"x\", consumers: [web/admin], enforcement: tested, stability: draft }\n  - { id: biz.services.scaffold, path: biz/services/scaffold.yaml, summary: \"x\", consumers: [api], enforcement: tested, stability: draft }\n  - { id: biz.protocols.http.scaffold, path: biz/protocols/http/scaffold.yaml, summary: \"x\", consumers: [api], enforcement: tested, stability: draft }\nglobal_notes:", 1)
-	if err := os.WriteFile(indexPath, []byte(indexText), 0o644); err != nil {
-		t.Fatal(err)
+	for dotted, meta := range map[string]string{
+		"data.queries.scaffold":       "meta.data.queries",
+		"view.flows.scaffold":         "meta.view.flows",
+		"view.pages.scaffold":         "meta.view.pages",
+		"biz.services.scaffold":       "meta.biz.services",
+		"biz.protocols.http.scaffold": "meta.biz.protocols.http",
+	} {
+		addIndexLeaf(t, tmp, dotted, map[string]any{"id": dotted, "desc": "x", "meta": meta})
 	}
 
 	snap, err := graph.Compute(tmp)
@@ -1114,16 +1154,9 @@ func TestViewPageScaffoldCheck(t *testing.T) {
 	addPageWidgetUsage(t, tmp, page)
 	addRegistryItem(t, tmp, "admin", "pages", "view.pages.smoke_page")
 
-	indexPath := filepath.Join(tmp, "contracts/index.yaml")
-	indexBytes, err := os.ReadFile(indexPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	entry := "  - { id: view.pages.smoke_page, path: view/pages/smoke_page.yaml, summary: \"临时页面\", consumers: [web/admin], enforcement: review-only, stability: draft }\n"
-	indexText := strings.Replace(string(indexBytes), "\n  # ---------- plug ----------", "\n"+entry+"\n  # ---------- plug ----------", 1)
-	if err := os.WriteFile(indexPath, []byte(indexText), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	addIndexLeaf(t, tmp, "view.pages.smoke_page", map[string]any{
+		"id": "view.pages.smoke_page", "desc": "临时页面", "meta": "meta.view.pages",
+	})
 
 	snap, err := graph.Compute(tmp)
 	if err != nil {
@@ -1170,7 +1203,6 @@ func TestViewPageNonEmptyScaffoldsCheck(t *testing.T) {
 		{"auth", "probe_auth"},
 		{"dialog", "probe_dialog"},
 	}
-	entries := ""
 	for _, tc := range cases {
 		b, err := contractspec.RenderPagePreset(schema, tc.preset, tc.name, "临时页面", "admin")
 		if err != nil {
@@ -1195,17 +1227,9 @@ func TestViewPageNonEmptyScaffoldsCheck(t *testing.T) {
 		addPageWidgetUsage(t, tmp, b)
 		id := schema.Targets.FileID(tc.name + ".yaml")
 		addRegistryItem(t, tmp, "admin", "pages", id)
-		entries += fmt.Sprintf("  - { id: %s, path: view/pages/%s.yaml, summary: \"临时页面\", consumers: [web/admin], enforcement: review-only, stability: draft }\n", id, tc.name)
-	}
-
-	indexPath := filepath.Join(tmp, "contracts/index.yaml")
-	indexBytes, err := os.ReadFile(indexPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	indexText := strings.Replace(string(indexBytes), "\n  # ---------- plug ----------", "\n"+entries+"\n  # ---------- plug ----------", 1)
-	if err := os.WriteFile(indexPath, []byte(indexText), 0o644); err != nil {
-		t.Fatal(err)
+		addIndexLeaf(t, tmp, "view.pages."+tc.name, map[string]any{
+			"id": id, "desc": "临时页面", "meta": "meta.view.pages",
+		})
 	}
 	snap, err := graph.Compute(tmp)
 	if err != nil {

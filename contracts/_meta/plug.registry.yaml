@@ -6,6 +6,8 @@ targets:
   dir: "contracts/plug"
   glob: "registry.yaml"
   id: "plug.registry"
+do_not:
+  - "registry 只记录稳定身份与归属；不要在这里写进度、运行状态或环境差异，模块依赖归 plug.architecture。"
 
 fields:
   - name: id

@@ -82,6 +82,47 @@ fields:
 	}
 }
 
+func TestLoadSchemaAcceptsTypeDoNot(t *testing.T) {
+	root := t.TempDir()
+	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeMeta(t, root, "_types.yaml", string(shared))
+	path := filepath.Join(root, "data.tables.yaml")
+	body := `id: meta.data.tables
+do_not:
+  - "表契约只描述持久化形状。"
+fields:
+  - { name: id, type: _types.basics.string }
+`
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s, err := LoadSchema(path)
+	if err != nil {
+		t.Fatalf("valid _meta do_not rejected: %v", err)
+	}
+	if len(s.DoNot) != 1 || s.DoNot[0] != "表契约只描述持久化形状。" {
+		t.Fatalf("unexpected meta do_not: %#v", s.DoNot)
+	}
+
+	if err := os.WriteFile(path, []byte(strings.Replace(body, `"表契约只描述持久化形状。"`, `""`, 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadSchema(path); err == nil || !strings.Contains(err.Error(), "do_not[0] must not be empty") {
+		t.Fatalf("empty _meta do_not accepted: %v", err)
+	}
+
+	dup := strings.Replace(body, "fields:", "  - \"表契约只描述持久化形状。\"\nfields:", 1)
+	if err := os.WriteFile(path, []byte(dup), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadSchema(path); err == nil || !strings.Contains(err.Error(), "do_not has duplicate item") {
+		t.Fatalf("duplicate _meta do_not accepted: %v", err)
+	}
+}
+
 func TestLoadSharedTypesSchemas(t *testing.T) {
 	root := t.TempDir()
 	shared, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "_meta", "_types.yaml"))

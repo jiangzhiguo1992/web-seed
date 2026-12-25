@@ -7,6 +7,9 @@ targets:
   glob: "*.yaml"
   id: "data.queries.<file>"
   naming: "snake_case"
+do_not:
+  - "查询契约只表达输入输出形状与列级访问范围；SQL、JOIN 条件、执行计划和调优结果由实现与 review 负责，不写进契约。"
+  - "不要为一次性页面展示新增查询或把格式化/展示字段塞进返回；复用读模型，展示投影留在 view sources。"
 
 fields:
   - name: id
@@ -159,4 +162,4 @@ rules:
   - { id: query-constraint-coverage, text: "query.tables[].kind!=read 的任一列命中该表 constraints[].columns 时，query.constraints 必须包含该约束；多条约束、同一查询多表写入均须逐一覆盖", implemented_by: [ query-constraint-coverage ] }
   - { id: query-used-by, text: "query.used_by 必须等于 kind=query 的 service step 中引用本 query 的 step 集合，由 gen-graph 写入，禁止手改", implemented_by: [ query-used-by ] }
   - { id: query-entity-ref, text: "queries[].params 与 returns 中出现的 data.entities.* 引用必须是已存在的 entity；实体引用计入对应 entity.model.queries", implemented_by: [ query-entity-ref ] }
-  - { id: query-do-not-specific, text: "do_not 每条必须含本查询集标识、owner_module 或任一 query 名；通用规则放组 README，禁止复制", implemented_by: [ query-do-not-specific ] }
+  - { id: query-do-not-specific, text: "do_not 每条必须含本查询集标识、owner_module 或任一 query 名；通用规则放对应 _meta 的 do_not，禁止复制", implemented_by: [ query-do-not-specific ] }

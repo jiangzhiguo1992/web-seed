@@ -7,11 +7,11 @@ targets: [opencode, claude, cursor]
 # 新增或修改用户功能
 
 > 适用：`contracts/view/**` 的 page/iframe/popup、flow、rule 与 route。
-> 结构权威是 `contracts/_meta/view.*.yaml` 与 `contracts/view/README.md`；本 playbook 只给操作步骤。
+> 结构权威是 `contracts/_meta/view.*.yaml`，模型与边界见 `contracts/README.md` 的 view 分组；本 playbook 只给操作步骤。
 
 ## 0. 硬前提
 
-1. 先读 `contracts/view/README.md`、`contracts/_meta/README.md`、`_meta/view.pages.yaml`、`_meta/view.iframes.yaml`、`_meta/view.popups.yaml`、`_meta/view.flows.yaml` 与 `contracts/view/routes.yaml`。
+1. 先读 `contracts/README.md`、`_meta/view.pages.yaml`、`_meta/view.iframes.yaml`、`_meta/view.popups.yaml`、`_meta/view.flows.yaml` 与 `contracts/view/routes.yaml`。
 2. 一个业务主体一个 flow：`flows/<view>.yaml` 承载 `info`、`operations`、`rules`、`steps`。
 3. 一次最多改 5 个契约文件；超过先拆功能。
 4. 只通过 `make contract-new` 新建契约；修改后运行 `make contract-check`。

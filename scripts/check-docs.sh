@@ -13,7 +13,6 @@ required=(
   "docs/guides/architecture.md"
   "contracts/README.md"
   "contracts/index.yaml"
-  "contracts/data/README.md"
   "contracts/plug/architecture.yaml"
   "contracts/_meta/plug.architecture.yaml"
   "contracts/plug/versions.yaml"

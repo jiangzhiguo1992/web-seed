@@ -6,6 +6,9 @@ targets:
   id: "_types"
   dir: "data"
   glob: "types.yaml"
+do_not:
+  - "不要在 _types 里新增只服务单表或单页面的类型族/参数；项目级自定义值类型放 contracts/data/types.yaml，一次性值域直接内联基础类型。"
+  - "不要新增无人消费的类型族参数或结构；每个新参数必须由生成器、checker 或测试实际消费。"
 
 basics:
   bytes:
