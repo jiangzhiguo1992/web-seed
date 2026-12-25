@@ -35,7 +35,7 @@
 | 改样式 / 基础值 / 语义颜色 / 品牌配色 / 组件视觉 | `design-styles` | `_meta/_styles.yaml`、`_meta/_widgets.yaml`、`view.pages.yaml`（控件枚举） |
 | 改平台约定（错误码 / 权限 / 配置） | `contract-change` | `contracts/README.md`（plug 段）、对应文件 |
 | 改测试策略 / 质量门槛 | — | `docs/guides/testing.md`、`scripts/quality/quality.yaml` |
-| 新增 / 改名 / 删除 apps 下的目录或文件、登记契约派生关系 | `contract-change` | `contracts/index.yaml`（`apps`）、`_meta/index.yaml` |
+| 新增 / 改名 / 删除 apps 下的目录或文件、登记契约派生关系 | `contract-change` | `contracts/index.yaml`（`apps`）、`_meta/index.yaml`；除 `index` 外每个契约要有真实实现落点（`index-contract-coverage`） |
 | 升级工具链 / 宿主工具 / 镜像 / 服务引擎 / 规范 / 依赖库版本 | `contract-change` | `plug/versions.yaml`、`_meta/plug.versions.yaml` |
 
 playbook 未覆盖的任务：**先写 playbook，再动手**。这是硬规则。
@@ -74,7 +74,7 @@ playbook 未覆盖的任务：**先写 playbook，再动手**。这是硬规则�
 - 契约是唯一真相源；`migrations` / `queries` / 类型 / 路由均从 `contracts/` 生成
 - 改行为前先改契约，禁止"先写代码后补契约"
 - 新建契约用 `make contract-new`，改完跑 `make contract-check`；`make gen` 只负责契约 → 产物
-- 禁止手改 `generated/`、`apps/build/contracts/`、`apps/api/migrations/`
+- 禁止手改 `generated/`、`apps/build/contracts/`、`apps/api/scripts/migrations/`
 - `view/pages/**` 与 `view/flows/**` 禁止引用 `data.tables` / `data.queries` / `data.storage`
 - 跨文件引用写完整契约 ID，不写文件路径；依赖关系由结构化字段自动推导
 - 新增依赖必须说明"标准库/现有依赖为何不够"

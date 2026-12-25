@@ -1,7 +1,7 @@
 // generrors 从 contracts/plug/errors/*.yaml 生成三端投影：
 //   - docs/contracts/generated/errors.md
 //   - apps/api/internal/generated/errors_gen.go
-//   - apps/web/admin/src/generated/errors.ts
+//   - apps/web/admin/src/shared/generated/errors.ts
 //
 // HTTP code 映射来自 contracts/plug/protocol/http/response.yaml，
 // 文案来自 contracts/plug/i18n/*.yaml。
@@ -80,9 +80,9 @@ func main() {
 		fail(err)
 	}
 	files := map[string]string{
-		filepath.Join(abs, "docs/contracts/generated/errors.md"):        renderMarkdown(wire, frontend, backend),
-		filepath.Join(abs, "apps/api/internal/generated/errors_gen.go"): renderGo(wire, frontend, backend),
-		filepath.Join(abs, "apps/web/admin/src/generated/errors.ts"):    renderTS(wire, frontend),
+		filepath.Join(abs, "docs/contracts/generated/errors.md"):            renderMarkdown(wire, frontend, backend),
+		filepath.Join(abs, "apps/api/internal/generated/errors_gen.go"):     renderGo(wire, frontend, backend),
+		filepath.Join(abs, "apps/web/admin/src/shared/generated/errors.ts"): renderTS(wire, frontend),
 	}
 	if *check {
 		for path, want := range files {

@@ -139,7 +139,7 @@ make gen-graph     # 结构化依赖 → used_by；graph/lineage 按需生成
 make gen-model     # data/entities + data/enums → Go/TS 模型
 ```
 
-> **契约投影物不入库**：`contracts/` 只保留源；当前契约设计阶段不构建 OpenAPI 投影，`apps/build/contracts/` 仅承载 `env.example` 等构建产物。其他生成物（`apps/api/internal/generated/`、`apps/api/migrations/`、前端 `generated/`）仍入库。**禁止手改任何生成物。**
+> **契约投影物不入库**：`contracts/` 只保留源；当前契约设计阶段不构建 OpenAPI 投影，`apps/build/contracts/` 仅承载 `env.example` 等构建产物。其他生成物（`apps/api/internal/generated/`、`apps/api/scripts/migrations/`、前端 `shared/generated/`）仍入库。**禁止手改任何生成物。**
 
 ---
 
@@ -149,7 +149,7 @@ make gen-model     # data/entities + data/enums → Go/TS 模型
 
 | 报错 | 含义 | 正确做法 |
 |---|---|---|
-| `*Server` does not implement `StrictServerInterface` | 新端点没实现 | 在 `composition/<app>/handlers` 补方法 |
+| `*Server` does not implement `StrictServerInterface` | 新端点没实现 | 在所属 `internal/handler/http/<client>/<domain>.go` 适配器补 HTTP 映射，并在 `internal/app/<client>` 注册；业务留在 `internal/service/<module>` |
 | 字段未定义 / 类型不匹配 | 结构体与契约不符 | 改实现，不改生成物 |
 | TS 类型缺失 | 前端未接新接口 | 用 `apps/web/packages/api-client` 的生成类型 |
 | sqlc 参数类型不符 | 查询契约改了 | 改 `data/queries`，不要手改 `.sql` |

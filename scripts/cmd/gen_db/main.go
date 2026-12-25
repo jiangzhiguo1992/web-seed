@@ -1,8 +1,8 @@
 // Command gen_db 从 contracts/data/tables 生成 PostgreSQL 目标 schema 与初始迁移基线。
 //
 // 输出：
-//   - apps/api/schema.sql：当前契约的 PostgreSQL 目标态 DDL（sqlc 输入）
-//   - apps/api/migrations/0001_baseline.sql：空库基线（goose Up/Down）
+//   - apps/api/scripts/schema.sql：当前契约的 PostgreSQL 目标态 DDL（sqlc 输入）
+//   - apps/api/scripts/migrations/0001_baseline.sql：空库基线（goose Up/Down）
 //
 // 迁移文件是生成物，禁止手改；表结构变更必须改 contracts/data/tables 后重新生
 // 成。live_only 只用于唯一索引，用 partial unique index（WHERE deleted_at IS NULL）
@@ -24,8 +24,8 @@ import (
 )
 
 const (
-	schemaPath    = "apps/api/schema.sql"
-	migrationPath = "apps/api/migrations/0001_baseline.sql"
+	schemaPath    = "apps/api/scripts/schema.sql"
+	migrationPath = "apps/api/scripts/migrations/0001_baseline.sql"
 )
 
 func main() {

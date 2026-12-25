@@ -152,6 +152,7 @@ var knownRuleIDs = map[string]bool{
 	"i18n-used-by":                true,
 	"iframe-structure":            true,
 	"index-apps-tree":             true,
+	"index-contract-coverage":     true,
 	"index-contracts-tree":        true,
 	"index-definition":            true,
 	"index-live-only":             true,

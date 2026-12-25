@@ -82,8 +82,8 @@
 - [x] 根文件：`Makefile` `lefthook.yml` `.gitattributes` `.gitignore`；前端 workspace 的 `.nvmrc` 与包管理文件在 `apps/web`
 - [x] `docs/{index.md,adr/,playbooks/,guides/,reference/}`
 - [x] `contracts/` 五组目录 + `index.yaml` + `README.md`
-- [x] `apps/api` 骨架（`cmd/` `internal/{plug,modules,composition,generated}`、`composition/<app>/handlers/`、`migrations/` `queries/`）
-- [x] `apps/web/admin` 骨架（`src/{app,pages,view,shared}`）
+- [x] `apps/api` 骨架（project-layout：`cmd/admin`、`internal/{app/admin,handler,service,data,pkg,generated}`、`api/`、`assets/`、`configs/`、`init/`、`scripts/`、`test/`、`pkg/`、`tools/`、`third_party/`、`vendor/`、`sqlc.yaml`）
+- [x] `apps/web/admin` 骨架（FSD：`src/{app,pages,features,entities,shared}`、`public/`）
 - [x] `apps/web/packages/{api-client,ui-kit,design-system,tsconfig,eslint-config}`
 - [x] `deploys/compose.yaml`（profiles: core/data/mail/object/observability）
 - [x] `scripts/{doctor,check-docs,gen-env}.sh` + `make help`
@@ -92,10 +92,10 @@
 #### P2 契约生成链
 
 - [ ] OpenAPI 投影与 Go/TS 接口类型生成（当前契约设计阶段暂缓，相关实现已移除）
-- [x] `data/tables/*.yaml` → PostgreSQL `schema.sql` + `migrations/0001_baseline.sql`（增量 diff 仍 P5）
+- [x] `data/tables/*.yaml` → PostgreSQL `scripts/schema.sql` + `scripts/migrations/0001_baseline.sql`（增量 diff 仍 P5）
 - [x] 数据契约重构：`tables/_base` 基类、`data/storage.yaml`、account/auth_* 拆分（契约已落盘）
 - [x] 契约元规范：`_meta/<type>.yaml` 覆盖全部契约类型 + `make contract-new` + `make contract-check`（结构 / ID / 约束 / 索引 / 引用 / 数据流 / 类型级规则）
-- [ ] `data/queries/*.yaml` → `queries/*.sql` → sqlc 代码
+- [ ] `data/queries/*.yaml` → `scripts/queries/*.sql` → sqlc 代码
 - [ ] `data/enums/<module>.yaml` → Go 常量 + TS union + entity 整数映射
 - [ ] `plug/errors/*.yaml` + `plug/rbac.yaml` → 两端常量
 - [x] `plug/configs.yaml` → `apps/build/contracts/env.example`（`make gen-env`，gitignored）+ Go 默认值投影 `config_gen.go`（`make gen-config`）
@@ -105,7 +105,7 @@
 - [ ] 结构化依赖 → 按需生成 graph；`lineage.md` → `docs/contracts/generated/lineage.md`（已生成 `plug.configs` 参数 `applies_to` 应用关系，其余契约族待补）
 - [x] `make gen` 幂等：连续两次生成结果一致
 
-#### P3 后端地基（`internal/plug`）
+#### P3 后端地基（`internal/pkg`）
 
 - [ ] `config`：env 加载 + fail-fast + 测试断言 key 集合与 schema 一致
 - [ ] `httpserver`：中间件链（request-id / recover / logging / CORS / 安全头 / 超时 / 体积限制 / 请求校验）
@@ -116,12 +116,13 @@
 - [ ] 优雅关闭：信号 → 停收 → 等在途 → 关池
 - [ ] `/healthz`（不查依赖）与 `/readyz`（查 DB）分离
 
-#### P4 最小纵切（示例模块 account）
+#### P4 最小纵切（示例领域 identity）
 
 - [ ] 由 `data/tables/_base.yaml` + `account.yaml` 生成 schema 与迁移（含软删、乐观锁、部分唯一索引）
 - [ ] 由 `data/queries/account.yaml` 生成 `.sql` 并跑 sqlc
-- [ ] `internal/modules/account`（service + repo，不含 HTTP）
-- [ ] `internal/composition/adminapi/handlers`（实现 StrictServerInterface）
+- [ ] `internal/service/identity`（account/auth/token/verification 域：service + lifecycle + 仓储接口）
+- [ ] `internal/handler/http/admin/*.go`（admin client 的 HTTP adapter，service 不反过来依赖 transport）
+- [ ] `internal/data/identity`（PostgreSQL 仓储、通知与短信出站 adapter）
 - [ ] `routes_test.go`：路由集合 == 契约集合 + 响应 schema 校验
 - [ ] 由 `view/**` 生成路由与页面骨架，补齐四态
 
@@ -259,8 +260,6 @@ web-seed/
 ├── AGENTS.md  README.md  CONTRIBUTING.md  SECURITY.md  CHANGELOG.md
 ├── Makefile  .gitattributes  .gitignore
 ├── lefthook.yml                      # 提交/推送钩子（Lefthook 根目录约定）
-├── apps/web/                         # .nvmrc · package.json · pnpm-workspace.yaml · pnpm-lock.yaml
-├── apps/build/                        # 契约投影物与本地构建缓存（gitignored）
 │
 ├── contracts/                        [C] 四组契约（唯一真相源）
 │   ├── index.yaml                    #   契约索引与关键关联（目录树）
@@ -277,24 +276,40 @@ web-seed/
 │   └── reference/                    # conventions / glossary / dependencies
 │
 ├── apps/
-│   ├── api/                          [C] 单 Go module，多 cmd，多应用装配
-│   │   ├── AGENTS.md
-│   │   ├── cmd/adminapi/main.go
+│   ├── api/                          [C] 单 Go module，模块化单体；按 project-layout 的适用子集
+│   │   ├── README.md                  # 目录取舍与不复制根级 build/deploys/scripts 的说明
+│   │   ├── api/README.md              # 协议定义位置（真相源在根 contracts/，不复制 OpenAPI）
+│   │   ├── assets/README.md           # 图片/徽标/文档插图等仓库资产
+│   │   ├── configs/README.md          # 配置模板映射：真相源在 contracts/plug/*
+│   │   ├── cmd/admin/main.go          # admin client 进程入口：只做启动与信号
+│   │   ├── init/                      # systemd 等宿主机进程托管模板
 │   │   ├── internal/
-│   │   │   ├── plug/{config,httpserver,database,observability,security,storage}
-│   │   │   ├── modules/{account,common,system,stats,notice}   # registry 模块；rbac/upload 等为未来可选能力
-│   │   │   │   └── registry.go       # 唯一注册表
-│   │   │   ├── composition/adminapi/  # app.go / routes.go / routes_test.go
-│   │   │   └── generated/            # 生成物入库
-│   │   ├── migrations/  queries/      # 生成物：来自 contracts/data
-│   │   ├── sqlc.yaml  codegen/  .dockerignore
-│   │   └── ...
-│   └── web/
-│       ├── admin/                    [C] 模板默认端
-│       │   ├── AGENTS.md  vite.config.ts
-│       │   └── src/{app,pages,view,shared}
-│       │   # user 端为派生时按需新增（非模板默认）
-│       └── packages/{api-client,ui-kit,design-system,tsconfig,eslint-config}
+│   │   │   ├── app/admin/             # composition root：按 client 分，按 module 显式接线
+│   │   │   ├── handler/               # 入站适配器：http/admin/*.go、queue/*.go
+│   │   │   ├── service/               # 业务层：identity/catalog/attachment/audit
+│   │   │   ├── data/                  # PostgreSQL 仓储/对象存储/通知/SMS 出站实现
+│   │   │   ├── pkg/                   # /internal/pkg 私有共享基础设施：config/httpserver/database/cache/storage/queue/...
+│   │   │   └── generated/             # 契约生成物（config/errors/model/db），禁止手改
+│   │   ├── test/README.md             # 外部集成测试与测试数据位置
+│   │   ├── pkg/README.md              # 对外公共库位置（当前无对外稳定库）
+│   │   ├── scripts/                   # 操作脚本目录：schema.sql、migrations/、queries/
+│   │   ├── tools/README.md            # 项目支撑工具预留（可 import internal/pkg）
+│   │   ├── third_party/README.md      # fork/外部辅助工具预留
+│   │   ├── vendor/                    # go mod vendor 忽略产物（gitignored，不展开子项）
+│   │   ├── sqlc.yaml                  # sqlc 配置（路径指向 scripts/）
+│   │   └── go.mod  go.sum  .dockerignore
+│   ├── web/
+│   │   ├── admin/                     [C] 模板默认端
+│   │   │   ├── public/                # Vite 原样静态资源
+│   │   │   ├── e2e/  playwright.config.ts
+│   │   │   └── src/                   # Feature-Sliced Design（app → pages → features → entities → shared）
+│   │   │       ├── app/               # App 层：App.vue、main.ts、styles、layouts、providers、router
+│   │   │       ├── pages/<page>/      # Pages 层：每页一个 slice（ui/ + index.ts 公共 API）
+│   │   │       ├── features/<domain>/ # Features 层：api/ model/ ui/ + index.ts 公共 API
+│   │   │       ├── entities/<entity>/# Entities 层：model/types、session、topics
+│   │   │       └── shared/            # Shared 层：api、ui、lib、locales、generated
+│   │   └── packages/{api-client,ui-kit,design-system,tsconfig,eslint-config}
+│   └── build/                        [C] 仅 README 跟踪；contracts/artifacts/cache/reports 为忽略的输出区
 │
 ├── deploys/                          [C] compose.yaml + api/Dockerfile + web/Dockerfile
 ├── apps/web/.dockerignore            # Web 构建上下文忽略文件（apps/api/.dockerignore 同理）
@@ -304,34 +319,38 @@ web-seed/
 └── .github/{workflows/{ci,template-selftest}.yml, PULL_REQUEST_TEMPLATE.md, ISSUE_TEMPLATE/}
 ```
 
+> 完整逐项清单（每个目录/文件的职责、契约/生成/测试关联）以 `contracts/index.yaml` 的 `apps` 树为准；本图只表达结构。
+
 ---
 
 ## 4. 多应用架构
 
-### 4.1 三层职责
+### 4.1 依赖方向与职责
 
 ```
 cmd/<app>/main.go              只做启动：解析配置 → 构造 → 运行 → 关闭
-internal/composition/<app>/           装配：选模块、挂路由、配中间件、聚合 handler
-internal/composition/<app>/handlers/  HTTP 适配器：参数转换 → 调 service → 映射响应（禁止业务逻辑）
-internal/modules/<biz>/        业务能力：service + repo，不依赖 HTTP 契约
-internal/plug/             与业务无关的基础设施
+internal/app/<client>/         composition root（project-layout /internal/app）：构造依赖、注册已实现 adapter、生命周期
+internal/handler/http/<client>/ HTTP 入站 adapter：每个 biz.protocols.http.* 契约一个文件
+internal/handler/queue/        队列入站消费者：每个事件/命令域一个文件
+internal/service/<module>/     业务层：service、lifecycle、规则与仓储接口
+internal/data/<module>/        出站数据 adapter：PostgreSQL 仓储、对象存储、通知、SMS
+internal/pkg/                  project-layout /internal/pkg：共享私有基础设施；不得 import 业务层
 ```
 
-### 4.2 硬边界（机器校验）
+### 4.2 硬边界
 
-1. `cmd/*` 只能 import `internal/composition/*`，不许直接碰 `modules`
-2. `modules/*` 之间禁止横向 import，跨模块走 service 接口或事件
-3. `composition/*` 只允许"选择 + 组装 + 配置"，出现 `if/for` 业务分支即违规
-4. `apps/web/*` 之间禁止互相 import，共享只能走 `apps/web/packages/*`
-5. `modules/*` 禁止 import `internal/generated/http`；sqlc 产物在 `internal/generated/db`，仅 `modules/*/repo` 可 import
+1. `cmd/*` 只 import `internal/app/<client>` 等启动所需包，不直接访问 service 实现、仓储或数据库
+2. 分层依赖只能是 `app → handler → service → data`；`internal/pkg` 可被各层使用但不能反向 import 业务层；跨 module 协作走显式 service 接口或由 `internal/app/<client>` 编排
+3. `internal/app/<app>` 只允许“选择 + 组装 + 配置 + 注册路由”，出现业务分支即违规
+4. `apps/web/*` 之间禁止互相 import，共享只能走 `apps/web/packages/*`；FSD 只允许上层 import 下层（`app → pages → features → entities → shared`），同层 slice 禁止互引，所有跨 slice 引用必须经过目标 slice 的 `index.ts` 公共 API
+5. 业务 service 不接收 `net/http` 的请求对象；HTTP adapter 位于 `internal/handler/http/<client>/<domain>.go`，只做请求到 service 的映射；sqlc 产物在 `internal/generated/db`，只由 `internal/data` 仓储实现引用
 
 ### 4.3 装配方式
 
 - 模块构造全显式手写，禁止 `init()` 自注册
 - 禁止 wire / fx（此规模属过度）
-- `StrictServerInterface` 由 `composition/<app>/handlers` 聚合实现；模块只暴露 service
-- 加一个 API 应用 = 契约 + `internal/composition/newapp/` + `cmd/newapp/`，业务模块零改动
+- HTTP adapter 位于 `internal/handler/http/<client>/`（如 `admin/account.go`），仅依赖 `internal/service` 接口与 `internal/pkg` 传输设施
+- 加一个 client = 契约 + `internal/app/<newclient>/` 装配 + `internal/handler/http/<newclient>/` + `cmd/<newclient>/`，既有 `internal/service` 与 `internal/data` 复用
 
 ### 4.4 每客户端一组契约
 
@@ -347,7 +366,7 @@ clients:
 ```
 
 `clients.<client>.protocols.http` 是 HTTP 契约归属的唯一清单（`client-inventory` 双向对账）；当前契约设计阶段不生成 OpenAPI 投影。
-新增客户端 = 在 `plug.registry` 登记 client 与 `protocols.http` + `composition/<app>/` + `cmd/<app>/`，业务模块与模块契约零改动。
+新增客户端 = 在 `plug.registry` 登记 client 与 `protocols.http` + 新的 `internal/app/<client>` 装配 + `internal/handler/http/<client>/` + `cmd/<client>/`，既有 service/data 与模块契约零改动。
 
 ### 4.5 多应用待决问题
 
@@ -378,7 +397,7 @@ clients:
 - 请求校验单独挂 `OapiRequestValidatorWithOptions`（strict 只 decode，不校验 `minLength`/`format`）
 - 错误统一走 `StrictHTTPServerOptions` 的两个 handler，输出 `{code, message, data}` 信封
 - 入库生成物由 CI `make gen-check` 校验同步；当前契约设计阶段不构建 OpenAPI 投影
-- handler 落在 `composition/<app>/handlers/`，模块只提供 service——避免模块耦合 HTTP，也让多应用不同 spec 无需改模块
+- HTTP adapter 落在 `internal/handler/http/<client>/<domain>.go`（如 `admin/account.go`），只依赖 `internal/service` 接口，不直接查库；多 client 的 spec 差异由 `internal/app/<client>` 选择性注册 adapter 解决
 
 ### 5.2 错误处理
 
@@ -422,30 +441,28 @@ clients:
 
 ## 6. 前端设计
 
-### 6.1 分层（四层，不设 entities）
+### 6.1 FSD 分层（app → pages → features → entities → shared）
 
 ```
 src/
-├── app/        router(守卫/权限/懒加载) providers(query/错误边界/i18n) layouts styles
-├── pages/      路由级视图
-├── view/   用户动作，可独立删
-└── shared/
-    ├── ui/          primitives + 四态组件（loading/empty/error/forbidden）
-    ├── api/         api-client 封装、拦截器、错误码→文案映射
-    ├── lib/         datetime / money / id / storage
-    ├── composables/ usePermission / useQueryState
-    ├── config/      运行时配置（zod 校验）
-    └── locales/     i18n 投影（源在 plug.i18n）
+├── app/            FSD App 层：App.vue/main.ts、router、layouts、providers、styles
+├── pages/<page>/   FSD Pages 层：每页一个 slice（ui/ + index.ts 公共 API）
+├── features/<域>/  FSD Features 层：api/ + model/ + ui/ + index.ts；承载 view.flows.*
+├── entities/<实体>/ FSD Entities 层：model/types、session、业务事件
+└── shared/         FSD Shared 层：api、ui、lib、locales、generated
 ```
+
+引入 [Feature-Sliced Design](https://feature-sliced.design/docs/get-started/overview) 作为 Web 侧唯一方法论：上层只能 import 下层；同层 slice 禁止互引；跨 slice 只能通过目标 slice 的 `index.ts` 公共 API；`app` 与 `shared` 直接分 segment，其余层先 slice 后 segment。当前不预建 `widgets` 层（还没有跨页面复合块），按 FSD 规则不造空层。
 
 ### 6.2 约定
 
 - 类型只能来自 `apps/web/packages/api-client`，禁止手写 API 类型
 - 页面只能通过 `biz` 引用接口，禁止直接写 URL，更禁止引用 `data.*`
 - 禁止绕过 client 直连 `fetch`
+- 遵守 FSD 单向依赖：`app → pages → features → entities → shared`；禁止同层 slice 互引；`shared/api` 不 import entities（token provider 由 `app/providers` 注入）
 - 时间统一 UTC 传输、本地展示；金额整数分 + 币种
 - 四态（loading/empty/error/forbidden）使用共享组件，禁止各页自造
-- 路由与页面骨架由 `view/**` 契约生成，禁止手写路由表
+- 路由表当前在 `app/router/routes.ts` 显式映射 `contracts/view/routes.yaml`（生成器未接入）；禁止出现未登记的页面/容器路由
 - 运行时配置由 `public/config.js` 注入，前端启动时 zod 校验 → 同一镜像多环境
 - 主题走 CSS 变量，暗色模式为 token 的第二组值
 - **Tailwind v4 不自动扫描 workspace 共享包**：由 `apps/web/packages/ui-kit` 自备 `styles.css`（内含 `@source "./src"`），app 只 `@import "@webseed/ui-kit/styles.css"`，避免路径耦合；`@theme` 变量默认只输出被使用的
@@ -641,6 +658,7 @@ description: 新增 API 端点的完整流程
 | 7 | 禁止绕过 client 直连（`no-restricted-imports` 禁 `fetch`/`axios`） | 前端自造请求，逃逸类型检查 | 编译 | 低 | 100% |
 
 > `make contract-check`（结构 / ID / 约束 / 索引 / 引用 / 数据流 / 类型级规则）是闸门 0 的前置校验，已接入 pre-commit 与 CI；锚点图校验（P2）尚未实现，当前不提供占位命令。
+> `apps ↔ contracts` 双向对账由 `index-apps-tree` 与 `index-contract-coverage` 在 `make contract-check` 中执行：前者查索引/文件/引用悬空，后者查契约反向无实现落点；它只证明落点存在，不等同于路由集合或业务语义校验（见 ADR 0069）。
 
 **闸门 2 是性价比最高的一道**：一个测试函数即可覆盖"新增端点没写契约"和"契约加了端点没实现"两个方向。实现要点：
 

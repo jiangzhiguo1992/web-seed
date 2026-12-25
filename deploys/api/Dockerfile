@@ -5,9 +5,9 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -o /out/adminapi ./cmd/adminapi
+RUN CGO_ENABLED=0 go build -trimpath -o /out/admin ./cmd/admin
 
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=build /out/adminapi /adminapi
+COPY --from=build /out/admin /admin
 EXPOSE 8080
-ENTRYPOINT ["/adminapi"]
+ENTRYPOINT ["/admin"]

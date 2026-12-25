@@ -1,0 +1,25 @@
+# systemd unit example for apps/api/cmd/admin (copy to /etc/systemd/system/admin.service).
+# Not loaded by the repository; adapt paths, User/Group and EnvironmentFile for the host.
+[Unit]
+Description=web-seed admin API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=webseed
+Group=webseed
+WorkingDirectory=/opt/web-seed
+EnvironmentFile=/etc/web-seed/admin.env
+ExecStart=/opt/web-seed/bin/admin
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/web-seed
+TimeoutStopSec=30s
+
+[Install]
+WantedBy=multi-user.target

@@ -233,6 +233,7 @@
 | data.tables | do-not-specific | do-not-specific | 1 | 0 |
 | index | index-contracts-tree | index-contracts-tree | 1 | 0 |
 | index | index-apps-tree | index-apps-tree | 2 | 0 |
+| index | index-contract-coverage | index-contract-coverage | 2 | 0 |
 | plug.access | access-audit | access-audit | 6 | 2 |
 | plug.access | access-coverage | access-coverage | 3 | 1 |
 | plug.access | access-audit-policy | access-audit-policy | 3 | 1 |

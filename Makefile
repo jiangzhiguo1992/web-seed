@@ -218,7 +218,7 @@ dev: ## 本地开发说明（P3 串接）
 	@echo "分别运行: make compose-up && make api-dev && make web-dev"
 
 api-dev: ## 启动 API
-	cd $(APP_API) && go run ./cmd/adminapi
+	cd $(APP_API) && go run ./cmd/admin
 
 web-dev: ## 启动前端
 	pnpm -C apps/web --filter @webseed/admin dev

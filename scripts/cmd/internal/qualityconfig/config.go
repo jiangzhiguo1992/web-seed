@@ -148,7 +148,7 @@ func validatePackagePath(pkg string) error {
 	return nil
 }
 
-// APIPackagePatterns 返回 apps/api 下供 go test 使用的包模式，例如 ./internal/modules/...。
+// APIPackagePatterns 返回 apps/api 下供 go test 使用的包模式，例如 ./internal/service/...。
 func (p *Policy) APIPackagePatterns() []string {
 	out := make([]string, 0, len(p.Coverage.API.Packages))
 	for _, pkg := range p.Coverage.API.Packages {

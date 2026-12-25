@@ -61,31 +61,46 @@ web-seed/
 │   └── reference/               [P] 命名、术语、依赖清单
 │
 ├── apps/
-│   ├── api/                     [C] Go 后端（单 module，多 cmd，多应用装配）
-│   │   ├── cmd/adminapi/         #   管理端 API 入口
+│   ├── api/                     [C] Go 后端模块化单体（单 module）；按 project-layout 适用子集 + handler/service/data 分层
+│   │   ├── README.md            #   目录取舍、分层依赖与新增 client/module 扩展点
+│   │   ├── api/README.md        #   project-layout /api：协议定义位置；真相源在根 contracts/
+│   │   ├── assets/README.md     #   project-layout /assets：图片/徽标/文档插图位置
+│   │   ├── configs/ README.md   #   配置模板映射：真相源在 contracts/plug/*，env.example 固定生成到 apps/build/contracts
+│   │   ├── cmd/admin/            #   admin client 入口：只做启动、信号与退出（目录名不重复 api）
+│   │   ├── init/                #   project-layout /init：systemd 等宿主机进程托管模板
 │   │   ├── internal/
-│   │   │   ├── plug/        #   基础设施：config、httpserver（P3 扩 database/observability/security）
-│   │   │   ├── modules/         [P] 业务模块：service + repo，不依赖 HTTP
-│   │   │   ├── composition/adminapi/ #   应用装配 + handlers/[P] 契约适配器
-│   │   │   └── generated/       [P] 生成物（db / model / errors / 常量等）
-│   │   ├── migrations/          [P]
-│   │   ├── queries/             [P]
-│   │   └── go.mod  .dockerignore
+│   │   │   ├── app/admin/       #   project-layout /internal/app/<client>：composition root
+│   │   │   ├── handler/         #   入站适配器：http/<client>/*.go 与 queue/*.go
+│   │   │   ├── service/         #   业务层：identity / catalog / attachment / audit
+│   │   │   ├── data/            #   出站数据实现：identity / catalog / attachment / audit
+│   │   │   ├── pkg/             #   共享私有基础设施（config/httpserver/database/cache/storage/queue/...）
+│   │   │   └── generated/       #   契约生成物：config/errors/model/db（禁止手改）
+│   │   ├── scripts/             #   project-layout /scripts：数据库操作资产（schema/migrations/queries）+ 应用脚本
+│   │   ├── test/ README.md      #   外部集成测试与测试数据位置
+│   │   ├── pkg/ README.md       #   /pkg 公共库预留；当前无对外稳定库
+│   │   ├── tools/ README.md     #   project-layout /tools：项目支撑工具预留
+│   │   ├── third_party/ README.md # project-layout /third_party：fork/外部辅助工具预留
+│   │   ├── vendor/              #   project-layout /vendor：go mod vendor 生成并 gitignore 的依赖副本
+│   │   └── sqlc.yaml go.mod go.sum .dockerignore
 │   │
 │   └── web/                     [C] 前端 workspace：.nvmrc / package.json / pnpm-workspace.yaml / pnpm-lock.yaml
 │       ├── admin/               [C] 管理端前端（模板默认端）
-│       │   ├── src/app/         [P] router / providers / layouts
-│       │   ├── src/pages/       [P] 路由级视图
-│       │   ├── src/view/    [P] 用户动作
-│       │   ├── src/shared/      [P] ui / api / lib
+│       │   ├── public/          #   Vite 原样静态资源（favicon/robots）
+│       │   ├── src/             #   Feature-Sliced Design：app → pages → features → entities → shared
+│       │   ├── src/app/         #   FSD App：App.vue、main.ts、styles、layouts、providers、router
+│       │   ├── src/pages/       #   FSD Pages：每页一个 slice（ui/ + index.ts 公共 API）
+│       │   ├── src/features/    #   FSD Features：每域一个 slice（api/model/ui + index.ts）
+│       │   ├── src/entities/    #   FSD Entities：session/account/dictionary/attachment/unit
+│       │   ├── src/shared/      #   FSD Shared：api / ui / lib / locales / generated
 │       │   └── vite.config.ts  tsconfig.json
 │       └── packages/            [C] 前端共享包
-│           ├── api-client/      [C] 契约生成的模型类型与错误类型（P2 填充）
+│           ├── api-client/      [C] 生成模型、错误类型、ApiTransport 与 endpoints 边界
 │           ├── ui-kit/          [C] primitives（Button、cn、styles）
 │           ├── design-system/   [C] _meta/_styles.yaml + _meta/_widgets.yaml → theme.css / design-system.json（make gen-styles）
 │           ├── tsconfig/        [C] 共享 TS 配置
 │           └── eslint-config/   [P] ESLint flat config（P7 接入）
 │
+├── apps/build/                 [C] 唯一 README 跟踪；contracts/artifacts/cache/reports 为忽略的输出分区
 ├── deploys/                     [C] 部署资产：compose.yaml + api/web Dockerfile（构建上下文在 apps 内）
 ├── scripts/                     [C] doctor / check-docs / check-deploys / gen-env / pre-commit / contract / cmd
 └── .github/                     [C] CI（contract/api/web/e2e/docs/self）+ PR 模板
@@ -98,10 +113,19 @@ web-seed/
 | `contracts/` | 唯一真相源 | 写实现细节、散文 |
 | `docs/` | 解释为什么、怎么做 | 与契约冲突 |
 | `apps/api/cmd` | 启动与关闭 | 业务逻辑 |
-| `apps/api/internal/composition` | 选模块、挂路由、聚合 handler | 业务分支、直接访问 DB |
-| `apps/api/internal/modules` | 业务能力 | 依赖 HTTP 契约、跨模块横向 import |
-| `apps/api/internal/plug` | 基础设施 | 依赖业务 |
-| `apps/web/*/src/app` | 应用装配 | 业务规则 |
+| `apps/api/internal/app/admin` | project-layout `/internal/app/<client>`：composition root，构造依赖、注册已实现路由、生命周期 | 业务分支、直接查询业务表 |
+| `apps/api/internal/handler` | 入站适配器：`http/<client>/<domain>.go` 与 `queue/<domain>.go` | 业务规则、直接查询数据库 |
+| `apps/api/internal/service` | 业务层：`<module>/{service,lifecycle,...}.go` 与仓储接口 | import handler/app/data 具体实现 |
+| `apps/api/internal/data` | 出站数据实现：`<module>/postgres*.go`、storage/notifier/sms | 反向定义业务规则 |
+| `apps/api/internal/pkg` | project-layout `/internal/pkg`：共享私有基础设施 | 依赖 service/data/app |
+| `apps/api/scripts` | project-layout `/scripts` 操作脚本目录；本应用集中放数据库资产（schema/migrations/queries） | 把 SQL/迁移散落到 app 根或业务层 |
+| `apps/api/{api,init,tools,third_party,assets}` | project-layout 的协议定义、宿主 init 模板、支撑工具、第三方辅助、仓库资产；当前以 README/示例占位 | 把运行时前端资源/普通 Go 依赖错放进去 |
+| `apps/api/vendor` | `go mod vendor` 生成的应用依赖副本（gitignore，不入索引逐文件） | 手改依赖或提交模块代理时代的依赖副本 |
+| `apps/web/admin/src/app` | FSD App 层：应用壳、路由、布局、全局样式与启动编排 | 业务规则、页面实现 |
+| `apps/web/admin/src/pages` | FSD Pages 层：每页一个 slice，组合 features/entities/shared | 同层跨 slice import、直接 fetch |
+| `apps/web/admin/src/features` | FSD Features 层：用户操作、API 边界与局部 UI | 同层跨 slice import、访问更高层、直接访问 `data.*` |
+| `apps/web/admin/src/entities` | FSD Entities 层：业务实体类型、模型与实体事件 | 同层跨 slice import、访问 features/pages/app |
+| `apps/web/admin/src/shared` | FSD Shared 层：API 传输、通用 UI、lib、locales、生成物 | import 任何业务层（app/pages/features/entities） |
 | `apps/web/packages/ui-kit` | 无业务的基础组件 | 业务组件、请求 |
 
 ---
@@ -175,7 +199,7 @@ make build-web        # apps/web/admin/dist
 | `make gen-db` / `gen-graph` | 分项生成（P2） |
 | `make gen-styles` / `gen-styles-check` | 样式契约 → `theme.css` / `design-system.json` / 样式指南 / 预览；校验生成物 |
 | `make contract-new type=data.tables name=note` | 从 `_meta` 生成契约骨架 |
-| `make contract-check` | 校验契约结构、ID、约束/索引、`used_by`、`owner_module` 写归属、`persistence.queries`（data.tables / data.enums 试点） |
+| `make contract-check` | 校验契约结构、ID、约束/索引、`used_by`、`owner_module` 写归属，以及 `apps` 与契约的双向引用覆盖（无落点或悬空引用即失败） |
 | `make quality-check` | 校验质量策略：覆盖率范围与必测文件（读取 `scripts/quality/quality.yaml`） |
 | `make coverage-api` | API 覆盖率门槛（读取 `scripts/quality/quality.yaml`） |
 | `make contract-compat` | 破坏性变更检测（P5） |

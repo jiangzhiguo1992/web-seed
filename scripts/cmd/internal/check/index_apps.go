@@ -12,9 +12,10 @@ import (
 )
 
 type indexAppsState struct {
-	declared map[string]string // apps 内路径 -> dir/file（按索引结构声明）
-	ignored  map[string]string // apps 内路径 -> ignore
-	fields   []Field           // 来自 _meta/index.yaml 的 nodes.app_props
+	declared map[string]string   // apps 内路径 -> dir/file（按索引结构声明）
+	ignored  map[string]string   // apps 内路径 -> ignore
+	refs     map[string][]string // 契约 ID -> 引用它的、实际存在的实现路径
+	fields   []Field             // 来自 _meta/index.yaml 的 nodes.app_props
 }
 
 // checkIndexApps 校验 apps 树的字段、契约引用、生成/测试证据与文件系统覆盖。
@@ -28,6 +29,7 @@ func (c *Checker) checkIndexApps(raw map[string]any, contracts *indexState, sche
 	st := &indexAppsState{
 		declared: map[string]string{},
 		ignored:  map[string]string{},
+		refs:     map[string][]string{},
 		fields:   fields,
 	}
 	c.walkIndexApps("apps", "apps", raw, st, contracts)
@@ -36,6 +38,7 @@ func (c *Checker) checkIndexApps(raw map[string]any, contracts *indexState, sche
 	}
 	c.checkIndexAppsCoverage(st)
 	c.checkIndexAppsGitIgnore(st)
+	c.checkIndexContractCoverage(st, contracts)
 }
 
 func (c *Checker) walkIndexApps(parentRel, parentDisplay string, raw map[string]any, st *indexAppsState, contracts *indexState) {
@@ -93,6 +96,10 @@ func (c *Checker) walkIndexApps(parentRel, parentDisplay string, raw map[string]
 		c.checkIndexAppContractRefs(props, display, contracts)
 		c.checkIndexRefList(props, "gen", display)
 		c.checkIndexRefList(props, "test", display)
+		declaredContracts := asList(props["contracts"])
+		if (ignore == "git" || ignore == "all") && len(declaredContracts) > 0 {
+			c.rulef("index-apps-tree", "%s: %s (ignore=%s) must not declare contracts", indexRel, display, ignore)
+		}
 
 		shape := "file"
 		if isDir {
@@ -101,18 +108,22 @@ func (c *Checker) walkIndexApps(parentRel, parentDisplay string, raw map[string]
 		st.declared[childRel] = shape
 		st.ignored[childRel] = ignore
 
+		exists := true
 		if !c.skipCodeLayout {
 			// 索引声明必须落地：非 ignore=git/all 的目录/文件必须存在且类型一致；
 			// 反向漏项由 checkIndexAppsCoverage 对真实 apps/ 做全量遍历。
 			info, err := os.Stat(filepath.Join(c.root, filepath.FromSlash(childRel)))
 			switch {
 			case err != nil && os.IsNotExist(err):
+				exists = false
 				if ignore != "git" && ignore != "all" {
 					c.rulef("index-apps-tree", "%s: %s does not exist", indexRel, display)
 				}
 			case err != nil:
+				exists = false
 				c.rulef("schema.load", "%s: stat %s: %v", indexRel, display, err)
 			case info.IsDir() != isDir:
+				exists = false
 				actual, declared := "file", "file"
 				if info.IsDir() {
 					actual = "dir"
@@ -121,6 +132,13 @@ func (c *Checker) walkIndexApps(parentRel, parentDisplay string, raw map[string]
 					declared = "dir"
 				}
 				c.rulef("index-apps-tree", "%s: %s is declared as %s but is %s on disk", indexRel, display, declared, actual)
+			}
+		}
+		if exists && ignore != "git" && ignore != "all" {
+			for _, item := range declaredContracts {
+				if id, _ := item.(string); id != "" {
+					st.refs[id] = append(st.refs[id], childRel)
+				}
 			}
 		}
 
@@ -137,6 +155,62 @@ func (c *Checker) walkIndexApps(parentRel, parentDisplay string, raw map[string]
 			c.walkIndexApps(childRel, display, children, st, contracts)
 		}
 	}
+}
+
+// checkIndexContractCoverage 做反向覆盖对账：应用条目 -> 契约的存在性已在
+// checkIndexAppContractRefs 校验；这里要求每个非 index 契约至少有一个实际存在、
+// 非 git/all 忽略的实现落点。模板可被直接引用，也可经 impl 覆盖的契约叶全部覆盖。
+func (c *Checker) checkIndexContractCoverage(st *indexAppsState, contracts *indexState) {
+	covered := map[string]bool{}
+	for id, paths := range st.refs {
+		if len(paths) > 0 {
+			covered[id] = true
+		}
+	}
+	var missing []string
+	for _, leaf := range contracts.contractLeaves {
+		if leaf.id == "" || leaf.id == "index" {
+			continue
+		}
+		if !covered[leaf.id] {
+			missing = append(missing, leaf.id)
+		}
+	}
+	for _, tpl := range contracts.templates {
+		if tpl.id == "" || tpl.id == "meta.index" {
+			continue
+		}
+		if covered[tpl.id] {
+			continue
+		}
+		if tpl.impl != "" && templateImplCovered(tpl.impl, contracts.contractLeaves, covered) {
+			continue
+		}
+		missing = append(missing, tpl.id)
+	}
+	sort.Strings(missing)
+	for _, id := range missing {
+		c.rulef("index-contract-coverage", "%s: contract %s has no implementation file or directory under apps", indexRel, id)
+	}
+}
+
+// templateImplCovered 判断模板的 impl 所指向的全部契约叶是否都已有实现。
+// impl 为目录时覆盖其下所有叶；没有叶时不能视为“空集已覆盖”。
+func templateImplCovered(impl string, leaves []indexContractLeaf, covered map[string]bool) bool {
+	count := 0
+	for _, leaf := range leaves {
+		if leaf.keyPath != impl && !strings.HasPrefix(leaf.keyPath, impl+".") {
+			continue
+		}
+		if leaf.id == "" || leaf.id == "index" {
+			continue
+		}
+		count++
+		if !covered[leaf.id] {
+			return false
+		}
+	}
+	return count > 0
 }
 
 func (c *Checker) checkIndexAppContractRefs(props map[string]any, where string, contracts *indexState) {

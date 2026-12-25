@@ -463,6 +463,19 @@ func TestIndexCoversCurrentRepository(t *testing.T) {
 	}
 }
 
+func TestIndexAppsDescUsesDoubleQuotes(t *testing.T) {
+	text := mustReadText(t, filepath.Join(repoRoot(t), "contracts/index.yaml"))
+	idx := strings.Index(text, "\napps:\n")
+	if idx < 0 {
+		t.Fatal("contracts/index.yaml has no apps section")
+	}
+	for i, line := range strings.Split(text[idx:], "\n") {
+		if strings.Contains(line, "desc:") && !strings.Contains(line, `desc: "`) {
+			t.Fatalf("apps desc must use double quotes at apps section line %d: %s", i+1, line)
+		}
+	}
+}
+
 func TestMetaDoNotCoverage(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/_meta/a.yaml", "id: meta.a\ndo_not:\n  - \"[设计] a 的禁止项\"\n")
@@ -705,6 +718,12 @@ func TestIndexAppsFieldRules(t *testing.T) {
 			want: `not in enum [none git ai all]`,
 		},
 		{
+			name: "invalid extension",
+			old:  `a.txt: { desc: "A 文件", kind: infra, ignore: none }`,
+			new:  `a.txt: { desc: "A 文件", kind: infra, ignore: none, extension: weird }`,
+			want: `not in enum [none file directory module client slice]`,
+		},
+		{
 			name: "contract kind requires contracts and gen",
 			old:  `b.go: { desc: "B 文件", kind: contract, ignore: none, contracts: [ "index" ], gen: [ "make gen-x" ], test: [ "scripts/cmd/internal/check/x_test.go" ] }`,
 			new:  `b.go: { desc: "B 文件", kind: contract, ignore: none }`,
@@ -759,6 +778,69 @@ func TestIndexAppsFieldRules(t *testing.T) {
 	}
 }
 
+func writeContractCoverageFixture(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/_meta/x.yaml", "id: meta.x\n")
+	writeFixtureFile(t, root, "contracts/x/a.yaml", "id: x.a\n")
+	writeFixtureFile(t, root, "apps/a.txt", "a\n")
+	writeIndexFixture(t, root, indexBaseContract+`  _meta:
+    $desc: "模板"
+    index: { id: meta.index, desc: "索引模板", impl: index }
+    x: { id: meta.x, desc: "X 模板", impl: x.a }
+  x:
+    $desc: "X 契约组"
+    a: { id: x.a, desc: "X 契约", meta: meta.x }
+`, `  a.txt: { desc: "A 实现", kind: infra, ignore: none }
+`)
+	return root
+}
+
+func TestIndexContractCoverageRequiresAppsImplementation(t *testing.T) {
+	root := writeContractCoverageFixture(t)
+	c := &Checker{root: root}
+	c.checkIndex()
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[index-contract-coverage]") || !strings.Contains(got, "contract x.a has no implementation") {
+		t.Fatalf("missing contract coverage error: %s", got)
+	}
+
+	body := mustReadText(t, filepath.Join(root, "contracts/index.yaml"))
+	body = strings.Replace(
+		body,
+		`a.txt: { desc: "A 实现", kind: infra, ignore: none }`,
+		`a.txt: { desc: "A 实现", kind: infra, ignore: none, contracts: [x.a] }`,
+		1,
+	)
+	writeFixtureFile(t, root, "contracts/index.yaml", body)
+	c = &Checker{root: root}
+	c.checkIndex()
+	if len(c.errs) != 0 {
+		t.Fatalf("contract coverage should pass once a real app node references x.a: %v", c.errs)
+	}
+}
+
+func TestIndexRejectsIgnoredImplementationAsCoverage(t *testing.T) {
+	root := writeContractCoverageFixture(t)
+	body := mustReadText(t, filepath.Join(root, "contracts/index.yaml"))
+	body = strings.Replace(
+		body,
+		`a.txt: { desc: "A 实现", kind: infra, ignore: none }`,
+		`a.txt: { desc: "A 实现", kind: infra, ignore: all, contracts: [x.a] }`,
+		1,
+	)
+	writeFixtureFile(t, root, "contracts/index.yaml", body)
+	c := &Checker{root: root}
+	c.checkIndex()
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "must not declare contracts") {
+		t.Fatalf("ignored app entry must not declare contracts: %s", got)
+	}
+	if !strings.Contains(got, "[index-contract-coverage]") || !strings.Contains(got, "contract x.a has no implementation") {
+		t.Fatalf("ignored app entry must not count as implementation coverage: %s", got)
+	}
+}
+
 func mustReadText(t *testing.T, path string) string {
 	t.Helper()
 	b, err := os.ReadFile(path)
@@ -784,5 +866,37 @@ func TestLegacyArchitectureContractRemoved(t *testing.T) {
 		if strings.Contains(index, needle) {
 			t.Fatalf("contracts/index.yaml still references %q", needle)
 		}
+	}
+}
+
+func TestAPILayoutFollowsProjectLayout(t *testing.T) {
+	root := repoRoot(t)
+	for _, rel := range []string{"api", "init", "scripts", "tools", "third_party", "assets"} {
+		info, err := os.Stat(filepath.Join(root, "apps", "api", rel))
+		if err != nil || !info.IsDir() {
+			t.Fatalf("apps/api/%s must be a directory: %v", rel, err)
+		}
+	}
+	for _, rel := range []string{
+		"api/README.md",
+		"init/README.md",
+		"init/systemd/admin.service.example",
+		"scripts/README.md",
+		"scripts/schema.sql",
+		"scripts/migrations/0001_baseline.sql",
+		"tools/README.md",
+		"third_party/README.md",
+		"assets/README.md",
+	} {
+		if _, err := os.Stat(filepath.Join(root, "apps", "api", rel)); err != nil {
+			t.Fatalf("apps/api/%s must exist: %v", rel, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(root, "apps", "api", "db")); !os.IsNotExist(err) {
+		t.Fatalf("apps/api/db must be renamed to scripts: %v", err)
+	}
+	ignore := mustReadText(t, filepath.Join(root, ".gitignore"))
+	if !strings.Contains(ignore, "/apps/api/vendor/") {
+		t.Fatal(".gitignore must ignore generated apps/api/vendor/")
 	}
 }

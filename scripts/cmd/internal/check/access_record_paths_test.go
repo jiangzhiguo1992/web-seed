@@ -94,7 +94,7 @@ func TestAuditRecordFieldsProjectedToGeneratedModelAndSQL(t *testing.T) {
 	storage, _ := asMap(doc["records"])
 	records := c.parseAccessRecords("contracts/plug/access.yaml", storage)
 	model := string(mustRead(t, filepath.Join(root, "apps/api/internal/generated/model/model_gen.go")))
-	sqlFiles := []string{"apps/api/schema.sql", "apps/api/migrations/0001_baseline.sql"}
+	sqlFiles := []string{"apps/api/scripts/schema.sql", "apps/api/scripts/migrations/0001_baseline.sql"}
 	for _, side := range accessRecordSideOrder {
 		fields := accessRecordFieldSet(records[side])
 		typeName := "AuditBackendLog"

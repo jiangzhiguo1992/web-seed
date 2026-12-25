@@ -26,8 +26,8 @@ __debug_bin*
 apps/api/bin/
 apps/api/tmp/
 
-# 依赖目录（需要 vendor 时删除下一行注释）
-# vendor/
+# 依赖目录（go mod vendor 产物；本项目使用 Go Modules + 代理，不提交 vendor 副本）
+/apps/api/vendor/
 
 # Go workspace
 go.work
@@ -97,5 +97,6 @@ temp/
 .gocache/
 .playwright-mcp/
 
-# 构建产物（契约投影物等）
-/apps/build/
+# 构建产物（契约投影物等）：仅保留 apps/build 的布局说明
+/apps/build/*
+!/apps/build/README.md

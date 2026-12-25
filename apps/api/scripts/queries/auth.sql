@@ -1,0 +1,2 @@
+-- data.queries.auth 的 sqlc 查询文件（输入/输出形状以 contracts/data/queries/auth.yaml 为准）。
+-- 当前为契约落点占位：补全 query 后由 sqlc 生成 internal/generated/db，禁止手改生成物。

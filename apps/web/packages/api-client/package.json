@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "test:unit": "node --experimental-strip-types --test src/error.test.mjs",
+    "test:unit": "node --experimental-strip-types --test src/error.test.mjs src/transport.test.mjs",
     "typecheck": "tsc --noEmit"
   }
 }
