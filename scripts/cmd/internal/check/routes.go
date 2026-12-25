@@ -109,3 +109,14 @@ func duplicatePathParams(path string) []string {
 	}
 	return out
 }
+
+// routePathParams 返回路由路径中声明的 :param 名称集合。
+func routePathParams(path string) map[string]bool {
+	out := map[string]bool{}
+	for _, segment := range strings.Split(strings.Trim(path, "/"), "/") {
+		if strings.HasPrefix(segment, ":") && len(segment) > 1 {
+			out[strings.TrimPrefix(segment, ":")] = true
+		}
+	}
+	return out
+}

@@ -362,8 +362,25 @@ func (c *Checker) checkFlowStepIO(where string, operation map[string]any, paramT
 		for _, in := range step.Input {
 			inputIDs[in.ID] = true
 		}
+		protocolMissing := map[string]bool{}
+		if op.ExposedInputs != nil {
+			for _, missing := range c.missingRequiredProtocolInputs(op, inputIDs) {
+				protocolMissing[missing] = true
+			}
+		}
+		reportedMissing := map[string]bool{}
 		for _, missing := range c.missingRequiredFlowInputs(op.Service, inputIDs) {
+			if protocolMissing[missing] {
+				continue // 同一缺失输入由更具体的 flow-step-protocol 报一次
+			}
+			reportedMissing[missing] = true
 			c.rulef("flow-step-io", "%s.steps.%s: missing required service input %s", where, step.ID, missing)
+		}
+		for _, missing := range c.missingRequiredOptionalObjectInputs(op.Service, inputIDs) {
+			if protocolMissing[missing] || reportedMissing[missing] {
+				continue
+			}
+			c.rulef("flow-step-io", "%s.steps.%s: missing required service input %s in partially supplied optional object", where, step.ID, missing)
 		}
 		for _, out := range step.Output {
 			ret, ok := c.methodReturns[op.Service][out.ID]
@@ -469,48 +486,109 @@ func (c *Checker) serviceClosure(apis map[string]bool) map[string]bool {
 	return out
 }
 
+// missingRequiredParamInputs 返回一个 service 参数尚未被 step input 覆盖的输入名。
+// 顶层参数可整体传入；对象参数也可用全部必填字段覆盖。对象字段全可选时，
+// 必须传整体参数或至少一个直接字段，否则无法构造非空对象。
+func (c *Checker) missingRequiredParamInputs(service, param string, declared map[string]bool) []string {
+	if declared[param] {
+		return nil
+	}
+	decl := c.serviceParamDecls[service][param]
+	def := c.methodTypeDefs[strings.TrimPrefix(normalizeContractType(decl), "*")]
+	if decl == "" || def == nil {
+		return []string{param}
+	}
+	properties := asList(def["properties"])
+	if len(properties) == 0 {
+		return []string{param}
+	}
+	var requiredFields, allFields []string
+	for _, raw := range properties {
+		prop, _ := asMap(raw)
+		required, _ := prop["required"].(bool)
+		field, _ := prop["id"].(string)
+		if field == "" {
+			continue
+		}
+		name := contractspec.LowerCamel(field)
+		allFields = append(allFields, name)
+		if required {
+			requiredFields = append(requiredFields, name)
+		}
+	}
+	if len(requiredFields) > 0 {
+		var missing []string
+		for _, field := range requiredFields {
+			if !declared[field] {
+				missing = append(missing, field)
+			}
+		}
+		return missing
+	}
+	for _, field := range allFields {
+		if declared[field] {
+			return nil
+		}
+	}
+	return []string{param}
+}
+
 // missingRequiredFlowInputs 返回 service 必填参数中尚未被 step input 覆盖的名字。
-// 对象参数既允许整体传入参数名，也允许传入全部必填字段。
 func (c *Checker) missingRequiredFlowInputs(service string, have map[string]bool) []string {
+	seen := map[string]bool{}
 	var missing []string
 	for name := range c.serviceRequiredParams[service] {
-		if have[name] {
+		for _, item := range c.missingRequiredParamInputs(service, name, have) {
+			if !seen[item] {
+				seen[item] = true
+				missing = append(missing, item)
+			}
+		}
+	}
+	sort.Strings(missing)
+	return missing
+}
+
+// missingRequiredOptionalObjectInputs 返回可选对象参数被部分提供时缺失的必填字段。
+// 可选参数整体省略是合法的；但 flow step 一旦通过某个直接字段构造该对象，
+// 非空对象就必须包含其全部 required 字段。全可选字段的对象只要出现任一字段即可。
+func (c *Checker) missingRequiredOptionalObjectInputs(service string, declared map[string]bool) []string {
+	seen := map[string]bool{}
+	var missing []string
+	for name := range c.serviceParamDecls[service] {
+		if c.serviceRequiredParams[service][name] {
 			continue
 		}
 		decl := c.serviceParamDecls[service][name]
 		def := c.methodTypeDefs[strings.TrimPrefix(normalizeContractType(decl), "*")]
 		if def == nil {
-			missing = append(missing, name)
 			continue
 		}
-		properties := asList(def["properties"])
-		if len(properties) == 0 {
-			missing = append(missing, name)
+		props := asList(def["properties"])
+		if len(props) == 0 {
 			continue
 		}
-		var fields []string
-		for _, raw := range properties {
-			prop, _ := asMap(raw)
-			required, _ := prop["required"].(bool)
-			field, _ := prop["id"].(string)
-			if field != "" && required {
-				fields = append(fields, field)
+		hasMember := declared[name]
+		if !hasMember {
+			for _, raw := range props {
+				prop, _ := asMap(raw)
+				if declared[contractspec.LowerCamel(stringValue(prop["id"]))] {
+					hasMember = true
+					break
+				}
 			}
 		}
-		if len(fields) == 0 {
+		if !hasMember {
 			continue
 		}
-		covered := true
-		for _, field := range fields {
-			if !have[contractspec.LowerCamel(field)] {
-				covered = false
-				missing = append(missing, contractspec.LowerCamel(field))
+		for _, item := range c.missingRequiredParamInputs(service, name, declared) {
+			if item != "" && !seen[item] {
+				seen[item] = true
+				missing = append(missing, item)
 			}
-		}
-		if covered {
-			continue
 		}
 	}
+	sort.Strings(missing)
 	return missing
 }
 

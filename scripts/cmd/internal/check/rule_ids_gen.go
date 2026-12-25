@@ -210,8 +210,6 @@ var knownRuleIDs = map[string]bool{
 	"physical-name-unique":        true,
 	"physical-primary-key":        true,
 	"popup-structure":             true,
-	"quality-ci":                  true,
-	"quality-refs":                true,
 	"query-archive-read-coverage": true,
 	"query-archive-ref":           true,
 	"query-archive-used-by":       true,

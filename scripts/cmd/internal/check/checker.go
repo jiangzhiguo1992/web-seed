@@ -316,7 +316,6 @@ func (c *Checker) run() {
 	c.checkRules(storageSchema)
 	c.checkBiz()
 	c.checkViewRoutes()
-	c.checkQuality()
 	c.checkLogFields()
 	c.checkArchitecture()
 	c.checkI18n()

@@ -29,10 +29,180 @@ type httpOpInfo struct {
 	Codes         map[string]bool
 	UsedBy        []string
 	Query         map[string]bool
-	RequiredQuery map[string]bool
 	ResponseTypes map[int]string
 	OwnerClient   string
 	StatusErrors  map[int]map[string]bool
+	// ExposedInputs 是 protocol request 实际映射到的 service 输入名（顶层参数名与对象直接字段的 lowerCamel 名）。
+	// nil 表示 normalization 失败或旧夹具，调用方应回退到 query/service 名称的弱校验。
+	ExposedInputs map[string]bool
+	// RequiredInputs 是从归一化 HTTP request 的必填 path/query/header 与 body 推导出的
+	// service 输入要求；按 flow step 的输入命名展开，供协议必填覆盖校验使用。
+	RequiredInputs []httpRequiredInput
+}
+
+// httpRequiredInput 是一条协议必填输入要求：Field 非空表示必须提供该对象字段；
+// Field 为空表示必须提供 Param 顶层参数（对象参数允许用其必填字段覆盖，规则见 missingRequiredProtocolInputs）。
+type httpRequiredInput struct {
+	Param string
+	Field string
+}
+
+// httpServiceTarget 从完整 service 参数引用中拆出顶层参数 root 与可选直接字段 field。
+func httpServiceTarget(to string) (root, field string, ok bool) {
+	const marker = ".params."
+	idx := strings.Index(to, marker)
+	if idx < 0 {
+		return "", "", false
+	}
+	rest := to[idx+len(marker):]
+	if rest == "" {
+		return "", "", false
+	}
+	parts := strings.Split(rest, ".")
+	if parts[0] == "" {
+		return "", "", false
+	}
+	if len(parts) == 1 {
+		return parts[0], "", true
+	}
+	return parts[0], parts[1], true
+}
+
+// httpServiceFieldName 把 service schema 属性 id 解析成 flow step 使用的直接字段名。
+func (c *Checker) httpServiceFieldName(serviceID, root, field string) (string, bool) {
+	decl := c.serviceParamDecls[serviceID][root]
+	if decl == "" {
+		return "", false
+	}
+	def := c.methodTypeDefs[strings.TrimPrefix(normalizeContractType(decl), "*")]
+	if def == nil {
+		return "", false
+	}
+	for _, raw := range asList(def["properties"]) {
+		prop, _ := asMap(raw)
+		id := stringValue(prop["id"])
+		if id == field || contractspec.LowerCamel(id) == field {
+			name := contractspec.LowerCamel(id)
+			return name, name != ""
+		}
+	}
+	return "", false
+}
+
+// addHTTPExposedInput 把一条 HTTP 映射的 "to" 目标展开成 flow step 可用的输入名。
+// 顶层参数映射暴露该参数；对象参数整体映射时同时暴露其直接字段的 lowerCamel 名。
+func (c *Checker) addHTTPExposedInput(out map[string]bool, serviceID, to string) {
+	root, field, ok := httpServiceTarget(to)
+	if !ok {
+		return
+	}
+	if field == "" {
+		// 整个顶层参数被映射：可以传顶层参数，也可以传对象直接字段。
+		out[root] = true
+		decl := c.serviceParamDecls[serviceID][root]
+		if decl == "" {
+			return
+		}
+		def := c.methodTypeDefs[strings.TrimPrefix(normalizeContractType(decl), "*")]
+		if def == nil {
+			return
+		}
+		for _, raw := range asList(def["properties"]) {
+			prop, _ := asMap(raw)
+			if name := contractspec.LowerCamel(stringValue(prop["id"])); name != "" {
+				out[name] = true
+			}
+		}
+		return
+	}
+	// 映射到对象字段时只暴露该字段，不把整个对象当作已接线。
+	if name, ok := c.httpServiceFieldName(serviceID, root, field); ok {
+		out[name] = true
+	}
+}
+
+// httpRequiredInputsForTarget 把一条要求覆盖的 service 参数映射展开成必填输入要求。
+func (c *Checker) httpRequiredInputsForTarget(serviceID, to string) []httpRequiredInput {
+	root, field, ok := httpServiceTarget(to)
+	if !ok {
+		return nil
+	}
+	if field == "" {
+		return []httpRequiredInput{{Param: root}}
+	}
+	name, ok := c.httpServiceFieldName(serviceID, root, field)
+	if !ok {
+		name = contractspec.LowerCamel(field)
+	}
+	return []httpRequiredInput{{Param: root, Field: name}}
+}
+
+// httpRequiredInputs 从归一化 HTTP operation 推导必填协议参数覆盖要求：
+// path/query/header 中 required=true 且有 to 映射的输入，以及 required=true 的 request body 映射。
+func (c *Checker) httpRequiredInputs(serviceID string, rawParams, rawParameters, rawRequestBody any) []httpRequiredInput {
+	svcParams, _ := asMap(rawParams)
+	bySection := map[string]map[string]string{}
+	for _, section := range []string{"path", "query", "header"} {
+		for _, raw := range asList(svcParams[section]) {
+			mapping, _ := asMap(raw)
+			from, to := stringValue(mapping["from"]), stringValue(mapping["to"])
+			if from == "" || to == "" {
+				continue
+			}
+			if bySection[section] == nil {
+				bySection[section] = map[string]string{}
+			}
+			bySection[section][from] = to
+		}
+	}
+	seen := map[string]bool{}
+	var out []httpRequiredInput
+	add := func(to string) {
+		for _, req := range c.httpRequiredInputsForTarget(serviceID, to) {
+			key := req.Param + "\x00" + req.Field
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			out = append(out, req)
+		}
+	}
+	for _, raw := range asList(rawParameters) {
+		param, _ := asMap(raw)
+		if !boolValue(param["required"]) {
+			continue
+		}
+		section, name := stringValue(param["in"]), stringValue(param["name"])
+		if to := bySection[section][name]; to != "" {
+			add(to)
+		}
+	}
+	body, _ := asMap(rawRequestBody)
+	if body != nil && boolValue(body["required"]) {
+		if to := stringValue(svcParams["body"]); to != "" {
+			add(to)
+		}
+	}
+	return out
+}
+
+// httpExposedServiceInputs 从归一化后的 x-service-params 推导 request 真正接线的 service 输入名集合。
+func (c *Checker) httpExposedServiceInputs(serviceID string, raw any) map[string]bool {
+	out := map[string]bool{}
+	params, ok := asMap(raw)
+	if !ok || serviceID == "" {
+		return out
+	}
+	for _, section := range []string{"path", "query", "header"} {
+		for _, rawMapping := range asList(params[section]) {
+			mapping, _ := asMap(rawMapping)
+			c.addHTTPExposedInput(out, serviceID, stringValue(mapping["to"]))
+		}
+	}
+	if to := stringValue(params["body"]); to != "" {
+		c.addHTTPExposedInput(out, serviceID, to)
+	}
+	return out
 }
 
 // httpPolicy 是 plug/protocol/http/*.yaml 中与 HTTP 绑定相关的硬约束。
@@ -153,7 +323,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 			}
 			for _, op := range rawOps {
 				c.markSeenRoute(seenRoutes, op.Client, op.Version, op.Business, op.Method)
-				c.httpOps[op.ID] = httpOpInfo{FileID: fileID, Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses, Query: op.Query, RequiredQuery: op.RequiredQuery, ResponseTypes: op.ResponseTypes, OwnerClient: fileOwnerClient}
+				c.httpOps[op.ID] = httpOpInfo{FileID: fileID, Path: op.Path, Method: op.Method, Service: op.Service, Statuses: op.Statuses, Query: op.Query, ResponseTypes: op.ResponseTypes, OwnerClient: fileOwnerClient}
 				for _, full := range op.UsedCodes {
 					c.httpUsedCodes[full] = true
 				}
@@ -366,16 +536,13 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				if serviceID != "" {
 					referencedServices[serviceID] = true
 				}
-				info := httpOpInfo{FileID: fileID, Path: path, Method: method, Service: serviceID, Statuses: map[int]bool{}, Codes: map[string]bool{}, UsedBy: append([]string{}, meta.UsedBy...), Query: map[string]bool{}, RequiredQuery: map[string]bool{}, ResponseTypes: map[int]string{}, OwnerClient: ownerClient, StatusErrors: map[int]map[string]bool{}}
+				info := httpOpInfo{FileID: fileID, Path: path, Method: method, Service: serviceID, Statuses: map[int]bool{}, Codes: map[string]bool{}, UsedBy: append([]string{}, meta.UsedBy...), Query: map[string]bool{}, ResponseTypes: map[int]string{}, OwnerClient: ownerClient, StatusErrors: map[int]map[string]bool{}}
 				if hasRaw {
 					if len(raw.ResponseTypes) > 0 {
 						info.ResponseTypes = raw.ResponseTypes
 					}
 					for name := range raw.Query {
 						info.Query[name] = true
-					}
-					for name := range raw.RequiredQuery {
-						info.RequiredQuery[name] = true
 					}
 				}
 				for _, rawParam := range asList(op["parameters"]) {
@@ -388,9 +555,6 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 						continue
 					}
 					info.Query[name] = true
-					if required, _ := param["required"].(bool); required {
-						info.RequiredQuery[name] = true
-					}
 				}
 				for status, rawResp := range responses {
 					if n, err := strconv.Atoi(status); err == nil {
@@ -436,6 +600,12 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 				if fileStability == "deprecated" || deprecatedOp {
 					for _, n := range policy.Deprecated {
 						info.Statuses[n] = true
+					}
+				}
+				if serviceID != "" {
+					if params, ok := asMap(op["x-service-params"]); ok {
+						info.ExposedInputs = c.httpExposedServiceInputs(serviceID, params)
+						info.RequiredInputs = c.httpRequiredInputs(serviceID, params, op["parameters"], op["requestBody"])
 					}
 				}
 				if contractID != "" {
@@ -579,7 +749,6 @@ type rawHTTPOperation struct {
 	Deprecated    bool
 	Statuses      map[int]bool
 	Query         map[string]bool
-	RequiredQuery map[string]bool
 	ResponseTypes map[int]string
 	UsedCodes     []string
 }
@@ -598,7 +767,6 @@ func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authReq
 		service, _ := op["service"].(string)
 		opDeprecated, _ := op["deprecated"].(bool)
 		query := map[string]bool{}
-		requiredQuery := map[string]bool{}
 		if request, ok := asMap(op["request"]); ok {
 			for _, rawQuery := range asList(request["query"]) {
 				param, _ := asMap(rawQuery)
@@ -607,9 +775,6 @@ func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authReq
 					continue
 				}
 				query[name] = true
-				if required, _ := param["required"].(bool); required {
-					requiredQuery[name] = true
-				}
 			}
 		}
 		statuses := map[int]bool{}
@@ -668,7 +833,6 @@ func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authReq
 			Deprecated:    opDeprecated,
 			Statuses:      statuses,
 			Query:         query,
-			RequiredQuery: requiredQuery,
 			ResponseTypes: responseTypes,
 			UsedCodes:     usedCodes,
 		})

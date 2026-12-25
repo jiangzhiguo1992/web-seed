@@ -18,8 +18,6 @@ var ConfigDefaults = map[string]ConfigDefault{
 	"backend.operations.backup.postgres.rpo_minutes":                  {Value: "60", Min: "1"},
 	"backend.operations.backup.postgres.rto_minutes":                  {Value: "240", Min: "1"},
 	"backend.operations.backup.postgres.schedule":                     {Value: "0 2 * * *"},
-	"backend.operations.quality.coverage_api_line":                    {Value: "70", Min: "0", Max: "100"},
-	"backend.operations.quality.coverage_web_line":                    {Value: "60", Min: "0", Max: "100"},
 	"backend.protocols.http.cors.allow_credentials":                   {Value: "false"},
 	"backend.protocols.http.cors.allowed_methods":                     {Value: "[\"GET\",\"POST\",\"PUT\",\"DELETE\",\"OPTIONS\"]"},
 	"backend.protocols.http.cors.max_age_seconds":                     {Value: "600", Min: "0"},

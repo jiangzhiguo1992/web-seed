@@ -24,24 +24,6 @@ func TestMonitoringContractDeferred(t *testing.T) {
 	}
 }
 
-func TestQualityBaseURLSource(t *testing.T) {
-	root := t.TempDir()
-	writeFixtureFile(t, root, "contracts/index.yaml", "entries:\n  - { id: plug.env }\n")
-	body := "e2e:\n  tool: playwright\n  base_url_source: plug.env\ngates: []\nmust_test: []\n"
-	writeFixtureFile(t, root, "contracts/plug/quality.yaml", body)
-	c := &Checker{root: root}
-	c.checkQuality()
-	if len(c.errs) != 0 {
-		t.Fatalf("valid base_url_source rejected: %v", c.errs)
-	}
-	writeFixtureFile(t, root, "contracts/plug/quality.yaml", strings.Replace(body, "plug.env", "plug.missing", 1))
-	c = &Checker{root: root}
-	c.checkQuality()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "e2e.base_url_source references unknown contract") {
-		t.Fatalf("unknown base_url_source not reported: %v", c.errs)
-	}
-}
-
 func TestProjectContractRemoved(t *testing.T) {
 	root := repoRoot(t)
 	for _, rel := range []string{
@@ -69,10 +51,6 @@ func TestPlugMetaRejectsUnknownNestedField(t *testing.T) {
 		typ, rel string
 		mutate   func(map[string]any)
 	}{
-		{"plug.quality", "contracts/plug/quality.yaml", func(doc map[string]any) {
-			coverage, _ := asMap(doc["coverage"])
-			coverage["bogus"] = true
-		}},
 		{"plug.logs", "contracts/plug/logs.yaml", func(doc map[string]any) {
 			fields, _ := asMap(doc["fields"])
 			queries := asList(fields["queries"])
@@ -112,43 +90,6 @@ func TestPlugMetaRejectsUnknownNestedField(t *testing.T) {
 				t.Fatalf("unknown nested field was accepted: %v", c.errs)
 			}
 		})
-	}
-}
-
-func TestQualityCoverageAndMustTest(t *testing.T) {
-	root := t.TempDir()
-	writeFixtureFile(t, root, "apps/api/.keep", "")
-	writeFixtureFile(t, root, "apps/web/admin/.keep", "")
-	writeFixtureFile(t, root, "contracts/index.yaml", "entries: []\n")
-	writeFixtureFile(t, root, "contracts/plug/configs.yaml", `backend:
-  operations.quality:
-    - { id: coverage_api_line, kind: integer, default: 70, description: "x", applies_to: [ plug.quality ] , persist: public }
-    - { id: coverage_web_line, kind: integer, default: 60, description: "x", applies_to: [ plug.quality ] , persist: public }
-`)
-	writeFixtureFile(t, root, "contracts/plug/quality.yaml", `coverage:
-  api: { packages: [internal/missing] }
-  web: { packages: [src/missing] }
-  exclude: []
-must_test:
-  - { id: required_missing, why: "x", where: apps/api/missing_test.go, status: required }
-  - { id: planned_missing, why: "x", where: apps/api/planned_test.go, status: planned }
-e2e: { tool: playwright, base_url_source: plug.foo }
-gates: []
-`)
-	c := &Checker{root: root}
-	c.checkQuality()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{
-		"coverage.api.packages internal/missing does not exist",
-		"coverage.web.packages src/missing does not exist",
-		"must_test[0] where apps/api/missing_test.go does not match any file",
-	} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in %v", want, c.errs)
-		}
-	}
-	if strings.Contains(got, "planned_missing") {
-		t.Fatalf("planned test reported: %v", c.errs)
 	}
 }
 

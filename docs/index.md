@@ -34,6 +34,7 @@
 | 查 / 改页面 widget 使用 | `contract-change` | `view/README.md`、`view/widgets.yaml`、`view/pages/*.yaml`、`_meta/_widgets.yaml` |
 | 改样式 / 基础值 / 语义颜色 / 品牌配色 / 组件视觉 | `design-styles` | `_meta/_styles.yaml`、`_meta/_widgets.yaml`、`view.pages.yaml`（控件枚举） |
 | 改平台约定（错误码 / 权限 / 配置） | `contract-change` | `plug/README.md`、对应文件 |
+| 改测试策略 / 质量门槛 | — | `docs/guides/testing.md`、`scripts/quality/quality.yaml` |
 | 改文件/目录树 / 目录增长 / 依赖与导入约束 | `contract-change` | `plug/README.md`（架构契约模型）、`plug/architecture.yaml`、`_meta/plug.architecture.yaml` |
 | 升级工具链 / 宿主工具 / 镜像 / 服务引擎 / 规范 / 依赖库版本 | `contract-change` | `plug/versions.yaml`、`_meta/plug.versions.yaml` |
 
@@ -56,6 +57,7 @@ playbook 未覆盖的任务：**先写 playbook，再动手**。这是硬规则�
 | 路径 | 内容 | 何时读 |
 |---|---|---|
 | `docs/guides/architecture.md` | 架构、生成链、实施进度、一致性机制 | 每次任务开始 |
+| `docs/guides/testing.md` | 测试入口、质量策略与机器门槛 | 改测试或质量策略时 |
 | `contracts/index.yaml` | 契约地图（摘要级） | 定位契约时 |
 | `contracts/_meta/README.md` | 契约字段规范总入口：全部契约类型、`contract-new` / `contract-check` | 写 / 改契约前 |
 | `contracts/_meta/<type>.yaml` | 该类型每个字段的语义、生成行为、AI 易错点 | 写 / 改该类型契约前 |

@@ -261,3 +261,16 @@ func viewBindCoversParams(params []any, boundValues []viewBindValue) bool {
 	}
 	return true
 }
+
+// viewValueReferencesPath 判断全限定值引用是否等于 target 或沿字段/数组下标继续深入。
+// 只做字符串边界匹配，不解析类型；存在性由调用方的类型解析负责。
+func viewValueReferencesPath(value, target string) bool {
+	if value == target {
+		return true
+	}
+	if !strings.HasPrefix(value, target) {
+		return false
+	}
+	rest := value[len(target):]
+	return strings.HasPrefix(rest, ".") || strings.HasPrefix(rest, "[")
+}

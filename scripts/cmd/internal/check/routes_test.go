@@ -175,53 +175,6 @@ func TestEnvironmentShape(t *testing.T) {
 	}
 }
 
-func TestQualityRefs(t *testing.T) {
-	root := t.TempDir()
-	writeFixtureFile(t, root, "contracts/plug/quality.yaml", `schema_version: 1
-id: plug.quality
-summary: "x"
-stability: draft
-do_not: []
-coverage: {}
-must_test:
-  - { id: x }
-  - { id: x }
-e2e:
-  tool: playwright
-  base_url_source: plug.env
-forbidden: [x]
-gates:
-  - { name: x, command: "make missing-target", blocking: true }
-`)
-	writeFixtureFile(t, root, "Makefile", "present:\n\ttrue\n")
-	c := &Checker{root: root}
-	c.checkQuality()
-	got := strings.Join(c.errs, "\n")
-	for _, want := range []string{"missing-target", "duplicate id", "[quality-refs]"} {
-		if !strings.Contains(got, want) {
-			t.Fatalf("missing %q in:\n%s", want, got)
-		}
-	}
-
-	writeFixtureFile(t, root, "contracts/plug/quality.yaml", `schema_version: 1
-id: plug.quality
-summary: "x"
-stability: draft
-do_not: []
-coverage: {}
-must_test: [ { id: x } ]
-e2e: { tool: playwright, base_url_source: plug.env }
-forbidden: [x]
-gates:
-  - { name: x, command: "make present", blocking: false }
-`)
-	c.errs = nil
-	c.checkQuality()
-	if !strings.Contains(strings.Join(c.errs, "\n"), "at least one blocking gate") {
-		t.Fatalf("missing blocking gate not reported: %v", c.errs)
-	}
-}
-
 func TestIframeRoutesShareClientRouteUniqueness(t *testing.T) {
 	root := t.TempDir()
 	writeTestPageContract(t, root, "view.pages.account_list", "account_list", "plug.registry.clients.admin")

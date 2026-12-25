@@ -9,6 +9,9 @@ changed="$(git diff --cached --name-only)"
 if grep -qE '^(contracts/.*\.yaml|scripts/cmd/.*\.go|scripts/cmd/go\.(mod|sum)|scripts/contract/.*\.sh|scripts/check-deploys\.sh|Makefile|apps/.*|deploys/.*|\.github/workflows/.*)$' <<<"$changed"; then
   make contract-check
 fi
+if grep -qE '^(scripts/quality/.*|scripts/cmd/quality_check/.*\.go|scripts/cmd/coverage_check/.*\.go|scripts/cmd/internal/qualityconfig/.*\.go|apps/.*|Makefile)$' <<<"$changed"; then
+  make quality-check
+fi
 if grep -qE '^scripts/cmd/(.*\.go|go\.(mod|sum))$' <<<"$changed"; then
   make lint-tools
 fi

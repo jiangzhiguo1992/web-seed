@@ -847,10 +847,12 @@ func TestViewIframeOutStaysCurrentContainerAndUsesReturns(t *testing.T) {
 		}
 		step := parseViewStep(map[string]any{
 			"id": "close", "kind": "views",
+			"input":  []any{map[string]any{"id": "story", "value": "params.story"}},
 			"output": []any{map[string]any{"id": "story", "type": "_types.basics.string", "nullable": false}},
 			"views":  map[string]any{"kind": "iframe_out", "target": "view.iframes.attachment_guide"},
 		})
-		c.checkViewView(fd, map[string]any{"params": []any{}}, "closeGuide", "test", step, nil)
+		action := map[string]any{"params": []any{map[string]any{"id": "story", "type": "_types.basics.string", "nullable": false}}}
+		c.checkViewView(fd, action, "closeGuide", "test", step, nil)
 		if got := strings.Join(c.errs, "\n"); got != "" {
 			t.Fatalf("iframe_out output matching declared returns failed:\n%s", got)
 		}
@@ -894,11 +896,18 @@ func TestViewPageOutOutputTypeAndRequiredReturns(t *testing.T) {
 			if fd == nil {
 				t.Fatal("dictionary_create contract missing")
 			}
+			inputs, actionParams := []any{}, []any{}
+			for _, raw := range tc.output {
+				out, _ := asMap(raw)
+				id, typ := stringValue(out["id"]), stringValue(out["type"])
+				inputs = append(inputs, map[string]any{"id": id, "value": "params." + id})
+				actionParams = append(actionParams, map[string]any{"id": id, "type": typ, "nullable": false})
+			}
 			step := parseViewStep(map[string]any{
-				"id": "close", "kind": "views", "output": tc.output,
+				"id": "close", "kind": "views", "input": inputs, "output": tc.output,
 				"views": map[string]any{"kind": "page_out", "target": "view.pages.dictionary_create"},
 			})
-			c.checkViewView(fd, map[string]any{"params": []any{}}, "submit", "test", step, nil)
+			c.checkViewView(fd, map[string]any{"params": actionParams}, "submit", "test", step, nil)
 			got := strings.Join(c.errs, "\n")
 			if tc.want == "" {
 				if got != "" {
@@ -925,10 +934,12 @@ func TestViewPopupOutUsesDeclaredReturns(t *testing.T) {
 	}
 	step := parseViewStep(map[string]any{
 		"id": "close", "kind": "views",
+		"input":  []any{map[string]any{"id": "value", "value": "params.value"}},
 		"output": []any{map[string]any{"id": "value", "type": "_types.basics.string", "nullable": false}},
 		"views":  map[string]any{"kind": "popup_out", "target": "view.popups.common_alert"},
 	})
-	c.checkViewView(fd, map[string]any{"params": []any{}}, "close", "test", step, nil)
+	action := map[string]any{"params": []any{map[string]any{"id": "value", "type": "_types.basics.string", "nullable": false}}}
+	c.checkViewView(fd, action, "close", "test", step, nil)
 	if got := strings.Join(c.errs, "\n"); got != "" {
 		t.Fatalf("popup_out output matching declared returns failed:\n%s", got)
 	}

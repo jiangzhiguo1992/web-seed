@@ -51,7 +51,7 @@ web-seed/
 │   ├── biz/            #   ② 能力层：methods / flows + protocols/http
 │   ├── biz/               #   ③ 服务 / 规则 / 状态机 / 事件 / 协议
 │   ├── view/                #   ④ 功能：routes / pages / flows
-│   └── plug/                #   ⑤ 横切：环境/版本矩阵/错误/HTTP/质量/配置/架构
+│   └── plug/                #   ⑤ 横切：环境/版本矩阵/错误/HTTP/配置/架构
 │
 ├── docs/                        [C] 文档层（面向 AI + 人）
 │   ├── index.md                 #   唯一地图，AI 先读
@@ -176,6 +176,8 @@ make build-web        # apps/web/admin/dist
 | `make gen-styles` / `gen-styles-check` | 样式契约 → `theme.css` / `design-system.json` / 样式指南 / 预览；校验生成物 |
 | `make contract-new type=data.tables name=note` | 从 `_meta` 生成契约骨架 |
 | `make contract-check` | 校验契约结构、ID、约束/索引、`used_by`、`owner_module` 写归属、`persistence.queries`（data.tables / data.enums 试点） |
+| `make quality-check` | 校验质量策略：覆盖率范围与必测文件（读取 `scripts/quality/quality.yaml`） |
+| `make coverage-api` | API 覆盖率门槛（读取 `scripts/quality/quality.yaml`） |
 | `make contract-compat` | 破坏性变更检测（P5） |
 | `make doctor` | 编译、格式、文档、生成物健康检查 |
 | `make check-docs` | 校验文档关键路径与相对链接 |

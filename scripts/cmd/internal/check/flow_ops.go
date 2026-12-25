@@ -192,7 +192,8 @@ func (c *Checker) checkBackendProtocolStep(where string, step flowStep) {
 	if !ok {
 		return
 	}
-	// input 必须覆盖协议暴露的必填 query；其余字段由 service 参数校验负责。
+	// input 必须覆盖协议真正映射且标为必填的 path/query/header/body 输入；
+	// service 侧的必填参数仍由 checkFlowStepIO 校验。
 	declared := map[string]bool{}
 	for _, input := range step.Input {
 		declared[input.ID] = true
@@ -201,13 +202,23 @@ func (c *Checker) checkBackendProtocolStep(where string, step flowStep) {
 	for wireName := range info.Query {
 		queryNames[contractspec.LowerCamel(wireName)] = true
 	}
-	for wireName := range info.RequiredQuery {
-		want := contractspec.LowerCamel(wireName)
-		if !declared[want] {
-			c.rulef("flow-step-protocol", "%s: missing required protocol query %s", where, wireName)
+	// 归一化成功的协议由 RequiredInputs 统一生成必填要求；归一化失败时
+	// ExposedInputs/RequiredInputs 不会被构建，http-shape 已报告源文档错误，不再补报级联的必填缺失。
+	if info.ExposedInputs != nil {
+		for _, name := range c.missingRequiredProtocolInputs(info, declared) {
+			c.rulef("flow-step-protocol", "%s: missing required protocol input %s", where, name)
 		}
 	}
 	for name := range declared {
+		if isPlugAuthInjectedParam(name) {
+			continue
+		}
+		if info.ExposedInputs != nil {
+			if !info.ExposedInputs[name] {
+				c.rulef("flow-step-protocol", "%s: input %s is not exposed by protocol %s", where, name, step.Protocol)
+			}
+			continue
+		}
 		if !queryNames[name] && !c.isServiceInputName(info.Service, name) {
 			c.rulef("flow-step-protocol", "%s: input %s is not exposed by protocol %s", where, name, step.Protocol)
 		}
@@ -237,6 +248,32 @@ func (c *Checker) checkBackendProtocolStep(where string, step flowStep) {
 			}
 		}
 	}
+}
+
+// missingRequiredProtocolInputs 计算协议必填输入中尚未被 flow step input 覆盖的名字。
+// Field 型要求必须显式提供该字段；顶层对象参数可由同名顶层 input 或全部必填字段覆盖；
+// 若对象没有必填字段，则至少要提供任一直接字段，否则 body 对象无法被构造。
+func (c *Checker) missingRequiredProtocolInputs(info httpOpInfo, declared map[string]bool) []string {
+	seen := map[string]bool{}
+	var missing []string
+	add := func(name string) {
+		if name == "" || declared[name] || seen[name] {
+			return
+		}
+		seen[name] = true
+		missing = append(missing, name)
+	}
+	for _, req := range info.RequiredInputs {
+		if req.Field != "" {
+			add(req.Field)
+			continue
+		}
+		for _, name := range c.missingRequiredParamInputs(info.Service, req.Param, declared) {
+			add(name)
+		}
+	}
+	sort.Strings(missing)
+	return missing
 }
 
 func (c *Checker) isServiceInputName(service, name string) bool {

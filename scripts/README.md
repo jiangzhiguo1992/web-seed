@@ -14,7 +14,7 @@
 | `scripts/doctor.sh` | 组合现有 Makefile 闸门的仓库健康检查，不复制校验实现 |
 | `scripts/go-exec-unquarantine.sh` | macOS Go 临时二进制 exec 包装：在启动前清理 SourceTree 引入的 `com.apple.quarantine`，避免 Gatekeeper 拦截 `go run`（由 Makefile 在 Darwin 自动设为 `GOFLAGS=-exec=...`） |
 | `scripts/cmd/gen_*` | 单一生成器的写入模式与 `-check` 漂移校验 |
-| `scripts/cmd/audit_*`、`lint_*`、`contract_*`、`versions_report`、`deploy_check`、`coverage_check` | 对应独立校验/审计工具 |
+| `scripts/cmd/audit_*`、`lint_*`、`contract_*`、`versions_report`、`deploy_check`、`coverage_check`、`quality_check` | 对应独立校验/审计工具；`quality_check` 读取 `scripts/quality/quality.yaml`，`coverage_check` 也从该文件读取 API 覆盖率门槛与包清单 |
 
 完整生成物校验由 `lefthook.yml` 的 `pre-push` 触发；契约工具全量测试由 CI tools job 与 `make test-tools` 执行（避免 push 被 6 分钟测试阻塞）。提交阶段只保留快速闸门。
 

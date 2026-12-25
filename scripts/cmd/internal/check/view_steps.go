@@ -563,6 +563,7 @@ func (c *Checker) checkViewView(fd *viewContainerDoc, action map[string]any, act
 		}
 		if returns, ok := c.checkViewTargetSignature(where, target, step.OutputIDs, "returns"); ok {
 			c.checkViewViewOutputs(where, target, returns, step)
+			c.checkViewOutStepSources(fd, action, actionName, prior, where, step)
 		}
 	} else if v.Kind == "disable" || v.Kind == "visible" || v.Kind == "refresh" || v.Kind == "focus" || v.Kind == "animation" {
 		widgetPath := strings.TrimPrefix(v.Target, fd.ID+".")
@@ -748,6 +749,52 @@ func (c *Checker) checkViewViewOutputs(where string, target *viewContainerDoc, r
 		retType := stringValue(ret["type"])
 		if outType != "" && retType != "" && outType != retType && !c.pageTypeCompatible(outType, retType) {
 			c.rulef("page-returns", "%s: output %s type %s does not match %s return type %s", where, id, outType, target.ID, retType)
+		}
+	}
+}
+
+// checkViewOutStepSources 校验 *_out 步骤的 output 有同名 input 承载真实数据：
+// 每个 output 必须由同名 input 提供值、类型兼容且不得把可空来源收窄为非空；
+// input 也不得凭空多出没有对应 output 的参数层。
+func (c *Checker) checkViewOutStepSources(fd *viewContainerDoc, action map[string]any, actionName string, prior []*viewStep, where string, step *viewStep) {
+	if step.Views == nil {
+		return
+	}
+	inputs := map[string]map[string]any{}
+	for _, raw := range asList(step.Raw["input"]) {
+		in, _ := asMap(raw)
+		if id := stringValue(in["id"]); id != "" {
+			inputs[id] = in
+		}
+	}
+	outputs := map[string]map[string]any{}
+	for _, raw := range step.Outputs {
+		out, _ := asMap(raw)
+		if id := stringValue(out["id"]); id != "" {
+			outputs[id] = out
+		}
+	}
+	for _, id := range sortedKeysOf(outputs) {
+		out := outputs[id]
+		in := inputs[id]
+		if in == nil {
+			c.rulef("page-returns", "%s: %s output %s must have a same-id step input carrying the return value", where, step.Views.Kind, id)
+			continue
+		}
+		srcType, srcNullable, known := c.viewInputSource(fd, action, actionName, prior, stringValue(in["value"]))
+		if !known {
+			continue // 悬空来源由 page-action-steps 报出
+		}
+		if outType := stringValue(out["type"]); outType != "" && srcType != "" && outType != srcType && !c.pageTypeCompatible(outType, srcType) {
+			c.rulef("page-returns", "%s: %s output %s type %s does not match input %s source type %s", where, step.Views.Kind, id, outType, id, srcType)
+		}
+		if srcNullable && !boolValue(out["nullable"]) {
+			c.rulef("page-returns", "%s: %s output %s is not nullable but input %s source is nullable", where, step.Views.Kind, id, id)
+		}
+	}
+	for _, id := range sortedKeysOf(inputs) {
+		if outputs[id] == nil {
+			c.rulef("page-returns", "%s: %s input %s has no matching output in the return signature", where, step.Views.Kind, id)
 		}
 	}
 }

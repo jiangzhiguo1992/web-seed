@@ -207,7 +207,7 @@
 | `data/` | 物理表（含 `_base` 基类）、逻辑实体、查询、存储约束、冗余关系、逻辑外键、迁移规则（不感知业务） | `data/tables/*.yaml`（migrations 由此生成）+ `data/storage.yaml` |
 | `biz/` | 能力层：`services` 服务、`lifecycles` 状态机、`queues/crons` 消息与周期任务、`protocols` 协议绑定 | `biz/**` |
 | `view/` | 功能定义：路由、页面（info/ui/datas/actions）、流程（operations/rules/steps） | `view/**` |
-| `plug/` | 横切：环境、版本、错误、枚举、HTTP 约定、质量、配置、架构、设计、观测、埋点、安全 | `plug/**` |
+| `plug/` | 横切：环境、版本、错误、枚举、HTTP 约定、配置、架构、设计、观测、埋点、安全 | `plug/**` |
 
 `index.yaml` 是契约地图，`apps/build/contracts/` 是契约投影物（gitignored）。详见 [`contracts/README.md`](../../contracts/README.md)。
 
@@ -267,7 +267,7 @@ web-seed/
 │   ├── data/                         #   tables(_base) / entities / queries / storage
 │   ├── biz/                 #   services / lifecycles / queues / crons / protocols
 │   ├── view/                     #   routes / pages / flows
-│   └── plug/                     #   环境/版本矩阵/错误/HTTP/质量/配置/架构（architecture.yaml）
+│   └── plug/                     #   环境/版本矩阵/错误/HTTP/配置/架构（architecture.yaml）
 ├── docs/
 │   ├── index.md                      # 唯一地图（AI 入口）
 │   ├── adr/                          # 决策记录（含 Rejected alternatives）

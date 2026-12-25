@@ -134,6 +134,7 @@ func (c *Checker) checkViewActions(fd *viewContainerDoc) {
 			continue
 		}
 		c.checkViewActionReturns(fd, name, action, steps)
+		c.checkViewActionOutputConsumption(fd, name, action, steps)
 		index := map[string]int{}
 		stepByID := map[string]*viewStep{}
 		for i, s := range steps {
@@ -417,6 +418,48 @@ func (c *Checker) checkViewActionReturns(fd *viewContainerDoc, name string, acti
 		}
 		if srcNullable && !boolValue(ret["nullable"]) {
 			c.rulef("page-returns", "%s: return %s is not nullable but step output is nullable on the success path", where, retID)
+		}
+	}
+}
+
+// checkViewActionOutputConsumption 拒绝页面动作里的悬空产出层：
+// 除 views.*_out（由 view 返回签名消费）外，每个 step.output 必须被后续 step input
+// 或本动作 returns.value 引用；仅声明不消费的输出会形成漂移的数据参数层。
+func (c *Checker) checkViewActionOutputConsumption(fd *viewContainerDoc, name string, action map[string]any, steps []*viewStep) {
+	returns := viewParamList(action, "returns")
+	for i, step := range steps {
+		if step.Kind == "views" && step.Views != nil {
+			switch step.Views.Kind {
+			case "page_out", "iframe_out", "popup_out":
+				continue
+			}
+		}
+		for _, rawOut := range asList(step.Raw["output"]) {
+			out, _ := asMap(rawOut)
+			outID := stringValue(out["id"])
+			if outID == "" {
+				continue
+			}
+			full := fd.ID + ".actions." + name + ".steps." + step.ID + ".output." + outID
+			consumed := false
+			for j := i + 1; j < len(steps) && !consumed; j++ {
+				for _, rawIn := range asList(steps[j].Raw["input"]) {
+					in, _ := asMap(rawIn)
+					if viewValueReferencesPath(stringValue(in["value"]), full) {
+						consumed = true
+						break
+					}
+				}
+			}
+			for _, ret := range returns {
+				if viewValueReferencesPath(stringValue(ret["value"]), full) {
+					consumed = true
+					break
+				}
+			}
+			if !consumed {
+				c.rulef("page-action-steps", "%s.actions.%s.steps.%s: output %s is not consumed by any later step input or action return", fd.Rel, name, step.ID, outID)
+			}
 		}
 	}
 }

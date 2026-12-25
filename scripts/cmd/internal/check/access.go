@@ -547,7 +547,7 @@ func (c *Checker) checkAccessCoverage(rel string, audits []accessAudit, protocol
 	}
 }
 
-// checkAccessAuditPolicy 校验 audits 中间件与负向验收。
+// checkAccessAuditPolicy 校验 audits 中间件。
 func (c *Checker) checkAccessAuditPolicy(rel string) {
 	path := filepath.Join(c.root, accessMiddlewareRel)
 	doc, err := c.loadYAML(path)
@@ -583,7 +583,6 @@ func (c *Checker) checkAccessAuditPolicy(rel string) {
 			}
 		}
 	}
-	c.checkAuditFailureQuality(rel)
 }
 
 // loadAccessTableColumns 把 storage 表全路径映射到其 data.tables 文件的显式列；
@@ -786,23 +785,6 @@ func (c *Checker) checkAccessRecords(rel string, records accessRecordsBySide) {
 			}
 		}
 	}
-}
-
-// checkAuditFailureQuality 校验 plug.quality.must_test 声明审计失败隔离负向验收。
-func (c *Checker) checkAuditFailureQuality(rel string) {
-	path := filepath.Join(c.root, "contracts/plug/quality.yaml")
-	doc, err := c.loadYAML(path)
-	if err != nil {
-		c.rulef("access-audit-policy", "%s: audit failure acceptance requires contracts/plug/quality.yaml: %v", rel, err)
-		return
-	}
-	for _, raw := range asList(doc["must_test"]) {
-		item, _ := asMap(raw)
-		if stringValue(item["id"]) == "audit_failure_isolated" {
-			return
-		}
-	}
-	c.rulef("access-audit-policy", "%s: plug.quality.must_test is missing audit_failure_isolated negative acceptance", rel)
 }
 
 // checkAccessLimits 校验 limits[]：id 唯一、protocols 数组引用具体 HTTP operation、kind 枚举、count/window_seconds 整数（不设下界）与 (operation, kind) 唯一性。

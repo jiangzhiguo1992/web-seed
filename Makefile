@@ -13,7 +13,7 @@ COMPOSE_FILE := deploys/compose.yaml
 
 .PHONY: help build build-api build-web test test-api test-tools test-race test-web test-e2e lint lint-api lint-tools lint-web-styles typecheck versions-report deploy-check deploy-build \
         gen gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-check contract-new contract-check contract-compat contract-compat-staged \
-        gen-config gen-config-check gen-env gen-rule-ids check-rule-ids gen-contract-rules check-contract-rules gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage coverage-api audit-types audit-meta-text audit-architecture dev api-dev web-dev compose-up compose-down doctor check-docs
+        gen-config gen-config-check gen-env gen-rule-ids check-rule-ids gen-contract-rules check-contract-rules gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage coverage-api quality-check audit-types audit-meta-text audit-architecture dev api-dev web-dev compose-up compose-down doctor check-docs
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -37,8 +37,13 @@ test-tools: ## 契约工具测试
 test-race: ## Go 竞态测试
 	cd $(APP_API) && go test -race ./...
 
-coverage-api: ## API 覆盖率门槛（读取 plug.configs）
-	cd $(APP_API) && go test -coverprofile=coverage.out ./internal/modules/... ./internal/plug/...
+quality-check: ## 校验质量策略（覆盖率范围与必测文件；读取 scripts/quality/quality.yaml）
+	cd scripts/cmd && go run ./quality_check -root "$(CURDIR)"
+
+coverage-api: ## API 覆盖率门槛（读取 scripts/quality/quality.yaml）
+	@packages="$$(cd scripts/cmd && go run ./coverage_check -root ../.. -kind api -print-packages)"; \
+	test -n "$$packages"; \
+	cd $(APP_API) && go test -coverprofile=coverage.out $$packages
 	cd scripts/cmd && go run ./coverage_check -root ../.. -profile ../../$(APP_API)/coverage.out -kind api
 
 test-web: ## 前端单元测试与组件验收（Playwright，无 DB）
@@ -93,7 +98,7 @@ gen-rbac: ## plug.rbac → docs/contracts/generated/rbac.md（权限类型/入�
 gen-rbac-check: ## 校验 RBAC 总览是否最新
 	cd scripts/cmd && go run ./gen_rbac -root "$(CURDIR)" -check
 
-gen-check: ## 校验全部生成物最新
+gen-check: ## 校验全部生成物、契约与质量策略最新
 	$(MAKE) gen-check-core
 	$(MAKE) gen-rule-tests-check
 
@@ -106,8 +111,9 @@ gen-widget-usage-check: ## 校验页面 widget 使用索引是否最新
 gen-i18n-usage: ## 扫描 plug.i18n.strings 引用 → strings[].used_by
 	cd scripts/cmd && go run ./gen_i18n_usage -root "$(CURDIR)"
 
-gen-check-core: ## 校验除规则测试映射外的全部生成物与契约（contract-check 已含 rule-ids/graph 校验）
+gen-check-core: ## 校验除规则测试映射外的全部生成物、契约与质量策略（contract-check 已含 rule-ids/graph 校验）
 	$(MAKE) contract-check
+	$(MAKE) quality-check
 	$(MAKE) gen-widget-usage-check
 	$(MAKE) gen-config-check
 	$(MAKE) gen-http-routes-check

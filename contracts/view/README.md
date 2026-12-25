@@ -107,6 +107,8 @@ actions:
 - `sources.<key>.actions[].values` 必填、非空且不允许重复，每项是从 `sources` 开始的完整路径 `sources.<当前sourceKey>.schemas.<id>`，只能引用同一 source 的真实 schema。脚本双向对账：每个 values 都必须解析到存在的 schema；每个 schema 至少被一个 values 引用；`kind=to_params` 时每个动作必填参数都必须被选中 schema 的顶层字段覆盖、每个选中 schema 至少贡献一个参数，同名参数类型兼容（有默认值的可选参数可省略）；`kind=by_returns` 时每个动作 return 类型都必须被选中 schema 类型覆盖、每个选中 schema 至少匹配一个 return。
 - `schemas[].fields[]` 为 `{id, description, value, type, nullable, default?, edit?, validation?, autocomplete?, secret?, fields?}`（`id` 在 `description` 前）。`value` 必须由所属 `schemas.type` 的值加 `.` 再拼该类型真实存在的字段路径构成，支持逐级字段与数组段（如 `items[].id`）；结构化（object/list/set/array/map）字段可在其 `fields` 下递归列出子字段，子字段 `value` 仍使用同一 schema.type 起算的完整路径。字段 `type`、`nullable` 必须与 `value` 指向的来源字段兼容。
 - `fields[].description` 是业务语义软约束描述；`edit: true` 的字段必须声明非空 `validation`，用自然语言写清校验内容，不能写表达式或伪代码，并且必须被 step 输入以 `params.<id>` 消费。
+- 路由页的 `:param` 集合必须等于唯一一个 `info.params` 签名的参数集合，且路径参数必须 `required: true`；`info.inits` 的每个动作必须承接页面 `info.params` 并集的全部参数（同名、类型一致、required 对齐），并集外参数要么有 `default`，要么必须由本容器 `sources.actions[kind=to_params]` 的选中 schema 顶层字段提供；每个页面 `info.params` 必须被 initializer 承接、被步骤以完整 `info.params` 路径消费或被 widget 绑定。
+- 容器的每个 `info.returns` 项必须至少被一个当前容器 `*_out` step 的 `output` 产出，不得声明无生产者/无人返回的出参；`actions.steps[]` 中除 `views.*_out` 外每个 `output` 必须被后续 `step.input` 或本动作 `returns.value` 消费；`views.*_out` 的每个 `output` 必须有同名 `step.input` 提供真实来源，类型兼容且 nullable 不得收窄，`step.input` 也不得出现没有 output 的多余参数层。
 - `widget.bind` 是组件展示数据的绑定列表：`kind=display` 时必须非空且每一项都必须引用 `sources.<sourceKey>`，不能绑定 `info` 来绕过数据来源；其他 kind 视需要声明，可引用 `sources.<sourceKey>` 或 `info.params.<signature>` / `info.returns.<signature>`，不展示数据时省略。`sources.<key>.widgets` 必须与绑定 `sources.<key>` 的 widget 完整路径双向精确一致；`sources.actions` 不推导 `used_by`。不展示数据的静态提示应使用 `feedback` 或删除，不得伪装成 `display`。
 - 当 widget 引用 `view.iframes.<id>` 时，widget.bind 的变量集合来自所绑定 sources 的 {schema.id, schema.type} 或宿主 info 签名项的 {id, type}；必须与目标 iframe 的恰好一个 params 签名唯一匹配（schema.id 必须与 params.id 同名、类型一致，必填参数全部被绑定，每个绑定值都对应签名中的项），否则 checker 报错。多个宿主可以命中不同签名；没有声明 params 的 iframe 不允许宿主绑定数据。
 
@@ -170,7 +172,9 @@ rules:
 - `operations[].export` 控制是否可被容器 `kind=operations` 调用；调用方生成 `used_by`，`info.exports` 精确列出全部导出 operation。
 - `operations[].params/returns` 允许为空；除 `err` 外 return 的 `value` 必须引用前序 step output；最后一项必须是 `{id: err, type: error, value: "*"}`。
 - `operations[].params[].validation` 必填且不得为空白，必须是该参数校验逻辑的自然语言描述（不是表达式或伪代码）；`operations[].params[].type`、`default` 与 `nullable` 规则保持不变。
-- flow step 的 `kind` 为 `frontend | backend | when`；每个 step 至少一条 `rules`，元素为 `view.flows` 规则 ID；不再声明 `implemented_by`，不继承后端 service/lifecycle 规则。
+- flow step 的 `kind` 为 `frontend | backend | when`；每个 step 至少一条 `rules`，元素为 `view.flows` 规则 ID；不再声明 `implemented_by`，不继承后端 service/lifecycle 规则。backend step 的 input（认证注入的 accountID/accessToken 除外）必须命中目标 protocol request 的 path/query/header/body 到 service 参数的实际映射，且覆盖 required 的 path/query/header 输入与 required request body 的必填字段/非空对象；协议未接线的 service 参数不得出现在 flow step 输入中。
+- 可选对象参数允许整体省略；但它一旦被 flow step 通过任意直接字段部分提供，必须传整体参数或覆盖该对象全部 required 字段（全部字段可选的仅需至少一个字段），由 `flow-step-io` 校验。
+- 校验分工：`flow-step-protocol` 负责协议边界（必填 path/query/header/body 输入覆盖、输入必须命中 request 映射、成功响应字段映射，同一缺失输入只报一次）；`flow-step-io` 负责流程内部 step/operation 之间的引用类型、nullable、消费，以及非协议必填的 service 必填参数缺失；归一化失败由 `http-shape` 报错，不补报必填缺失。
 - flow `steps[].errors` 的每项是 `{error, code?, sources}`：`error` 是错误全限定 ID，`code` 是协议声明的业务码并原样透传到 view 的同名 `error`/`code` 字段，`sources` 是非空来源 ID 字符串列表（self、流程规则、flow step 或 protocol 具体响应）；checker 与 protocol/错误码表逐项对账。
 - flow `info.pages/iframes/popups/protocols/exports` 都是生成字段，需与全部容器调用和 step 集合精确一致；flow 只声明 operations，operation 是唯一入口，每个 operation 必须被调用方或 `used_by` 追踪。
 - flow 的 `info.protocols` 可以为空（纯 frontend flow）；非空时必须等于全部 step.protocol 的并集。

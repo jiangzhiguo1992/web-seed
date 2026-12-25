@@ -365,10 +365,6 @@ chain:
     rules:
       - "限流取 plug.access.limits"
 `)
-	writeFixtureFile(t, root, "contracts/plug/quality.yaml", `id: plug.quality
-must_test:
-  - { id: audit_failure_isolated, why: "审计失败不影响业务", where: apps/api/internal/modules/audit/*_test.go, status: planned }
-`)
 }
 
 func accessErrors(t *testing.T, doc string) []string {
@@ -1090,14 +1086,6 @@ chain:
 	}
 	mustContainRule(t, missingToken, "access-audit-policy")
 
-	errs := accessErrorsWithSupport(t, validAccessDoc, "contracts/plug/quality.yaml", `id: plug.quality
-must_test:
-  - { id: other_test, why: "x", where: x, status: planned }
-`)
-	if !strings.Contains(strings.Join(errs, "\n"), "missing audit_failure_isolated negative acceptance") {
-		t.Fatalf("missing audit failure quality test not reported: %v", errs)
-	}
-	mustContainRule(t, errs, "access-audit-policy")
 }
 
 func TestAccessUnknownFields(t *testing.T) {

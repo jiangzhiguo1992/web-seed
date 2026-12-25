@@ -3,7 +3,10 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/qualityconfig"
 )
 
 func TestTotalCoverage(t *testing.T) {
@@ -25,24 +28,53 @@ example/b.go:1.1,2.2 2 0
 	}
 }
 
-func TestLoadThreshold(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "contracts/plug/configs.yaml")
+func writeQualityConfig(t *testing.T, body string) string {
+	t.Helper()
+	root := t.TempDir()
+	path := filepath.Join(root, "scripts/quality/quality.yaml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := "backend:\n  operations.quality:\n    - { id: coverage_api_line, default: 70 }\n"
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got, err := loadThreshold(dir, "api")
+	return root
+}
+
+const qualityConfig = `schema_version: 1
+coverage:
+  api:
+    packages: [ internal/modules, internal/plug ]
+    line: 70
+must_test:
+  - { id: x, why: "x", where: apps/api/x_test.go, status: planned }
+`
+
+func TestLoadThreshold(t *testing.T) {
+	root := writeQualityConfig(t, qualityConfig)
+	got, err := loadThreshold(root, "api")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got != 70 {
 		t.Fatalf("threshold = %d, want 70", got)
 	}
-	if _, err := loadThreshold(dir, "web"); err == nil {
-		t.Fatal("missing web threshold must fail")
+	if _, err := loadThreshold(root, "web"); err == nil || !strings.Contains(err.Error(), `coverage kind "web" is not configured`) {
+		t.Fatalf("web coverage must not be configured yet, got %v", err)
+	}
+}
+
+func TestPackagePatterns(t *testing.T) {
+	root := writeQualityConfig(t, qualityConfig)
+	policy, err := qualityconfig.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := packagePatterns(policy, "api")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(got, " ") != "./internal/modules/... ./internal/plug/..." {
+		t.Fatalf("package patterns = %v", got)
 	}
 }

@@ -125,7 +125,6 @@ contracts/
 │   ├── monitoring/           #   占位（.gitkeep）：监控契约待实现
 │   ├── access.yaml           #   入口限流与审计策略
 │   ├── rbac.yaml             #   RBAC：权限点目录与 requirements 三组权限要求索引
-│   ├── quality.yaml          #   测试策略与门槛
 │   ├── protocol/http/{request,response,middleware}.yaml
 │   ├── registry.yaml         #   终端与模块注册表
 │   ├── configs.yaml          #   平台配置参数注册表（backend / frontend / remote）

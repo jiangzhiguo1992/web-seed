@@ -330,12 +330,271 @@ func (c *Checker) checkViewContainer(fd *viewContainerDoc) {
 	}
 	c.checkViewActionUsedBy(fd)
 	c.checkViewInfoSignatures(fd)
+	c.checkViewInfoParamWiring(fd)
+	c.checkViewPageInfoParamUsage(fd)
+	c.checkViewInfoReturnsCoverage(fd)
 	c.checkViewInfoFlows(fd)
 	c.checkViewActions(fd)
 	c.checkViewWidgetEffectTargets(fd)
 	c.checkViewCopy(fd)
 	c.checkViewFieldBindings(fd)
 	c.checkViewFieldSensitivity(fd)
+}
+
+// checkViewRoutePageParams 校验路由输入与页面 info.params 签名逐项对齐：
+// 带 :param 的路由必须恰好命中一个签名，参数名集合相等且路径参数必须为 required。
+func (c *Checker) checkViewRoutePageParams(where, path string, target *viewContainerDoc) {
+	sigs := asMapValue(target.Info["params"])
+	pathParams := routePathParams(path)
+	if len(sigs) > 1 {
+		c.rulef("page-structure", "%s: route page %s declares %d info.params signatures; routed pages may declare at most one", where, target.ID, len(sigs))
+		return
+	}
+	if len(pathParams) == 0 {
+		return
+	}
+	if len(sigs) == 0 {
+		c.rulef("page-structure", "%s: route path %s declares params %v but %s has no info.params signature", where, path, sortedSetKeys(pathParams), target.ID)
+		return
+	}
+	sigNames := make([]string, 0, len(sigs))
+	for name := range sigs {
+		sigNames = append(sigNames, name)
+	}
+	sort.Strings(sigNames)
+	sigName := sigNames[0]
+	sigParams := map[string]map[string]any{}
+	for _, raw := range asList(sigs[sigName]) {
+		param, _ := asMap(raw)
+		if id := stringValue(param["id"]); id != "" {
+			sigParams[id] = param
+		}
+	}
+	for _, id := range sortedSetKeys(pathParams) {
+		param := sigParams[id]
+		if param == nil {
+			c.rulef("page-structure", "%s: route path %s param %s is missing in %s.info.params.%s", where, path, id, target.ID, sigName)
+			continue
+		}
+		if !boolValue(param["required"]) {
+			c.rulef("page-structure", "%s: route path %s param %s must be required: true in %s.info.params.%s", where, path, id, target.ID, sigName)
+		}
+	}
+	for _, id := range sortedKeysOf(sigParams) {
+		if !pathParams[id] {
+			c.rulef("page-structure", "%s: %s.info.params.%s declares %s which is not a :param of route path %s", where, target.ID, sigName, id, path)
+		}
+	}
+}
+
+// checkViewInfoReturnsCoverage 校验容器 info.returns 的每一项至少被一个当前容器的
+// *_out step 产出；否则返回签名是悬空的出参契约，无法从真实步骤输出到达调用方。
+func (c *Checker) checkViewInfoReturnsCoverage(fd *viewContainerDoc) {
+	rets := asMapValue(fd.Info["returns"])
+	if len(rets) == 0 {
+		return
+	}
+	produced := map[string]bool{}
+	for _, rawAction := range fd.Actions {
+		action, _ := asMap(rawAction)
+		for _, rawStep := range asList(action["steps"]) {
+			step := parseViewStep(rawStep)
+			if step == nil || step.Kind != "views" || step.Views == nil {
+				continue
+			}
+			switch step.Views.Kind {
+			case "page_out", "iframe_out", "popup_out":
+				if step.Views.Target == fd.ID {
+					for _, raw := range step.Outputs {
+						out, _ := asMap(raw)
+						if id := stringValue(out["id"]); id != "" {
+							produced[id] = true
+						}
+					}
+				}
+			}
+		}
+	}
+	for _, sigName := range sortedKeysOf(rets) {
+		for _, raw := range asList(rets[sigName]) {
+			ret, _ := asMap(raw)
+			id := stringValue(ret["id"])
+			if id != "" && !produced[id] {
+				c.rulef("page-returns", "%s: info returns %s.%s is not produced by any %s_out step", fd.Rel, sigName, id, strings.TrimSuffix(fd.Family, "s"))
+			}
+		}
+	}
+}
+
+// checkViewInfoParamWiring 校验页面入口参数能被 info.inits 动作承接：每个 info 参数必须在每个
+// initializer 动作中有同名同类型且同必填语义的参数；initializer 额外参数必须有默认值，否则无从注入。
+func (c *Checker) checkViewInfoParamWiring(fd *viewContainerDoc) {
+	type infoParamUse struct {
+		id    string
+		param map[string]any
+	}
+	var infoParams []infoParamUse
+	infoParamIDs := map[string]bool{}
+	sigs := asMapValue(fd.Info["params"])
+	for _, sigName := range sortedKeysOf(sigs) {
+		for _, raw := range asList(sigs[sigName]) {
+			param, _ := asMap(raw)
+			if id := stringValue(param["id"]); id != "" {
+				infoParams = append(infoParams, infoParamUse{id: id, param: param})
+				infoParamIDs[id] = true
+			}
+		}
+	}
+	for _, rawInit := range asList(fd.Info["inits"]) {
+		initRef := stringValue(rawInit)
+		action := c.viewAction(fd, initRef)
+		if action == nil {
+			continue
+		}
+		actionName := strings.TrimPrefix(initRef, fd.ID+".actions.")
+		actionParams := map[string]map[string]any{}
+		for _, raw := range viewParamList(action, "params") {
+			param, _ := asMap(raw)
+			if id := stringValue(param["id"]); id != "" {
+				actionParams[id] = param
+			}
+		}
+		missingReported := map[string]bool{}
+		for _, use := range infoParams {
+			actionParam := actionParams[use.id]
+			if actionParam == nil {
+				if !missingReported[use.id] {
+					c.rulef("page-structure", "%s: initializer action %s must declare page param %s", fd.Rel, actionName, use.id)
+					missingReported[use.id] = true
+				}
+				continue
+			}
+			if infoType, actionType := stringValue(use.param["type"]), stringValue(actionParam["type"]); infoType != actionType && !viewTypesCompatible(c, infoType, actionType) {
+				c.rulef("page-structure", "%s: initializer action %s param %s type %s does not match page param type %s", fd.Rel, actionName, use.id, actionType, infoType)
+			}
+			infoRequired := boolValue(use.param["required"])
+			actionRequired := viewParamRequired(actionParam)
+			if infoRequired != actionRequired {
+				c.rulef("page-structure", "%s: initializer action %s param %s required=%t does not match page param required=%t", fd.Rel, actionName, use.id, actionRequired, infoRequired)
+			}
+		}
+		for _, id := range sortedKeysOf(actionParams) {
+			if infoParamIDs[id] {
+				continue
+			}
+			if viewParamRequired(actionParams[id]) && !c.viewSourceSuppliesActionParam(fd, initRef, id) {
+				c.rulef("page-structure", "%s: initializer action %s param %s is required but is not supplied by page info.params or a bound source schema", fd.Rel, actionName, id)
+			}
+		}
+	}
+}
+
+// viewSourceSuppliesActionParam 判断本容器是否有 to_params 绑定把某个 source schema 的顶层字段
+// 提供给指定动作的同名参数；用于识别 initializer 额外必填参数是否仍有契约内数据来源。
+func (c *Checker) viewSourceSuppliesActionParam(fd *viewContainerDoc, actionRef, paramID string) bool {
+	for _, rawSource := range fd.Sources {
+		source, _ := asMap(rawSource)
+		for _, rawBinding := range asList(source["actions"]) {
+			binding, _ := asMap(rawBinding)
+			if stringValue(binding["kind"]) != "to_params" || stringValue(binding["action"]) != actionRef {
+				continue
+			}
+			for _, value := range stringList(binding["values"]) {
+				_, schemaID, ok := parseViewSourceSchemaValue(value)
+				if !ok {
+					continue
+				}
+				for _, rawSchema := range asList(source["schemas"]) {
+					schema, _ := asMap(rawSchema)
+					if stringValue(schema["id"]) != schemaID {
+						continue
+					}
+					for _, rawField := range asList(schema["fields"]) {
+						field, _ := asMap(rawField)
+						if stringValue(field["id"]) == paramID {
+							return true
+						}
+					}
+				}
+			}
+		}
+	}
+	return false
+}
+
+// checkViewPageInfoParamUsage 校验路由页面的每个 info 参数都有真实消费者：
+// 被 initializer 动作同名参数承接、被步骤以完整 info.params 路径引用，或被 widget.bind 绑定整个签名。
+func (c *Checker) checkViewPageInfoParamUsage(fd *viewContainerDoc) {
+	if fd.Family != "pages" {
+		return
+	}
+	sigs := asMapValue(fd.Info["params"])
+	if len(sigs) == 0 {
+		return
+	}
+	initParams := map[string]map[string]bool{}
+	for _, rawInit := range asList(fd.Info["inits"]) {
+		action := c.viewAction(fd, stringValue(rawInit))
+		id := stringValue(rawInit)
+		if action == nil {
+			continue
+		}
+		name := strings.TrimPrefix(id, fd.ID+".actions.")
+		if initParams[name] == nil {
+			initParams[name] = map[string]bool{}
+		}
+		for _, raw := range viewParamList(action, "params") {
+			param, _ := asMap(raw)
+			initParams[name][stringValue(param["id"])] = true
+		}
+	}
+	refs := map[string]bool{}
+	for _, rawAction := range fd.Actions {
+		action, _ := asMap(rawAction)
+		for _, rawStep := range asList(action["steps"]) {
+			step, _ := asMap(rawStep)
+			for _, rawIn := range asList(step["input"]) {
+				in, _ := asMap(rawIn)
+				refs[stringValue(in["value"])] = true
+			}
+		}
+	}
+	boundSigs := map[string]bool{}
+	for _, w := range fd.Widgets {
+		for _, bind := range w.Bind {
+			if strings.HasPrefix(bind, "info.params.") {
+				boundSigs[strings.TrimPrefix(bind, "info.params.")] = true
+			}
+		}
+	}
+	for _, sigName := range sortedKeysOf(sigs) {
+		for _, raw := range asList(sigs[sigName]) {
+			param, _ := asMap(raw)
+			id := stringValue(param["id"])
+			if id == "" {
+				continue
+			}
+			if boundSigs[sigName] {
+				continue
+			}
+			consumed := false
+			full := fd.ID + ".info.params." + sigName + "." + id
+			for value := range refs {
+				if viewValueReferencesPath(value, full) {
+					consumed = true
+					break
+				}
+			}
+			for _, params := range initParams {
+				if params[id] {
+					consumed = true
+				}
+			}
+			if !consumed {
+				c.rulef("page-params", "%s: page param %s.%s is not consumed by any initializer, action step input, or widget bind", fd.Rel, sigName, id)
+			}
+		}
+	}
 }
 
 // checkViewTriggerParams 将 trigger 的来源 schema 列表与 widget.bind 和 source.actions.to_params 双向对账。
@@ -611,6 +870,9 @@ func (c *Checker) checkViewRoutes() {
 				}
 				if targetID == notFound {
 					c.rulef("route-structure", "%s: not_found page %s must not be mounted", where, notFound)
+				}
+				if (cat == "index" || cat == "pages") && target != nil && target.Family == "pages" {
+					c.checkViewRoutePageParams(where, path, target)
 				}
 			}
 		}

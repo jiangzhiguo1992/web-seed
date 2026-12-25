@@ -95,10 +95,6 @@ backend:
     - { id: rpo_minutes, description: "恢复点目标（分钟）；必须小于 rto_minutes", kind: integer, default: 60, min: 1, persist: public, applies_to: [ plug.operations.backup ] }
     - { id: rto_minutes, description: "恢复时间目标（分钟）；必须大于 rpo_minutes", kind: integer, default: 240, min: 1, persist: public, applies_to: [ plug.operations.backup ] }
 
-  operations.quality:
-    - { id: coverage_api_line, description: "API 行覆盖率门槛百分比；make coverage-api 读取", kind: integer, default: 70, min: 0, max: 100, persist: public, applies_to: [ plug.quality ] }
-    - { id: coverage_web_line, description: "Web 行覆盖率门槛百分比", kind: integer, default: 60, min: 0, max: 100, persist: public, applies_to: [ plug.quality ] }
-
 frontend:
   security.token:
     - { id: access_storage, description: "access JWT 只存内存，不落 localStorage 或 URL", kind: string, default: memory, values: [ memory ], persist: public, applies_to: [ view.flows.auth, view.pages.login ] }

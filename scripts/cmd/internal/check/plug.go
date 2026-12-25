@@ -13,7 +13,6 @@ var plugSingletonTypes = []string{
 	"plug.inits",
 	"plug.env",
 	"plug.registry",
-	"plug.quality",
 	"plug.protocol.http.request",
 	"plug.protocol.http.response",
 	"plug.protocol.http.middleware",

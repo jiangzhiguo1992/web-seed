@@ -233,7 +233,7 @@
 | data.tables | do-not-specific | do-not-specific | 1 | 0 |
 | plug.access | access-audit | access-audit | 6 | 2 |
 | plug.access | access-coverage | access-coverage | 3 | 1 |
-| plug.access | access-audit-policy | access-audit-policy | 4 | 1 |
+| plug.access | access-audit-policy | access-audit-policy | 3 | 1 |
 | plug.access | access-audit-storage | access-audit-storage | 2 | 2 |
 | plug.access | audit-policy | audit-policy | 1 | 2 |
 | plug.access | access-record-wiring | access-record-wiring | 1 | 0 |
@@ -285,8 +285,6 @@
 | plug.protocol.http.response | http-response-statuses | http-response-statuses | 1 | 0 |
 | plug.protocol.http.response | http-error-codes | http-error-codes | 1 | 1 |
 | plug.protocol.http.response | http-pagination | http-pagination | 1 | 0 |
-| plug.quality | quality-refs | quality-refs | 1 | 0 |
-| plug.quality | quality-ci | quality-ci | 1 | 0 |
 | plug.rbac | permission-code-shape | permission-code-shape | 1 | 0 |
 | plug.rbac | permission-used-count | permission-used-count | 1 | 1 |
 | plug.rbac | permission-catalog | permission-catalog | 3 | 0 |
@@ -308,8 +306,8 @@
 | view.flows | flow-param-validation | flow-param-validation | 1 | 0 |
 | view.flows | flow-info | flow-info | 6 | 0 |
 | view.flows | flow-operation-steps | flow-operation-steps | 0 | 0 |
-| view.flows | flow-step-io | flow-step-io, flow-step-protocol | 0 | 1 |
-| view.flows | flow-step-protocol | flow-step-protocol | 0 | 1 |
+| view.flows | flow-step-io | flow-step-io, flow-step-protocol | 1 | 1 |
+| view.flows | flow-step-protocol | flow-step-protocol | 2 | 2 |
 | view.flows | flow-step-operation | flow-step-operation | 3 | 0 |
 | view.flows | flow-step-when | flow-step-when | 0 | 0 |
 | view.flows | flow-step-goto | flow-step-goto | 2 | 0 |
@@ -322,7 +320,7 @@
 | view.flows | flow-refs | flow-refs | 0 | 0 |
 | view.flows | flow-data-boundary | flow-data-boundary | 0 | 0 |
 | view.iframes | iframe-structure | iframe-structure | 2 | 1 |
-| view.pages | page-structure | page-structure, schema.unique, schema.range | 2 | 2 |
+| view.pages | page-structure | page-structure, schema.unique, schema.range | 2 | 3 |
 | view.pages | page-copy | page-copy | 0 | 1 |
 | view.pages | page-widget-registry | page-widget-registry | 1 | 0 |
 | view.pages | page-widget-renderer | page-widget-renderer | 1 | 0 |
