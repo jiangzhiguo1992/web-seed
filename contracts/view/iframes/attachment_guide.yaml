@@ -74,6 +74,15 @@ actions:
           - { id: visible, type: _types.basics.boolean, nullable: false, description: "是否显示关闭按钮" }
         errors: [ ]
         provider: "读取当前 iframe 的 standalone 参数，参数省略时按 false 处理，得到关闭按钮是否可见。"
+        goto: applyVisible
+      - id: applyVisible
+        kind: views
+        summary: "按独立打开守卫的结果应用关闭按钮可见性"
+        input:
+          - { id: visible, value: view.iframes.attachment_guide.actions.canClose.steps.read.output.visible, description: "关闭按钮是否可见" }
+        output: [ ]
+        errors: [ ]
+        views: { kind: visible, target: view.iframes.attachment_guide.ui.closeBtn }
         goto: $end
     used_by:
       - view.iframes.attachment_guide.ui.closeBtn

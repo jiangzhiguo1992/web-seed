@@ -597,11 +597,11 @@ func viewWidgetEffectRef(w *viewWidgetInfo, kind string) (field, ref string) {
 	}
 }
 
-// checkViewWidgetEffectTargets 对处理器字段做反向对账：on_refreshed / on_focused
-// 若被声明，必须至少有一个对应的 views.kind=refresh / focus 指向同一 widget。
-// disabled / visible 是持续渲染守卫，允许没有显式 views effect。
+// checkViewWidgetEffectTargets 对 widget 效果字段做反向对账：disabled / visible /
+// on_refreshed / on_focused 若被声明，必须至少有一个对应的
+// views.kind=disable / visible / refresh / focus 指向同一 widget。
 func (c *Checker) checkViewWidgetEffectTargets(fd *viewContainerDoc) {
-	referenced := map[string]map[string]bool{"refresh": {}, "focus": {}}
+	referenced := map[string]map[string]bool{"disable": {}, "visible": {}, "refresh": {}, "focus": {}}
 	for _, rawAction := range fd.Actions {
 		action, _ := asMap(rawAction)
 		for _, rawStep := range asList(action["steps"]) {
@@ -610,7 +610,7 @@ func (c *Checker) checkViewWidgetEffectTargets(fd *viewContainerDoc) {
 				continue
 			}
 			kind := step.Views.Kind
-			if kind != "refresh" && kind != "focus" {
+			if _, ok := referenced[kind]; !ok {
 				continue
 			}
 			widgetPath := strings.TrimPrefix(step.Views.Target, fd.ID+".")
@@ -620,6 +620,12 @@ func (c *Checker) checkViewWidgetEffectTargets(fd *viewContainerDoc) {
 		}
 	}
 	for _, w := range fd.Widgets {
+		if w.Disabled != "" && !referenced["disable"][w.Path] {
+			c.rulef("page-widget-binding", "%s: widget %s declares disabled without a views.kind=disable target", fd.Rel, w.Path)
+		}
+		if w.Visible != "" && !referenced["visible"][w.Path] {
+			c.rulef("page-widget-binding", "%s: widget %s declares visible without a views.kind=visible target", fd.Rel, w.Path)
+		}
 		if w.OnRefreshed != "" && !referenced["refresh"][w.Path] {
 			c.rulef("page-widget-binding", "%s: widget %s declares on_refreshed without a views.kind=refresh target", fd.Rel, w.Path)
 		}

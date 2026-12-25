@@ -1327,6 +1327,12 @@ func TestViewWidgetEffectDeclarationRejections(t *testing.T) {
 			new:  "      on_refreshed: view.pages.account_detail.actions.loadDetail\n      on_focused: view.pages.account_detail.actions.loadDetail",
 			want: "widget ui.body.detailFields declares on_focused without a views.kind=focus target",
 		},
+		{
+			name: "disabled requires a disable target",
+			old:  "      on_refreshed: view.pages.account_detail.actions.loadDetail",
+			new:  "      on_refreshed: view.pages.account_detail.actions.loadDetail\n      disabled: view.pages.account_detail.actions.loadDetail",
+			want: "widget ui.body.detailFields declares disabled without a views.kind=disable target",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1337,6 +1343,19 @@ func TestViewWidgetEffectDeclarationRejections(t *testing.T) {
 				t.Fatalf("expected %q, got:\n%s", tc.want, got)
 			}
 		})
+	}
+}
+
+func TestVisibleGuardRequiresVisibleEffect(t *testing.T) {
+	t.Parallel()
+	errs := mutateViewRepo(t, []viewMutation{{
+		"contracts/view/iframes/attachment_guide.yaml",
+		"views: { kind: visible, target: view.iframes.attachment_guide.ui.closeBtn }",
+		"views: { kind: animation, target: view.iframes.attachment_guide.ui.closeBtn }",
+	}})
+	want := "widget ui.closeBtn declares visible without a views.kind=visible target"
+	if got := strings.Join(errs, "\n"); !strings.Contains(got, want) {
+		t.Fatalf("expected %q, got:\n%s", want, got)
 	}
 }
 
