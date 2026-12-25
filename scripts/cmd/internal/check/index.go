@@ -15,8 +15,6 @@ const (
 	indexDirDescKey = "$desc"
 )
 
-var indexLeafKeys = map[string]bool{"id": true, "desc": true, "meta": true, "gen": true, "test": true, "impl": true}
-
 type indexContractLeaf struct {
 	file    string
 	keyPath string
@@ -28,7 +26,7 @@ type indexContractLeaf struct {
 
 type indexTemplateLeaf struct {
 	id   string
-	impl string
+	apps []string
 }
 
 type indexState struct {
@@ -89,7 +87,7 @@ func (c *Checker) checkIndex() {
 		seenIDs:      map[string]string{},
 		templatesIDs: map[string]bool{},
 	}
-	c.walkIndexDir("", "", "contracts", rawContracts, true, st)
+	c.walkIndexDir("", "", "contracts", rawContracts, true, st, schema)
 	c.checkIndexAssociations(st)
 	c.checkIndexCoverage(st)
 	if appsOK && len(rawApps) > 0 {
@@ -114,7 +112,7 @@ func (c *Checker) validateIndexHeader(schema *Schema, doc map[string]any) {
 	c.validateDoc(headerDoc, fields, indexRel)
 }
 
-func (c *Checker) walkIndexDir(parentRel, parentKey, parentDisplay string, raw map[string]any, isRoot bool, st *indexState) {
+func (c *Checker) walkIndexDir(parentRel, parentKey, parentDisplay string, raw map[string]any, isRoot bool, st *indexState, schema *Schema) {
 	rel := indexRel
 	if desc, ok := raw[indexDirDescKey]; ok {
 		if _, ok := desc.(string); !ok || strings.TrimSpace(desc.(string)) == "" {
@@ -190,7 +188,7 @@ func (c *Checker) walkIndexDir(parentRel, parentKey, parentDisplay string, raw m
 			st.nodeKinds[keyPath] = true
 			st.nodeDisplay[keyPath] = display
 			st.usedDirs[filepath.ToSlash(childRel)] = true
-			c.walkIndexDir(childRel, keyPath, display, entry, false, st)
+			c.walkIndexDir(childRel, keyPath, display, entry, false, st, schema)
 		case len(files) == 1:
 			fileRel := filepath.ToSlash(files[0])
 			keyPath := joinIndexKey(parentKey, key)
@@ -200,7 +198,7 @@ func (c *Checker) walkIndexDir(parentRel, parentKey, parentDisplay string, raw m
 			st.nodeKinds[keyPath] = false
 			st.nodeDisplay[keyPath] = display
 			st.usedFiles[fileRel] = true
-			c.checkIndexLeaf(fileRel, keyPath, display, entry, st)
+			c.checkIndexLeaf(fileRel, keyPath, display, entry, st, schema)
 		case len(files) > 1:
 			c.rulef("index-contracts-tree", "%s: %s resolves to multiple files %v", rel, display, files)
 		default:
@@ -209,36 +207,28 @@ func (c *Checker) walkIndexDir(parentRel, parentKey, parentDisplay string, raw m
 	}
 }
 
-func (c *Checker) checkIndexLeaf(fileRel, keyPath, where string, node map[string]any, st *indexState) {
+func (c *Checker) checkIndexLeaf(fileRel, keyPath, where string, node map[string]any, st *indexState, schema *Schema) {
 	rel := indexRel
-	unknown := func(key string) {
-		c.rulef("schema.unknown-field", "%s: %s has unknown field %q", rel, where, key)
+	isYAML := strings.HasSuffix(fileRel, ".yaml") || strings.HasSuffix(fileRel, ".yml")
+	isDoc := !isYAML
+	isMeta := strings.HasPrefix(fileRel, "_meta/")
+	nodeType := "contract_leaf"
+	if isDoc {
+		nodeType = "doc_leaf"
+	} else if isMeta {
+		nodeType = "meta_leaf"
 	}
-	for key := range node {
-		if !indexLeafKeys[key] {
-			unknown(key)
-		}
+	fields := schema.Nodes[nodeType]
+	if len(fields) == 0 {
+		c.rulef("schema.load", "%s: _meta/index.yaml nodes.%s is required", rel, nodeType)
+		return
 	}
+	c.validateDoc(node, fields, where)
 	desc, _ := node["desc"].(string)
 	if strings.TrimSpace(desc) == "" {
 		c.rulef("index-contracts-tree", "%s: %s desc must be a non-empty string", rel, where)
 	}
-	isYAML := strings.HasSuffix(fileRel, ".yaml") || strings.HasSuffix(fileRel, ".yml")
-	isDoc := !isYAML
-	isMeta := strings.HasPrefix(fileRel, "_meta/")
-	if !isDoc && !isMeta {
-		for _, key := range []string{"impl"} {
-			if _, ok := node[key]; ok {
-				c.rulef("schema.unknown-field", "%s: %s field %q is only for _meta templates", rel, where, key)
-			}
-		}
-	}
 	if isDoc {
-		for _, key := range []string{"id", "meta", "gen", "test", "impl"} {
-			if _, ok := node[key]; ok {
-				c.rulef("schema.unknown-field", "%s: %s field %q is not allowed for documentation entries", rel, where, key)
-			}
-		}
 		return
 	}
 	fileID := ""
@@ -270,29 +260,13 @@ func (c *Checker) checkIndexLeaf(fileRel, keyPath, where string, node map[string
 			st.seenIDs[id] = fileRel
 		}
 	}
-
 	if isMeta {
-		for _, key := range []string{"meta", "gen", "test"} {
-			if _, ok := node[key]; ok {
-				c.rulef("schema.unknown-field", "%s: %s field %q is not allowed for _meta templates", rel, where, key)
-			}
-		}
-		impl, _ := node["impl"].(string)
-		if rawImpl, ok := node["impl"]; ok {
-			if s, ok := rawImpl.(string); !ok || strings.TrimSpace(s) == "" {
-				c.rulef("index-contracts-tree", "%s: %s impl must be a non-empty string when present", rel, where)
-			}
-		}
-		if impl != strings.TrimSpace(impl) {
-			c.rulef("schema.pattern", "%s: %s impl must be a trimmed string", rel, where)
-		}
-		st.templates = append(st.templates, indexTemplateLeaf{id: id, impl: impl})
+		st.templates = append(st.templates, indexTemplateLeaf{id: id, apps: indexStringList(node["apps"])})
 		if id != "" {
 			st.templatesIDs[id] = true
 		}
 		return
 	}
-
 	meta, _ := node["meta"].(string)
 	leaf := indexContractLeaf{file: fileRel, keyPath: keyPath, id: id, meta: meta}
 	leaf.gen = c.checkIndexRefList(node, "gen", where)
@@ -302,6 +276,16 @@ func (c *Checker) checkIndexLeaf(fileRel, keyPath, where string, node map[string
 	} else {
 		st.contractLeaves = append(st.contractLeaves, leaf)
 	}
+}
+
+func indexStringList(raw any) []string {
+	out := []string{}
+	for _, item := range asList(raw) {
+		if s, ok := item.(string); ok && s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // checkIndexRefList 校验 gen/test 列表；列表存在但为空也报错，省略表示该类型没有此类证据。
@@ -352,53 +336,9 @@ func (c *Checker) checkIndexRefList(node map[string]any, key, where string) []st
 
 func (c *Checker) checkIndexAssociations(st *indexState) {
 	rel := indexRel
-	byMeta := map[string][]indexContractLeaf{}
-	byKeyPath := map[string]indexContractLeaf{}
-	for _, leaf := range st.contractLeaves {
-		byKeyPath[leaf.keyPath] = leaf
-	}
 	for _, leaf := range st.contractLeaves {
 		if !st.templatesIDs[leaf.meta] {
 			c.rulef("index-contracts-tree", "%s: %s meta points to unknown template %s", rel, leaf.file, leaf.meta)
-			continue
-		}
-		byMeta[leaf.meta] = append(byMeta[leaf.meta], leaf)
-	}
-	for _, tpl := range st.templates {
-		if tpl.id == "" {
-			continue
-		}
-		declared := map[string]bool{}
-		if tpl.impl != "" {
-			kind, ok := st.nodeKinds[tpl.impl]
-			if !ok {
-				c.rulef("index-contracts-tree", "%s: template %s impl %q is not a contracts node", rel, tpl.id, tpl.impl)
-			} else if kind {
-				prefix := tpl.impl + "."
-				for _, leaf := range st.contractLeaves {
-					if strings.HasPrefix(leaf.keyPath, prefix) {
-						declared[leaf.keyPath] = true
-					}
-				}
-			} else if leaf, ok := byKeyPath[tpl.impl]; ok {
-				declared[leaf.keyPath] = true
-			} else {
-				c.rulef("index-contracts-tree", "%s: template %s impl %q is not a contract leaf", rel, tpl.id, tpl.impl)
-			}
-		}
-		expected := map[string]bool{}
-		for _, leaf := range byMeta[tpl.id] {
-			expected[leaf.keyPath] = true
-		}
-		for key := range expected {
-			if !declared[key] {
-				c.rulef("index-contracts-tree", "%s: template %s impl %q does not cover %s", rel, tpl.id, tpl.impl, st.indexDisplay(key))
-			}
-		}
-		for key := range declared {
-			if !expected[key] {
-				c.rulef("index-contracts-tree", "%s: template %s impl %q covers %s whose meta is not %s", rel, tpl.id, tpl.impl, st.indexDisplay(key), tpl.id)
-			}
 		}
 	}
 }

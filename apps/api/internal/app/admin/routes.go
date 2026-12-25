@@ -7,17 +7,17 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	dataidentity "github.com/yourorg/web-seed/apps/api/internal/data/identity"
+	dataaccount "github.com/yourorg/web-seed/apps/api/internal/data/account"
 	adminhttp "github.com/yourorg/web-seed/apps/api/internal/handler/http/admin"
-	serviceidentity "github.com/yourorg/web-seed/apps/api/internal/service/identity"
+	serviceaccount "github.com/yourorg/web-seed/apps/api/internal/service/account"
 )
 
 // registerRoutes 只挂载已经完成实现的 HTTP 契约适配器。
 // 未完成实现的协议契约保留 adapter 文件与索引落点，但在真实接线前不得注册路由。
-func registerRoutes(r chi.Router, db *sql.DB, notifier serviceidentity.DeleteNotifier) {
-	var repo serviceidentity.Repository
+func registerRoutes(r chi.Router, db *sql.DB, notifier serviceaccount.DeleteNotifier) {
+	var repo serviceaccount.Repository
 	if db != nil {
-		repo = dataidentity.NewPostgresRepository(db)
+		repo = dataaccount.NewPostgresRepository(db)
 	}
-	adminhttp.NewAccountHTTP(serviceidentity.New(repo, notifier)).Register(r)
+	adminhttp.NewAccountHTTP(serviceaccount.New(repo, notifier)).Register(r)
 }

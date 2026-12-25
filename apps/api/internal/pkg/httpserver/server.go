@@ -25,8 +25,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/yourorg/web-seed/apps/api/internal/generated"
 	"github.com/yourorg/web-seed/apps/api/internal/pkg/trace"
+	"github.com/yourorg/web-seed/apps/api/pkg/errcode"
 )
 
 // Options 是启动 HTTP 服务所需的参数。
@@ -75,10 +75,10 @@ func NewRouterWithOptions(opts Options) chi.Router {
 		r.Use(opts.RequestValidator)
 	}
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
-		ProblemWriterFrom(r.Context()).WriteCode(w, generated.CommonNotFound)
+		ProblemWriterFrom(r.Context()).WriteCode(w, errcode.CommonNotFound)
 	})
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
-		ProblemWriterFrom(r.Context()).WriteCode(w, generated.CommonMethodNotAllowed)
+		ProblemWriterFrom(r.Context()).WriteCode(w, errcode.CommonMethodNotAllowed)
 	})
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -200,7 +200,7 @@ func recoverer(log *slog.Logger) func(http.Handler) http.Handler {
 			defer func() {
 				if rec := recover(); rec != nil {
 					log.Error("http panic", "error", rec, "stack", string(debug.Stack()), "request_id", middleware.GetReqID(r.Context()), "trace_id", TraceIDFrom(r.Context()))
-					ProblemWriterFrom(r.Context()).WriteCode(w, generated.CommonInternal)
+					ProblemWriterFrom(r.Context()).WriteCode(w, errcode.CommonInternal)
 				}
 			}()
 			next.ServeHTTP(w, r)

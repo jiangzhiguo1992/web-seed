@@ -4,7 +4,7 @@
 
 | 入口 | 职责 |
 |---|---|
-| `scripts/pre-commit.sh` | pre-commit 快速闸门：按暂存路径运行 `make contract-check`、`make quality-check`、`make lint-tools`、`check-docs.sh`；不跑全量测试与生成物校验 |
+| `scripts/pre-commit.sh` | pre-commit 快速闸门：按暂存路径运行 `make contract-check`、`make contract-compat-staged`、`make quality-check`、`make lint-api`、`make lint-web-styles`、`make lint-tools`、`check-docs.sh`；不跑全量测试与生成物校验 |
 | `scripts/contract/validate.sh` | `make contract-check`：rule-id 生成物、锚点 used_by、全量契约校验与 `do_not` 近似重复提示 |
 | `scripts/contract/scaffold.sh` | `make contract-new`：从 `_meta` 生成契约骨架 |
 | `scripts/contract/compat.sh` | `make contract-compat*`：枚举 append-only 兼容检查 |
@@ -17,7 +17,7 @@
 | `scripts/cmd/audit_*`、`lint_*`、`contract_*`、`versions_report`、`deploy_check`、`coverage_check`、`quality_check` | 对应独立校验/审计工具；`quality_check` 读取 `scripts/quality/quality.yaml`，`coverage_check` 也从该文件读取 API 覆盖率门槛与包清单 |
 | `scripts/quality/quality.yaml` | 质量工具配置：API 覆盖率范围/阈值与必测项；只由质量工具读取，不属于契约层 |
 
-完整生成物校验由 `lefthook.yml` 的 `pre-push` 触发；契约工具全量测试由 CI tools job 与 `make test-tools` 执行（避免 push 被 6 分钟测试阻塞）。提交阶段只保留快速闸门。
+完整生成物校验由仓库跟踪的 `scripts/hooks/pre-push` 触发（`scripts/install-hooks.sh` 安装 `core.hooksPath`）；契约工具全量测试由 CI tools job 与 `make test-tools` 执行。提交阶段只保留快速闸门：`scripts/hooks/pre-commit` 不依赖 lefthook/npx，每次 commit 都执行 `./scripts/pre-commit.sh`，目录/契约/索引不一致会直接失败。
 
 ## macOS Gatekeeper 与 Go 临时二进制
 

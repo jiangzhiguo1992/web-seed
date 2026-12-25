@@ -25,8 +25,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/yourorg/web-seed/apps/api/internal/generated"
 )
 
 // Config 是进程启动所需的全部配置。
@@ -124,7 +122,7 @@ func Load() (Config, error) {
 }
 
 func configDefault(path string) string {
-	return generated.ConfigDefaults[path].Value
+	return ConfigDefaults[path].Value
 }
 
 func parseBoundedInt(raw, name, path string) (int, error) {
@@ -132,7 +130,7 @@ func parseBoundedInt(raw, name, path string) (int, error) {
 	if err != nil {
 		return 0, fmt.Errorf("config: invalid %s %q", name, raw)
 	}
-	bounds := generated.ConfigDefaults[path]
+	bounds := ConfigDefaults[path]
 	if bounds.Min != "" {
 		min, err := strconv.Atoi(bounds.Min)
 		if err != nil {

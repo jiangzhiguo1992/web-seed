@@ -1,207 +1,207 @@
 # 契约索引：contracts 按契约目录树登记；apps 逐项登记 apps 下全部目录和文件。
 
 id: index
-summary: "契约索引：按 contracts 目录树登记契约、模板与关键关联，并逐项登记 apps 目录和文件、约束类别及契约/生成/测试关系。"
+summary: "契约索引：按 contracts 目录树登记契约、模板与关键关联，并逐项登记 apps 目录和文件、四类 kind 及契约/生成/测试关系。"
 do_not:
   - "index 只回答在哪、是什么、关联谁；不要在这里重复字段规范、生成命令说明或流程教程，这些看 _meta、Makefile 与 docs。"
   - "条目一旦指向不存在的目录、文件或契约 ID 就是悬空路由；修复路由而不是跳过校验。"
 
 contracts:
   README: { desc: "契约层总说明：契约判定、分组导览、总体建议与禁止事项。" }
-  index: { id: index, desc: "本文件：按 contracts 目录树与 apps 全量清单组织的索引与关键关联（id/meta/gen/test/impl）。", meta: meta.index }
+  index: { id: index, desc: "本文件：按 contracts 目录树与 apps 全量清单组织的索引与关键关联（id/meta/gen/test/apps）。", meta: meta.index }
   _meta:
     $desc: "契约类型的字段规范、机器规则与类型级 do_not；写字段前读对应 .yaml。"
-    index: { id: meta.index, desc: "契约索引的字段规范与机器规则：contracts 目录树、apps 全量清单与关联校验。", impl: index }
-    _styles: { id: meta.styles, desc: "全局样式契约：primitive/语义/品牌/主题与配方词汇。" }
-    _types: { id: meta.types, desc: "统一类型词汇：标量族、容器与 schema 节点。", impl: data.types }
-    _widgets: { id: meta.widgets, desc: "widget 契约：分组、渲染、props/triggers 与视觉配方。" }
-    biz.crons: { id: meta.biz.crons, desc: "biz.crons 的字段规范与机器规则：周期任务。", impl: biz.crons }
-    biz.lifecycles: { id: meta.biz.lifecycles, desc: "biz.lifecycles 的字段规范与机器规则：状态机。", impl: biz.lifecycles }
-    biz.protocols.external: { id: meta.biz.protocols.external, desc: "biz.protocols.external 的字段规范与机器规则：出站外部协议。", impl: biz.protocols.external }
-    biz.protocols.http: { id: meta.biz.protocols.http, desc: "biz.protocols.http 的字段规范与机器规则：入站 HTTP 绑定。", impl: biz.protocols.http }
-    biz.queues: { id: meta.biz.queues, desc: "biz.queues 的字段规范与机器规则：消息队列。", impl: biz.queues }
-    biz.routes: { id: meta.biz.routes, desc: "biz.routes 的字段规范与机器规则：协议路由注册表。", impl: biz.routes }
-    biz.services: { id: meta.biz.services, desc: "biz.services 的字段规范与机器规则：服务与步骤。", impl: biz.services }
-    data.entities: { id: meta.data.entities, desc: "data.entities 的字段规范与机器规则：业务读模型。", impl: data.entities }
-    data.enums: { id: meta.data.enums, desc: "data.enums 的字段规范与机器规则：跨端枚举。", impl: data.enums }
-    data.queries: { id: meta.data.queries, desc: "data.queries 的字段规范与机器规则：查询形状。", impl: data.queries }
-    data.storage: { id: meta.data.storage, desc: "data.storage 的字段规范与机器规则：存储拓扑。", impl: data.storage }
-    data.tables: { id: meta.data.tables, desc: "data.tables 的字段规范与机器规则：物理表。", impl: data.tables }
-    plug.access: { id: meta.plug.access, desc: "plug.access 的字段规范与机器规则：入口访问与审计。", impl: plug.access }
-    plug.configs: { id: meta.plug.configs, desc: "plug.configs 的字段规范与机器规则：平台配置参数。", impl: plug.configs }
-    plug.env: { id: meta.plug.env, desc: "plug.env 的字段规范与机器规则：环境与部署配置。", impl: plug.env }
-    plug.errors: { id: meta.plug.errors, desc: "plug.errors 的字段规范与机器规则：错误码。", impl: plug.errors }
-    plug.i18n: { id: meta.plug.i18n, desc: "plug.i18n 的字段规范与机器规则：文案与展示格式。", impl: plug.i18n }
-    plug.inits: { id: meta.plug.inits, desc: "plug.inits 的字段规范与机器规则：启动编排。", impl: plug.inits }
-    plug.logs: { id: meta.plug.logs, desc: "plug.logs 的字段规范与机器规则：日志字段切面。", impl: plug.logs }
-    plug.protocol.http.middleware: { id: meta.plug.protocol.http.middleware, desc: "plug.protocol.http.middleware 的字段规范与机器规则：HTTP 中间件。", impl: plug.protocol.http.middleware }
-    plug.protocol.http.request: { id: meta.plug.protocol.http.request, desc: "plug.protocol.http.request 的字段规范与机器规则：HTTP 请求。", impl: plug.protocol.http.request }
-    plug.protocol.http.response: { id: meta.plug.protocol.http.response, desc: "plug.protocol.http.response 的字段规范与机器规则：HTTP 响应。", impl: plug.protocol.http.response }
-    plug.rbac: { id: meta.plug.rbac, desc: "plug.rbac 的字段规范与机器规则：权限点与要求索引。", impl: plug.rbac }
-    plug.registry: { id: meta.plug.registry, desc: "plug.registry 的字段规范与机器规则：终端与模块注册表。", impl: plug.registry }
-    plug.versions: { id: meta.plug.versions, desc: "plug.versions 的字段规范与机器规则：外部版本矩阵。", impl: plug.versions }
-    view.flows: { id: meta.view.flows, desc: "view.flows 的字段规范与机器规则：用户功能流程。", impl: view.flows }
-    view.iframes: { id: meta.view.iframes, desc: "view.iframes 的字段规范与机器规则：内联页面容器。", impl: view.iframes }
-    view.pages: { id: meta.view.pages, desc: "view.pages 的字段规范与机器规则：页面容器。", impl: view.pages }
-    view.popups: { id: meta.view.popups, desc: "view.popups 的字段规范与机器规则：弹窗/抽屉容器。", impl: view.popups }
-    view.routes: { id: meta.view.routes, desc: "view.routes 的字段规范与机器规则：路由。", impl: view.routes }
-    view.topics: { id: meta.view.topics, desc: "view.topics 的字段规范与机器规则：topic 注册。", impl: view.topics }
-    view.widgets: { id: meta.view.widgets, desc: "view.widgets 的字段规范与机器规则：页面 widget 使用注册。", impl: view.widgets }
+    index: { id: meta.index, desc: "契约索引的字段规范与机器规则：contracts 目录树、apps 全量清单与关联校验。", apps: [ ] }
+    _styles: { id: meta.styles, desc: "全局样式契约：primitive/语义/品牌/主题与配方词汇。", apps: [ apps/web/packages/design-system, apps/web/packages/design-system/design-system.json, apps/web/packages/design-system/theme.css ] }
+    _types: { id: meta.types, desc: "统一类型词汇：标量族、容器与 schema 节点。", apps: [ apps/api/pkg/model/model_gen.go ] }
+    _widgets: { id: meta.widgets, desc: "widget 契约：分组、渲染、props/triggers 与视觉配方。", apps: [ apps/web/packages/design-system, apps/web/packages/design-system/design-system.json, apps/web/packages/design-system/theme.css, apps/web/packages/ui-kit/src/generated, apps/web/packages/ui-kit/src/generated/button.ts, apps/web/packages/ui-kit/src/generated/flex.ts, apps/web/packages/ui-kit/src/generated/panels.ts, apps/web/packages/ui-kit/src/generated/renderers.ts, apps/web/packages/ui-kit/src/generated/table.ts ] }
+    biz.crons: { id: meta.biz.crons, desc: "biz.crons 的字段规范与机器规则：周期任务。", apps: [ apps/api/internal/app/admin/crons.go, apps/api/internal/cron/cleanup.go, apps/api/internal/cron/cleanup_stale_uploads.go, apps/api/internal/cron/expire_tokens.go, apps/api/internal/cron/purge_expired.go, apps/api/internal/pkg/scheduler/scheduler.go ] }
+    biz.lifecycles: { id: meta.biz.lifecycles, desc: "biz.lifecycles 的字段规范与机器规则：状态机。", apps: [ apps/api/internal/service/account/lifecycle.go, apps/api/internal/service/attachment/lifecycle.go, apps/api/internal/service/auth/lifecycle_contact.go, apps/api/internal/service/auth/lifecycle_pwd.go, apps/api/internal/service/dictionary/lifecycle.go, apps/api/internal/service/token/lifecycle.go, apps/api/internal/service/verification/lifecycle.go, apps/api/internal/service/verification/purpose.go ] }
+    biz.protocols.external: { id: meta.biz.protocols.external, desc: "biz.protocols.external 的字段规范与机器规则：出站外部协议。", apps: [ apps/api/internal/data/verification/huawei_sms.go ] }
+    biz.protocols.http: { id: meta.biz.protocols.http, desc: "biz.protocols.http 的字段规范与机器规则：入站 HTTP 绑定。", apps: [ apps/api/internal/handler/http/admin/account.go, apps/api/internal/handler/http/admin/attachment.go, apps/api/internal/handler/http/admin/audit.go, apps/api/internal/handler/http/admin/auth.go, apps/api/internal/handler/http/admin/dictionary.go, apps/api/internal/handler/http/admin/unit.go, apps/web/admin/src/features/account/api/index.ts, apps/web/admin/src/features/attachment/api/index.ts, apps/web/admin/src/features/auth/api/index.ts, apps/web/admin/src/features/dictionary/api/index.ts, apps/web/packages/api-client/src/endpoints/account.ts, apps/web/packages/api-client/src/endpoints/attachment.ts, apps/web/packages/api-client/src/endpoints/audit.ts, apps/web/packages/api-client/src/endpoints/auth.ts, apps/web/packages/api-client/src/endpoints/dictionary.ts, apps/web/packages/api-client/src/endpoints/unit.ts ] }
+    biz.queues: { id: meta.biz.queues, desc: "biz.queues 的字段规范与机器规则：消息队列。", apps: [ apps/api/internal/app/admin/consumers.go, apps/api/internal/data/account/notifier.go, apps/api/internal/pkg/queue/broker.go, apps/api/internal/pkg/queue/dispatcher.go, apps/api/internal/queue/audit_event.go, apps/api/internal/queue/notify_deleted.go, apps/api/internal/queue/token_issued.go ] }
+    biz.routes: { id: meta.biz.routes, desc: "biz.routes 的字段规范与机器规则：协议路由注册表。", apps: [ apps/api/internal/app/admin/routes.go ] }
+    biz.services: { id: meta.biz.services, desc: "biz.services 的字段规范与机器规则：服务与步骤。", apps: [ apps/api/internal/data/account/notifier.go, apps/api/internal/pkg/auth/jwt.go, apps/api/internal/service/account/service.go, apps/api/internal/service/attachment/service.go, apps/api/internal/service/audit/service.go, apps/api/internal/service/auth/service.go, apps/api/internal/service/dictionary/import.go, apps/api/internal/service/dictionary/service.go, apps/api/internal/service/token/service.go, apps/api/internal/service/unit/service.go, apps/api/internal/service/verification/purpose.go, apps/api/internal/service/verification/service.go ] }
+    data.entities: { id: meta.data.entities, desc: "data.entities 的字段规范与机器规则：业务读模型。", apps: [ apps/api/pkg/model, apps/api/pkg/model/model_gen.go, apps/web/admin/src/entities/account/model/types.ts, apps/web/admin/src/entities/attachment/model/types.ts, apps/web/admin/src/entities/dictionary/model/types.ts, apps/web/admin/src/entities/unit/model/types.ts, apps/web/packages/api-client/src/generated, apps/web/packages/api-client/src/generated/model.ts ] }
+    data.enums: { id: meta.data.enums, desc: "data.enums 的字段规范与机器规则：跨端枚举。", apps: [ apps/api/pkg/model, apps/api/pkg/model/model_gen.go, apps/web/packages/api-client/src/generated, apps/web/packages/api-client/src/generated/model.ts ] }
+    data.queries: { id: meta.data.queries, desc: "data.queries 的字段规范与机器规则：查询形状。", apps: [ apps/api/internal/data/account/postgres.go, apps/api/internal/data/attachment/postgres.go, apps/api/internal/data/audit/postgres.go, apps/api/internal/data/auth/postgres.go, apps/api/internal/data/dictionary/postgres.go, apps/api/internal/data/token/postgres.go, apps/api/internal/data/unit/postgres.go, apps/api/internal/data/verification/postgres.go, apps/api/scripts/tables/account.sql, apps/api/scripts/tables/attachment.sql, apps/api/scripts/tables/audit.sql, apps/api/scripts/tables/auth.sql, apps/api/scripts/tables/dictionary.sql, apps/api/scripts/tables/token.sql, apps/api/scripts/tables/unit.sql, apps/api/scripts/tables/verification.sql, apps/api/sqlc.yaml ] }
+    data.storage: { id: meta.data.storage, desc: "data.storage 的字段规范与机器规则：存储拓扑。", apps: [ apps/api/internal/pkg/cache/redis.go, apps/api/internal/pkg/database/postgres.go, apps/api/internal/pkg/idgen/idgen.go, apps/api/internal/pkg/storage/obs.go, apps/api/pkg/model, apps/api/pkg/model/model_gen.go, apps/api/scripts/migrations/0001_baseline.sql, apps/api/scripts/schema.sql, apps/web/packages/api-client/src/generated, apps/web/packages/api-client/src/generated/model.ts ] }
+    data.tables: { id: meta.data.tables, desc: "data.tables 的字段规范与机器规则：物理表。", apps: [ apps/api/pkg/model, apps/api/pkg/model/model_gen.go, apps/api/scripts/migrations/0001_baseline.sql, apps/api/scripts/schema.sql, apps/web/packages/api-client/src/generated, apps/web/packages/api-client/src/generated/model.ts ] }
+    plug.access: { id: meta.plug.access, desc: "plug.access 的字段规范与机器规则：入口访问与审计。", apps: [ apps/api/internal/pkg/access/limiter.go ] }
+    plug.configs: { id: meta.plug.configs, desc: "plug.configs 的字段规范与机器规则：平台配置参数。", apps: [ apps/api/internal/pkg/config/config.go, apps/api/internal/pkg/config/config_gen.go, apps/web/admin/src/entities/session/model/session.ts ] }
+    plug.env: { id: meta.plug.env, desc: "plug.env 的字段规范与机器规则：环境与部署配置。", apps: [ apps/api/internal/pkg/config/config.go ] }
+    plug.errors: { id: meta.plug.errors, desc: "plug.errors 的字段规范与机器规则：错误码。", apps: [ apps/api/pkg/apperr/apperr.go, apps/api/pkg/errcode, apps/api/pkg/errcode/errors_gen.go, apps/web/admin/src/shared/generated, apps/web/admin/src/shared/generated/errors.ts ] }
+    plug.i18n: { id: meta.plug.i18n, desc: "plug.i18n 的字段规范与机器规则：文案与展示格式。", apps: [ apps/api/internal/pkg/i18n/i18n.go, apps/api/pkg/errcode, apps/api/pkg/errcode/errors_gen.go, apps/web/admin/src/shared/generated/errors.ts, apps/web/admin/src/shared/locales/en.json, apps/web/admin/src/shared/locales/zh-CN.json ] }
+    plug.inits: { id: meta.plug.inits, desc: "plug.inits 的字段规范与机器规则：启动编排。", apps: [ apps/api/internal/app/admin/app.go, apps/api/internal/app/admin/crons.go, apps/web/admin/src/app/providers/bootstrap.ts ] }
+    plug.logs: { id: meta.plug.logs, desc: "plug.logs 的字段规范与机器规则：日志字段切面。", apps: [ apps/api/internal/pkg/observability/logging.go ] }
+    plug.protocol.http.middleware: { id: meta.plug.protocol.http.middleware, desc: "plug.protocol.http.middleware 的字段规范与机器规则：HTTP 中间件。", apps: [ apps/api/internal/pkg/httpserver/middleware/audits.go, apps/api/internal/pkg/httpserver/middleware/authentication.go, apps/api/internal/pkg/httpserver/middleware/authorization.go, apps/api/internal/pkg/httpserver/middleware/doc.go, apps/api/internal/pkg/httpserver/middleware/permission.go, apps/api/internal/pkg/httpserver/middleware/rate_limit.go, apps/api/internal/pkg/httpserver/middleware/security.go, apps/api/internal/pkg/httpserver/middleware/timeout.go, apps/api/internal/pkg/httpserver/middleware/validate.go, apps/api/internal/pkg/httpserver/server.go, apps/api/internal/pkg/observability/tracing.go, apps/api/internal/pkg/trace/trace.go ] }
+    plug.protocol.http.request: { id: meta.plug.protocol.http.request, desc: "plug.protocol.http.request 的字段规范与机器规则：HTTP 请求。", apps: [ apps/api/internal/pkg/httpserver/request.go, apps/api/internal/pkg/validate/validate.go, apps/web/packages/api-client/src/transport.ts ] }
+    plug.protocol.http.response: { id: meta.plug.protocol.http.response, desc: "plug.protocol.http.response 的字段规范与机器规则：HTTP 响应。", apps: [ apps/api/internal/pkg/httpserver/problem.go, apps/api/internal/pkg/httpserver/problem_writer.go, apps/api/pkg/errcode, apps/api/pkg/errcode/errors_gen.go, apps/web/admin/src/shared/api/client.ts, apps/web/admin/src/shared/generated/errors.ts, apps/web/packages/api-client/src/transport.ts ] }
+    plug.rbac: { id: meta.plug.rbac, desc: "plug.rbac 的字段规范与机器规则：权限点与要求索引。", apps: [ apps/api/internal/pkg/rbac/policy.go ] }
+    plug.registry: { id: meta.plug.registry, desc: "plug.registry 的字段规范与机器规则：终端与模块注册表。", apps: [ apps/api/internal/app/admin/modules.go, apps/web/admin/src/app/router/routes.ts ] }
+    plug.versions: { id: meta.plug.versions, desc: "plug.versions 的字段规范与机器规则：外部版本矩阵。", apps: [ apps/api/go.mod, apps/api/go.sum, apps/web/.nvmrc, apps/web/package.json, apps/web/pnpm-lock.yaml ] }
+    view.flows: { id: meta.view.flows, desc: "view.flows 的字段规范与机器规则：用户功能流程。", apps: [ apps/web/admin/src/features/account/model/actions.ts, apps/web/admin/src/features/attachment/model/actions.ts, apps/web/admin/src/features/auth/model/actions.ts, apps/web/admin/src/features/dictionary/model/actions.ts ] }
+    view.iframes: { id: meta.view.iframes, desc: "view.iframes 的字段规范与机器规则：内联页面容器。", apps: [ apps/web/admin/src/pages/attachment-guide/ui/AttachmentGuidePage.vue ] }
+    view.pages: { id: meta.view.pages, desc: "view.pages 的字段规范与机器规则：页面容器。", apps: [ apps/web/admin/src/pages/account-create/ui/AccountCreatePage.vue, apps/web/admin/src/pages/account-detail/ui/AccountDetailPage.vue, apps/web/admin/src/pages/account-list/ui/AccountListPage.vue, apps/web/admin/src/pages/account-security/ui/AccountSecurityPage.vue, apps/web/admin/src/pages/attachment-detail/ui/AttachmentDetailPage.vue, apps/web/admin/src/pages/attachment-list/ui/AttachmentListPage.vue, apps/web/admin/src/pages/attachment-upload/ui/AttachmentUploadPage.vue, apps/web/admin/src/pages/current-account/ui/CurrentAccountPage.vue, apps/web/admin/src/pages/dictionary-code-detail/ui/DictionaryCodeDetailPage.vue, apps/web/admin/src/pages/dictionary-create/ui/DictionaryCreatePage.vue, apps/web/admin/src/pages/dictionary-detail/ui/DictionaryDetailPage.vue, apps/web/admin/src/pages/dictionary-import/ui/DictionaryImportPage.vue, apps/web/admin/src/pages/dictionary-list/ui/DictionaryListPage.vue, apps/web/admin/src/pages/login/ui/LoginPage.vue, apps/web/admin/src/pages/not-found/ui/NotFoundPage.vue ] }
+    view.popups: { id: meta.view.popups, desc: "view.popups 的字段规范与机器规则：弹窗/抽屉容器。", apps: [ apps/web/admin/src/features/account/ui/AccountDeleteConfirm.vue, apps/web/admin/src/features/account/ui/AccountFilterDrawer.vue, apps/web/admin/src/shared/ui/CommonAlert.vue, apps/web/admin/src/shared/ui/CommonToast.vue ] }
+    view.routes: { id: meta.view.routes, desc: "view.routes 的字段规范与机器规则：路由。", apps: [ apps/web/admin/src/app/router/index.ts, apps/web/admin/src/app/router/match.ts, apps/web/admin/src/app/router/routes.ts, apps/web/admin/src/pages/not-found/ui/NotFoundPage.vue ] }
+    view.topics: { id: meta.view.topics, desc: "view.topics 的字段规范与机器规则：topic 注册。", apps: [ apps/web/admin/src/entities/account/model/topics.ts ] }
+    view.widgets: { id: meta.view.widgets, desc: "view.widgets 的字段规范与机器规则：页面 widget 使用注册。", apps: [ apps/web/admin/src/pages, apps/web/admin/src/shared/ui ] }
   data:
     $desc: "持久化事实与读写形状：表、实体、查询、枚举、存储与值类型。"
     entities:
       $desc: "业务读模型实例，一实体一文件；基类 _base.yaml 不是实体。"
-      _base: { id: data.entities.base, desc: "实体字段基类（5 个基础字段）", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
-      account: { id: data.entities.account, desc: "账号数据实体与关系", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
-      attachment: { id: data.entities.attachment, desc: "附件数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
-      audit_backend_log: { id: data.entities.audit_backend_log, desc: "后端审计日志数据实体（只追加）", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
-      audit_frontend_log: { id: data.entities.audit_frontend_log, desc: "前端审计日志数据实体（只追加）", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
-      auth_email: { id: data.entities.auth_email, desc: "邮箱认证数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
-      auth_phone: { id: data.entities.auth_phone, desc: "手机号认证数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
-      auth_pwd: { id: data.entities.auth_pwd, desc: "密码认证数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
-      dictionary: { id: data.entities.dictionary, desc: "字典数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
-      token: { id: data.entities.token, desc: "令牌数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
-      unit: { id: data.entities.unit, desc: "计量单位实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
-      verification_action: { id: data.entities.verification_action, desc: "验证动作数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
-      verification_body: { id: data.entities.verification_body, desc: "验证体数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/entities_test.go" ] }
+      _base: { id: data.entities.base, desc: "实体字段基类（5 个基础字段）", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/entities_test.go ] }
+      account: { id: data.entities.account, desc: "账号数据实体与关系", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/entities_test.go ] }
+      attachment: { id: data.entities.attachment, desc: "附件数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/entities_test.go ] }
+      audit_backend_log: { id: data.entities.audit_backend_log, desc: "后端审计日志数据实体（只追加）", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/entities_test.go ] }
+      audit_frontend_log: { id: data.entities.audit_frontend_log, desc: "前端审计日志数据实体（只追加）", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/entities_test.go ] }
+      auth_email: { id: data.entities.auth_email, desc: "邮箱认证数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/entities_test.go ] }
+      auth_phone: { id: data.entities.auth_phone, desc: "手机号认证数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/entities_test.go ] }
+      auth_pwd: { id: data.entities.auth_pwd, desc: "密码认证数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/entities_test.go ] }
+      dictionary: { id: data.entities.dictionary, desc: "字典数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/entities_test.go ] }
+      token: { id: data.entities.token, desc: "令牌数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/entities_test.go ] }
+      unit: { id: data.entities.unit, desc: "计量单位实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/entities_test.go ] }
+      verification_action: { id: data.entities.verification_action, desc: "验证动作数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/entities_test.go ] }
+      verification_body: { id: data.entities.verification_body, desc: "验证体数据实体", meta: meta.data.entities, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/entities_test.go ] }
     enums:
       $desc: "跨端枚举实例，一模块一文件。"
-      account: { id: data.enums.account, desc: "账号域跨端枚举集合", meta: meta.data.enums, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      common: { id: data.enums.common, desc: "通用业务跨端枚举集合", meta: meta.data.enums, gen: [ "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      account: { id: data.enums.account, desc: "账号域跨端枚举集合", meta: meta.data.enums, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
+      common: { id: data.enums.common, desc: "通用业务跨端枚举集合", meta: meta.data.enums, gen: [ "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
     migrations:
       $desc: "预留迁移策略契约目录（当前无类型）；生成 SQL 在 apps/api/scripts/migrations/。"
     queries:
       $desc: "查询集实例，一个查询 scope 一文件。"
-      account: { id: data.queries.account, desc: "账号查询集", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      attachment: { id: data.queries.attachment, desc: "附件查询集", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      audit: { id: data.queries.audit, desc: "审计日志查询集（只追加写入）", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      auth: { id: data.queries.auth, desc: "认证查询集（密码/手机/邮箱）", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      dictionary: { id: data.queries.dictionary, desc: "字典查询集", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      token: { id: data.queries.token, desc: "令牌查询集", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      unit: { id: data.queries.unit, desc: "计量单位查询集", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      verification: { id: data.queries.verification, desc: "验证查询集（验证体与验证动作）", meta: meta.data.queries, test: [ "scripts/cmd/internal/check/check_test.go" ] }
-    storage: { id: data.storage, desc: "数据存储约束（引擎/ID 生成方式/表级保留/缓存/对象存储/归档）", meta: meta.data.storage, gen: [ "make gen-db" ], test: [ "scripts/cmd/internal/check/rule_coverage_test.go", "scripts/cmd/internal/check/storage_objects_test.go" ] }
+      account: { id: data.queries.account, desc: "账号查询集", meta: meta.data.queries, test: [ scripts/cmd/internal/check/check_test.go ] }
+      attachment: { id: data.queries.attachment, desc: "附件查询集", meta: meta.data.queries, test: [ scripts/cmd/internal/check/check_test.go ] }
+      audit: { id: data.queries.audit, desc: "审计日志查询集（只追加写入）", meta: meta.data.queries, test: [ scripts/cmd/internal/check/check_test.go ] }
+      auth: { id: data.queries.auth, desc: "认证查询集（密码/手机/邮箱）", meta: meta.data.queries, test: [ scripts/cmd/internal/check/check_test.go ] }
+      dictionary: { id: data.queries.dictionary, desc: "字典查询集", meta: meta.data.queries, test: [ scripts/cmd/internal/check/check_test.go ] }
+      token: { id: data.queries.token, desc: "令牌查询集", meta: meta.data.queries, test: [ scripts/cmd/internal/check/check_test.go ] }
+      unit: { id: data.queries.unit, desc: "计量单位查询集", meta: meta.data.queries, test: [ scripts/cmd/internal/check/check_test.go ] }
+      verification: { id: data.queries.verification, desc: "验证查询集（验证体与验证动作）", meta: meta.data.queries, test: [ scripts/cmd/internal/check/check_test.go ] }
+    storage: { id: data.storage, desc: "数据存储约束（引擎/ID 生成方式/表级保留/缓存/对象存储/归档）", meta: meta.data.storage, gen: [ "make gen-db" ], test: [ scripts/cmd/internal/check/rule_coverage_test.go, scripts/cmd/internal/check/storage_objects_test.go ] }
     tables:
       $desc: "物理表实例，一表一文件；基类 _base.yaml 不是物理表。"
-      _base: { id: data.tables.base, desc: "表结构基类（5 个基础字段）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      account: { id: data.tables.account, desc: "账号主表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      attachment: { id: data.tables.attachment, desc: "附件表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      audit_backend_log: { id: data.tables.audit_backend_log, desc: "后端审计日志表结构（只追加）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      audit_frontend_log: { id: data.tables.audit_frontend_log, desc: "前端审计日志表结构（只追加）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      auth_email: { id: data.tables.auth_email, desc: "邮箱认证表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      auth_phone: { id: data.tables.auth_phone, desc: "手机号认证表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      auth_pwd: { id: data.tables.auth_pwd, desc: "密码认证表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      dictionary: { id: data.tables.dictionary, desc: "字典表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      token: { id: data.tables.token, desc: "令牌表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      unit: { id: data.tables.unit, desc: "计量单位表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      verification_action: { id: data.tables.verification_action, desc: "验证动作表结构（校验请求日志）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
-      verification_body: { id: data.tables.verification_body, desc: "验证体表结构（一次性验证凭证与消息快照）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ "scripts/cmd/internal/check/check_test.go" ] }
+      _base: { id: data.tables.base, desc: "表结构基类（5 个基础字段）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
+      account: { id: data.tables.account, desc: "账号主表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
+      attachment: { id: data.tables.attachment, desc: "附件表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
+      audit_backend_log: { id: data.tables.audit_backend_log, desc: "后端审计日志表结构（只追加）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
+      audit_frontend_log: { id: data.tables.audit_frontend_log, desc: "前端审计日志表结构（只追加）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
+      auth_email: { id: data.tables.auth_email, desc: "邮箱认证表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
+      auth_phone: { id: data.tables.auth_phone, desc: "手机号认证表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
+      auth_pwd: { id: data.tables.auth_pwd, desc: "密码认证表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
+      dictionary: { id: data.tables.dictionary, desc: "字典表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
+      token: { id: data.tables.token, desc: "令牌表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
+      unit: { id: data.tables.unit, desc: "计量单位表结构", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
+      verification_action: { id: data.tables.verification_action, desc: "验证动作表结构（校验请求日志）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
+      verification_body: { id: data.tables.verification_body, desc: "验证体表结构（一次性验证凭证与消息快照）", meta: meta.data.tables, gen: [ "make gen-db", "make gen-model" ], test: [ scripts/cmd/internal/check/check_test.go ] }
     types: { id: _types, desc: "项目级自定义值类型词汇（type + 固定参数）。", meta: meta.types }
   biz:
     $desc: "能力层：服务、生命周期、异步任务与协议路由。"
-    crons: { id: biz.crons, desc: "周期任务：按 cron 运行", meta: meta.biz.crons, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+    crons: { id: biz.crons, desc: "周期任务：按 cron 运行", meta: meta.biz.crons, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
     lifecycles:
       $desc: "生命周期实例，一个状态机一文件。"
-      account: { id: biz.lifecycles.account, desc: "账号生命周期：创建、状态转换与软删", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
-      attachment: { id: biz.lifecycles.attachment, desc: "附件生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
-      auth_contact: { id: biz.lifecycles.auth_contact, desc: "手机/邮箱认证绑定生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
-      auth_pwd: { id: biz.lifecycles.auth_pwd, desc: "密码认证绑定生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
-      dictionary: { id: biz.lifecycles.dictionary, desc: "字典生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
-      token: { id: biz.lifecycles.token, desc: "令牌生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
-      verification: { id: biz.lifecycles.verification, desc: "验证体生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go", "scripts/cmd/internal/check/check_test.go" ] }
+      account: { id: biz.lifecycles.account, desc: "账号生命周期：创建、状态转换与软删", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go, scripts/cmd/internal/check/check_test.go ] }
+      attachment: { id: biz.lifecycles.attachment, desc: "附件生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go, scripts/cmd/internal/check/check_test.go ] }
+      auth_contact: { id: biz.lifecycles.auth_contact, desc: "手机/邮箱认证绑定生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go, scripts/cmd/internal/check/check_test.go ] }
+      auth_pwd: { id: biz.lifecycles.auth_pwd, desc: "密码认证绑定生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go, scripts/cmd/internal/check/check_test.go ] }
+      dictionary: { id: biz.lifecycles.dictionary, desc: "字典生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go, scripts/cmd/internal/check/check_test.go ] }
+      token: { id: biz.lifecycles.token, desc: "令牌生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go, scripts/cmd/internal/check/check_test.go ] }
+      verification: { id: biz.lifecycles.verification, desc: "验证体生命周期", meta: meta.biz.lifecycles, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go, scripts/cmd/internal/check/check_test.go ] }
     protocols:
       $desc: "协议绑定目录：入站 http、出站 external；其余协议占位。"
       external:
         $desc: "出站外部协议实例；不进入 routes/registry 清单。"
-        huawei_sms: { id: biz.protocols.external.huawei_sms, desc: "华为云短信发送外部协议（batchSendSms v1 / X-WSSE）", meta: meta.biz.protocols.external, test: [ "scripts/cmd/internal/check/external_protocol_test.go" ] }
+        huawei_sms: { id: biz.protocols.external.huawei_sms, desc: "华为云短信发送外部协议（batchSendSms v1 / X-WSSE）", meta: meta.biz.protocols.external, test: [ scripts/cmd/internal/check/external_protocol_test.go ] }
       graphql:
         $desc: "协议占位目录：尚无契约类型，不要新增文件。"
       http:
         $desc: "入站 HTTP 绑定实例，一模块一文件。"
-        account: { id: biz.protocols.http.account, desc: "账号 HTTP 接口", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
-        attachment: { id: biz.protocols.http.attachment, desc: "附件 HTTP 接口（上传、下载与失败回调）", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
-        audit: { id: biz.protocols.http.audit, desc: "审计 HTTP 接口（前端审计计数上报）", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
-        auth: { id: biz.protocols.http.auth, desc: "认证 HTTP 接口（登录/刷新/验证码）", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
-        dictionary: { id: biz.protocols.http.dictionary, desc: "字典 HTTP 接口", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
-        unit: { id: biz.protocols.http.unit, desc: "计量单位 HTTP 接口", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+        account: { id: biz.protocols.http.account, desc: "账号 HTTP 接口", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
+        attachment: { id: biz.protocols.http.attachment, desc: "附件 HTTP 接口（上传、下载与失败回调）", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
+        audit: { id: biz.protocols.http.audit, desc: "审计 HTTP 接口（前端审计计数上报）", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
+        auth: { id: biz.protocols.http.auth, desc: "认证 HTTP 接口（登录/刷新/验证码）", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
+        dictionary: { id: biz.protocols.http.dictionary, desc: "字典 HTTP 接口", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
+        unit: { id: biz.protocols.http.unit, desc: "计量单位 HTTP 接口", meta: meta.biz.protocols.http, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
       rpc:
         $desc: "协议占位目录：尚无契约类型，不要新增文件。"
       socket:
         $desc: "协议占位目录：尚无契约类型，不要新增文件。"
       websocket:
         $desc: "协议占位目录：尚无契约类型，不要新增文件。"
-    queues: { id: biz.queues, desc: "消息队列：事件广播与命令投递", meta: meta.biz.queues, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
-    routes: { id: biz.routes, desc: "协议路由注册表：按 protocol 汇聚 client / version / 业务路径与访问策略（当前 http）", meta: meta.biz.routes, gen: [ "make gen-http-routes" ], test: [ "scripts/cmd/internal/check/biz_routes_test.go" ] }
+    queues: { id: biz.queues, desc: "消息队列：事件广播与命令投递", meta: meta.biz.queues, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
+    routes: { id: biz.routes, desc: "协议路由注册表：按 protocol 汇聚 client / version / 业务路径与访问策略（当前 http）", meta: meta.biz.routes, gen: [ "make gen-http-routes" ], test: [ scripts/cmd/internal/check/biz_routes_test.go ] }
     services:
       $desc: "服务实例，一模块一文件：可调用单元、步骤与本地 schema。"
-      account: { id: biz.services.account, desc: "账号服务：查询、创建、更新、状态转换与软删编排", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
-      attachment: { id: biz.services.attachment, desc: "附件读写服务：上传票据、完成/失败、下载签名、读取与软删", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
-      audit: { id: biz.services.audit, desc: "审计服务：事件消费与 HTTP 上报落库", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
-      auth: { id: biz.services.auth, desc: "认证服务：登录、认证绑定与账号注销编排", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
-      dictionary: { id: biz.services.dictionary, desc: "字典读写服务", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
-      token: { id: biz.services.token, desc: "令牌服务：JWT 签发、刷新与校验", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
-      unit: { id: biz.services.unit, desc: "计量单位读取服务", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
-      verification: { id: biz.services.verification, desc: "验证码服务：发送、校验与作废", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/biz_rules_test.go" ] }
+      account: { id: biz.services.account, desc: "账号服务：查询、创建、更新、状态转换与软删编排", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
+      attachment: { id: biz.services.attachment, desc: "附件读写服务：上传票据、完成/失败、下载签名、读取与软删", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
+      audit: { id: biz.services.audit, desc: "审计服务：事件消费与 HTTP 上报落库", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
+      auth: { id: biz.services.auth, desc: "认证服务：登录、认证绑定与账号注销编排", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
+      dictionary: { id: biz.services.dictionary, desc: "字典读写服务", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
+      token: { id: biz.services.token, desc: "令牌服务：JWT 签发、刷新与校验", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
+      unit: { id: biz.services.unit, desc: "计量单位读取服务", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
+      verification: { id: biz.services.verification, desc: "验证码服务：发送、校验与作废", meta: meta.biz.services, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/biz_rules_test.go ] }
   view:
     $desc: "功能层：路由、页面容器、业务流程、topic 与 widget 使用。"
     flows:
       $desc: "用户功能流程实例，一业务主体一 flow（operations/rules）。"
-      account: { id: view.flows.account, desc: "账号功能流程：列表、创建、编辑、状态转换与删除", meta: meta.view.flows, test: [ "scripts/cmd/internal/check/flows_rules_test.go" ] }
-      attachment: { id: view.flows.attachment, desc: "附件业务规则流程：上传、完成、下载、删除与失败收口", meta: meta.view.flows, test: [ "scripts/cmd/internal/check/flows_rules_test.go" ] }
-      auth: { id: view.flows.auth, desc: "认证功能流程：登录、验证码、绑定与令牌刷新", meta: meta.view.flows, test: [ "scripts/cmd/internal/check/flows_rules_test.go" ] }
-      dictionary: { id: view.flows.dictionary, desc: "字典业务规则流程：列表、创建、更新、移动、启停、删除与导入", meta: meta.view.flows, test: [ "scripts/cmd/internal/check/flows_rules_test.go" ] }
+      account: { id: view.flows.account, desc: "账号功能流程：列表、创建、编辑、状态转换与删除", meta: meta.view.flows, test: [ scripts/cmd/internal/check/flows_rules_test.go ] }
+      attachment: { id: view.flows.attachment, desc: "附件业务规则流程：上传、完成、下载、删除与失败收口", meta: meta.view.flows, test: [ scripts/cmd/internal/check/flows_rules_test.go ] }
+      auth: { id: view.flows.auth, desc: "认证功能流程：登录、验证码、绑定与令牌刷新", meta: meta.view.flows, test: [ scripts/cmd/internal/check/flows_rules_test.go ] }
+      dictionary: { id: view.flows.dictionary, desc: "字典业务规则流程：列表、创建、更新、移动、启停、删除与导入", meta: meta.view.flows, test: [ scripts/cmd/internal/check/flows_rules_test.go ] }
     iframes:
       $desc: "内联页面容器实例，一文件一容器。"
-      attachment_guide: { id: view.iframes.attachment_guide, desc: "附件上传规范说明", meta: meta.view.iframes, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      attachment_guide: { id: view.iframes.attachment_guide, desc: "附件上传规范说明", meta: meta.view.iframes, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
     pages:
       $desc: "页面容器实例，一页面一文件。"
-      account_create: { id: view.pages.account_create, desc: "新建账号页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      account_detail: { id: view.pages.account_detail, desc: "账号详情页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      account_list: { id: view.pages.account_list, desc: "账号列表页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      account_security: { id: view.pages.account_security, desc: "账号认证安全页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      attachment_detail: { id: view.pages.attachment_detail, desc: "附件详情页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      attachment_list: { id: view.pages.attachment_list, desc: "附件列表页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      attachment_upload: { id: view.pages.attachment_upload, desc: "附件上传弹窗", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      current_account: { id: view.pages.current_account, desc: "当前账号页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      dictionary_code_detail: { id: view.pages.dictionary_code_detail, desc: "字典编码详情页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      dictionary_create: { id: view.pages.dictionary_create, desc: "新建字典弹窗", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      dictionary_detail: { id: view.pages.dictionary_detail, desc: "字典详情页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      dictionary_import: { id: view.pages.dictionary_import, desc: "批量导入字典弹窗", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      dictionary_list: { id: view.pages.dictionary_list, desc: "字典列表页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      login: { id: view.pages.login, desc: "登录页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      not_found: { id: view.pages.not_found, desc: "404 页", meta: meta.view.pages, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
+      account_create: { id: view.pages.account_create, desc: "新建账号页", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      account_detail: { id: view.pages.account_detail, desc: "账号详情页", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      account_list: { id: view.pages.account_list, desc: "账号列表页", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      account_security: { id: view.pages.account_security, desc: "账号认证安全页", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      attachment_detail: { id: view.pages.attachment_detail, desc: "附件详情页", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      attachment_list: { id: view.pages.attachment_list, desc: "附件列表页", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      attachment_upload: { id: view.pages.attachment_upload, desc: "附件上传弹窗", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      current_account: { id: view.pages.current_account, desc: "当前账号页", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      dictionary_code_detail: { id: view.pages.dictionary_code_detail, desc: "字典编码详情页", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      dictionary_create: { id: view.pages.dictionary_create, desc: "新建字典弹窗", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      dictionary_detail: { id: view.pages.dictionary_detail, desc: "字典详情页", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      dictionary_import: { id: view.pages.dictionary_import, desc: "批量导入字典弹窗", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      dictionary_list: { id: view.pages.dictionary_list, desc: "字典列表页", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      login: { id: view.pages.login, desc: "登录页", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      not_found: { id: view.pages.not_found, desc: "404 页", meta: meta.view.pages, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
     popups:
       $desc: "弹窗/抽屉容器实例，一文件一容器。"
-      account_delete_confirm: { id: view.popups.account_delete_confirm, desc: "删除账号确认弹窗", meta: meta.view.popups, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      account_filter_drawer: { id: view.popups.account_filter_drawer, desc: "账号筛选抽屉", meta: meta.view.popups, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      common_alert: { id: view.popups.common_alert, desc: "通用提示框", meta: meta.view.popups, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-      common_toast: { id: view.popups.common_toast, desc: "通用轻提示弹框", meta: meta.view.popups, test: [ "scripts/cmd/internal/check/view_contracts_test.go" ] }
-    routes: { id: view.routes, desc: "路由", meta: meta.view.routes, test: [ "scripts/cmd/internal/check/routes_test.go" ] }
-    topics: { id: view.topics, desc: "全局 topic 注册", meta: meta.view.topics, test: [ "scripts/cmd/internal/check/topics_test.go" ] }
-    widgets: { id: view.widgets, desc: "页面 widget 使用注册", meta: meta.view.widgets, gen: [ "make gen-widget-usage" ], test: [ "scripts/cmd/internal/check/widget_usage_test.go" ] }
+      account_delete_confirm: { id: view.popups.account_delete_confirm, desc: "删除账号确认弹窗", meta: meta.view.popups, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      account_filter_drawer: { id: view.popups.account_filter_drawer, desc: "账号筛选抽屉", meta: meta.view.popups, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      common_alert: { id: view.popups.common_alert, desc: "通用提示框", meta: meta.view.popups, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+      common_toast: { id: view.popups.common_toast, desc: "通用轻提示弹框", meta: meta.view.popups, test: [ scripts/cmd/internal/check/view_contracts_test.go ] }
+    routes: { id: view.routes, desc: "路由", meta: meta.view.routes, test: [ scripts/cmd/internal/check/routes_test.go ] }
+    topics: { id: view.topics, desc: "全局 topic 注册", meta: meta.view.topics, test: [ scripts/cmd/internal/check/topics_test.go ] }
+    widgets: { id: view.widgets, desc: "页面 widget 使用注册", meta: meta.view.widgets, gen: [ "make gen-widget-usage" ], test: [ scripts/cmd/internal/check/widget_usage_test.go ] }
   plug:
     $desc: "平台横切契约：注册表、环境/配置、错误/文案、HTTP 约定、权限/访问、日志与版本。"
-    access: { id: plug.access, desc: "入口访问策略：协议入口限流与审计事件记录", meta: meta.plug.access, test: [ "scripts/cmd/internal/check/access_test.go" ] }
-    configs: { id: plug.configs, desc: "平台配置参数注册表（backend / frontend / remote）", meta: meta.plug.configs, gen: [ "make gen-config", "make gen-env" ], test: [ "scripts/cmd/internal/check/plug_configs_test.go" ] }
-    env: { id: plug.env, desc: "环境清单与部署配置", meta: meta.plug.env, test: [ "scripts/cmd/internal/check/routes_test.go" ] }
+    access: { id: plug.access, desc: "入口访问策略：协议入口限流与审计事件记录", meta: meta.plug.access, test: [ scripts/cmd/internal/check/access_test.go ] }
+    configs: { id: plug.configs, desc: "平台配置参数注册表（backend / frontend / remote）", meta: meta.plug.configs, gen: [ "make gen-config", "make gen-env" ], test: [ scripts/cmd/internal/check/plug_configs_test.go ] }
+    env: { id: plug.env, desc: "环境清单与部署配置", meta: meta.plug.env, test: [ scripts/cmd/internal/check/routes_test.go ] }
     errors:
       $desc: "错误码实例：通用 _base + 一模块一文件。"
-      _base: { id: plug.errors.base, desc: "跨模块通用错误码（协议基线）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ "scripts/cmd/internal/check/errors_test.go" ] }
-      account: { id: plug.errors.account, desc: "账号与认证错误码", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ "scripts/cmd/internal/check/errors_test.go" ] }
-      common: { id: plug.errors.common, desc: "通用业务错误码（字典、附件、单位）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ "scripts/cmd/internal/check/errors_test.go" ] }
-      notice: { id: plug.errors.notice, desc: "通知错误码（暂无）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ "scripts/cmd/internal/check/errors_test.go" ] }
-      stats: { id: plug.errors.stats, desc: "审计与统计错误码（暂无）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ "scripts/cmd/internal/check/errors_test.go" ] }
-      system: { id: plug.errors.system, desc: "系统级运行时错误（INFRA_*）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ "scripts/cmd/internal/check/errors_test.go" ] }
+      _base: { id: plug.errors.base, desc: "跨模块通用错误码（协议基线）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ scripts/cmd/internal/check/errors_test.go ] }
+      account: { id: plug.errors.account, desc: "账号与认证错误码", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ scripts/cmd/internal/check/errors_test.go ] }
+      common: { id: plug.errors.common, desc: "通用业务错误码（字典、附件、单位）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ scripts/cmd/internal/check/errors_test.go ] }
+      notice: { id: plug.errors.notice, desc: "通知错误码（暂无）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ scripts/cmd/internal/check/errors_test.go ] }
+      stats: { id: plug.errors.stats, desc: "审计与统计错误码（暂无）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ scripts/cmd/internal/check/errors_test.go ] }
+      system: { id: plug.errors.system, desc: "系统级运行时错误（INFRA_*）", meta: meta.plug.errors, gen: [ "make gen-errors" ], test: [ scripts/cmd/internal/check/errors_test.go ] }
     i18n:
       $desc: "文案与格式实例：通用 _base + 一模块一文件。"
-      _base: { id: plug.i18n.base, desc: "locale 策略、展示格式与跨模块通用文案", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ "scripts/cmd/internal/check/i18n_test.go" ] }
-      account: { id: plug.i18n.account, desc: "账号与认证错误文案", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ "scripts/cmd/internal/check/i18n_test.go" ] }
-      common: { id: plug.i18n.common, desc: "通用业务错误文案（字典、附件、单位）", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ "scripts/cmd/internal/check/i18n_test.go" ] }
-      notice: { id: plug.i18n.notice, desc: "通知错误文案（暂无）", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ "scripts/cmd/internal/check/i18n_test.go" ] }
-      stats: { id: plug.i18n.stats, desc: "审计与统计错误文案（暂无）", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ "scripts/cmd/internal/check/i18n_test.go" ] }
-      system: { id: plug.i18n.system, desc: "系统级运行时错误文案（暂无）", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ "scripts/cmd/internal/check/i18n_test.go" ] }
-    inits: { id: plug.inits, desc: "系统启动编排：后端初始化方法，前端按 client 恢复本地状态与会话", meta: meta.plug.inits, gen: [ "make gen-graph" ], test: [ "scripts/cmd/internal/check/plug_inits_test.go" ] }
-    logs: { id: plug.logs, desc: "实现层日志字段切面", meta: meta.plug.logs, test: [ "scripts/cmd/internal/check/observability_test.go" ] }
+      _base: { id: plug.i18n.base, desc: "locale 策略、展示格式与跨模块通用文案", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ scripts/cmd/internal/check/i18n_test.go ] }
+      account: { id: plug.i18n.account, desc: "账号与认证错误文案", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ scripts/cmd/internal/check/i18n_test.go ] }
+      common: { id: plug.i18n.common, desc: "通用业务错误文案（字典、附件、单位）", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ scripts/cmd/internal/check/i18n_test.go ] }
+      notice: { id: plug.i18n.notice, desc: "通知错误文案（暂无）", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ scripts/cmd/internal/check/i18n_test.go ] }
+      stats: { id: plug.i18n.stats, desc: "审计与统计错误文案（暂无）", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ scripts/cmd/internal/check/i18n_test.go ] }
+      system: { id: plug.i18n.system, desc: "系统级运行时错误文案（暂无）", meta: meta.plug.i18n, gen: [ "make gen-i18n-usage" ], test: [ scripts/cmd/internal/check/i18n_test.go ] }
+    inits: { id: plug.inits, desc: "系统启动编排：后端初始化方法，前端按 client 恢复本地状态与会话", meta: meta.plug.inits, gen: [ "make gen-graph" ], test: [ scripts/cmd/internal/check/plug_inits_test.go ] }
+    logs: { id: plug.logs, desc: "实现层日志字段切面", meta: meta.plug.logs, test: [ scripts/cmd/internal/check/observability_test.go ] }
     monitoring:
       $desc: "预留监控契约目录：尚无类型，不要新增文件。"
       metrics:
@@ -214,12 +214,12 @@ contracts:
       $desc: "HTTP 平台协议约定入口。"
       http:
         $desc: "HTTP 请求/响应/中间件平台约定实例。"
-        middleware: { id: plug.protocol.http.middleware, desc: "HTTP 请求管线：中间件顺序与认证/限流/超时/HTTPS/CORS/安全头/CSRF/XSS 执行语义", meta: meta.plug.protocol.http.middleware, test: [ "scripts/cmd/internal/check/http_plug_test.go" ] }
-        request: { id: plug.protocol.http.request, desc: "HTTP 请求：请求头与传输层头", meta: meta.plug.protocol.http.request, test: [ "scripts/cmd/internal/check/http_plug_test.go" ] }
-        response: { id: plug.protocol.http.response, desc: "HTTP 响应：状态映射、错误码、响应头与码表", meta: meta.plug.protocol.http.response, gen: [ "make gen-graph", "make gen-errors" ], test: [ "scripts/cmd/internal/check/http_plug_test.go", "scripts/cmd/internal/check/errors_test.go" ] }
-    rbac: { id: plug.rbac, desc: "RBAC 权限点目录与 requirements 三组权限要求索引", meta: meta.plug.rbac, test: [ "scripts/cmd/internal/check/rbac_test.go" ] }
-    registry: { id: plug.registry, desc: "终端与模块注册表", meta: meta.plug.registry, test: [ "scripts/cmd/internal/check/clients_test.go" ] }
-    versions: { id: plug.versions, desc: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、第三方服务、规范与直接依赖版本", meta: meta.plug.versions, test: [ "scripts/cmd/internal/check/versions_test.go" ] }
+        middleware: { id: plug.protocol.http.middleware, desc: "HTTP 请求管线：中间件顺序与认证/限流/超时/HTTPS/CORS/安全头/CSRF/XSS 执行语义", meta: meta.plug.protocol.http.middleware, test: [ scripts/cmd/internal/check/http_plug_test.go ] }
+        request: { id: plug.protocol.http.request, desc: "HTTP 请求：请求头与传输层头", meta: meta.plug.protocol.http.request, test: [ scripts/cmd/internal/check/http_plug_test.go ] }
+        response: { id: plug.protocol.http.response, desc: "HTTP 响应：状态映射、错误码、响应头与码表", meta: meta.plug.protocol.http.response, gen: [ "make gen-graph", "make gen-errors" ], test: [ scripts/cmd/internal/check/http_plug_test.go, scripts/cmd/internal/check/errors_test.go ] }
+    rbac: { id: plug.rbac, desc: "RBAC 权限点目录与 requirements 三组权限要求索引", meta: meta.plug.rbac, test: [ scripts/cmd/internal/check/rbac_test.go ] }
+    registry: { id: plug.registry, desc: "终端与模块注册表", meta: meta.plug.registry, test: [ scripts/cmd/internal/check/clients_test.go ] }
+    versions: { id: plug.versions, desc: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、第三方服务、规范与直接依赖版本", meta: meta.plug.versions, test: [ scripts/cmd/internal/check/versions_test.go ] }
   test:
     $desc: "测试契约占位目录：已移除（ADR 0063），不要新增文件。"
     pages:
@@ -230,247 +230,272 @@ contracts:
         $desc: "测试契约占位目录：已移除（ADR 0063），不要新增文件。"
     queries:
       $desc: "测试契约占位目录：已移除（ADR 0063），不要新增文件。"
-
 apps:
   api:
-    $props: { desc: "Go API 应用（单 Go module、模块化单体）：按 project-layout 适用子集 + app → handler → service → data 分层；cmd 以 client 命名；/scripts 承载操作脚本与数据库资产；/vendor 为 go mod vendor 忽略副本；/api、/init、/tools、/third_party、/assets 按 project-layout 约定保留", kind: infra, ignore: none }
+    $props: { desc: "Go API 应用根：单 Go module 的模块化单体；业务按契约域（service/data）、入站按入口类型（handler/queue/cron）、共享技术设施集中 internal/pkg。", kind: infra, ignore: none }
     .dockerignore: { desc: "API 镜像构建上下文（apps/api）的 Docker 忽略清单：排除 .git、本地产物与测试输出", kind: infra, ignore: none }
-    cmd:
-      $props: { desc: "后端命令入口根目录：每个 client 一个同名可执行目录；新增 client 在此新增目录", kind: infra, ignore: none, extension: client }
-      admin:
-        $props: { desc: "admin client 进程入口包：只做启动与装配，目录名与 plug.registry.clients.admin 对应，不重复写 api 后缀", kind: infra, ignore: none, extension: file }
-        main.go: { desc: "admin client 进程入口：初始化日志、加载配置、构造 internal/app/admin、等待信号并优雅关闭；禁止承载业务逻辑", kind: infra, ignore: none }
-    coverage.out: { desc: "Go 覆盖率本地产物（gitignore 忽略，不参与源码校验）", kind: free, ignore: all }
-    go.mod: { desc: "Go API module 定义、Go 版本与直接依赖清单（与 plug.versions 对账）", kind: infra, ignore: none, contracts: [ plug.versions ] }
-    go.sum: { desc: "Go API 依赖校验和锁定（与 go.mod 同步）", kind: infra, ignore: none, contracts: [ plug.versions ] }
-    internal:
-      $props: { desc: "Go internal 私有实现根目录（project-layout）：按 app → handler → service → data 分层，pkg 为共享私有基础设施，generated 为契约生成物；业务域不直接放在 internal 根", kind: infra, ignore: none }
-      generated:
-        $props: { desc: "契约生成的 Go 产物目录（禁止手改）：config_gen.go、errors_gen.go、model/ 与 sqlc 输出 db/", kind: infra, ignore: none, contracts: [ plug.configs, meta.plug.errors, meta.plug.protocol.http.response, meta.plug.i18n, meta.data.entities, meta.data.enums, meta.data.tables, data.storage ], gen: [ make gen-config, make gen-errors, make gen-model ], test: [ scripts/cmd/gen_config/main_test.go, scripts/cmd/gen_errors/main_test.go, scripts/cmd/gen_model/main_test.go ], extension: directory }
-        config_gen.go: { desc: "由 make gen-config 从 plug.configs 生成的后端配置默认值与边界（禁止手改）", kind: contract, ignore: none, contracts: [ plug.configs ], gen: [ make gen-config ], test: [ scripts/cmd/gen_config/main_test.go ] }
-        errors_gen.go: { desc: "由 make gen-errors 生成的 Go 错误码与 HTTP 映射目录（禁止手改）", kind: contract, ignore: none, contracts: [ plug.errors.base, plug.errors.account, plug.errors.common, plug.errors.notice, plug.errors.stats, plug.errors.system, meta.plug.errors, meta.plug.protocol.http.response, meta.plug.i18n ], gen: [ make gen-errors ], test: [ scripts/cmd/gen_errors/main_test.go ] }
-        model:
-          $props: { desc: "契约生成的 Go 读模型目录：model_gen.go 由 make gen-model 从 data.entities/enums/tables 与 _types 产出，禁止手改", kind: infra, ignore: none, contracts: [ meta.data.entities, meta.data.enums, meta.data.tables, data.storage ], gen: [ make gen-model ], test: [ scripts/cmd/gen_model/main_test.go ] }
-          model_gen.go: { desc: "由 make gen-model 生成的 Go 实体与枚举读模型（禁止手改）", kind: contract, ignore: none, contracts: [ data.entities.base, data.entities.account, data.entities.attachment, data.entities.audit_backend_log, data.entities.audit_frontend_log, data.entities.auth_email, data.entities.auth_phone, data.entities.auth_pwd, data.entities.dictionary, data.entities.token, data.entities.unit, data.entities.verification_action, data.entities.verification_body, data.enums.account, data.enums.common, _types, meta.data.entities, meta.data.enums, meta.data.tables, data.storage ], gen: [ make gen-model ], test: [ scripts/cmd/gen_model/main_test.go ] }
-        db:
-          $props: { desc: "sqlc 生成的数据访问层落点（output=internal/generated/db）：由 data.queries.* 与 scripts/schema.sql 生成，当前为占位包，禁止手改未来生成物", kind: infra, ignore: none, contracts: [ meta.data.queries ] }
-          doc.go: { desc: "sqlc 数据访问层生成落点的包说明；当前未执行 sqlc，禁止手改未来生成物", kind: infra, ignore: none }
-      app:
-        $props: { desc: "project-layout internal/app：按 client 一个 composition root；新增 client 在此新增同名目录", kind: infra, ignore: none, extension: client }
-        admin:
-          $props: { desc: "admin client 的 composition root：构造 repository → service → HTTP adapter 并注册已实现路由；新增 module 时在此增加显式接线/注册", kind: infra, ignore: none, extension: file }
-          app.go: { desc: "admin 应用装配：构造配置、数据库、通知器，启动/关闭 HTTP 服务；业务来自 service，数据来自 data，基础设施来自 pkg", kind: infra, ignore: none, contracts: [ plug.inits ] }
-          app_test.go: { desc: "admin 应用装配测试：验证账号通知器装配", kind: infra, ignore: none }
-          consumers.go: { desc: "队列消费者显式装配落点：TokenIssued/NotifyDeleted/AuditEvent 的消费接线；当前尚未启动", kind: infra, ignore: none, contracts: [ biz.queues ] }
-          crons.go: { desc: "周期任务启动装配落点：按 plug.inits.backend 与 biz.crons 注册 4 个 cron，当前尚未启动", kind: infra, ignore: none, contracts: [ biz.crons, plug.inits ] }
-          modules.go: { desc: "composition root 的模块选择说明：按 plug.registry 的 client/module 声明显式选择已接入模块，禁止 init() 自注册", kind: infra, ignore: none, contracts: [ plug.registry ] }
-          routes.go: { desc: "admin 路由装配：只注册已实现的 handler HTTP adapter；路径与方法以 biz.routes / biz.protocols.http.* 为准", kind: infra, ignore: none, contracts: [ biz.routes ] }
-          routes_test.go: { desc: "路由集合回归：锁定已接入的 /admin/v1/account 七条端点，防止路由前缀漂移", kind: infra, ignore: none }
-      pkg:
-        $props: { desc: "project-layout 的 internal/pkg：多个应用共享的私有基础设施；只能被 service/data/app 依赖，不能反向依赖业务", kind: infra, ignore: none, extension: directory }
-        access:
-          $props: { desc: "入口访问策略适配：plug.access 限流与访问审计边界，不进入 service 层", kind: infra, ignore: none }
-          limiter.go: { desc: "入口限流适配落点：按 plug.access 的 global/ip/account/device 维度做滑动窗口限流", kind: infra, ignore: none, contracts: [ plug.access ] }
-        auth:
-          $props: { desc: "Bearer JWT 签发/验签适配：供 token 服务与 HTTP authentication 中间件复用", kind: infra, ignore: none }
-          jwt.go: { desc: "Bearer JWT 签发/验签适配落点，供 token 服务与 authentication 中间件复用", kind: infra, ignore: none, contracts: [ biz.services.token ] }
-        cache:
-          $props: { desc: "Redis 缓存适配：data.storage.caches 的连接与 TTL 策略", kind: infra, ignore: none }
-          redis.go: { desc: "Redis 缓存适配落点：data.storage.caches 的 token/account 缓存与 TTL", kind: infra, ignore: none, contracts: [ data.storage ] }
-        config:
-          $props: { desc: "平台配置加载与校验：读取环境变量，默认值与边界消费 generated/config_gen.go", kind: infra, ignore: none }
-          config.go: { desc: "平台配置加载与校验：读取环境变量，消费 generated/config_gen.go 默认值与边界", kind: infra, ignore: none, contracts: [ plug.configs, plug.env ] }
-          config_test.go: { desc: "平台配置加载与校验测试", kind: infra, ignore: none }
-        database:
-          $props: { desc: "PostgreSQL 适配：连接池、事务、健康检查与 data.storage 存储约束", kind: infra, ignore: none }
-          postgres.go: { desc: "PostgreSQL 连接、事务与健康检查适配落点（data.storage.tables.postgres）", kind: infra, ignore: none, contracts: [ data.storage ] }
-        httpserver:
-          $props: { desc: "HTTP 服务器与请求管线：server、problem envelope、request 边界与 middleware 职责拆分", kind: infra, ignore: none }
-          middleware:
-            $props: { desc: "目录", kind: infra, ignore: none }
-            audits.go: { desc: "audits 中间件落点：HTTP 入口审计与 AuditEvent 入队，失败只记日志", kind: infra, ignore: none, contracts: [ plug.protocol.http.middleware ] }
-            authentication.go: { desc: "authentication 中间件落点：Bearer JWT 验签并注入 accountID/accessToken", kind: infra, ignore: none, contracts: [ plug.protocol.http.middleware ] }
-            authorization.go: { desc: "authorization 中间件落点：校验账号状态并装载角色/权限集合", kind: infra, ignore: none, contracts: [ plug.protocol.http.middleware ] }
-            doc.go: { desc: "HTTP 中间件包说明：plug.protocol.http.middleware 链顺序与职责拆分；当前 requestId/traceId/accessLog/recoverer 仍在 server.go", kind: infra, ignore: none, contracts: [ plug.protocol.http.middleware ] }
-            permission.go: { desc: "permission 中间件落点：按 biz.routes permissions 做 AND 判定，缺权限 403", kind: infra, ignore: none, contracts: [ plug.protocol.http.middleware ] }
-            rate_limit.go: { desc: "rateLimit 中间件落点：入口滑动窗口限流与失败关闭", kind: infra, ignore: none, contracts: [ plug.protocol.http.middleware ] }
-            security.go: { desc: "security 中间件落点：securityHeaders、CORS、bodyLimit 的请求/响应防线", kind: infra, ignore: none, contracts: [ plug.protocol.http.middleware ] }
-            timeout.go: { desc: "timeout 中间件落点：请求超时预算与外部调用超时约束", kind: infra, ignore: none, contracts: [ plug.protocol.http.middleware ] }
-            validate.go: { desc: "validate 中间件落点：进入 handler 前做 schema 与媒体类型严格校验", kind: infra, ignore: none, contracts: [ plug.protocol.http.middleware ] }
-          problem.go: { desc: "统一错误信封模型（plug.protocol.http.response）", kind: infra, ignore: none, contracts: [ plug.protocol.http.response ] }
-          problem_test.go: { desc: "统一错误信封测试", kind: infra, ignore: none }
-          problem_usage_test.go: { desc: "统一错误信封使用约束测试", kind: infra, ignore: none }
-          problem_writer.go: { desc: "错误响应写回：错误码映射、Retry-After 与统一信封", kind: infra, ignore: none, contracts: [ plug.protocol.http.response ] }
-          problem_writer_test.go: { desc: "错误响应写回测试", kind: infra, ignore: none }
-          request.go: { desc: "HTTP 请求头与 StrictServer 输入边界适配落点（plug.protocol.http.request）", kind: infra, ignore: none, contracts: [ plug.protocol.http.request ] }
-          server.go: { desc: "HTTP 服务器装配：chi 路由、统一 problem envelope 与优雅关闭", kind: infra, ignore: none, contracts: [ plug.protocol.http.middleware ] }
-          server_test.go: { desc: "HTTP 服务器装配测试", kind: infra, ignore: none }
-        i18n:
-          $props: { desc: "后端 i18n 文案目录与格式化适配：消费 plug.i18n 六组文案契约", kind: infra, ignore: none }
-          i18n.go: { desc: "后端 i18n 文案目录与格式化适配落点，消费六组 plug.i18n.*", kind: infra, ignore: none, contracts: [ plug.i18n.base, plug.i18n.account, plug.i18n.common, plug.i18n.notice, plug.i18n.stats, plug.i18n.system ] }
-        idgen:
-          $props: { desc: "ID 生成策略适配：统一 data.storage.id_generations 选择与生成入口", kind: infra, ignore: none }
-          idgen.go: { desc: "ID 生成策略统一入口，消费 data.storage.id_generations", kind: infra, ignore: none, contracts: [ data.storage ] }
-        observability:
-          $props: { desc: "可观测性适配：结构化日志（plug.logs）与 trace/采样；不依赖业务包", kind: infra, ignore: none }
-          logging.go: { desc: "结构化日志适配落点：消费 plug.logs 字段白名单与 PII 脱敏约束", kind: infra, ignore: none, contracts: [ plug.logs ] }
-          tracing.go: { desc: "trace 传播与采样适配落点：W3C traceparent 与中间件 traceId", kind: infra, ignore: none, contracts: [ plug.protocol.http.middleware ] }
-        queue:
-          $props: { desc: "消息队列适配：biz.queues 的 event/command 投递、消费、租约与重试/死信", kind: infra, ignore: none }
-          broker.go: { desc: "消息队列传输层落点：event 广播/command 点对点、租约与确认边界", kind: infra, ignore: none, contracts: [ biz.queues ] }
-          dispatcher.go: { desc: "队列调度层落点：消费者注册、并发上限、超时、指数退避与死信", kind: infra, ignore: none, contracts: [ biz.queues ] }
-        rbac:
-          $props: { desc: "RBAC 权限判定适配：plug.rbac 权限点、角色权限装载与 AND 判定", kind: infra, ignore: none }
-          policy.go: { desc: "RBAC 判定适配落点：权限点、角色权限装载与 route permissions 的 AND 判定", kind: infra, ignore: none, contracts: [ plug.rbac ] }
-        scheduler:
-          $props: { desc: "周期任务调度适配：biz.crons 的 UTC cron、misfire/overlap/并发与启停", kind: infra, ignore: none }
-          scheduler.go: { desc: "周期任务调度适配落点：UTC cron、misfire=skip、overlap=forbid 与启停编排", kind: infra, ignore: none, contracts: [ biz.crons ] }
-        storage:
-          $props: { desc: "对象存储适配：data.storage.objects.huawei_obs 的预签名与对象生命周期", kind: infra, ignore: none }
-          obs.go: { desc: "华为云 OBS 对象存储适配落点：上传预签名、完成校验与下载链接", kind: infra, ignore: none, contracts: [ data.storage ] }
-        trace:
-          $props: { desc: "W3C traceparent 追踪上下文与请求关联工具", kind: infra, ignore: none }
-          trace.go: { desc: "W3C traceparent 追踪上下文与请求关联工具", kind: infra, ignore: none, contracts: [ plug.protocol.http.middleware ] }
-          trace_test.go: { desc: "trace 上下文工具测试", kind: infra, ignore: none }
-        validate:
-          $props: { desc: "输入验证边界工具：消费 plug.protocol.http.request / middleware 的严格校验约束", kind: infra, ignore: none }
-          validate.go: { desc: "输入验证边界工具落点：消费 plug.protocol.http.request 与 middleware 约束", kind: infra, ignore: none, contracts: [ plug.protocol.http.request ] }
-      data:
-        $props: { desc: "数据访问层（data）：每个业务 module 一个子目录，放 PostgreSQL/对象存储/通知/SMS 等出站 adapter；新增 module 在此新增目录", kind: infra, ignore: none, extension: module }
-        attachment:
-          $props: { desc: "data/attachment 出站适配器：附件 PostgreSQL 仓储与对象存储实现（接口在 service/attachment）", kind: infra, ignore: none, extension: file }
-          postgres.go: { desc: "附件仓储接口落点：适配 data.queries.attachment", kind: infra, ignore: none, contracts: [ data.queries.attachment ] }
-          storage.go: { desc: "附件对象存储适配：华为云 OBS 预签名与 data.storage.objects.huawei_obs 约束", kind: infra, ignore: none, contracts: [ data.storage ] }
-        audit:
-          $props: { desc: "data/audit 出站适配器：审计日志 PostgreSQL 仓储实现（接口在 service/audit）", kind: infra, ignore: none, extension: file }
-          postgres.go: { desc: "审计仓储接口落点：适配 data.queries.audit", kind: infra, ignore: none, contracts: [ data.queries.audit ] }
-        catalog:
-          $props: { desc: "data/catalog 出站适配器：字典与计量单位 PostgreSQL 仓储实现（接口在 service/catalog）；新增查询实现时在目录内扩展文件", kind: infra, ignore: none, extension: file }
-          postgres_dictionary.go: { desc: "字典仓储接口落点：适配 data.queries.dictionary", kind: infra, ignore: none, contracts: [ data.queries.dictionary ] }
-          postgres_unit.go: { desc: "计量单位仓储接口落点：适配 data.queries.unit", kind: infra, ignore: none, contracts: [ data.queries.unit ] }
-        identity:
-          $props: { desc: "data/identity 出站适配器：账号/认证/令牌/验证码 PostgreSQL 仓储、通知与短信实现（接口在 service/identity）；新增实现时在目录内扩展文件", kind: infra, ignore: none, extension: file }
-          notifier.go: { desc: "账号注销通知 HTTP adapter：实现 service/identity.DeleteNotifier，失败交队列重试", kind: infra, ignore: none, contracts: [ biz.services.account, biz.queues ] }
-          notifier_test.go: { desc: "账号注销通知测试：payload、traceparent 与失败状态", kind: infra, ignore: none }
-          postgres.go: { desc: "账号 PostgreSQL 仓储实现（data.queries.account）：实现 service/identity.Repository 的账号读写", kind: infra, ignore: none, contracts: [ data.queries.account ] }
-          postgres_auth.go: { desc: "认证仓储接口落点：适配 data.queries.auth，实现 service/identity 对应接口", kind: infra, ignore: none, contracts: [ data.queries.auth ] }
-          postgres_token.go: { desc: "令牌仓储接口落点：适配 data.queries.token", kind: infra, ignore: none, contracts: [ data.queries.token ] }
-          postgres_verification.go: { desc: "验证码仓储接口落点：适配 data.queries.verification", kind: infra, ignore: none, contracts: [ data.queries.verification ] }
-          sms.go: { desc: "华为云短信出站协议（biz.protocols.external.huawei_sms）的客户端与 wire 映射落点", kind: infra, ignore: none, contracts: [ biz.protocols.external.huawei_sms ] }
-      handler:
-        $props: { desc: "入站适配器层（handler）：只做协议/消息到 service 的翻译；按协议类型分 http/queue，业务域不出现在 internal 根", kind: infra, ignore: none, extension: directory }
-        http:
-          $props: { desc: "HTTP 入站适配器：按 client 一个子目录（admin 是现有 client）；新增 client 在此新增目录", kind: infra, ignore: none, extension: client }
-          admin:
-            $props: { desc: "admin client 的 HTTP adapter 目录：每个 biz.protocols.http.<domain> 契约一个 <domain>.go 文件；新增 module 在此新增文件，新增 client 新建 handler/http/<client>/", kind: infra, ignore: none, extension: file }
-            account.go: { desc: "biz.protocols.http.account 的 HTTP adapter：7 个 /admin/v1/account 端点的参数解析、调用 service 与响应映射", kind: infra, ignore: none, contracts: [ biz.protocols.http.account ] }
-            attachment.go: { desc: "biz.protocols.http.attachment 的 HTTP adapter 落点：7 个附件端点，未完成前不注册", kind: infra, ignore: none, contracts: [ biz.protocols.http.attachment ] }
-            audit.go: { desc: "biz.protocols.http.audit 的 HTTP adapter 落点：POST /admin/v1/audit/report", kind: infra, ignore: none, contracts: [ biz.protocols.http.audit ] }
-            auth.go: { desc: "biz.protocols.http.auth 的 HTTP adapter 落点：登录/验证码/令牌/绑定/me 端点，未完成前不注册", kind: infra, ignore: none, contracts: [ biz.protocols.http.auth ] }
-            dictionary.go: { desc: "biz.protocols.http.dictionary 的 HTTP adapter 落点：10 个字典端点待接 service/catalog，未完成前不注册", kind: infra, ignore: none, contracts: [ biz.protocols.http.dictionary ] }
-            unit.go: { desc: "biz.protocols.http.unit 的 HTTP adapter 落点：3 个计量单位端点待接 service/catalog，未完成前不注册", kind: infra, ignore: none, contracts: [ biz.protocols.http.unit ] }
-        queue:
-          $props: { desc: "队列入站消费者目录：每个事件/命令消费域一个文件；新增 module 的消费在新增文件，复用 service", kind: infra, ignore: none, extension: file }
-          audit.go: { desc: "AuditEvent 队列消费者边界（biz.queues）：调用 service/audit，审计失败不得影响业务结果", kind: infra, ignore: none, contracts: [ biz.queues ] }
-          identity.go: { desc: "TokenIssued 事件与账号通知的队列消费者边界（biz.queues）；只调用 service/identity，不写业务逻辑", kind: infra, ignore: none, contracts: [ biz.queues ] }
-      service:
-        $props: { desc: "业务服务层（service）：每个业务 module 一个子目录（identity/catalog/attachment/audit）；新增 module 在此新增目录", kind: infra, ignore: none, extension: module }
-        attachment:
-          $props: { desc: "attachment 业务模块：附件业务 service 与生命周期；对象存储 adapter 在 data/attachment", kind: infra, ignore: none, extension: file }
-          attachment.go: { desc: "附件服务（biz.services.attachment）落点：预签名上传、完成/失败、下载、列表、删除与滞留清理", kind: infra, ignore: none, contracts: [ biz.services.attachment ] }
-          lifecycle.go: { desc: "附件上传生命周期实现落点（biz.lifecycles.attachment）", kind: infra, ignore: none, contracts: [ biz.lifecycles.attachment ] }
-        audit:
-          $props: { desc: "audit 业务模块：审计业务 service；队列消费在 handler/queue，仓储在 data/audit", kind: infra, ignore: none, extension: file }
-          audit.go: { desc: "审计服务（biz.services.audit）落点：前端审计上报与 AuditEvent 队列消费", kind: infra, ignore: none, contracts: [ biz.services.audit ] }
-        catalog:
-          $props: { desc: "catalog 业务模块：字典与计量单位的 service、生命周期、导入服务与仓储接口；新增同模块能力在目录内扩展文件", kind: infra, ignore: none, extension: file }
-          dictionary.go: { desc: "字典服务（biz.services.dictionary）落点：树查询、CRUD、移动、启停与导入", kind: infra, ignore: none, contracts: [ biz.services.dictionary ] }
-          import.go: { desc: "字典批量导入的解析、校验与幂等写入落点（biz.services.dictionary）", kind: infra, ignore: none, contracts: [ biz.services.dictionary ] }
-          lifecycle.go: { desc: "字典生命周期状态迁移实现落点（biz.lifecycles.dictionary）", kind: infra, ignore: none, contracts: [ biz.lifecycles.dictionary ] }
-          unit.go: { desc: "计量单位服务（biz.services.unit）落点：按编码读取、分页与子单位查询", kind: infra, ignore: none, contracts: [ biz.services.unit ] }
-        identity:
-          $props: { desc: "identity 业务模块：账号/认证/令牌/验证码的 service、生命周期、验证用途规则与仓储接口；新增同模块能力在目录内新增/扩展文件", kind: infra, ignore: none, extension: file }
-          account.go: { desc: "账号服务（biz.services.account）：List/Get/Create/Update/Delete/Activate/Suspend 与 NotifyDeleted；Repository 为可注入接口", kind: infra, ignore: none, contracts: [ biz.services.account ] }
-          account_test.go: { desc: "identity 账号服务单元测试：覆盖成功/失败、Actor 可见性、通知器与错误码", kind: infra, ignore: none }
-          auth.go: { desc: "认证服务（biz.services.auth）落点：登录、密码/手机/邮箱绑定、登录结果与注销清理", kind: infra, ignore: none, contracts: [ biz.services.auth ] }
-          lifecycle_account.go: { desc: "账号生命周期状态迁移与门禁实现落点（biz.lifecycles.account）", kind: infra, ignore: none, contracts: [ biz.lifecycles.account ] }
-          lifecycle_auth_contact.go: { desc: "手机号/邮箱认证绑定生命周期实现落点（biz.lifecycles.auth_contact）", kind: infra, ignore: none, contracts: [ biz.lifecycles.auth_contact ] }
-          lifecycle_auth_pwd.go: { desc: "密码认证生命周期实现落点（biz.lifecycles.auth_pwd）", kind: infra, ignore: none, contracts: [ biz.lifecycles.auth_pwd ] }
-          lifecycle_token.go: { desc: "令牌生命周期状态迁移实现落点（biz.lifecycles.token）", kind: infra, ignore: none, contracts: [ biz.lifecycles.token ] }
-          lifecycle_verification.go: { desc: "验证体生命周期状态迁移实现落点（biz.lifecycles.verification）", kind: infra, ignore: none, contracts: [ biz.lifecycles.verification ] }
-          token.go: { desc: "令牌服务（biz.services.token）落点：签发、刷新、吊销、校验、过期与清理", kind: infra, ignore: none, contracts: [ biz.services.token ] }
-          verification.go: { desc: "验证码服务（biz.services.verification）落点：发送、校验、失败记录、清理与作废", kind: infra, ignore: none, contracts: [ biz.services.verification ] }
-          verification_purpose.go: { desc: "认证验证用途规则实现：按绑定状态限制验证用途（biz.services.verification / auth_contact）", kind: infra, ignore: none, contracts: [ biz.services.verification, biz.lifecycles.auth_contact ] }
-          verification_purpose_test.go: { desc: "认证验证用途规则测试", kind: infra, ignore: none }
-    sqlc.yaml: { desc: "sqlc v2 配置：scripts/schema.sql + scripts/queries/*.sql -> internal/generated/db（pgx/v5）", kind: infra, ignore: none, contracts: [ meta.data.queries ] }
     README.md: { desc: "apps/api 的 project-layout 适用子集、分层依赖、db 归并、扩展点与不复制根级目录的说明", kind: infra, ignore: none }
+    api:
+      $props: { desc: "按 project-layout /api：OpenAPI/Swagger 规格、JSON Schema 与协议定义文件位置；协议真相源唯一在仓库根 contracts/biz/protocols，本目录不复制第二份定义，仅承接应用级协议资产/说明", kind: infra, ignore: none }
+      README.md: { desc: "api 目录作用、与根 contracts 真相源的关系、OpenAPI 投影边界说明", kind: infra, ignore: none }
+    assets:
+      $props: { desc: "按 project-layout /assets：随仓库/服务使用的其他资产（图片、徽标、API 文档插图等）；运行时前端静态资源仍在 apps/web/public；当前无文件", kind: infra, ignore: none }
+      README.md: { desc: "assets 目录作用与前端 public 资源的边界说明", kind: infra, ignore: none }
+    cmd:
+      $props: { desc: "后端命令入口根目录：每个 client 一个同名可执行目录；新增 client 在此新增目录", kind: infra, ignore: none }
+      admin:
+        $props: { desc: "admin client 进程入口包：只做启动与装配，目录名与 plug.registry.clients.admin 对应，不重复写 api 后缀", kind: infra, ignore: none }
+        main.go: { desc: "admin client 进程入口：初始化日志、加载配置、构造 internal/app/admin、等待信号并优雅关闭；禁止承载业务逻辑", kind: infra, ignore: none }
     configs:
       $props: { desc: "project-layout /configs 位置（配置模板映射）：配置真相源在 contracts/plug/configs+env，env.example 固定生成到 apps/build/contracts", kind: infra, ignore: none }
       README.md: { desc: "配置来源与 env.example 生成边界说明；不复制 .env/YAML 模板", kind: infra, ignore: none }
-    pkg:
-      $props: { desc: "project-layout /pkg 位置：对外可导入库；当前无稳定公共 API，仅保留 README 说明，不造假库", kind: infra, ignore: none, extension: directory }
-      README.md: { desc: "pkg 目录启用条件说明：出现真实外部消费者时再放公共库", kind: infra, ignore: none }
-    test:
-      $props: { desc: "project-layout /test 位置：跨进程/外部依赖的集成测试、契约探针与测试数据", kind: infra, ignore: none, extension: file }
-      README.md: { desc: "apps/api/test 的测试分层与 testdata 使用约定", kind: infra, ignore: none }
-    scripts:
-      $props: { desc: "按 project-layout /scripts：构建、安装、分析等操作脚本目录（保持根 Makefile 简短）；本应用由 db/ 整体改名而来，集中承载数据库操作资产 schema.sql、migrations/、queries/，后续应用级脚本直接放本目录", kind: infra, ignore: none, extension: file }
-      migrations:
-        $props: { desc: "数据库迁移产物目录：0001_baseline.sql 由 make gen-db 生成；后续迁移按时间戳递增文件，禁止手改", kind: infra, ignore: none, extension: file }
-        0001_baseline.sql: { kind: contract, ignore: none, desc: "由 make gen-db 生成的 PostgreSQL 初始迁移基线（禁止手改）", contracts: [ data.tables.base, data.tables.account, data.tables.attachment, data.tables.audit_backend_log, data.tables.audit_frontend_log, data.tables.auth_email, data.tables.auth_phone, data.tables.auth_pwd, data.tables.dictionary, data.tables.token, data.tables.unit, data.tables.verification_action, data.tables.verification_body, data.storage ], gen: [ make gen-db ], test: [ scripts/cmd/gen_db/main_test.go ] }
-      queries:
-        $props: { desc: "sqlc 查询源目录：每个 data.queries.<module> 契约一个同名 .sql 文件；新增 module 在此新增文件", kind: infra, ignore: none, extension: file }
-        account.sql: { kind: infra, ignore: none, desc: "data.queries.account 的 sqlc 查询源占位：补全命名查询后生成 internal/generated/db", contracts: [ data.queries.account ] }
-        attachment.sql: { kind: infra, ignore: none, desc: "data.queries.attachment 的 sqlc 查询源占位：补全命名查询后生成 internal/generated/db", contracts: [ data.queries.attachment ] }
-        audit.sql: { kind: infra, ignore: none, desc: "data.queries.audit 的 sqlc 查询源占位：补全命名查询后生成 internal/generated/db", contracts: [ data.queries.audit ] }
-        auth.sql: { kind: infra, ignore: none, desc: "data.queries.auth 的 sqlc 查询源占位：补全命名查询后生成 internal/generated/db", contracts: [ data.queries.auth ] }
-        dictionary.sql: { kind: infra, ignore: none, desc: "data.queries.dictionary 的 sqlc 查询源占位：补全命名查询后生成 internal/generated/db", contracts: [ data.queries.dictionary ] }
-        token.sql: { kind: infra, ignore: none, desc: "data.queries.token 的 sqlc 查询源占位：补全命名查询后生成 internal/generated/db", contracts: [ data.queries.token ] }
-        unit.sql: { kind: infra, ignore: none, desc: "data.queries.unit 的 sqlc 查询源占位：补全命名查询后生成 internal/generated/db", contracts: [ data.queries.unit ] }
-        verification.sql: { kind: infra, ignore: none, desc: "data.queries.verification 的 sqlc 查询源占位：补全命名查询后生成 internal/generated/db", contracts: [ data.queries.verification ] }
-      schema.sql: { kind: contract, ignore: none, desc: "当前契约的 PostgreSQL 目标态 DDL（sqlc schema，禁止手改）", contracts: [ data.tables.base, data.tables.account, data.tables.attachment, data.tables.audit_backend_log, data.tables.audit_frontend_log, data.tables.auth_email, data.tables.auth_phone, data.tables.auth_pwd, data.tables.dictionary, data.tables.token, data.tables.unit, data.tables.verification_action, data.tables.verification_body, data.storage ], gen: [ make gen-db ], test: [ scripts/cmd/gen_db/main_test.go ] }
-      README.md: { desc: "apps/api/scripts 的作用、project-layout /scripts 语义、数据库资产与根 Makefile 入口关系说明", kind: infra, ignore: none }
-    api:
-      $props: { desc: "按 project-layout /api：OpenAPI/Swagger 规格、JSON Schema 与协议定义文件位置；协议真相源唯一在仓库根 contracts/biz/protocols，本目录不复制第二份定义，仅承接应用级协议资产/说明", kind: infra, ignore: none, extension: file }
-      README.md: { desc: "api 目录作用、与根 contracts 真相源的关系、OpenAPI 投影边界说明", kind: infra, ignore: none }
-    assets:
-      $props: { desc: "按 project-layout /assets：随仓库/服务使用的其他资产（图片、徽标、API 文档插图等）；运行时前端静态资源仍在 apps/web/admin/public；当前无文件", kind: infra, ignore: none, extension: file }
-      README.md: { desc: "assets 目录作用与前端 public 资源的边界说明", kind: infra, ignore: none }
+    coverage.out: { desc: "Go 覆盖率本地产物（gitignore 忽略，不参与源码校验）", kind: free, ignore: all }
+    go.mod: { desc: "Go API module 定义、Go 版本与直接依赖清单（与 plug.versions 对账）", kind: contract, ignore: none, contracts: [ meta.plug.versions, plug.versions ] }
+    go.sum: { desc: "Go API 依赖校验和锁定（与 go.mod 同步）", kind: contract, ignore: none, contracts: [ meta.plug.versions, plug.versions ] }
     init:
-      $props: { desc: "按 project-layout /init：systemd/upstart/sysv 与 runit/supervisord 等系统 init/进程托管配置模板；容器部署走 deploys/，虚拟机/裸机模板放这里", kind: infra, ignore: none, extension: file }
+      $props: { desc: "按 project-layout /init：systemd/upstart/sysv 与 runit/supervisord 等系统 init/进程托管配置模板；容器部署走 deploys/，虚拟机/裸机模板放这里", kind: infra, ignore: none }
       README.md: { desc: "init 目录作用与容器/宿主机部署边界；systemd 示例说明", kind: infra, ignore: none }
       systemd:
         $props: { desc: "systemd unit 示例目录：admin API 的宿主机进程托管模板", kind: infra, ignore: none }
         admin.service.example: { desc: "admin API 的 systemd unit 示例（复制到 /etc/systemd/system 后按环境改路径、用户与 env 文件；仓库不加载）", kind: infra, ignore: none }
+    internal:
+      $props: { desc: "Go internal 私有实现根：入口（app/handler/queue/cron）→ service（契约域）→ data（契约域）→ platform（无契约技术设施）；领域模型 model 与完全生成物归 generated kind，不再放 internal/generated 转储目录。", kind: infra, ignore: none }
+      app:
+        $props: { desc: "project-layout internal/app：按 client 一个 composition root；新增 client 在此新增同名目录", kind: infra, ignore: none }
+        admin:
+          $props: { desc: "admin client 的 composition root：构造 repository → service → HTTP adapter 并注册已实现路由；新增 module 时在此增加显式接线/注册", kind: infra, ignore: none }
+          app.go: { desc: "Web 应用装配：构造配置、数据库、通知器，启动/关闭 HTTP 服务；业务来自 service，数据来自 data，基础设施来自 platform", kind: contract, ignore: none, contracts: [ meta.plug.inits, plug.inits ], skeleton: "sha256:b64a1f337744e768f330e5b44c23459e84b342d45dcf7891de6ddb1ed9513ecd" }
+          app_test.go: { desc: "Web 应用装配测试：验证账号通知器装配", kind: infra, ignore: none }
+          consumers.go: { desc: "队列消费者显式装配落点：TokenIssued/NotifyDeleted/AuditEvent 的消费接线；当前尚未启动", kind: contract, ignore: none, contracts: [ biz.queues, meta.biz.queues ], skeleton: "sha256:5a5872fdc69609cd23097c101c35e04065c1881e818b792208b2986cae09eabc" }
+          crons.go: { desc: "周期任务启动装配落点：按 plug.inits.backend 与 biz.crons 注册 4 个 cron，当前尚未启动", kind: contract, ignore: none, contracts: [ biz.crons, meta.biz.crons, meta.plug.inits, plug.inits ], skeleton: "sha256:5a5872fdc69609cd23097c101c35e04065c1881e818b792208b2986cae09eabc" }
+          modules.go: { desc: "composition root 的模块选择说明：按 plug.registry 的 client/module 声明显式选择已接入模块，禁止 init() 自注册", kind: contract, ignore: none, contracts: [ meta.plug.registry, plug.registry ], skeleton: "sha256:5a5872fdc69609cd23097c101c35e04065c1881e818b792208b2986cae09eabc" }
+          routes.go: { desc: "admin 路由装配：只注册已实现的 handler HTTP adapter；路径与方法以 biz.routes / biz.protocols.http.* 为准", kind: contract, ignore: none, contracts: [ biz.routes, meta.biz.routes ], skeleton: "sha256:5a5872fdc69609cd23097c101c35e04065c1881e818b792208b2986cae09eabc" }
+          routes_test.go: { desc: "路由集合回归：锁定已接入的 /admin/v1/account 七条端点，防止路由前缀漂移", kind: infra, ignore: none }
+      cron:
+        $props: { desc: "周期任务入站适配根：每个 biz.crons 任务一个文件，只做触发→service 映射；与 handler、queue 同级，不再把 cron 遗漏在装配代码里。", kind: infra, ignore: none }
+        cleanup.go: { desc: "biz.crons.Cleanup 的周期触发适配：只调用 biz.services.verification.services.Cleanup。", kind: contract, ignore: none, contracts: [ biz.crons, meta.biz.crons ], skeleton: "sha256:77031567dd8855182eb5a5f69bc08eaa514bf094fd29f9718f5a3d2675967a55" }
+        cleanup_stale_uploads.go: { desc: "biz.crons.CleanupStaleUploads 的周期触发适配：只调用 biz.services.attachment.services.CleanupStaleUploads。", kind: contract, ignore: none, contracts: [ biz.crons, meta.biz.crons ], skeleton: "sha256:f0cffefa44775eaf027c04922a5b4554e783ff2c83aacf63ef36e4265891e6ed" }
+        expire_tokens.go: { desc: "biz.crons.ExpireTokens 的周期触发适配：只调用 biz.services.token.services.Expire。", kind: contract, ignore: none, contracts: [ biz.crons, meta.biz.crons ], skeleton: "sha256:fc627cafd89ffdf8a0597dd3496940ac211f499e75e929f6fd0d5de0a8cb6472" }
+        purge_expired.go: { desc: "biz.crons.PurgeExpired 的周期触发适配：只调用 biz.services.token.services.PurgeExpired。", kind: contract, ignore: none, contracts: [ biz.crons, meta.biz.crons ], skeleton: "sha256:0c11dd8bf252010ef598254558ff8c305a712ae14a4c3226ec951148b14f8235" }
+      data:
+        $props: { desc: "出站适配层根：目录名 = 契约域（account/auth/token/verification/dictionary/unit/attachment/audit）；只放 PostgreSQL、外部协议与通知等 adapter，接口由 service 定义。", kind: infra, ignore: none }
+        account:
+          $props: { desc: "account 契约域出站适配：data.queries.account 的 PostgreSQL 仓储与账号注销通知 webhook。", kind: infra, ignore: none }
+          notifier.go: { desc: "账号注销通知 HTTP adapter：实现 service/account.DeleteNotifier，失败交队列重试", kind: contract, ignore: none, contracts: [ biz.queues, biz.services.account, meta.biz.queues, meta.biz.services ], skeleton: "sha256:a19e0a41bb4ebf571a93ce8a5c3139b008364c2eaf54d90dc1c9ecba77650b81" }
+          notifier_test.go: { desc: "账号注销通知测试：payload、traceparent 与失败状态", kind: infra, ignore: none }
+          postgres.go: { desc: "账号 PostgreSQL 仓储实现（data.queries.account）：实现 service/account.Repository 的账号读写", kind: contract, ignore: none, contracts: [ data.queries.account, meta.data.queries ], skeleton: "sha256:078de528c4263787efe8632450dd7cf9c8aa6c9991709463510d714aae653b2d" }
+        attachment:
+          $props: { desc: "attachment 契约域出站适配：只放 data.queries.attachment 的 PostgreSQL 仓储；对象存储适配统一在 internal/pkg/storage，不再有 attachment/storage.go 这种重复落点。", kind: infra, ignore: none }
+          postgres.go: { desc: "附件仓储接口落点：适配 data.queries.attachment", kind: contract, ignore: none, contracts: [ data.queries.attachment, meta.data.queries ], skeleton: "sha256:673eb0a7a774a4f861f6ceb7235b361d3f2db6eb5f35f41df7fdce76a76d83a9" }
+        audit:
+          $props: { desc: "data/audit 出站适配器：审计日志 PostgreSQL 仓储实现（接口在 service/audit）", kind: infra, ignore: none }
+          postgres.go: { desc: "审计仓储接口落点：适配 data.queries.audit", kind: contract, ignore: none, contracts: [ data.queries.audit, meta.data.queries ], skeleton: "sha256:cc60100a37b5fe2cc149af77a293589150c9d97c25ebafb03c68766a480f2c72" }
+        auth:
+          $props: { desc: "auth 契约域出站适配：data.queries.auth 的 PostgreSQL 仓储。", kind: infra, ignore: none }
+          postgres.go: { desc: "认证仓储接口落点：适配 data.queries.auth，实现 service/account 对应接口", kind: contract, ignore: none, contracts: [ data.queries.auth, meta.data.queries ], skeleton: "sha256:e36dd7876bdb141673aeb9bad0639079f874c3bd8ae4e52a61053b4b1bdcb744" }
+        dictionary:
+          $props: { desc: "dictionary 契约域出站适配：data.queries.dictionary 的 PostgreSQL 仓储。", kind: infra, ignore: none }
+          postgres.go: { desc: "字典仓储接口落点：适配 data.queries.dictionary", kind: contract, ignore: none, contracts: [ data.queries.dictionary, meta.data.queries ], skeleton: "sha256:bf5f4ea1595856ceb44c890bbc0e1022cf7be2b8ad63468ad914816a7ff46a54" }
+        sqlc:
+          $props: { desc: "sqlc 生成物落点（data.queries.* → internal/data/sqlc）：当前只有包说明 doc.go，未来生成物归 generated kind；sqlc.yaml 的 out 指向这里。", kind: infra, ignore: none }
+          doc.go: { desc: "sqlc 数据访问层生成落点的包说明：当前未执行 sqlc；生成后此包为 data.queries 的 Go 查询层，禁止手改生成物。", kind: infra, ignore: none }
+        token:
+          $props: { desc: "token 契约域出站适配：data.queries.token 的 PostgreSQL 仓储。", kind: infra, ignore: none }
+          postgres.go: { desc: "令牌仓储接口落点：适配 data.queries.token", kind: contract, ignore: none, contracts: [ data.queries.token, meta.data.queries ], skeleton: "sha256:5c2c5fc9c9d8ac586d9b3262d4452061167c8b753fcb5e571b6dff0033d99e02" }
+        unit:
+          $props: { desc: "unit 契约域出站适配：data.queries.unit 的 PostgreSQL 仓储。", kind: infra, ignore: none }
+          postgres.go: { desc: "计量单位仓储接口落点：适配 data.queries.unit", kind: contract, ignore: none, contracts: [ data.queries.unit, meta.data.queries ], skeleton: "sha256:1f68959b5add9777ce1471fb2d1eb877ce3559e8c8550bbd86dee0e8b2abf2b9" }
+        verification:
+          $props: { desc: "verification 契约域出站适配：data.queries.verification 的 PostgreSQL 仓储与华为云短信外部协议客户端。", kind: infra, ignore: none }
+          huawei_sms.go: { desc: "华为云短信出站协议（biz.protocols.external.huawei_sms）的客户端与 wire 映射落点", kind: contract, ignore: none, contracts: [ biz.protocols.external.huawei_sms, meta.biz.protocols.external ], skeleton: "sha256:2bbf430d5fb29f7772b29b354b66797a2bc476f841c8ae3cd958ef4781616b93" }
+          postgres.go: { desc: "验证码仓储接口落点：适配 data.queries.verification", kind: contract, ignore: none, contracts: [ data.queries.verification, meta.data.queries ], skeleton: "sha256:f8a7c63a09ebca1922ee406c8aab37d734e67e5f2771275b17dc2cab04256c89" }
+      handler:
+        $props: { desc: "入站适配器层（handler）：只做协议/消息到 service 的翻译；按协议类型分 http/queue，业务域不出现在 internal 根", kind: infra, ignore: none }
+        http:
+          $props: { desc: "HTTP 入站适配器：按 client 一个子目录（admin 是现有 client）；新增 client 在此新增目录", kind: infra, ignore: none }
+          admin:
+            $props: { desc: "admin client 的 HTTP adapter 目录：每个 biz.protocols.http.<domain> 契约一个 <domain>.go 文件；新增 module 在此新增文件，新增 client 新建 handler/http/<client>/", kind: infra, ignore: none }
+            account.go: { desc: "biz.protocols.http.account 的 HTTP adapter：7 个 /admin/v1/account 端点的参数解析、调用 service 与响应映射", kind: contract, ignore: none, contracts: [ biz.protocols.http.account, meta.biz.protocols.http ], skeleton: "sha256:aac40d51f80901cabf7c7802150dab66f5868bc3f9fadd8db595ebc01010a003" }
+            attachment.go: { desc: "biz.protocols.http.attachment 的 HTTP adapter 落点：7 个附件端点，未完成前不注册", kind: contract, ignore: none, contracts: [ biz.protocols.http.attachment, meta.biz.protocols.http ], skeleton: "sha256:5a5872fdc69609cd23097c101c35e04065c1881e818b792208b2986cae09eabc" }
+            audit.go: { desc: "biz.protocols.http.audit 的 HTTP adapter 落点：POST /admin/v1/audit/report", kind: contract, ignore: none, contracts: [ biz.protocols.http.audit, meta.biz.protocols.http ], skeleton: "sha256:5a5872fdc69609cd23097c101c35e04065c1881e818b792208b2986cae09eabc" }
+            auth.go: { desc: "biz.protocols.http.auth 的 HTTP adapter 落点：登录/验证码/令牌/绑定/me 端点，未完成前不注册", kind: contract, ignore: none, contracts: [ biz.protocols.http.auth, meta.biz.protocols.http ], skeleton: "sha256:5a5872fdc69609cd23097c101c35e04065c1881e818b792208b2986cae09eabc" }
+            dictionary.go: { desc: "biz.protocols.http.dictionary 的 HTTP adapter 落点：10 个字典端点待接 service/dictionary，未完成前不注册", kind: contract, ignore: none, contracts: [ biz.protocols.http.dictionary, meta.biz.protocols.http ], skeleton: "sha256:5a5872fdc69609cd23097c101c35e04065c1881e818b792208b2986cae09eabc" }
+            unit.go: { desc: "biz.protocols.http.unit 的 HTTP adapter 落点：3 个计量单位端点待接 service/unit，未完成前不注册", kind: contract, ignore: none, contracts: [ biz.protocols.http.unit, meta.biz.protocols.http ], skeleton: "sha256:5a5872fdc69609cd23097c101c35e04065c1881e818b792208b2986cae09eabc" }
+      queue:
+        $props: { desc: "队列入站适配根：每个 biz.queues consumer 一个文件，与 handler、cron 同级；只做消息解码与 service 调用，不写业务逻辑。", kind: infra, ignore: none }
+        audit_event.go: { desc: "AuditEvent 队列消费者边界（biz.queues）：调用 service/audit，审计失败不得影响业务结果", kind: contract, ignore: none, contracts: [ biz.queues, meta.biz.queues ], skeleton: "sha256:d7643e19d7dc36e92061286e219556efa9db6115d1c15546e2afee4f471ab411" }
+        notify_deleted.go: { desc: "biz.queues.NotifyDeleted（command）的唯一消费者边界：调用 biz.services.account.services.NotifyDeleted。", kind: contract, ignore: none, contracts: [ biz.queues, meta.biz.queues ], skeleton: "sha256:331ee7a68cde07bd93a299427b93d0bd0fb5faa34757559efc0aca2f52e3cc18" }
+        token_issued.go: { desc: "TokenIssued 事件与账号通知的队列消费者边界（biz.queues）；只调用 service/account，不写业务逻辑", kind: contract, ignore: none, contracts: [ biz.queues, meta.biz.queues ], skeleton: "sha256:60f6a7937ea28724c71e304935db2e8816170116cc9795070c7c896e594c337f" }
+      service:
+        $props: { desc: "业务服务层根：目录名 = 契约域（account/auth/token/verification/dictionary/unit/attachment/audit），一个契约域一个 Go package；不设 identity/catalog 这些契约里不存在的聚合名。", kind: infra, ignore: none }
+        account:
+          $props: { desc: "account 契约域：biz.services.account 与 biz.lifecycles.account 的 service；原 identity 包的账号纵切迁入此包，账号错误与 Actor 上下文也在本包。", kind: infra, ignore: none }
+          lifecycle.go: { desc: "账号生命周期状态迁移与门禁实现落点（biz.lifecycles.account）", kind: contract, ignore: none, contracts: [ biz.lifecycles.account, meta.biz.lifecycles ], skeleton: "sha256:c7fc3fda7b082bf72329b2505fd9fea781aad43964783c147311b2f327a9df13" }
+          service.go: { desc: "账号服务（biz.services.account）：List/Get/Create/Update/Delete/Activate/Suspend 与 NotifyDeleted；Repository 为可注入接口", kind: contract, ignore: none, contracts: [ biz.services.account, meta.biz.services ], skeleton: "sha256:ec62ec139caf4f695a6870ad86201d4dc0c2a160af4d2d9a418073b9000e2351" }
+          service_test.go: { desc: "account 账号服务单元测试：覆盖成功/失败、Actor 可见性、通知器与错误码", kind: infra, ignore: none }
+        attachment:
+          $props: { desc: "attachment 契约域：biz.services.attachment 与 biz.lifecycles.attachment；对象存储能力来自 internal/pkg/storage，不直接依赖供应商 SDK。", kind: infra, ignore: none }
+          lifecycle.go: { desc: "附件上传生命周期实现落点（biz.lifecycles.attachment）", kind: contract, ignore: none, contracts: [ biz.lifecycles.attachment, meta.biz.lifecycles ], skeleton: "sha256:75ca169e6400775237233899dc638c2ef5481c1989bac8bd1007c1b73e9ae80f" }
+          service.go: { desc: "附件服务（biz.services.attachment）落点：预签名上传、完成/失败、下载、列表、删除与滞留清理", kind: contract, ignore: none, contracts: [ biz.services.attachment, meta.biz.services ], skeleton: "sha256:d851037ccb22df289a5e639eaeeb2e5e9eba8685bf183c5c54de3a2fe80bc4b2" }
+        audit:
+          $props: { desc: "audit 契约域：biz.services.audit 的审计事件消费与前端审计上报。", kind: infra, ignore: none }
+          service.go: { desc: "审计服务（biz.services.audit）落点：前端审计上报与 AuditEvent 队列消费", kind: contract, ignore: none, contracts: [ biz.services.audit, meta.biz.services ], skeleton: "sha256:cc23e7943fcf4ff46e1b2beff3f2bb47d8542fec520982fc551b1e6089a37c63" }
+        auth:
+          $props: { desc: "auth 契约域：biz.services.auth 与 auth_contact/auth_pwd 生命周期。", kind: infra, ignore: none }
+          lifecycle_contact.go: { desc: "手机号/邮箱认证绑定生命周期实现落点（biz.lifecycles.auth_contact）", kind: contract, ignore: none, contracts: [ biz.lifecycles.auth_contact, meta.biz.lifecycles ], skeleton: "sha256:7be6e10a367ed31abcc95dbfada0728621f82df30559a42f4f07334c89fa78a7" }
+          lifecycle_pwd.go: { desc: "密码认证生命周期实现落点（biz.lifecycles.auth_pwd）", kind: contract, ignore: none, contracts: [ biz.lifecycles.auth_pwd, meta.biz.lifecycles ], skeleton: "sha256:7be6e10a367ed31abcc95dbfada0728621f82df30559a42f4f07334c89fa78a7" }
+          service.go: { desc: "认证服务（biz.services.auth）落点：登录、密码/手机/邮箱绑定、登录结果与注销清理", kind: contract, ignore: none, contracts: [ biz.services.auth, meta.biz.services ], skeleton: "sha256:cffe4f999c092967be7671de8e5c5da0ed03aa3bd01a6ed8547f51321369620a" }
+        dictionary:
+          $props: { desc: "dictionary 契约域：biz.services.dictionary 与 biz.lifecycles.dictionary（含批量导入）。", kind: infra, ignore: none }
+          import.go: { desc: "字典批量导入的解析、校验与幂等写入落点（biz.services.dictionary）", kind: contract, ignore: none, contracts: [ biz.services.dictionary, meta.biz.services ], skeleton: "sha256:b16e343f464f973832f1c92c42a52f80a2d6b97e118223fbf864247e7411e97c" }
+          lifecycle.go: { desc: "字典生命周期状态迁移实现落点（biz.lifecycles.dictionary）", kind: contract, ignore: none, contracts: [ biz.lifecycles.dictionary, meta.biz.lifecycles ], skeleton: "sha256:b16e343f464f973832f1c92c42a52f80a2d6b97e118223fbf864247e7411e97c" }
+          service.go: { desc: "字典服务（biz.services.dictionary）落点：树查询、CRUD、移动、启停与导入", kind: contract, ignore: none, contracts: [ biz.services.dictionary, meta.biz.services ], skeleton: "sha256:2f7f331ed3a03de16f50dcc66d22290ab3cc332bd8f3e8e2d03de432c09ed1df" }
+        token:
+          $props: { desc: "token 契约域：biz.services.token 与 biz.lifecycles.token。", kind: infra, ignore: none }
+          lifecycle.go: { desc: "令牌生命周期状态迁移实现落点（biz.lifecycles.token）", kind: contract, ignore: none, contracts: [ biz.lifecycles.token, meta.biz.lifecycles ], skeleton: "sha256:8943f20867b55d5a7c1450142c5b660666b3aa049e880ae028635232c635e8b3" }
+          service.go: { desc: "令牌服务（biz.services.token）落点：签发、刷新、吊销、校验、过期与清理", kind: contract, ignore: none, contracts: [ biz.services.token, meta.biz.services ], skeleton: "sha256:e6761cb00aa979482cfb0a388dab6899b8561df7341cae0474df9b2a9ab086d3" }
+        unit:
+          $props: { desc: "unit 契约域：biz.services.unit。", kind: infra, ignore: none }
+          service.go: { desc: "计量单位服务（biz.services.unit）落点：按编码读取、分页与子单位查询", kind: contract, ignore: none, contracts: [ biz.services.unit, meta.biz.services ], skeleton: "sha256:7a65f1a1e3698f5f5b4a01846e25022012437e90321cc61edab99c7f4b0f1b25" }
+        verification:
+          $props: { desc: "verification 契约域：biz.services.verification、biz.lifecycles.verification 与验证用途规则。", kind: infra, ignore: none }
+          lifecycle.go: { desc: "验证体生命周期状态迁移实现落点（biz.lifecycles.verification）", kind: contract, ignore: none, contracts: [ biz.lifecycles.verification, meta.biz.lifecycles ], skeleton: "sha256:2bbf430d5fb29f7772b29b354b66797a2bc476f841c8ae3cd958ef4781616b93" }
+          purpose.go: { desc: "认证验证用途规则实现：按绑定状态限制验证用途（biz.services.verification / auth_contact）", kind: contract, ignore: none, contracts: [ biz.lifecycles.auth_contact, biz.services.verification, meta.biz.lifecycles, meta.biz.services ], skeleton: "sha256:b8a63c583366c1fce1685b5db271951d1696940467166888407216e009e4f121" }
+          purpose_test.go: { desc: "认证验证用途规则测试", kind: infra, ignore: none }
+          service.go: { desc: "验证码服务（biz.services.verification）落点：发送、校验、失败记录、清理与作废", kind: contract, ignore: none, contracts: [ biz.services.verification, meta.biz.services ], skeleton: "sha256:6a97c61905ff4f13f49907369193fc6458534e5f3fc7f3246791b98430c98b0d" }
+      pkg:
+        $props: { desc: "内部共享技术设施层（project-layout /internal/pkg）：config/httpserver/database/cache/queue/storage/scheduler/access/rbac/observability/i18n/idgen/validate/trace 等私有适配；不 import service/data，禁止反向依赖业务。", kind: infra, ignore: none }
+        access:
+          $props: { desc: "入口访问策略适配：plug.access 限流与访问审计边界，不进入 service 层", kind: infra, ignore: none }
+          limiter.go: { desc: "入口限流适配落点：按 plug.access 的 global/ip/account/device 维度做滑动窗口限流", kind: contract, ignore: none, contracts: [ meta.plug.access, plug.access ], skeleton: "sha256:cf98676b0e3bd006ebe9ea281a3b39af9b638ca6dc3988a2c4a470a0845569f1" }
+        auth:
+          $props: { desc: "Bearer JWT 签发/验签适配：供 token 服务与 HTTP authentication 中间件复用", kind: infra, ignore: none }
+          jwt.go: { desc: "Bearer JWT 签发/验签适配落点，供 token 服务与 authentication 中间件复用", kind: contract, ignore: none, contracts: [ biz.services.token, meta.biz.services ], skeleton: "sha256:7be6e10a367ed31abcc95dbfada0728621f82df30559a42f4f07334c89fa78a7" }
+        cache:
+          $props: { desc: "Redis 缓存适配：data.storage.caches 的连接与 TTL 策略", kind: infra, ignore: none }
+          redis.go: { desc: "Redis 缓存适配落点：data.storage.caches 的 token/account 缓存与 TTL", kind: contract, ignore: none, contracts: [ data.storage, meta.data.storage ], skeleton: "sha256:6d03f451326be162ce8c6ec4d9be74098d987a02f13cd73746f3c534ba276a67" }
+        config:
+          $props: { desc: "平台配置加载与校验：读取环境变量，默认值与边界消费 internal/pkg/config/config_gen.go", kind: infra, ignore: none }
+          config.go: { desc: "平台配置加载与校验：读取环境变量，消费 internal/pkg/config/config_gen.go 默认值与边界", kind: contract, ignore: none, contracts: [ meta.plug.configs, meta.plug.env, plug.configs, plug.env ], skeleton: "sha256:a7b3e409e1a6a4ebbe8e439de2f2d2e22f3610743fda74953876716a31646d3d" }
+          config_gen.go: { desc: "由 make gen-config 从 plug.configs 生成的后端配置默认值与边界（禁止手改）", kind: generated, ignore: none, contracts: [ meta.plug.configs, plug.configs ], gen: [ "make gen-config" ], test: [ scripts/cmd/gen_config/main_test.go ] }
+          config_test.go: { desc: "平台配置加载与校验测试", kind: infra, ignore: none }
+        database:
+          $props: { desc: "PostgreSQL 适配：连接池、事务、健康检查与 data.storage 存储约束", kind: infra, ignore: none }
+          postgres.go: { desc: "PostgreSQL 连接、事务与健康检查适配落点（data.storage.tables.postgres）", kind: contract, ignore: none, contracts: [ data.storage, meta.data.storage ], skeleton: "sha256:a5500b068d54b1a93d475d030dc36661f9d81b46d43e9c479296ba0569ae0c35" }
+        httpserver:
+          $props: { desc: "HTTP 服务器与请求管线：server、problem envelope、request 边界与 middleware 职责拆分", kind: infra, ignore: none }
+          middleware:
+            $props: { desc: "目录", kind: infra, ignore: none }
+            audits.go: { desc: "audits 中间件落点：HTTP 入口审计与 AuditEvent 入队，失败只记日志", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.middleware, plug.protocol.http.middleware ], skeleton: "sha256:97de49999ac9b21770a4a53bc5ba9bf0a609631e37944f9d235296c51eff1c0f" }
+            authentication.go: { desc: "authentication 中间件落点：Bearer JWT 验签并注入 accountID/accessToken", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.middleware, plug.protocol.http.middleware ], skeleton: "sha256:97de49999ac9b21770a4a53bc5ba9bf0a609631e37944f9d235296c51eff1c0f" }
+            authorization.go: { desc: "authorization 中间件落点：校验账号状态并装载角色/权限集合", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.middleware, plug.protocol.http.middleware ], skeleton: "sha256:97de49999ac9b21770a4a53bc5ba9bf0a609631e37944f9d235296c51eff1c0f" }
+            doc.go: { desc: "HTTP 中间件包说明：plug.protocol.http.middleware 链顺序与职责拆分；当前 requestId/traceId/accessLog/recoverer 仍在 server.go", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.middleware, plug.protocol.http.middleware ], skeleton: "sha256:97de49999ac9b21770a4a53bc5ba9bf0a609631e37944f9d235296c51eff1c0f" }
+            permission.go: { desc: "permission 中间件落点：按 biz.routes permissions 做 AND 判定，缺权限 403", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.middleware, plug.protocol.http.middleware ], skeleton: "sha256:97de49999ac9b21770a4a53bc5ba9bf0a609631e37944f9d235296c51eff1c0f" }
+            rate_limit.go: { desc: "rateLimit 中间件落点：入口滑动窗口限流与失败关闭", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.middleware, plug.protocol.http.middleware ], skeleton: "sha256:97de49999ac9b21770a4a53bc5ba9bf0a609631e37944f9d235296c51eff1c0f" }
+            security.go: { desc: "security 中间件落点：securityHeaders、CORS、bodyLimit 的请求/响应防线", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.middleware, plug.protocol.http.middleware ], skeleton: "sha256:97de49999ac9b21770a4a53bc5ba9bf0a609631e37944f9d235296c51eff1c0f" }
+            timeout.go: { desc: "timeout 中间件落点：请求超时预算与外部调用超时约束", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.middleware, plug.protocol.http.middleware ], skeleton: "sha256:97de49999ac9b21770a4a53bc5ba9bf0a609631e37944f9d235296c51eff1c0f" }
+            validate.go: { desc: "validate 中间件落点：进入 handler 前做 schema 与媒体类型严格校验", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.middleware, plug.protocol.http.middleware ], skeleton: "sha256:97de49999ac9b21770a4a53bc5ba9bf0a609631e37944f9d235296c51eff1c0f" }
+          problem.go: { desc: "统一错误信封模型（plug.protocol.http.response）", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.response, plug.protocol.http.response ], skeleton: "sha256:34a35ecc41414b4fa363465dc585e96af31a3fa3ec9959ea2073123f40f8dd1b" }
+          problem_test.go: { desc: "统一错误信封测试", kind: infra, ignore: none }
+          problem_usage_test.go: { desc: "统一错误信封使用约束测试", kind: infra, ignore: none }
+          problem_writer.go: { desc: "错误响应写回：错误码映射、Retry-After 与统一信封", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.response, plug.protocol.http.response ], skeleton: "sha256:2aba848dd09fe957ec3af5fb84afc79be4f36d6b676c515984a7494041ea1d04" }
+          problem_writer_test.go: { desc: "错误响应写回测试", kind: infra, ignore: none }
+          request.go: { desc: "HTTP 请求头与 StrictServer 输入边界适配落点（plug.protocol.http.request）", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.request, plug.protocol.http.request ], skeleton: "sha256:5706510bf903736748226f1570be329d615b80a2726e7b087d48d0b681e2b5c4" }
+          server.go: { desc: "HTTP 服务器装配：chi 路由、统一 problem envelope 与优雅关闭", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.middleware, plug.protocol.http.middleware ], skeleton: "sha256:4feea9913662f1228699b5936ab3d76881ead5b124a58a5ba715a4aafcf7c228" }
+          server_test.go: { desc: "HTTP 服务器装配测试", kind: infra, ignore: none }
+        i18n:
+          $props: { desc: "后端 i18n 文案目录与格式化适配：消费 plug.i18n 六组文案契约", kind: infra, ignore: none }
+          i18n.go: { desc: "后端 i18n 文案目录与格式化适配落点，消费六组 plug.i18n.*", kind: contract, ignore: none, contracts: [ meta.plug.i18n, plug.i18n.account, plug.i18n.base, plug.i18n.common, plug.i18n.notice, plug.i18n.stats, plug.i18n.system ], skeleton: "sha256:6b4b56de6fc342971d0e3e40d8350782e30f44e97662ae95b3b30571578d9d73" }
+        idgen:
+          $props: { desc: "ID 生成策略适配：统一 data.storage.id_generations 选择与生成入口", kind: infra, ignore: none }
+          idgen.go: { desc: "ID 生成策略统一入口，消费 data.storage.id_generations", kind: contract, ignore: none, contracts: [ data.storage, meta.data.storage ], skeleton: "sha256:e35e4f3c5af9de324ee6c3096988094a27bfb0272e66c3a6ab53519e73d9dc92" }
+        observability:
+          $props: { desc: "可观测性适配：结构化日志（plug.logs）与 trace/采样；不依赖业务包", kind: infra, ignore: none }
+          logging.go: { desc: "结构化日志适配落点：消费 plug.logs 字段白名单与 PII 脱敏约束", kind: contract, ignore: none, contracts: [ meta.plug.logs, plug.logs ], skeleton: "sha256:990e767313b269ed47830ee6677fc5e4bb955260d63c4af06d255bb1946de895" }
+          tracing.go: { desc: "trace 传播与采样适配落点：W3C traceparent 与中间件 traceId", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.middleware, plug.protocol.http.middleware ], skeleton: "sha256:990e767313b269ed47830ee6677fc5e4bb955260d63c4af06d255bb1946de895" }
+        queue:
+          $props: { desc: "消息队列适配：biz.queues 的 event/command 投递、消费、租约与重试/死信", kind: infra, ignore: none }
+          broker.go: { desc: "消息队列传输层落点：event 广播/command 点对点、租约与确认边界", kind: contract, ignore: none, contracts: [ biz.queues, meta.biz.queues ], skeleton: "sha256:3ef0a5ee208faecbaa745336e16597d2fa379a82e9c2e0ee5008952f7c1dd4c3" }
+          dispatcher.go: { desc: "队列调度层落点：消费者注册、并发上限、超时、指数退避与死信", kind: contract, ignore: none, contracts: [ biz.queues, meta.biz.queues ], skeleton: "sha256:3ef0a5ee208faecbaa745336e16597d2fa379a82e9c2e0ee5008952f7c1dd4c3" }
+        rbac:
+          $props: { desc: "RBAC 权限判定适配：plug.rbac 权限点、角色权限装载与 AND 判定", kind: infra, ignore: none }
+          policy.go: { desc: "RBAC 判定适配落点：权限点、角色权限装载与 route permissions 的 AND 判定", kind: contract, ignore: none, contracts: [ meta.plug.rbac, plug.rbac ], skeleton: "sha256:02f4b878581a0d01f37f5ae8585e66961b932b144ef7b837d8ad261a022c4831" }
+        scheduler:
+          $props: { desc: "周期任务调度适配：biz.crons 的 UTC cron、misfire/overlap/并发与启停", kind: infra, ignore: none }
+          scheduler.go: { desc: "周期任务调度适配落点：UTC cron、misfire=skip、overlap=forbid 与启停编排", kind: contract, ignore: none, contracts: [ biz.crons, meta.biz.crons ], skeleton: "sha256:23a0abd4a1055c5bc1de78737b57cd906feb239b0e7e297fd158ac7aff1247b6" }
+        storage:
+          $props: { desc: "对象存储适配：data.storage.objects.huawei_obs 的预签名与对象生命周期", kind: infra, ignore: none }
+          obs.go: { desc: "华为云 OBS 对象存储适配落点：上传预签名、完成校验与下载链接", kind: contract, ignore: none, contracts: [ data.storage, meta.data.storage ], skeleton: "sha256:6f73cced904b791c605a6b49b6b91c9efd475a76919340fbdc4f4965fcecb29c" }
+        trace:
+          $props: { desc: "W3C traceparent 追踪上下文与请求关联工具", kind: infra, ignore: none }
+          trace.go: { desc: "W3C traceparent 追踪上下文与请求关联工具", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.middleware, plug.protocol.http.middleware ], skeleton: "sha256:d7b94e656a88103e956a25aaf14c3ef5662df77abd9cc3f0ce3847a7cff7fcf5" }
+          trace_test.go: { desc: "trace 上下文工具测试", kind: infra, ignore: none }
+        validate:
+          $props: { desc: "输入验证边界工具：消费 plug.protocol.http.request / middleware 的严格校验约束", kind: infra, ignore: none }
+          validate.go: { desc: "输入验证边界工具落点：消费 plug.protocol.http.request 与 middleware 约束", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.request, plug.protocol.http.request ], skeleton: "sha256:6a1b856af00add5884b0697982695d8633acd251b3f1ddef42db559aa8cd6d66" }
+    scripts:
+      $props: { desc: "按 project-layout /scripts：构建、安装、分析等操作脚本目录（保持根 Makefile 简短）；本应用由 db/ 整体改名而来，集中承载数据库操作资产 schema.sql、migrations/、queries/，后续应用级脚本直接放本目录", kind: infra, ignore: none }
+      README.md: { desc: "apps/api/scripts 的作用、project-layout /scripts 语义、数据库资产与根 Makefile 入口关系说明", kind: infra, ignore: none }
+      migrations:
+        $props: { desc: "数据库迁移产物目录：0001_baseline.sql 由 make gen-db 生成；后续迁移按时间戳递增文件，禁止手改", kind: infra, ignore: none }
+        0001_baseline.sql: { desc: "由 make gen-db 生成的 PostgreSQL 初始迁移基线（禁止手改）", kind: generated, ignore: none, contracts: [ data.storage, data.tables.account, data.tables.attachment, data.tables.audit_backend_log, data.tables.audit_frontend_log, data.tables.auth_email, data.tables.auth_phone, data.tables.auth_pwd, data.tables.base, data.tables.dictionary, data.tables.token, data.tables.unit, data.tables.verification_action, data.tables.verification_body, meta.data.storage, meta.data.tables ], gen: [ "make gen-db" ], test: [ scripts/cmd/gen_db/main_test.go ] }
+      schema.sql: { desc: "当前契约的 PostgreSQL 目标态 DDL（sqlc schema，禁止手改）", kind: generated, ignore: none, contracts: [ data.storage, data.tables.account, data.tables.attachment, data.tables.audit_backend_log, data.tables.audit_frontend_log, data.tables.auth_email, data.tables.auth_phone, data.tables.auth_pwd, data.tables.base, data.tables.dictionary, data.tables.token, data.tables.unit, data.tables.verification_action, data.tables.verification_body, meta.data.storage, meta.data.tables ], gen: [ "make gen-db" ], test: [ scripts/cmd/gen_db/main_test.go ] }
+      tables:
+        $props: { desc: "SQL 表查询源目录（sqlc queries）：每个 data.queries.<module> 契约一个同名 .sql 文件；sqlc.yaml 从这里读取，生成到 internal/data/sqlc。", kind: infra, ignore: none }
+        account.sql: { desc: "data.queries.account 的 sqlc 查询源占位：补全命名查询后生成 internal/data/sqlc", kind: contract, ignore: none, contracts: [ data.queries.account, meta.data.queries ] }
+        attachment.sql: { desc: "data.queries.attachment 的 sqlc 查询源占位：补全命名查询后生成 internal/data/sqlc", kind: contract, ignore: none, contracts: [ data.queries.attachment, meta.data.queries ] }
+        audit.sql: { desc: "data.queries.audit 的 sqlc 查询源占位：补全命名查询后生成 internal/data/sqlc", kind: contract, ignore: none, contracts: [ data.queries.audit, meta.data.queries ] }
+        auth.sql: { desc: "data.queries.auth 的 sqlc 查询源占位：补全命名查询后生成 internal/data/sqlc", kind: contract, ignore: none, contracts: [ data.queries.auth, meta.data.queries ] }
+        dictionary.sql: { desc: "data.queries.dictionary 的 sqlc 查询源占位：补全命名查询后生成 internal/data/sqlc", kind: contract, ignore: none, contracts: [ data.queries.dictionary, meta.data.queries ] }
+        token.sql: { desc: "data.queries.token 的 sqlc 查询源占位：补全命名查询后生成 internal/data/sqlc", kind: contract, ignore: none, contracts: [ data.queries.token, meta.data.queries ] }
+        unit.sql: { desc: "data.queries.unit 的 sqlc 查询源占位：补全命名查询后生成 internal/data/sqlc", kind: contract, ignore: none, contracts: [ data.queries.unit, meta.data.queries ] }
+        verification.sql: { desc: "data.queries.verification 的 sqlc 查询源占位：补全命名查询后生成 internal/data/sqlc", kind: contract, ignore: none, contracts: [ data.queries.verification, meta.data.queries ] }
+    sqlc.yaml: { desc: "sqlc v2 配置：scripts/schema.sql + scripts/tables/*.sql -> internal/data/sqlc（pgx/v5）；禁止手改生成物", kind: contract, ignore: none, contracts: [ meta.data.queries ] }
+    test:
+      $props: { desc: "project-layout /test 位置：跨进程/外部依赖的集成测试、契约探针与测试数据", kind: infra, ignore: none }
+      README.md: { desc: "apps/api/test 的测试分层与 testdata 使用约定", kind: infra, ignore: none }
     third_party:
-      $props: { desc: "按 project-layout /third_party：外部辅助工具、fork 代码与其他第三方工具（如内嵌 Swagger UI 等）；普通 Go 依赖走 go.mod/vendor；当前无内容", kind: infra, ignore: none, extension: directory }
+      $props: { desc: "按 project-layout /third_party：外部辅助工具、fork 代码与其他第三方工具（如内嵌 Swagger UI 等）；普通 Go 依赖走 go.mod/vendor；当前无内容", kind: infra, ignore: none }
       README.md: { desc: "third_party 使用边界：来源/版本/许可证记录，普通 Go 依赖不复制到这里", kind: infra, ignore: none }
     tools:
-      $props: { desc: "按 project-layout /tools：支撑本项目的开发/维护工具（每个工具一个 main 包子目录）；可 import apps/api 的 internal 与 pkg；当前无已实现工具，新增时同步 apps 索引", kind: infra, ignore: none, extension: directory }
+      $props: { desc: "按 project-layout /tools：支撑本项目的开发/维护工具（每个工具一个 main 包子目录）；可 import apps/api 的 internal 与 platform；当前无已实现工具，新增时同步 apps 索引", kind: infra, ignore: none }
       README.md: { desc: "tools 目录作用、与根 scripts/cmd 契约工具链的边界及新增工具约定", kind: infra, ignore: none }
     vendor:
       $props: { desc: "按 project-layout /vendor：go mod vendor 生成的应用依赖副本；本项目使用 Go Modules + 代理，vendor 目录被 .gitignore 忽略且不展开子项，禁止手改", kind: free, ignore: all }
+    pkg:
+      $props: { desc: "对外可导入的公共契约包根（project-layout /pkg）：只放不暴露数据库/HTTP 运行时内部实现的契约类型与错误载体（model/errcode/apperr）；业务适配器留在 internal/pkg。", kind: infra, ignore: none }
+      README.md: { desc: "apps/api/pkg 公共契约包边界说明：可被外部 Go 消费者导入的 model / errcode / apperr 只依赖标准库与契约生成物；不得放数据库、HTTP、队列等 internal 适配器。", kind: infra, ignore: none }
+      apperr:
+        $props: { desc: "跨业务包共享的契约错误载体目录：只放 Error 类型，不依赖 HTTP 或业务域。", kind: infra, ignore: none }
+        apperr.go: { desc: "apperr.Error：携带 plug.errors.* 错误码的 Error/ErrorCode 实现；账号与验证等 service 共用，替代 identity 包内私有错误类型。", kind: contract, ignore: none, contracts: [ meta.plug.errors, plug.errors.base ], skeleton: "sha256:cc3d3c696299936bd68c6b05beb4f702cd030b1f99712b345105ce80f1b863d2" }
+        apperr_test.go: { desc: "apperr.Error 错误码载体单元测试：Error()/ErrorCode() 与 Code 一致。", kind: infra, ignore: none }
+      errcode:
+        $props: { desc: "错误码生成物目录：errors_gen.go 由 plug.errors + HTTP response + i18n 生成（原 internal/generated/errors_gen.go），完全禁止手改。", kind: generated, ignore: none, contracts: [ meta.plug.errors, meta.plug.i18n, meta.plug.protocol.http.response, plug.errors.account, plug.errors.base, plug.errors.common, plug.errors.notice, plug.errors.stats, plug.errors.system ], gen: [ "make gen-errors" ] }
+        errors_gen.go: { desc: "由 make gen-errors 生成的 Go 错误码与 HTTP 映射目录（禁止手改）", kind: generated, ignore: none, contracts: [ meta.plug.errors, meta.plug.i18n, meta.plug.protocol.http.response, plug.errors.account, plug.errors.base, plug.errors.common, plug.errors.notice, plug.errors.stats, plug.errors.system ], gen: [ "make gen-errors" ], test: [ scripts/cmd/gen_errors/main_test.go ] }
+      model:
+        $props: { desc: "契约生成的 Go 读模型目录：model_gen.go 由 make gen-model 从 data.entities/enums/tables 与 _types 产出，禁止手改", kind: generated, ignore: none, contracts: [ data.storage, meta.data.entities, meta.data.enums, meta.data.storage, meta.data.tables ], gen: [ "make gen-model" ], test: [ scripts/cmd/gen_model/main_test.go ] }
+        model_gen.go: { desc: "由 make gen-model 生成的 Go 实体与枚举读模型（禁止手改）", kind: generated, ignore: none, contracts: [ _types, data.entities.account, data.entities.attachment, data.entities.audit_backend_log, data.entities.audit_frontend_log, data.entities.auth_email, data.entities.auth_phone, data.entities.auth_pwd, data.entities.base, data.entities.dictionary, data.entities.token, data.entities.unit, data.entities.verification_action, data.entities.verification_body, data.enums.account, data.enums.common, data.storage, meta.data.entities, meta.data.enums, meta.data.storage, meta.data.tables, meta.types ], gen: [ "make gen-model" ], test: [ scripts/cmd/gen_model/main_test.go ] }
   build:
-    $props: { desc: "构建与契约投影产物根目录：默认 gitignore，仅 README 跟踪；contracts/artifacts/cache/reports 为忽略的输出区，禁止手改生成物", kind: infra, ignore: none }
-    README.md: { desc: "apps/build 布局说明（唯一跟踪文件）：contracts/artifacts/cache/reports 输出分区及禁止手改约定", kind: infra, ignore: none }
-    contracts:
-      $props: { desc: "构建契约投影区（ignore=all）：gen-env 等生成物落点（如 env.example），禁止手改", kind: free, ignore: all }
+    $props: { desc: "构建与契约投影输出根目录（git 忽略，仅 README 跟踪）；env.example 等派生输出在 contracts/ 下。", kind: infra, ignore: none }
+    README.md: { desc: "apps/build 输出分区说明：contracts/artifacts/cache/reports，仅 README 跟踪，其余由 .gitignore 忽略。", kind: infra, ignore: none }
     artifacts:
       $props: { desc: "发布构建产物暂存区（ignore=all）：API 二进制、Web 静态包等，当前为规划目录", kind: free, ignore: all }
     cache:
       $props: { desc: "本地构建/测试缓存区（ignore=all）：可随时删除，不进入 Git", kind: free, ignore: all }
+    contracts:
+      $props: { desc: "构建期契约投影输出区（env.example 等），ignore=all，禁止手改。", kind: free, ignore: all }
     reports:
       $props: { desc: "覆盖率/测试/验收报告输出区（ignore=all）：可随时重建，不进入 Git", kind: free, ignore: all }
   web:
     $props: { desc: "前端 Web 工作区根目录（pnpm workspace）：管理端应用与共享包", kind: infra, ignore: none }
     .dockerignore: { desc: "Web 镜像构建上下文（apps/web）的 Docker 忽略清单：排除仓库元数据、node_modules、构建与测试产物", kind: infra, ignore: none }
-    .nvmrc: { desc: "Web 工作区 Node 版本声明（26，与 plug.versions toolchains.node 对账）", kind: infra, ignore: none, contracts: [ plug.versions ] }
+    .nvmrc: { desc: "Web 工作区 Node 版本声明（26，与 plug.versions toolchains.node 对账）", kind: contract, ignore: none, contracts: [ meta.plug.versions, plug.versions ] }
     admin:
       $props: { desc: "管理端 Vue 应用根目录：Vite 构建入口、源码、生成物与 E2E", kind: infra, ignore: none }
       dist:
         $props: { desc: "管理端 Vite 构建产物（gitignore 忽略）", kind: free, ignore: all }
       e2e:
-        $props: { desc: "管理端 Playwright E2E 测试目录：用例与独立 UI 验收承载页逐项登记；测试 fixture 不属于 FSD 应用源码", kind: infra, ignore: none, extension: file }
+        $props: { desc: "管理端 Playwright E2E 测试目录：用例与独立 UI 验收承载页逐项登记；测试 fixture 不属于 FSD 应用源码", kind: infra, ignore: none }
         a11y.spec.ts: { desc: "管理端可访问性 Playwright 验收用例", kind: infra, ignore: none }
         ui-app.vue: { desc: "E2E UI 验收承载组件：保留 ui-kit 展示壳，仅供 Playwright 使用，不进入 FSD 应用", kind: infra, ignore: none }
         ui-main.ts: { desc: "E2E UI 验收入口：挂载 ui-app.vue 并加载全局样式，仅供 Playwright 使用", kind: infra, ignore: none }
@@ -486,221 +511,221 @@ apps:
         app:
           $props: { desc: "FSD App 层：入口 App.vue/main.ts、全局样式、layouts、providers、router；只做应用初始化与装配，不写业务", kind: infra, ignore: none }
           layouts:
-            $props: { desc: "FSD app layouts 段：AppLayout（登录后壳）与 AuthLayout（认证页壳）", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD app layouts 段：AppLayout（登录后壳）与 AuthLayout（认证页壳）", kind: infra, ignore: none }
             AppLayout.vue: { desc: "管理端应用布局（FSD app layouts）：品牌头部、主导航与内容插槽；不承载业务规则", kind: infra, ignore: none }
             AuthLayout.vue: { desc: "认证页布局（FSD app layouts）：窄屏卡片壳", kind: infra, ignore: none }
           providers:
-            $props: { desc: "FSD app providers 段：启动时清理会话、注入 API 鉴权依赖（plug.inits）", kind: infra, ignore: none, extension: file }
-            bootstrap.ts: { desc: "前端启动编排（FSD app providers）：_prepare 清理会话并 configureApiAuth 注入 token provider；_profile 待实现", kind: infra, ignore: none, contracts: [ plug.inits ] }
+            $props: { desc: "FSD app providers 段：启动时清理会话、注入 API 鉴权依赖（plug.inits）", kind: infra, ignore: none }
+            bootstrap.ts: { desc: "前端启动编排（FSD app providers）：_prepare 清理会话并 configureApiAuth 注入 token provider；_profile 待实现", kind: contract, ignore: none, contracts: [ meta.plug.inits, plug.inits ], skeleton: "sha256:9997bf5ae045baabf7580747727e5c13b2cab6f1cd09b967cb2fbcc1710674f5" }
           router:
-            $props: { desc: "FSD app router 段：路由表、路径匹配与 history 运行时；只消费 pages/features/shared 公共 API", kind: infra, ignore: none, extension: file }
-            index.ts: { desc: "history 路由运行时（FSD app router）：路径规范化、pushState/popstate 与当前路由计算", kind: infra, ignore: none, contracts: [ view.routes ] }
+            $props: { desc: "FSD app router 段：路由表、路径匹配与 history 运行时；只消费 pages/features/shared 公共 API", kind: infra, ignore: none }
+            index.ts: { desc: "history 路由运行时（FSD app router）：路径规范化、pushState/popstate 与当前路由计算", kind: contract, ignore: none, contracts: [ meta.view.routes, view.routes ], skeleton: "sha256:04d09a3a96fa7abe1cd99d6853a5ca69192b0dece95c909527b6f227deecd01c" }
             match.test.mjs: { desc: "路由匹配单元测试：覆盖尾斜杠、参数提取、静态路由优先级与不匹配场景", kind: infra, ignore: none }
-            match.ts: { desc: "路由匹配纯函数（FSD app）：规范化、param 提取与静态段优先级排序", kind: infra, ignore: none, contracts: [ view.routes ] }
-            routes.ts: { desc: "view.routes.client_admin 的路由表（FSD app）：12 条页面/iframe/popup 路径映射到 pages/features/shared 公共 API + not_found fallback", kind: infra, ignore: none, contracts: [ view.routes, plug.registry ] }
+            match.ts: { desc: "路由匹配纯函数（FSD app）：规范化、param 提取与静态段优先级排序", kind: contract, ignore: none, contracts: [ meta.view.routes, view.routes ], skeleton: "sha256:87f96a6102e79455cb9a9190d69a6ef3bdc9ca2ddcf5cecbdc8998cc2a9a2a0b" }
+            routes.ts: { desc: "view.routes.client_admin 的路由表（FSD app）：12 条页面/iframe/popup 路径映射到 pages/features/shared 公共 API + not_found fallback", kind: contract, ignore: none, contracts: [ meta.plug.registry, meta.view.routes, plug.registry, view.routes ], skeleton: "sha256:e009348f455c5113985b324ff677687ee1c65efcd811c7ae284a4f23cd77cf72" }
           App.vue: { desc: "管理端根组件（FSD app）：按当前路由选择 AppLayout/AuthLayout 并渲染页面切片，不承载业务逻辑", kind: infra, ignore: none }
           main.ts: { desc: "管理端入口（FSD app）：安装路由、执行启动编排后创建 Vue 应用并挂载 #app", kind: infra, ignore: none }
           styles:
             $props: { desc: "FSD app 样式段：全局 Tailwind/design-system/UI Kit 样式入口", kind: infra, ignore: none }
             global.css: { desc: "管理端全局样式入口：引入 Tailwind、design-system 主题变量与 UI Kit 样式", kind: infra, ignore: none }
         pages:
-          $props: { desc: "FSD Pages 层：路由级页面切片（每 slice = ui + index.ts 公共 API）；新增页面在此新增 slice 目录", kind: infra, ignore: none, contracts: [ view.widgets ], extension: slice }
+          $props: { desc: "FSD Pages 层：路由级页面切片（每 slice = ui + index.ts 公共 API）；新增页面在此新增 slice 目录", kind: contract, ignore: none, contracts: [ meta.view.widgets, view.widgets ] }
           account-create:
-            $props: { desc: "FSD page slice account-create：新建账号页（view.pages.account_create）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice account-create：新建账号页（view.pages.account_create）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice account-create 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page account-create/ui 段：新建账号页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              AccountCreatePage.vue: { desc: "新建账号页组件占位（FSD page account-create/ui，view.pages.account_create）", kind: infra, ignore: none, contracts: [ view.pages.account_create ] }
+              $props: { desc: "FSD page account-create/ui 段：新建账号页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              AccountCreatePage.vue: { desc: "新建账号页组件占位（FSD page account-create/ui，view.pages.account_create）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.account_create ], skeleton: "sha256:74d2eb2b16e91cf77cfb496fa58c2877bf752addf22fb97414b5a9c7c0081840" }
           account-detail:
-            $props: { desc: "FSD page slice account-detail：账号详情页（view.pages.account_detail）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice account-detail：账号详情页（view.pages.account_detail）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice account-detail 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page account-detail/ui 段：账号详情页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              AccountDetailPage.vue: { desc: "账号详情页组件占位（FSD page account-detail/ui，view.pages.account_detail）", kind: infra, ignore: none, contracts: [ view.pages.account_detail ] }
+              $props: { desc: "FSD page account-detail/ui 段：账号详情页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              AccountDetailPage.vue: { desc: "账号详情页组件占位（FSD page account-detail/ui，view.pages.account_detail）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.account_detail ], skeleton: "sha256:80e24efbde17a1d02dc6e51f88fc297caa510592f50df5c6809af3a1fd328b5d" }
           account-list:
-            $props: { desc: "FSD page slice account-list：账号列表页（view.pages.account_list）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice account-list：账号列表页（view.pages.account_list）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice account-list 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page account-list/ui 段：账号列表页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              AccountListPage.vue: { desc: "账号列表页组件占位（FSD page account-list/ui，view.pages.account_list）", kind: infra, ignore: none, contracts: [ view.pages.account_list ] }
+              $props: { desc: "FSD page account-list/ui 段：账号列表页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              AccountListPage.vue: { desc: "账号列表页组件占位（FSD page account-list/ui，view.pages.account_list）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.account_list ], skeleton: "sha256:9b75063b35649d126704d24f5b79675ea1c0e4ff74cf3a6596b5fa78f0043ee9" }
           account-security:
-            $props: { desc: "FSD page slice account-security：账号认证安全页（view.pages.account_security）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice account-security：账号认证安全页（view.pages.account_security）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice account-security 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page account-security/ui 段：账号认证安全页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              AccountSecurityPage.vue: { desc: "账号认证安全页组件占位（FSD page account-security/ui，view.pages.account_security）", kind: infra, ignore: none, contracts: [ view.pages.account_security ] }
+              $props: { desc: "FSD page account-security/ui 段：账号认证安全页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              AccountSecurityPage.vue: { desc: "账号认证安全页组件占位（FSD page account-security/ui，view.pages.account_security）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.account_security ], skeleton: "sha256:73367791b2c99c69b260671822be91904e5922eafbf51bc9af48fb44fbd05336" }
           attachment-detail:
-            $props: { desc: "FSD page slice attachment-detail：附件详情页（view.pages.attachment_detail）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice attachment-detail：附件详情页（view.pages.attachment_detail）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice attachment-detail 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page attachment-detail/ui 段：附件详情页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              AttachmentDetailPage.vue: { desc: "附件详情页组件占位（FSD page attachment-detail/ui，view.pages.attachment_detail）", kind: infra, ignore: none, contracts: [ view.pages.attachment_detail ] }
+              $props: { desc: "FSD page attachment-detail/ui 段：附件详情页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              AttachmentDetailPage.vue: { desc: "附件详情页组件占位（FSD page attachment-detail/ui，view.pages.attachment_detail）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.attachment_detail ], skeleton: "sha256:4768ff13d5bf1b5b25167e800b1b700b0b0c97840a6901ebb94fc36aade009e2" }
           attachment-guide:
-            $props: { desc: "FSD page slice attachment-guide：附件上传规范 iframe（view.iframes.attachment_guide）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice attachment-guide：附件上传规范 iframe（view.iframes.attachment_guide）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice attachment-guide 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page attachment-guide/ui 段：附件上传规范 iframe页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              AttachmentGuidePage.vue: { desc: "附件上传规范 iframe组件占位（FSD page attachment-guide/ui，view.iframes.attachment_guide）", kind: infra, ignore: none, contracts: [ view.iframes.attachment_guide ] }
+              $props: { desc: "FSD page attachment-guide/ui 段：附件上传规范 iframe页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              AttachmentGuidePage.vue: { desc: "附件上传规范 iframe组件占位（FSD page attachment-guide/ui，view.iframes.attachment_guide）", kind: contract, ignore: none, contracts: [ meta.view.iframes, view.iframes.attachment_guide ], skeleton: "sha256:1b3ca3a0c101d486d77d883272814c5d54c24bd22394abe0112a54578d3b86a4" }
           attachment-list:
-            $props: { desc: "FSD page slice attachment-list：附件列表页（view.pages.attachment_list）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice attachment-list：附件列表页（view.pages.attachment_list）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice attachment-list 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page attachment-list/ui 段：附件列表页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              AttachmentListPage.vue: { desc: "附件列表页组件占位（FSD page attachment-list/ui，view.pages.attachment_list）", kind: infra, ignore: none, contracts: [ view.pages.attachment_list ] }
+              $props: { desc: "FSD page attachment-list/ui 段：附件列表页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              AttachmentListPage.vue: { desc: "附件列表页组件占位（FSD page attachment-list/ui，view.pages.attachment_list）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.attachment_list ], skeleton: "sha256:f6f222cf6b540d89e3b86c699ab8c2923816a2effde67d5e1df14e71edcd6d8b" }
           attachment-upload:
-            $props: { desc: "FSD page slice attachment-upload：附件上传 page_in 容器（view.pages.attachment_upload）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice attachment-upload：附件上传 page_in 容器（view.pages.attachment_upload）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice attachment-upload 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page attachment-upload/ui 段：附件上传 page_in 容器页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              AttachmentUploadPage.vue: { desc: "附件上传 page_in 容器组件占位（FSD page attachment-upload/ui，view.pages.attachment_upload）", kind: infra, ignore: none, contracts: [ view.pages.attachment_upload ] }
+              $props: { desc: "FSD page attachment-upload/ui 段：附件上传 page_in 容器页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              AttachmentUploadPage.vue: { desc: "附件上传 page_in 容器组件占位（FSD page attachment-upload/ui，view.pages.attachment_upload）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.attachment_upload ], skeleton: "sha256:0bb5b54e00ee1fa3234fc2065dccbf027f7b0f121e499e4a19d3d2a405c5de65" }
           current-account:
-            $props: { desc: "FSD page slice current-account：当前账号页（view.pages.current_account）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice current-account：当前账号页（view.pages.current_account）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice current-account 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page current-account/ui 段：当前账号页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              CurrentAccountPage.vue: { desc: "当前账号页组件占位（FSD page current-account/ui，view.pages.current_account）", kind: infra, ignore: none, contracts: [ view.pages.current_account ] }
+              $props: { desc: "FSD page current-account/ui 段：当前账号页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              CurrentAccountPage.vue: { desc: "当前账号页组件占位（FSD page current-account/ui，view.pages.current_account）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.current_account ], skeleton: "sha256:4c1d029907f6f0f8940075fff99921106f34b1805e0b63427a20f8327c35027a" }
           dictionary-code-detail:
-            $props: { desc: "FSD page slice dictionary-code-detail：字典编码详情页（view.pages.dictionary_code_detail）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice dictionary-code-detail：字典编码详情页（view.pages.dictionary_code_detail）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice dictionary-code-detail 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page dictionary-code-detail/ui 段：字典编码详情页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              DictionaryCodeDetailPage.vue: { desc: "字典编码详情页组件占位（FSD page dictionary-code-detail/ui，view.pages.dictionary_code_detail）", kind: infra, ignore: none, contracts: [ view.pages.dictionary_code_detail ] }
+              $props: { desc: "FSD page dictionary-code-detail/ui 段：字典编码详情页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              DictionaryCodeDetailPage.vue: { desc: "字典编码详情页组件占位（FSD page dictionary-code-detail/ui，view.pages.dictionary_code_detail）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.dictionary_code_detail ], skeleton: "sha256:f9b7a714a5d65bb2200d89c4089bd3e8c45cffd802d8effc700c0c88470f819f" }
           dictionary-create:
-            $props: { desc: "FSD page slice dictionary-create：新建字典 page_in 容器（view.pages.dictionary_create）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice dictionary-create：新建字典 page_in 容器（view.pages.dictionary_create）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice dictionary-create 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page dictionary-create/ui 段：新建字典 page_in 容器页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              DictionaryCreatePage.vue: { desc: "新建字典 page_in 容器组件占位（FSD page dictionary-create/ui，view.pages.dictionary_create）", kind: infra, ignore: none, contracts: [ view.pages.dictionary_create ] }
+              $props: { desc: "FSD page dictionary-create/ui 段：新建字典 page_in 容器页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              DictionaryCreatePage.vue: { desc: "新建字典 page_in 容器组件占位（FSD page dictionary-create/ui，view.pages.dictionary_create）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.dictionary_create ], skeleton: "sha256:17691f2f30c20855ef7bf3070aaad4065d6c7c32d84d449ad5b27da0787dc133" }
           dictionary-detail:
-            $props: { desc: "FSD page slice dictionary-detail：字典详情页（view.pages.dictionary_detail）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice dictionary-detail：字典详情页（view.pages.dictionary_detail）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice dictionary-detail 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page dictionary-detail/ui 段：字典详情页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              DictionaryDetailPage.vue: { desc: "字典详情页组件占位（FSD page dictionary-detail/ui，view.pages.dictionary_detail）", kind: infra, ignore: none, contracts: [ view.pages.dictionary_detail ] }
+              $props: { desc: "FSD page dictionary-detail/ui 段：字典详情页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              DictionaryDetailPage.vue: { desc: "字典详情页组件占位（FSD page dictionary-detail/ui，view.pages.dictionary_detail）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.dictionary_detail ], skeleton: "sha256:91b729928b88df810917ed8faba676cb78b3f52ca0534601c1feb8f5d15f75a4" }
           dictionary-import:
-            $props: { desc: "FSD page slice dictionary-import：字典批量导入 page_in 容器（view.pages.dictionary_import）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice dictionary-import：字典批量导入 page_in 容器（view.pages.dictionary_import）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice dictionary-import 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page dictionary-import/ui 段：字典批量导入 page_in 容器页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              DictionaryImportPage.vue: { desc: "字典批量导入 page_in 容器组件占位（FSD page dictionary-import/ui，view.pages.dictionary_import）", kind: infra, ignore: none, contracts: [ view.pages.dictionary_import ] }
+              $props: { desc: "FSD page dictionary-import/ui 段：字典批量导入 page_in 容器页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              DictionaryImportPage.vue: { desc: "字典批量导入 page_in 容器组件占位（FSD page dictionary-import/ui，view.pages.dictionary_import）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.dictionary_import ], skeleton: "sha256:c29c3e5ab2df5266d4c3d8639f19af1f7149dfc294c7aa08db87fd93786a2c9a" }
           dictionary-list:
-            $props: { desc: "FSD page slice dictionary-list：字典列表页（view.pages.dictionary_list）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice dictionary-list：字典列表页（view.pages.dictionary_list）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice dictionary-list 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page dictionary-list/ui 段：字典列表页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              DictionaryListPage.vue: { desc: "字典列表页组件占位（FSD page dictionary-list/ui，view.pages.dictionary_list）", kind: infra, ignore: none, contracts: [ view.pages.dictionary_list ] }
+              $props: { desc: "FSD page dictionary-list/ui 段：字典列表页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              DictionaryListPage.vue: { desc: "字典列表页组件占位（FSD page dictionary-list/ui，view.pages.dictionary_list）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.dictionary_list ], skeleton: "sha256:bb9fea7e4d262cf6620a423eae3586234361037ba5a3f37d84e1c3ac3027c7a4" }
           login:
-            $props: { desc: "FSD page slice login：登录页（view.pages.login）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice login：登录页（view.pages.login）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice login 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page login/ui 段：登录页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              LoginPage.vue: { desc: "登录页组件占位（FSD page login/ui，view.pages.login）", kind: infra, ignore: none, contracts: [ view.pages.login ] }
+              $props: { desc: "FSD page login/ui 段：登录页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              LoginPage.vue: { desc: "登录页组件占位（FSD page login/ui，view.pages.login）", kind: contract, ignore: none, contracts: [ meta.view.pages, view.pages.login ], skeleton: "sha256:65a3ad9604ce0cef192358cde10dd4c04aaea865699dac305c3d07d9194c740a" }
           not-found:
-            $props: { desc: "FSD page slice not-found：404 页（view.pages.not_found）的 ui + 公共 API index.ts", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD page slice not-found：404 页（view.pages.not_found）的 ui + 公共 API index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD page slice not-found 公共 API：只导出默认页面组件", kind: infra, ignore: none }
             ui:
-              $props: { desc: "FSD page not-found/ui 段：404 页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none, extension: file }
-              NotFoundPage.vue: { desc: "404 页组件占位（FSD page not-found/ui，view.pages.not_found）", kind: infra, ignore: none, contracts: [ view.pages.not_found, view.routes ] }
+              $props: { desc: "FSD page not-found/ui 段：404 页页面组件（当前 PageScaffold 占位）", kind: infra, ignore: none }
+              NotFoundPage.vue: { desc: "404 页组件占位（FSD page not-found/ui，view.pages.not_found）", kind: contract, ignore: none, contracts: [ meta.view.pages, meta.view.routes, view.pages.not_found, view.routes ], skeleton: "sha256:c19a1ff4dfb7c47677a0d6d7728214188bd4fd3b2e98fc4c82d386bf2cf389ce" }
         shared:
           $props: { desc: "FSD Shared 层：跨页面复用且不依赖业务 slice 的 api/ui/lib/locales/generated 段；不得 import app/pages/features/entities", kind: infra, ignore: none }
           api:
-            $props: { desc: "FSD shared/api 段：唯一 ApiTransport 实例与鉴权注入配置，不反向 import entities（token provider 由 app layer 注入）", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD shared/api 段：唯一 ApiTransport 实例与鉴权注入配置，不反向 import entities（token provider 由 app layer 注入）", kind: infra, ignore: none }
             index.ts: { desc: "FSD shared/api 段公共 API：导出 apiTransport 与 configureApiAuth", kind: infra, ignore: none }
-            client.ts: { desc: "admin 唯一 ApiTransport 实例（FSD shared/api）：由 app provider 注入 token provider，业务层禁止直接 fetch", kind: infra, ignore: none, contracts: [ plug.protocol.http.response ] }
+            client.ts: { desc: "admin 唯一 ApiTransport 实例（FSD shared/api）：由 app provider 注入 token provider，业务层禁止直接 fetch", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.response, plug.protocol.http.response ], skeleton: "sha256:c0189a49839153feb7436cb6f866d5d8f8ffdee7eaeb8deb824bea61f084e40b" }
           lib:
-            $props: { desc: "FSD shared/lib 段：与框架/业务无关的工具与前端错误模型（含单测）", kind: infra, ignore: none, extension: file }
+            $props: { desc: "FSD shared/lib 段：与框架/业务无关的工具与前端错误模型（含单测）", kind: infra, ignore: none }
             format.ts: { desc: "共享时间格式化纯函数（FSD shared/lib，Intl.DateTimeFormat）", kind: infra, ignore: none }
             storage.ts: { desc: "localStorage 安全读写助手（FSD shared/lib），仅用于允许持久化的值", kind: infra, ignore: none }
             frontend-error.test.mjs: { desc: "前端错误模型单元测试（node:test）", kind: infra, ignore: none }
             frontend-error.ts: { desc: "前端错误模型适配（FSD shared/lib）：消费 shared/generated errors，构造可展示错误", kind: infra, ignore: none }
           locales:
-            $props: { desc: "FSD shared/locales 段：前端 i18n 文案投影（按 locale 分文件，供 plug.i18n 契约校验）", kind: infra, ignore: none, extension: file }
-            en.json: { desc: "管理端英文文案投影（FSD shared/locales）", kind: infra, ignore: none, contracts: [ plug.i18n.base, plug.i18n.account, plug.i18n.common ] }
-            zh-CN.json: { desc: "管理端简体中文文案投影（FSD shared/locales）", kind: infra, ignore: none, contracts: [ plug.i18n.base, plug.i18n.account, plug.i18n.common ] }
+            $props: { desc: "FSD shared/locales 段：前端 i18n 文案投影（按 locale 分文件，供 plug.i18n 契约校验）", kind: infra, ignore: none }
+            en.json: { desc: "管理端英文文案投影（FSD shared/locales）", kind: contract, ignore: none, contracts: [ meta.plug.i18n, plug.i18n.account, plug.i18n.base, plug.i18n.common ] }
+            zh-CN.json: { desc: "管理端简体中文文案投影（FSD shared/locales）", kind: contract, ignore: none, contracts: [ meta.plug.i18n, plug.i18n.account, plug.i18n.base, plug.i18n.common ] }
           ui:
-            $props: { desc: "FSD shared/ui 段：无业务 UI 壳与通用反馈组件（PageScaffold、CommonAlert、CommonToast）", kind: infra, ignore: none, contracts: [ view.widgets ], extension: file }
+            $props: { desc: "FSD shared/ui 段：无业务 UI 壳与通用反馈组件（PageScaffold、CommonAlert、CommonToast）", kind: contract, ignore: none, contracts: [ meta.view.widgets, view.widgets ] }
             index.ts: { desc: "FSD shared/ui 段公共 API：导出 PageScaffold 与通用反馈组件", kind: infra, ignore: none }
             PageScaffold.vue: { desc: "共享页面壳（FSD shared/ui）：标题、契约 ID 与占位说明，页面实现就绪后替换", kind: infra, ignore: none }
-            CommonAlert.vue: { desc: "通用提示框组件占位（FSD shared/ui，view.popups.common_alert）", kind: infra, ignore: none, contracts: [ view.popups.common_alert ] }
-            CommonToast.vue: { desc: "通用轻提示组件占位（FSD shared/ui，view.popups.common_toast）", kind: infra, ignore: none, contracts: [ view.popups.common_toast ] }
+            CommonAlert.vue: { desc: "通用提示框组件占位（FSD shared/ui，view.popups.common_alert）", kind: contract, ignore: none, contracts: [ meta.view.popups, view.popups.common_alert ], skeleton: "sha256:df26c3a2461142a917b8d0492c66054065a8ed79b91b32fd99fd94f192cb1d89" }
+            CommonToast.vue: { desc: "通用轻提示组件占位（FSD shared/ui，view.popups.common_toast）", kind: contract, ignore: none, contracts: [ meta.view.popups, view.popups.common_toast ], skeleton: "sha256:4af34bcec96ca667d860c88995995df0d14907c68ee0fae42309e219ca81deb1" }
           generated:
-            $props: { desc: "契约生成物（FSD shared/generated，禁止手改）：errors.ts 由 make gen-errors 写入", kind: infra, ignore: none, contracts: [ meta.plug.errors ], extension: file }
-            errors.ts: { desc: "由 make gen-errors 生成的错误码/i18n/HTTP 码表前端目录（FSD shared/generated，禁止手改）", kind: infra, ignore: none, contracts: [ plug.errors.base, plug.errors.account, plug.errors.common, plug.errors.notice, plug.errors.stats, plug.errors.system, meta.plug.errors, meta.plug.protocol.http.response, meta.plug.i18n ], gen: [ make gen-errors ], test: [ scripts/cmd/gen_errors/main_test.go ] }
+            $props: { desc: "契约生成物（FSD shared/generated，禁止手改）：errors.ts 由 make gen-errors 写入", kind: contract, ignore: none, contracts: [ meta.plug.errors ] }
+            errors.ts: { desc: "由 make gen-errors 生成的错误码/i18n/HTTP 码表前端目录（FSD shared/generated，禁止手改）", kind: generated, ignore: none, contracts: [ meta.plug.errors, meta.plug.i18n, meta.plug.protocol.http.response, plug.errors.account, plug.errors.base, plug.errors.common, plug.errors.notice, plug.errors.stats, plug.errors.system ], gen: [ "make gen-errors" ], test: [ scripts/cmd/gen_errors/main_test.go ] }
         features:
-          $props: { desc: "FSD Features 层：按领域切片的用户操作（account/auth/dictionary/attachment）；新增用户操作能力在此新增 slice 目录", kind: infra, ignore: none, extension: slice }
+          $props: { desc: "FSD Features 层：按领域切片的用户操作（account/auth/dictionary/attachment）；新增用户操作能力在此新增 slice 目录", kind: infra, ignore: none }
           account:
             $props: { desc: "FSD feature slice account（账号领域用户操作）：view.flows.account 的 api/model/ui 与 index.ts 公共 API", kind: infra, ignore: none }
             api:
-              $props: { desc: "FSD account/api 段：HTTP 契约方法落点，经 @webseed/api-client/ApiTransport 调用", kind: infra, ignore: none, extension: file }
-              index.ts: { desc: "biz.protocols.http.account 的前端 API 边界（FSD api segment）：走 @webseed/api-client，不直接拼 fetch/URL", kind: infra, ignore: none, contracts: [ biz.protocols.http.account ] }
+              $props: { desc: "FSD account/api 段：HTTP 契约方法落点，经 @webseed/api-client/ApiTransport 调用", kind: infra, ignore: none }
+              index.ts: { desc: "biz.protocols.http.account 的前端 API 边界（FSD api segment）：走 @webseed/api-client，不直接拼 fetch/URL", kind: contract, ignore: none, contracts: [ biz.protocols.http.account, meta.biz.protocols.http ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
             index.ts: { desc: "FSD feature slice account 公共 API：导出 actions 与账号弹窗 UI 组件", kind: infra, ignore: none }
             model:
-              $props: { desc: "FSD account/model 段：页面动作与 operation 编排，依赖实体模型与 shared", kind: infra, ignore: none, extension: file }
-              actions.ts: { desc: "view.flows.account 的前端用户操作编排落点（FSD model segment）", kind: infra, ignore: none, contracts: [ view.flows.account ] }
+              $props: { desc: "FSD account/model 段：页面动作与 operation 编排，依赖实体模型与 shared", kind: infra, ignore: none }
+              actions.ts: { desc: "view.flows.account 的前端用户操作编排落点（FSD model segment）", kind: contract, ignore: none, contracts: [ meta.view.flows, view.flows.account ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
             ui:
-              $props: { desc: "FSD account feature ui 段：账号删除确认与筛选抽屉（view.popups.account_delete_confirm/account_filter_drawer）", kind: infra, ignore: none, extension: file }
-              AccountDeleteConfirm.vue: { desc: "账号删除确认弹窗组件占位（FSD feature ui，view.popups.account_delete_confirm）", kind: infra, ignore: none, contracts: [ view.popups.account_delete_confirm ] }
-              AccountFilterDrawer.vue: { desc: "账号筛选抽屉组件占位（FSD feature ui，view.popups.account_filter_drawer）", kind: infra, ignore: none, contracts: [ view.popups.account_filter_drawer ] }
+              $props: { desc: "FSD account feature ui 段：账号删除确认与筛选抽屉（view.popups.account_delete_confirm/account_filter_drawer）", kind: infra, ignore: none }
+              AccountDeleteConfirm.vue: { desc: "账号删除确认弹窗组件占位（FSD feature ui，view.popups.account_delete_confirm）", kind: contract, ignore: none, contracts: [ meta.view.popups, view.popups.account_delete_confirm ], skeleton: "sha256:f0ff5e5a5ed24316a2a18060ff14d37bad3fb642640b3ff56ca4ca45dc776c64" }
+              AccountFilterDrawer.vue: { desc: "账号筛选抽屉组件占位（FSD feature ui，view.popups.account_filter_drawer）", kind: contract, ignore: none, contracts: [ meta.view.popups, view.popups.account_filter_drawer ], skeleton: "sha256:52caf09e6cdb0ad9b67423ddb1f7f83214ee3d735b5750023c3f87f52c59cab2" }
           attachment:
             $props: { desc: "FSD feature slice attachment（附件领域用户操作）：view.flows.attachment 的 api/model/ui 与 index.ts 公共 API", kind: infra, ignore: none }
             api:
-              $props: { desc: "FSD attachment/api 段：HTTP 契约方法落点，经 @webseed/api-client/ApiTransport 调用", kind: infra, ignore: none, extension: file }
-              index.ts: { desc: "biz.protocols.http.attachment 的前端 API 边界（FSD api segment）：走 @webseed/api-client，不直接拼 fetch/URL", kind: infra, ignore: none, contracts: [ biz.protocols.http.attachment ] }
+              $props: { desc: "FSD attachment/api 段：HTTP 契约方法落点，经 @webseed/api-client/ApiTransport 调用", kind: infra, ignore: none }
+              index.ts: { desc: "biz.protocols.http.attachment 的前端 API 边界（FSD api segment）：走 @webseed/api-client，不直接拼 fetch/URL", kind: contract, ignore: none, contracts: [ biz.protocols.http.attachment, meta.biz.protocols.http ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
             index.ts: { desc: "FSD feature slice attachment 公共 API：统一从 index.ts 导出 actions", kind: infra, ignore: none }
             model:
-              $props: { desc: "FSD attachment/model 段：页面动作与 operation 编排，依赖实体模型与 shared", kind: infra, ignore: none, extension: file }
-              actions.ts: { desc: "view.flows.attachment 的前端用户操作编排落点（FSD model segment）", kind: infra, ignore: none, contracts: [ view.flows.attachment ] }
+              $props: { desc: "FSD attachment/model 段：页面动作与 operation 编排，依赖实体模型与 shared", kind: infra, ignore: none }
+              actions.ts: { desc: "view.flows.attachment 的前端用户操作编排落点（FSD model segment）", kind: contract, ignore: none, contracts: [ meta.view.flows, view.flows.attachment ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
           auth:
             $props: { desc: "FSD feature slice auth（认证领域用户操作）：view.flows.auth 的 api/model/ui 与 index.ts 公共 API", kind: infra, ignore: none }
             api:
-              $props: { desc: "FSD auth/api 段：HTTP 契约方法落点，经 @webseed/api-client/ApiTransport 调用", kind: infra, ignore: none, extension: file }
-              index.ts: { desc: "biz.protocols.http.auth 的前端 API 边界（FSD api segment）：走 @webseed/api-client，不直接拼 fetch/URL", kind: infra, ignore: none, contracts: [ biz.protocols.http.auth ] }
+              $props: { desc: "FSD auth/api 段：HTTP 契约方法落点，经 @webseed/api-client/ApiTransport 调用", kind: infra, ignore: none }
+              index.ts: { desc: "biz.protocols.http.auth 的前端 API 边界（FSD api segment）：走 @webseed/api-client，不直接拼 fetch/URL", kind: contract, ignore: none, contracts: [ biz.protocols.http.auth, meta.biz.protocols.http ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
             index.ts: { desc: "FSD feature slice auth 公共 API：统一从 index.ts 导出 actions", kind: infra, ignore: none }
             model:
-              $props: { desc: "FSD auth/model 段：页面动作与 operation 编排，依赖实体模型与 shared", kind: infra, ignore: none, extension: file }
-              actions.ts: { desc: "view.flows.auth 的前端用户操作编排落点（FSD model segment）", kind: infra, ignore: none, contracts: [ view.flows.auth ] }
+              $props: { desc: "FSD auth/model 段：页面动作与 operation 编排，依赖实体模型与 shared", kind: infra, ignore: none }
+              actions.ts: { desc: "view.flows.auth 的前端用户操作编排落点（FSD model segment）", kind: contract, ignore: none, contracts: [ meta.view.flows, view.flows.auth ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
           dictionary:
             $props: { desc: "FSD feature slice dictionary（字典领域用户操作）：view.flows.dictionary 的 api/model/ui 与 index.ts 公共 API", kind: infra, ignore: none }
             api:
-              $props: { desc: "FSD dictionary/api 段：HTTP 契约方法落点，经 @webseed/api-client/ApiTransport 调用", kind: infra, ignore: none, extension: file }
-              index.ts: { desc: "biz.protocols.http.dictionary 的前端 API 边界（FSD api segment）：走 @webseed/api-client，不直接拼 fetch/URL", kind: infra, ignore: none, contracts: [ biz.protocols.http.dictionary ] }
+              $props: { desc: "FSD dictionary/api 段：HTTP 契约方法落点，经 @webseed/api-client/ApiTransport 调用", kind: infra, ignore: none }
+              index.ts: { desc: "biz.protocols.http.dictionary 的前端 API 边界（FSD api segment）：走 @webseed/api-client，不直接拼 fetch/URL", kind: contract, ignore: none, contracts: [ biz.protocols.http.dictionary, meta.biz.protocols.http ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
             index.ts: { desc: "FSD feature slice dictionary 公共 API：统一从 index.ts 导出 actions", kind: infra, ignore: none }
             model:
-              $props: { desc: "FSD dictionary/model 段：页面动作与 operation 编排，依赖实体模型与 shared", kind: infra, ignore: none, extension: file }
-              actions.ts: { desc: "view.flows.dictionary 的前端用户操作编排落点（FSD model segment）", kind: infra, ignore: none, contracts: [ view.flows.dictionary ] }
+              $props: { desc: "FSD dictionary/model 段：页面动作与 operation 编排，依赖实体模型与 shared", kind: infra, ignore: none }
+              actions.ts: { desc: "view.flows.dictionary 的前端用户操作编排落点（FSD model segment）", kind: contract, ignore: none, contracts: [ meta.view.flows, view.flows.dictionary ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
         entities:
-          $props: { desc: "FSD Entities 层：业务实体切片（session/account/dictionary/attachment/unit）；新增实体在此新增 slice 目录", kind: infra, ignore: none, extension: slice }
+          $props: { desc: "FSD Entities 层：业务实体切片（session/account/dictionary/attachment/unit）；新增实体在此新增 slice 目录", kind: infra, ignore: none }
           account:
             $props: { desc: "FSD entity slice account（账号实体）：类型来自生成模型，model 为唯一类型入口", kind: infra, ignore: none }
             index.ts: { desc: "FSD entity slice account 公共 API：导出 账号类型", kind: infra, ignore: none }
             model:
-              $props: { desc: "FSD account/model 段：账号实体类型与模型逻辑", kind: infra, ignore: none, extension: file }
-              topics.ts: { desc: "账号实体事件总线（FSD entity account/model）：实现 view.topics.client_admin 的 accountDeleted 发布/订阅", kind: infra, ignore: none, contracts: [ view.topics ] }
-              types.ts: { desc: "账号实体类型重导出：只引用 @webseed/api-client 的契约生成类型，禁止重复声明", kind: infra, ignore: none, contracts: [ data.entities.account ] }
+              $props: { desc: "FSD account/model 段：账号实体类型与模型逻辑", kind: infra, ignore: none }
+              topics.ts: { desc: "账号实体事件总线（FSD entity account/model）：实现 view.topics.client_admin 的 accountDeleted 发布/订阅", kind: contract, ignore: none, contracts: [ meta.view.topics, view.topics ], skeleton: "sha256:cd4bf7e62d69632d489b30787d5b909700509573a26522c2fb67c8f433be6aa4" }
+              types.ts: { desc: "账号实体类型重导出：只引用 @webseed/api-client 的契约生成类型，禁止重复声明", kind: contract, ignore: none, contracts: [ data.entities.account, meta.data.entities ], skeleton: "sha256:ec08e3aab8d7b4840b21fa80c5afdf5cecfe15d95522a00dccfd59a1c8b46d9e" }
           attachment:
             $props: { desc: "FSD entity slice attachment（附件实体）：类型来自生成模型，model 为唯一类型入口", kind: infra, ignore: none }
             index.ts: { desc: "FSD entity slice attachment 公共 API：导出 附件类型", kind: infra, ignore: none }
             model:
-              $props: { desc: "FSD attachment/model 段：附件实体类型与模型逻辑", kind: infra, ignore: none, extension: file }
-              types.ts: { desc: "附件实体类型重导出：只引用 @webseed/api-client 的契约生成类型，禁止重复声明", kind: infra, ignore: none, contracts: [ data.entities.attachment ] }
+              $props: { desc: "FSD attachment/model 段：附件实体类型与模型逻辑", kind: infra, ignore: none }
+              types.ts: { desc: "附件实体类型重导出：只引用 @webseed/api-client 的契约生成类型，禁止重复声明", kind: contract, ignore: none, contracts: [ data.entities.attachment, meta.data.entities ], skeleton: "sha256:12bee0e59758c53514c7baf605ea71f215c23785ddf991222aeee5151bda4c6f" }
           dictionary:
             $props: { desc: "FSD entity slice dictionary（字典实体）：类型来自生成模型，model 为唯一类型入口", kind: infra, ignore: none }
             index.ts: { desc: "FSD entity slice dictionary 公共 API：导出 字典类型", kind: infra, ignore: none }
             model:
-              $props: { desc: "FSD dictionary/model 段：字典实体类型与模型逻辑", kind: infra, ignore: none, extension: file }
-              types.ts: { desc: "字典实体类型重导出：只引用 @webseed/api-client 的契约生成类型，禁止重复声明", kind: infra, ignore: none, contracts: [ data.entities.dictionary ] }
+              $props: { desc: "FSD dictionary/model 段：字典实体类型与模型逻辑", kind: infra, ignore: none }
+              types.ts: { desc: "字典实体类型重导出：只引用 @webseed/api-client 的契约生成类型，禁止重复声明", kind: contract, ignore: none, contracts: [ data.entities.dictionary, meta.data.entities ], skeleton: "sha256:97e8d28b5101c1d434864ca661664cd24e407206290172e4a42074f56d55fddc" }
           session:
             $props: { desc: "FSD entity slice session：当前会话状态；对外只经 index.ts", kind: infra, ignore: none }
             index.ts: { desc: "FSD entity slice session 公共 API：导出 session/signIn/clearSession", kind: infra, ignore: none }
             model:
-              $props: { desc: "FSD session/model 段：access JWT 仅内存、当前账号状态与清理逻辑", kind: infra, ignore: none, extension: file }
-              session.ts: { desc: "前端会话 model（FSD entity session）：access JWT 仅驻内存，保存 accountId 并提供清理", kind: infra, ignore: none, contracts: [ plug.configs ] }
+              $props: { desc: "FSD session/model 段：access JWT 仅内存、当前账号状态与清理逻辑", kind: infra, ignore: none }
+              session.ts: { desc: "前端会话 model（FSD entity session）：access JWT 仅驻内存，保存 accountId 并提供清理", kind: contract, ignore: none, contracts: [ meta.plug.configs, plug.configs ], skeleton: "sha256:e88aa608a8599502e80337197d4c56f0f21343bd4882cebea6d74d78341f9ea1" }
           unit:
             $props: { desc: "FSD entity slice unit（计量单位实体）：类型来自生成模型，model 为唯一类型入口", kind: infra, ignore: none }
             index.ts: { desc: "FSD entity slice unit 公共 API：导出 计量单位类型", kind: infra, ignore: none }
             model:
-              $props: { desc: "FSD unit/model 段：计量单位实体类型与模型逻辑", kind: infra, ignore: none, extension: file }
-              types.ts: { desc: "计量单位实体类型重导出：只引用 @webseed/api-client 的契约生成类型，禁止重复声明", kind: infra, ignore: none, contracts: [ data.entities.unit ] }
+              $props: { desc: "FSD unit/model 段：计量单位实体类型与模型逻辑", kind: infra, ignore: none }
+              types.ts: { desc: "计量单位实体类型重导出：只引用 @webseed/api-client 的契约生成类型，禁止重复声明", kind: contract, ignore: none, contracts: [ data.entities.unit, meta.data.entities ], skeleton: "sha256:7a3e79430824a4b7f8c32a22c7f2eb61500fa68758e8e70fed961202561f0e6b" }
       test-results:
         $props: { desc: "Playwright 验收测试结果（gitignore 忽略）", kind: free, ignore: all }
       tsconfig.json: { desc: "管理端 TypeScript 配置：继承 @webseed/tsconfig，包含 src、e2e 与 Vite/Playwright 配置", kind: infra, ignore: none }
@@ -711,7 +736,7 @@ apps:
         robots.txt: { desc: "管理端 robots.txt（Vite public 静态资源，禁止索引草稿环境）", kind: infra, ignore: none }
     node_modules:
       $props: { desc: "前端 workspace 依赖目录（gitignore 忽略）", kind: free, ignore: all }
-    package.json: { desc: "前端 pnpm workspace 根包配置：Node 引擎、脚本与共享开发依赖", kind: infra, ignore: none, contracts: [ plug.versions ] }
+    package.json: { desc: "前端 pnpm workspace 根包配置：Node 引擎、脚本与共享开发依赖", kind: contract, ignore: none, contracts: [ meta.plug.versions, plug.versions ] }
     packages:
       $props: { desc: "前端 workspace 包根目录：ui-kit、api-client、design-system、eslint-config、tsconfig；包目录全部显式声明", kind: infra, ignore: none }
       api-client:
@@ -722,25 +747,25 @@ apps:
           error.test.mjs: { desc: "API 错误类型单元测试（node:test）：覆盖错误字段与默认消息", kind: infra, ignore: none }
           error.ts: { desc: "API 客户端错误类型与解析逻辑", kind: infra, ignore: none }
           generated:
-            $props: { desc: "契约生成的 API 模型（禁止手改）", kind: contract, ignore: none, contracts: [ meta.data.entities, meta.data.enums, meta.data.tables, data.storage ], gen: [ make gen-model ], test: [ scripts/cmd/gen_model/main_test.go ] }
-            model.ts: { desc: "由 make gen-model 生成：实体与枚举契约派生前端 TS 读模型", kind: contract, ignore: none, contracts: [ meta.data.entities, meta.data.enums, meta.data.tables, data.storage ], gen: [ make gen-model ], test: [ scripts/cmd/gen_model/main_test.go ] }
+            $props: { desc: "契约生成的 API 模型（禁止手改）", kind: generated, ignore: none, contracts: [ data.storage, meta.data.entities, meta.data.enums, meta.data.storage, meta.data.tables ], gen: [ "make gen-model" ], test: [ scripts/cmd/gen_model/main_test.go ] }
+            model.ts: { desc: "由 make gen-model 生成：实体与枚举契约派生前端 TS 读模型", kind: generated, ignore: none, contracts: [ data.storage, meta.data.entities, meta.data.enums, meta.data.storage, meta.data.tables ], gen: [ "make gen-model" ], test: [ scripts/cmd/gen_model/main_test.go ] }
           index.ts: { desc: "API client 包公开入口：导出生成模型、ApiError、ApiTransport 与请求选项类型", kind: infra, ignore: none }
           endpoints:
             $props: { desc: "HTTP 契约客户端方法目录：按 biz.protocols.http.* 分文件，绑定 ApiTransport；当前为方法签名落点占位", kind: infra, ignore: none }
-            account.ts: { desc: "biz.protocols.http.account 的前端客户端方法落点，待绑定 ApiTransport；当前只建立文件边界", kind: infra, ignore: none, contracts: [ biz.protocols.http.account ] }
-            attachment.ts: { desc: "biz.protocols.http.attachment 的前端客户端方法落点，待绑定 ApiTransport；当前只建立文件边界", kind: infra, ignore: none, contracts: [ biz.protocols.http.attachment ] }
-            audit.ts: { desc: "biz.protocols.http.audit 的前端客户端方法落点，待绑定 ApiTransport；当前只建立文件边界", kind: infra, ignore: none, contracts: [ biz.protocols.http.audit ] }
-            auth.ts: { desc: "biz.protocols.http.auth 的前端客户端方法落点，待绑定 ApiTransport；当前只建立文件边界", kind: infra, ignore: none, contracts: [ biz.protocols.http.auth ] }
-            dictionary.ts: { desc: "biz.protocols.http.dictionary 的前端客户端方法落点，待绑定 ApiTransport；当前只建立文件边界", kind: infra, ignore: none, contracts: [ biz.protocols.http.dictionary ] }
-            unit.ts: { desc: "biz.protocols.http.unit 的前端客户端方法落点，待绑定 ApiTransport；当前只建立文件边界", kind: infra, ignore: none, contracts: [ biz.protocols.http.unit ] }
+            account.ts: { desc: "biz.protocols.http.account 的前端客户端方法落点，待绑定 ApiTransport；当前只建立文件边界", kind: contract, ignore: none, contracts: [ biz.protocols.http.account, meta.biz.protocols.http ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
+            attachment.ts: { desc: "biz.protocols.http.attachment 的前端客户端方法落点，待绑定 ApiTransport；当前只建立文件边界", kind: contract, ignore: none, contracts: [ biz.protocols.http.attachment, meta.biz.protocols.http ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
+            audit.ts: { desc: "biz.protocols.http.audit 的前端客户端方法落点，待绑定 ApiTransport；当前只建立文件边界", kind: contract, ignore: none, contracts: [ biz.protocols.http.audit, meta.biz.protocols.http ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
+            auth.ts: { desc: "biz.protocols.http.auth 的前端客户端方法落点，待绑定 ApiTransport；当前只建立文件边界", kind: contract, ignore: none, contracts: [ biz.protocols.http.auth, meta.biz.protocols.http ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
+            dictionary.ts: { desc: "biz.protocols.http.dictionary 的前端客户端方法落点，待绑定 ApiTransport；当前只建立文件边界", kind: contract, ignore: none, contracts: [ biz.protocols.http.dictionary, meta.biz.protocols.http ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
+            unit.ts: { desc: "biz.protocols.http.unit 的前端客户端方法落点，待绑定 ApiTransport；当前只建立文件边界", kind: contract, ignore: none, contracts: [ biz.protocols.http.unit, meta.biz.protocols.http ], skeleton: "sha256:7992a39d6cde5e050eb78461a8bf9ad986175a94826e835c110b3967290bd249" }
           transport.test.mjs: { desc: "ApiTransport 单元测试：覆盖成功/错误信封、Bearer、204 与 JSON body", kind: infra, ignore: none }
-          transport.ts: { desc: "前端统一 HTTP transport：Bearer 注入、query 序列化、{code,msg,data} 信封与 ApiError 映射", kind: infra, ignore: none, contracts: [ plug.protocol.http.response, plug.protocol.http.request ] }
+          transport.ts: { desc: "前端统一 HTTP transport：Bearer 注入、query 序列化、{code,msg,data} 信封与 ApiError 映射", kind: contract, ignore: none, contracts: [ meta.plug.protocol.http.request, meta.plug.protocol.http.response, plug.protocol.http.request, plug.protocol.http.response ], skeleton: "sha256:a63fc039d678a81230a2da7765299066c13f4574c005a0cff9280d2b2a20b4ac" }
         tsconfig.json: { desc: "API 客户端 TypeScript 配置（strict、bundler 解析）", kind: infra, ignore: none }
       design-system:
-        $props: { desc: "设计系统投影包（@webseed/design-system）：theme.css 与 design-system.json 由 make gen-styles 生成，禁止手改", kind: contract, ignore: none, contracts: [ meta.styles, meta.widgets ], gen: [ make gen-styles ], test: [ scripts/cmd/gen_styles/main_test.go ] }
-        design-system.json: { desc: "由 make gen-styles 生成：样式契约派生的设计系统 token 与组件配方清单", kind: contract, ignore: none, contracts: [ meta.styles, meta.widgets ], gen: [ make gen-styles ], test: [ scripts/cmd/gen_styles/main_test.go ] }
+        $props: { desc: "设计系统投影包（@webseed/design-system）：theme.css 与 design-system.json 由 make gen-styles 生成，禁止手改", kind: generated, ignore: none, contracts: [ meta.styles, meta.widgets ], gen: [ "make gen-styles" ], test: [ scripts/cmd/gen_styles/main_test.go ] }
+        design-system.json: { desc: "由 make gen-styles 生成：样式契约派生的设计系统 token 与组件配方清单", kind: generated, ignore: none, contracts: [ meta.styles, meta.widgets ], gen: [ "make gen-styles" ], test: [ scripts/cmd/gen_styles/main_test.go ] }
         package.json: { desc: "设计系统包配置：导出 theme.css 与 design-system.json 投影", kind: infra, ignore: none }
-        theme.css: { desc: "由 make gen-styles 生成：样式契约派生主题 CSS（primitives/semantics/brand 变量）", kind: contract, ignore: none, contracts: [ meta.styles, meta.widgets ], gen: [ make gen-styles ], test: [ scripts/cmd/gen_styles/main_test.go ] }
+        theme.css: { desc: "由 make gen-styles 生成：样式契约派生主题 CSS（primitives/semantics/brand 变量）", kind: generated, ignore: none, contracts: [ meta.styles, meta.widgets ], gen: [ "make gen-styles" ], test: [ scripts/cmd/gen_styles/main_test.go ] }
       eslint-config:
         $props: { desc: "前端共享 ESLint 配置 workspace 包（@webseed/eslint-config）", kind: infra, ignore: none }
         index.js: { desc: "共享 ESLint flat config 入口：管理端与 UI Kit 复用同一规则集", kind: infra, ignore: none }
@@ -783,12 +808,12 @@ apps:
           chart-slices.ts: { desc: "图表分片纯计算逻辑", kind: infra, ignore: none }
           cn.ts: { desc: "UI Kit 样式类名合并工具", kind: infra, ignore: none }
           generated:
-            $props: { desc: "widget 结构生成的 UI Kit 组件与渲染器（禁止手改）", kind: infra, ignore: none, contracts: [ meta.widgets ], gen: [ make gen-widgets ], test: [ scripts/cmd/gen_widgets/main_test.go ] }
-            button.ts: { desc: "由 make gen-widgets 生成：Button widget 变体组件与样式映射", kind: contract, ignore: none, contracts: [ meta.widgets ], gen: [ make gen-widgets ], test: [ scripts/cmd/gen_widgets/main_test.go ] }
-            flex.ts: { desc: "由 make gen-widgets 生成：Flex 布局 widget 组件", kind: contract, ignore: none, contracts: [ meta.widgets ], gen: [ make gen-widgets ], test: [ scripts/cmd/gen_widgets/main_test.go ] }
-            panels.ts: { desc: "由 make gen-widgets 生成：Drawer/Panel 等面板 widget 组件", kind: contract, ignore: none, contracts: [ meta.widgets ], gen: [ make gen-widgets ], test: [ scripts/cmd/gen_widgets/main_test.go ] }
-            renderers.ts: { desc: "由 make gen-widgets 生成：widget 注册表与渲染器映射", kind: contract, ignore: none, contracts: [ meta.widgets ], gen: [ make gen-widgets ], test: [ scripts/cmd/gen_widgets/main_test.go ] }
-            table.ts: { desc: "由 make gen-widgets 生成：Table/DataGrid widget 组件", kind: contract, ignore: none, contracts: [ meta.widgets ], gen: [ make gen-widgets ], test: [ scripts/cmd/gen_widgets/main_test.go ] }
+            $props: { desc: "widget 结构生成的 UI Kit 组件与渲染器（禁止手改）", kind: generated, ignore: none, contracts: [ meta.widgets ], gen: [ "make gen-widgets" ], test: [ scripts/cmd/gen_widgets/main_test.go ] }
+            button.ts: { desc: "由 make gen-widgets 生成：Button widget 变体组件与样式映射", kind: generated, ignore: none, contracts: [ meta.widgets ], gen: [ "make gen-widgets" ], test: [ scripts/cmd/gen_widgets/main_test.go ] }
+            flex.ts: { desc: "由 make gen-widgets 生成：Flex 布局 widget 组件", kind: generated, ignore: none, contracts: [ meta.widgets ], gen: [ "make gen-widgets" ], test: [ scripts/cmd/gen_widgets/main_test.go ] }
+            panels.ts: { desc: "由 make gen-widgets 生成：Drawer/Panel 等面板 widget 组件", kind: generated, ignore: none, contracts: [ meta.widgets ], gen: [ "make gen-widgets" ], test: [ scripts/cmd/gen_widgets/main_test.go ] }
+            renderers.ts: { desc: "由 make gen-widgets 生成：widget 注册表与渲染器映射", kind: generated, ignore: none, contracts: [ meta.widgets ], gen: [ "make gen-widgets" ], test: [ scripts/cmd/gen_widgets/main_test.go ] }
+            table.ts: { desc: "由 make gen-widgets 生成：Table/DataGrid widget 组件", kind: generated, ignore: none, contracts: [ meta.widgets ], gen: [ "make gen-widgets" ], test: [ scripts/cmd/gen_widgets/main_test.go ] }
           index.ts: { desc: "UI Kit 公开导出入口：导出全部组件、生成变体与渲染器（组件清单据此推导）", kind: infra, ignore: none }
           lib:
             $props: { desc: "UI Kit 内部工具目录（cn 等样式合并工具）：utils.ts", kind: infra, ignore: none }
@@ -797,5 +822,5 @@ apps:
           types.ts: { desc: "UI Kit 通用类型定义", kind: infra, ignore: none }
         styles.css: { desc: "UI Kit 样式入口：引入设计系统变量与组件基础样式", kind: infra, ignore: none }
         tsconfig.json: { desc: "UI Kit TypeScript 配置：strict、bundler 解析与源码包含范围", kind: infra, ignore: none }
-    pnpm-lock.yaml: { desc: "前端 pnpm 精确依赖锁定（与 apps/web/package.json 及各 workspace 包一致）", kind: infra, ignore: none, contracts: [ plug.versions ] }
+    pnpm-lock.yaml: { desc: "前端 pnpm 精确依赖锁定（与 apps/web/package.json 及各 workspace 包一致）", kind: contract, ignore: none, contracts: [ meta.plug.versions, plug.versions ] }
     pnpm-workspace.yaml: { desc: "前端 pnpm workspace 包范围：admin 与 packages/*", kind: infra, ignore: none }

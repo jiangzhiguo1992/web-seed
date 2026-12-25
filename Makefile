@@ -13,7 +13,7 @@ COMPOSE_FILE := deploys/compose.yaml
 
 .PHONY: help build build-api build-web test test-api test-tools test-race test-web test-e2e lint lint-api lint-tools lint-web-styles typecheck versions-report deploy-check deploy-build \
         gen gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-check contract-new contract-check contract-compat contract-compat-staged \
-        gen-config gen-config-check gen-env gen-rule-ids check-rule-ids gen-contract-rules check-contract-rules gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage coverage-api quality-check audit-types audit-meta-text audit-do-not dev api-dev web-dev compose-up compose-down doctor check-docs
+        gen-config gen-config-check gen-env gen-rule-ids check-rule-ids gen-contract-rules check-contract-rules gen-skeleton gen-skeleton-check gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage coverage-api quality-check audit-types audit-meta-text audit-do-not dev api-dev web-dev compose-up compose-down doctor check-docs hooks-install
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -102,6 +102,12 @@ gen-check: ## 校验全部生成物、契约与质量策略最新
 	$(MAKE) gen-check-core
 	$(MAKE) gen-rule-tests-check
 
+gen-skeleton: ## 为 kind=contract 代码文件写入骨架摘要（骨架变更是显式决策）
+	cd scripts/cmd && go run ./gen_skeleton -root "$(CURDIR)"
+
+gen-skeleton-check: ## 校验 skeleton 摘要与代码骨架一致
+	cd scripts/cmd && go run ./gen_skeleton -root "$(CURDIR)" -check
+
 gen-widget-usage: ## 页面 ui → contracts/view/widgets.yaml 页面使用索引
 	cd scripts/cmd && go run ./gen_widget_usage -root "$(CURDIR)"
 
@@ -111,8 +117,9 @@ gen-widget-usage-check: ## 校验页面 widget 使用索引是否最新
 gen-i18n-usage: ## 扫描 plug.i18n.strings 引用 → strings[].used_by
 	cd scripts/cmd && go run ./gen_i18n_usage -root "$(CURDIR)"
 
-gen-check-core: ## 校验除规则测试映射外的全部生成物、契约与质量策略（contract-check 已含 rule-ids/graph 校验）
+gen-check-core: ## 校验除规则测试映射外的全部生成物、契约与质量策略（contract-check 已含 rule-ids/graph 校验与 skeleton）
 	$(MAKE) contract-check
+	$(MAKE) gen-skeleton-check
 	$(MAKE) quality-check
 	$(MAKE) gen-widget-usage-check
 	$(MAKE) gen-config-check
@@ -148,7 +155,7 @@ gen-errors: ## plug/errors/*.yaml → Go catalog / Web map / docs/contracts/gene
 gen-errors-check: ## 校验 errors 三端生成物是否最新（CI）
 	cd scripts/cmd && go run ./gen_errors -root "$(CURDIR)" -check
 
-gen-config: ## plug/configs.yaml → Go 配置默认值投影（apps/api/internal/generated/config_gen.go）
+gen-config: ## plug/configs.yaml → Go 配置默认值投影（apps/api/internal/pkg/config/config_gen.go）
 	cd scripts/cmd && go run ./gen_config -root "$(CURDIR)"
 
 gen-config-check: ## 校验 config_gen.go 是否最新
@@ -228,6 +235,9 @@ compose-up: ## 启动本地依赖（PostgreSQL / Redis）
 
 compose-down: ## 停止本地依赖
 	docker compose -f $(COMPOSE_FILE) --profile core down
+
+hooks-install: ## 安装仓库跟踪的 git hooks（core.hooksPath=scripts/hooks）
+	./scripts/install-hooks.sh
 
 doctor: ## 仓库健康检查
 	./scripts/doctor.sh

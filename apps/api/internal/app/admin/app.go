@@ -10,23 +10,23 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 
-	dataidentity "github.com/yourorg/web-seed/apps/api/internal/data/identity"
+	dataaccount "github.com/yourorg/web-seed/apps/api/internal/data/account"
 	"github.com/yourorg/web-seed/apps/api/internal/pkg/config"
 	"github.com/yourorg/web-seed/apps/api/internal/pkg/httpserver"
-	serviceidentity "github.com/yourorg/web-seed/apps/api/internal/service/identity"
+	serviceaccount "github.com/yourorg/web-seed/apps/api/internal/service/account"
 )
 
 // App 持有本应用的依赖，生命周期与进程一致。
 type App struct {
 	cfg             config.Config
 	log             *slog.Logger
-	AccountNotifier serviceidentity.DeleteNotifier
+	AccountNotifier serviceaccount.DeleteNotifier
 	DB              *sql.DB
 }
 
 // New 构造应用并装配进程级基础设施；未接入的 feature 不注册路由。
 func New(cfg config.Config, log *slog.Logger) *App {
-	notifier := dataidentity.NewHTTPNotifier(cfg.AccountNotifyEndpoint)
+	notifier := dataaccount.NewHTTPNotifier(cfg.AccountNotifyEndpoint)
 	if cfg.AccountNotifyTimeout > 0 {
 		notifier.Client.Timeout = cfg.AccountNotifyTimeout
 	}

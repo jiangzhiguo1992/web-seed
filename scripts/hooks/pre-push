@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# 仓库跟踪的 pre-push 入口：推送前跑完整生成物与契约校验（较慢，提交阶段只跑快闸门）。
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+make build
+exec make gen-check

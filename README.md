@@ -40,47 +40,42 @@ web-seed/
 ├── AGENTS.md                    [C] AI 宪法：优先级链、硬约束
 ├── README.md                    [C] 本文件
 ├── Makefile                     [C] 唯一任务入口，make help 自文档
-├── lefthook.yml                 [C] 提交/推送钩子（Lefthook 根目录约定）
+├── scripts/hooks/               [C] 仓库跟踪 git hooks（pre-commit / pre-push）；scripts/install-hooks.sh 安装
 ├── .gitattributes .gitignore
 │
 ├── contracts/                   [C] 契约层：唯一真相源
 │   ├── README.md                #   契约规范：原则、ID、分层、拆分、工作流
-│   ├── index.yaml               #   契约索引与关键关联（contracts 树 + apps 全量清单）
-│   ├── _meta/                   #   契约字段规范 + 类型默认值（data.tables / data.enums / _types / _widgets / _styles）
-│   ├── data/                    #   ① 数据：tables（真相源）/ entities / queries
-│   ├── biz/            #   ② 能力层：methods / flows + protocols/http
-│   ├── biz/               #   ③ 服务 / 规则 / 状态机 / 事件 / 协议
-│   ├── view/                #   ④ 功能：routes / pages / flows
-│   └── plug/                #   ⑤ 横切：环境/版本矩阵/错误/HTTP/配置
+│   ├── index.yaml               #   契约索引：contracts 树 + apps 全量清单（kind/contracts/gen/test/skeleton）
+│   ├── _meta/                   #   契约字段规范 + 类型级 do_not + index 节点 schema
+│   ├── data/                    #   ① 数据：tables / entities / queries / enums / storage / types
+│   ├── biz/                     #   ② 能力：services / lifecycles / queues / crons / protocols / routes
+│   ├── view/                    #   ③ 功能：flows / pages / popups / iframes / routes / topics / widgets
+│   └── plug/                    #   ④ 横切：registries / versions / errors / i18n / HTTP / config / rbac
 │
 ├── docs/                        [C] 文档层（面向 AI + 人）
 │   ├── index.md                 #   唯一地图，AI 先读
 │   ├── guides/architecture.md   #   架构设计与实施进度
-│   ├── adr/                     [P] 决策记录（含否决方案）
-│   ├── playbooks/               [P] 步骤化操作手册
-│   └── reference/               [P] 命名、术语、依赖清单
+│   ├── adr/                     #   决策记录（含否决方案）
+│   ├── playbooks/               #   步骤化操作手册
+│   └── reference/               #   命名、术语、依赖清单
 │
 ├── apps/
-│   ├── api/                     [C] Go 后端模块化单体（单 module）；按 project-layout 适用子集 + handler/service/data 分层
-│   │   ├── README.md            #   目录取舍、分层依赖与新增 client/module 扩展点
-│   │   ├── api/README.md        #   project-layout /api：协议定义位置；真相源在根 contracts/
-│   │   ├── assets/README.md     #   project-layout /assets：图片/徽标/文档插图位置
-│   │   ├── configs/ README.md   #   配置模板映射：真相源在 contracts/plug/*，env.example 固定生成到 apps/build/contracts
-│   │   ├── cmd/admin/            #   admin client 入口：只做启动、信号与退出（目录名不重复 api）
-│   │   ├── init/                #   project-layout /init：systemd 等宿主机进程托管模板
-│   │   ├── internal/
-│   │   │   ├── app/admin/       #   project-layout /internal/app/<client>：composition root
-│   │   │   ├── handler/         #   入站适配器：http/<client>/*.go 与 queue/*.go
-│   │   │   ├── service/         #   业务层：identity / catalog / attachment / audit
-│   │   │   ├── data/            #   出站数据实现：identity / catalog / attachment / audit
-│   │   │   ├── pkg/             #   共享私有基础设施（config/httpserver/database/cache/storage/queue/...）
-│   │   │   └── generated/       #   契约生成物：config/errors/model/db（禁止手改）
-│   │   ├── scripts/             #   project-layout /scripts：数据库操作资产（schema/migrations/queries）+ 应用脚本
-│   │   ├── test/ README.md      #   外部集成测试与测试数据位置
-│   │   ├── pkg/ README.md       #   /pkg 公共库预留；当前无对外稳定库
-│   │   ├── tools/ README.md     #   project-layout /tools：项目支撑工具预留
-│   │   ├── third_party/ README.md # project-layout /third_party：fork/外部辅助工具预留
-│   │   ├── vendor/              #   project-layout /vendor：go mod vendor 生成并 gitignore 的依赖副本
+│   ├── api/                     [C] Go 后端模块化单体（单 module）
+│   │   ├── cmd/admin/           #   admin client 入口：只做启动、信号与退出
+│   │   ├── internal/app/admin/  #   composition root：显式装配，不写业务
+│   │   ├── internal/handler/http/admin/  # 入站 HTTP adapter（按 biz.protocols.http.<domain> 一文件）
+│   │   ├── internal/queue/      #   入站队列消费者：与 handler、cron 同级
+│   │   ├── internal/cron/       #   周期任务触发 adapter：与 handler、queue 同级
+│   │   ├── internal/service/    #   业务层：account/auth/token/verification/dictionary/unit/attachment/audit（按契约域，不再有 identity/catalog 聚合）
+│   │   ├── internal/data/       #   出站适配：按同一契约域放 PostgreSQL/通知/短信；sqlc/ 为生成物落点
+│   │   ├── pkg/                 #   公共契约包（外部可导入）：model（generated 读模型）/ errcode（generated 错误目录）/ apperr
+│   │   ├── internal/pkg/        #   私有共享技术设施（project-layout /internal/pkg）：config/httpserver/database/cache/storage/queue/scheduler/...
+│   │   ├── internal/pkg/config/config_gen.go     # generated
+│   │   ├── pkg/errcode/errors_gen.go             # generated
+│   │   ├── api/ assets/ configs/ init/ test/ tools/ third_party/  # project-layout 适用子集（README/示例/模板）
+│   │   ├── init/systemd/admin.service.example  # 宿主机进程托管模板，关联 plug.inits
+│   │   ├── scripts/             #   schema.sql / migrations/ / queries/（数据库操作资产；sqlc.yaml 指向这里）
+│   │   ├── vendor/              #   go mod vendor 忽略产物（free）
 │   │   └── sqlc.yaml go.mod go.sum .dockerignore
 │   │
 │   └── web/                     [C] 前端 workspace：.nvmrc / package.json / pnpm-workspace.yaml / pnpm-lock.yaml
@@ -102,8 +97,8 @@ web-seed/
 │
 ├── apps/build/                 [C] 唯一 README 跟踪；contracts/artifacts/cache/reports 为忽略的输出分区
 ├── deploys/                     [C] 部署资产：compose.yaml + api/web Dockerfile（构建上下文在 apps 内）
-├── scripts/                     [C] doctor / check-docs / check-deploys / gen-env / pre-commit / contract / cmd
-└── .github/                     [C] CI（contract/api/web/e2e/docs/self）+ PR 模板
+├── scripts/                     [C] hooks / doctor / check-docs / check-deploys / gen-env / pre-commit / install-hooks / contract / cmd
+└── .github/                     [C] CI（contract/api/web/docs/tools）+ PR 模板
 ```
 
 ### 各层职责
@@ -114,10 +109,11 @@ web-seed/
 | `docs/` | 解释为什么、怎么做 | 与契约冲突 |
 | `apps/api/cmd` | 启动与关闭 | 业务逻辑 |
 | `apps/api/internal/app/admin` | project-layout `/internal/app/<client>`：composition root，构造依赖、注册已实现路由、生命周期 | 业务分支、直接查询业务表 |
-| `apps/api/internal/handler` | 入站适配器：`http/<client>/<domain>.go` 与 `queue/<domain>.go` | 业务规则、直接查询数据库 |
-| `apps/api/internal/service` | 业务层：`<module>/{service,lifecycle,...}.go` 与仓储接口 | import handler/app/data 具体实现 |
-| `apps/api/internal/data` | 出站数据实现：`<module>/postgres*.go`、storage/notifier/sms | 反向定义业务规则 |
-| `apps/api/internal/pkg` | project-layout `/internal/pkg`：共享私有基础设施 | 依赖 service/data/app |
+| `apps/api/internal/handler` + `queue` + `cron` | 入站适配器：HTTP `http/<client>/<domain>.go`、队列消费者、周期触发；三者同级 | 业务规则、直接查询数据库 |
+| `apps/api/internal/service` | 业务层：按契约域 `<domain>/{service,lifecycle,...}.go` 与仓储接口 | import handler/app/data 具体实现；自造 identity/catalog 聚合 |
+| `apps/api/internal/data` | 出站适配：同一契约域 `postgres.go`、notifier、sms；通用对象存储统一在 `platform/storage` | 反向定义业务规则；把通用 storage 当某业务专属 |
+| `apps/api/internal/pkg` | 私有共享技术设施（project-layout `/internal/pkg`）：config/httpserver/database/cache/storage/queue/... | 依赖 service/data/app |
+| `apps/api/pkg` | 公共契约包（project-layout `/pkg`）：`model`、`errcode`、`apperr`；只依赖标准库与契约生成物 | 放数据库/HTTP/队列等运行时适配器或 import `internal/*` |
 | `apps/api/scripts` | project-layout `/scripts` 操作脚本目录；本应用集中放数据库资产（schema/migrations/queries） | 把 SQL/迁移散落到 app 根或业务层 |
 | `apps/api/{api,init,tools,third_party,assets}` | project-layout 的协议定义、宿主 init 模板、支撑工具、第三方辅助、仓库资产；当前以 README/示例占位 | 把运行时前端资源/普通 Go 依赖错放进去 |
 | `apps/api/vendor` | `go mod vendor` 生成的应用依赖副本（gitignore，不入索引逐文件） | 手改依赖或提交模块代理时代的依赖副本 |
@@ -180,7 +176,7 @@ curl -i http://localhost:8080/readyz    # 200，P3 起查 DB
 
 ```bash
 make build-api        # apps/api 编译
-make build-web        # apps/web/admin/dist
+make build-web        # apps/web/dist
 ```
 
 ---
@@ -197,13 +193,15 @@ make build-web        # apps/web/admin/dist
 | `make lint-web-styles` | 禁止 Vue/TS/CSS 中的裸色值与任意 Tailwind 值 |
 | `make gen` | 重新生成全部契约产物 |
 | `make gen-db` / `gen-graph` | 分项生成（P2） |
-| `make gen-styles` / `gen-styles-check` | 样式契约 → `theme.css` / `design-system.json` / 样式指南 / 预览；校验生成物 |
+| `make gen-skeleton` / `gen-skeleton-check` | 从契约生成 service/query/queue/cron 占位骨架，并写入/校验 kind=contract 代码文件的 skeleton 摘要（修改公开骨架必须显式执行） |
+| `make gen-styles` / `gen-styles-check` | 样式契约 → `apps/web/packages/design-system/theme.css` / `design-system.json` / 样式指南 / 预览；校验生成物 |
 | `make contract-new type=data.tables name=note` | 从 `_meta` 生成契约骨架 |
-| `make contract-check` | 校验契约结构、ID、约束/索引、`used_by`、`owner_module` 写归属，以及 `apps` 与契约的双向引用覆盖（无落点或悬空引用即失败） |
+| `make contract-check` | 校验契约结构、ID、约束/索引、`used_by`、`owner_module` 写归属，`apps` 四类 kind 与契约/模板 apps 双向对账、代码骨架摘要（无落点、悬空引用或骨架被改即失败） |
 | `make quality-check` | 校验质量策略：覆盖率范围与必测文件（读取 `scripts/quality/quality.yaml`） |
 | `make coverage-api` | API 覆盖率门槛（读取 `scripts/quality/quality.yaml`） |
 | `make contract-compat` | 破坏性变更检测（P5） |
 | `make doctor` | 编译、格式、文档、生成物健康检查 |
+| `make hooks-install` | 设置 `core.hooksPath=scripts/hooks`，让每次 `git commit` 必然经过契约/目录对账 |
 | `make check-docs` | 校验文档关键路径与相对链接 |
 | `make compose-up` / `down` | 本地 PostgreSQL + Redis（`deploys/compose.yaml`） |
 | `make versions-report` | 打印全仓外部版本矩阵摘要；发现漂移时提示需同步的 `plug.versions` 条目 |

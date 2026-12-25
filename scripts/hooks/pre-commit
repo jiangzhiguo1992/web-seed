@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# 仓库跟踪的 pre-commit 入口；通过 scripts/install-hooks.sh 设置 core.hooksPath 后生效。
+# 不依赖 lefthook/npx：任何本机只要有 git + bash 就能在提交时执行契约/目录对账。
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+exec ./scripts/pre-commit.sh

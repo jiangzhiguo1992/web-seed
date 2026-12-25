@@ -39,6 +39,11 @@ func TestPreCommitHookPathGate(t *testing.T) {
 			changed: []string{"docs/guide.md", "scripts/cmd/internal/check/foo_test.go"},
 			want:    []string{"make contract-check", "make lint-tools", "check-docs"},
 		},
+		{name: "api go file", changed: []string{"apps/api/internal/service/account/service.go"}, want: []string{"make contract-check", "make quality-check", "make lint-api"}},
+		{name: "web file", changed: []string{"apps/web/admin/src/app/App.vue"}, want: []string{"make contract-check", "make quality-check", "make lint-web-styles"}},
+		{name: "enum yaml", changed: []string{"contracts/data/enums/account.yaml"}, want: []string{"make contract-check", "make contract-compat-staged"}},
+		{name: "contract compat tool", changed: []string{"scripts/cmd/contract_compat/main.go"}, want: []string{"make contract-check", "make contract-compat-staged", "make lint-tools"}},
+		{name: "contract compat script", changed: []string{"scripts/contract/compat.sh"}, want: []string{"make contract-check", "make contract-compat-staged"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

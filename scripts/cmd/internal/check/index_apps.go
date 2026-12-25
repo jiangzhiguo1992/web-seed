@@ -9,11 +9,14 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/skeleton"
 )
 
 type indexAppsState struct {
 	declared map[string]string   // apps 内路径 -> dir/file（按索引结构声明）
 	ignored  map[string]string   // apps 内路径 -> ignore
+	kinds    map[string]string   // apps 内路径 -> kind
 	refs     map[string][]string // 契约 ID -> 引用它的、实际存在的实现路径
 	fields   []Field             // 来自 _meta/index.yaml 的 nodes.app_props
 }
@@ -29,10 +32,12 @@ func (c *Checker) checkIndexApps(raw map[string]any, contracts *indexState, sche
 	st := &indexAppsState{
 		declared: map[string]string{},
 		ignored:  map[string]string{},
+		kinds:    map[string]string{},
 		refs:     map[string][]string{},
 		fields:   fields,
 	}
 	c.walkIndexApps("apps", "apps", raw, st, contracts)
+	c.checkIndexTemplateApps(st, contracts)
 	if c.skipCodeLayout {
 		return
 	}
@@ -85,20 +90,68 @@ func (c *Checker) walkIndexApps(parentRel, parentDisplay string, raw map[string]
 			ignore = "none"
 		}
 
-		if kind == "contract" {
-			if _, ok := props["contracts"]; !ok {
+		declaredContracts := asList(props["contracts"])
+		hasContracts := len(declaredContracts) > 0
+		_, hasGen := props["gen"]
+		switch kind {
+		case "contract":
+			if !hasContracts {
 				c.rulef("index-apps-tree", "%s: %s kind=contract must declare contracts", indexRel, display)
 			}
-			if _, ok := props["gen"]; !ok {
-				c.rulef("index-apps-tree", "%s: %s kind=contract must declare gen", indexRel, display)
+		case "generated":
+			if !hasContracts {
+				c.rulef("index-apps-tree", "%s: %s kind=generated must declare contracts", indexRel, display)
+			}
+			if !hasGen {
+				c.rulef("index-apps-tree", "%s: %s kind=generated must declare gen", indexRel, display)
+			}
+		case "infra":
+			if hasContracts {
+				c.rulef("index-apps-tree", "%s: %s kind=infra must not declare contracts", indexRel, display)
+			}
+			if hasGen {
+				c.rulef("index-apps-tree", "%s: %s kind=infra must not declare gen", indexRel, display)
+			}
+		case "free":
+			if ignore != "git" && ignore != "all" {
+				c.rulef("index-apps-tree", "%s: %s kind=free must use ignore=git or all", indexRel, display)
+			}
+			if hasContracts || hasGen {
+				c.rulef("index-apps-tree", "%s: %s kind=free must not declare contracts or gen", indexRel, display)
+			}
+		}
+		if (ignore == "git" || ignore == "all") && kind != "free" {
+			c.rulef("index-apps-tree", "%s: %s (ignore=%s) must be kind=free", indexRel, display, ignore)
+		}
+		if kind == "contract" || kind == "generated" {
+			if !hasContracts {
+				c.rulef("index-apps-tree", "%s: %s kind=%s must declare non-empty contracts", indexRel, display, kind)
 			}
 		}
 		c.checkIndexAppContractRefs(props, display, contracts)
 		c.checkIndexRefList(props, "gen", display)
 		c.checkIndexRefList(props, "test", display)
-		declaredContracts := asList(props["contracts"])
-		if (ignore == "git" || ignore == "all") && len(declaredContracts) > 0 {
+		if (ignore == "git" || ignore == "all") && hasContracts {
 			c.rulef("index-apps-tree", "%s: %s (ignore=%s) must not declare contracts", indexRel, display, ignore)
+		}
+		if _, ok := props["skeleton"]; ok && kind != "contract" {
+			c.rulef("index-contract-skeleton", "%s: %s skeleton is only allowed for kind=contract", indexRel, display)
+		}
+		if !c.skipCodeLayout && kind == "contract" && !isDir && skeleton.Supported(childRel) {
+			want, _ := props["skeleton"].(string)
+			if want == "" {
+				c.rulef("index-contract-skeleton", "%s: %s kind=contract code file must declare skeleton", indexRel, display)
+			} else {
+				body, readErr := os.ReadFile(filepath.Join(c.root, filepath.FromSlash(childRel)))
+				if readErr == nil {
+					got, digestErr := skeleton.Digest(childRel, body)
+					if digestErr != nil {
+						c.rulef("index-contract-skeleton", "%s: %s skeleton digest failed: %v", indexRel, display, digestErr)
+					} else if got != want {
+						c.rulef("index-contract-skeleton", "%s: %s skeleton is stale or edited; run make gen-skeleton only for intentional skeleton changes", indexRel, display)
+					}
+				}
+			}
 		}
 
 		shape := "file"
@@ -107,6 +160,7 @@ func (c *Checker) walkIndexApps(parentRel, parentDisplay string, raw map[string]
 		}
 		st.declared[childRel] = shape
 		st.ignored[childRel] = ignore
+		st.kinds[childRel] = kind
 
 		exists := true
 		if !c.skipCodeLayout {
@@ -158,8 +212,9 @@ func (c *Checker) walkIndexApps(parentRel, parentDisplay string, raw map[string]
 }
 
 // checkIndexContractCoverage 做反向覆盖对账：应用条目 -> 契约的存在性已在
-// checkIndexAppContractRefs 校验；这里要求每个非 index 契约至少有一个实际存在、
-// 非 git/all 忽略的实现落点。模板可被直接引用，也可经 impl 覆盖的契约叶全部覆盖。
+// checkIndexAppContractRefs 校验；这里要求每个非 index 契约叶至少被一个实际存在、
+// 非 git/all 忽略且 kind 为 contract/generated 的实现落点直接引用。模板的 apps 对账
+// 单独由 checkIndexTemplateApps 校验，不能用模板引用替代具体契约落点。
 func (c *Checker) checkIndexContractCoverage(st *indexAppsState, contracts *indexState) {
 	covered := map[string]bool{}
 	for id, paths := range st.refs {
@@ -176,41 +231,63 @@ func (c *Checker) checkIndexContractCoverage(st *indexAppsState, contracts *inde
 			missing = append(missing, leaf.id)
 		}
 	}
-	for _, tpl := range contracts.templates {
-		if tpl.id == "" || tpl.id == "meta.index" {
-			continue
-		}
-		if covered[tpl.id] {
-			continue
-		}
-		if tpl.impl != "" && templateImplCovered(tpl.impl, contracts.contractLeaves, covered) {
-			continue
-		}
-		missing = append(missing, tpl.id)
-	}
 	sort.Strings(missing)
 	for _, id := range missing {
 		c.rulef("index-contract-coverage", "%s: contract %s has no implementation file or directory under apps", indexRel, id)
 	}
 }
 
-// templateImplCovered 判断模板的 impl 所指向的全部契约叶是否都已有实现。
-// impl 为目录时覆盖其下所有叶；没有叶时不能视为“空集已覆盖”。
-func templateImplCovered(impl string, leaves []indexContractLeaf, covered map[string]bool) bool {
-	count := 0
-	for _, leaf := range leaves {
-		if leaf.keyPath != impl && !strings.HasPrefix(leaf.keyPath, impl+".") {
+// checkIndexTemplateApps 校验模板 apps 与 apps 节点 contracts 的双向对账：
+// 模板只允许指向真实存在且 kind 为 contract/generated 的 apps 路径，且该节点必须
+// 反向声明这个模板；每个模板的 apps 集合必须精确等于所有反向引用它的路径集合。
+func (c *Checker) checkIndexTemplateApps(st *indexAppsState, contracts *indexState) {
+	for _, tpl := range contracts.templates {
+		if tpl.id == "" {
 			continue
 		}
-		if leaf.id == "" || leaf.id == "index" {
+		expected := map[string]bool{}
+		for _, rel := range st.refs[tpl.id] {
+			expected[rel] = true
+		}
+		declared := map[string]bool{}
+		for _, raw := range tpl.apps {
+			if !strings.HasPrefix(raw, "apps/") {
+				c.rulef("index-template-apps", "%s: template %s apps entry %q must start with apps/", indexRel, tpl.id, raw)
+				continue
+			}
+			rel := strings.TrimPrefix(raw, "apps/")
+			if strings.Contains(rel, "..") || strings.HasPrefix(rel, "/") {
+				c.rulef("index-template-apps", "%s: template %s apps entry %q is not a clean apps path", indexRel, tpl.id, raw)
+				continue
+			}
+			declared[raw] = true
+			kind, ok := st.kinds[raw]
+			if !ok {
+				c.rulef("index-template-apps", "%s: template %s apps entry %q is not in the apps tree", indexRel, tpl.id, raw)
+				continue
+			}
+			if kind != "contract" && kind != "generated" {
+				c.rulef("index-template-apps", "%s: template %s apps entry %q must have kind contract or generated, got %s", indexRel, tpl.id, raw, kind)
+			}
+			if !expected[raw] {
+				c.rulef("index-template-apps", "%s: template %s lists %q but that apps node contracts does not include %s", indexRel, tpl.id, raw, tpl.id)
+			}
+		}
+		for rel := range expected {
+			if !declared[rel] {
+				c.rulef("index-template-apps", "%s: template %s apps is missing %q (referenced by the apps node contracts)", indexRel, tpl.id, rel)
+			}
+		}
+		if tpl.id == "meta.index" {
+			if len(tpl.apps) > 0 {
+				c.rulef("index-template-apps", "%s: template meta.index apps must be empty", indexRel)
+			}
 			continue
 		}
-		count++
-		if !covered[leaf.id] {
-			return false
+		if len(tpl.apps) == 0 {
+			c.rulef("index-template-apps", "%s: template %s must have at least one apps path", indexRel, tpl.id)
 		}
 	}
-	return count > 0
 }
 
 func (c *Checker) checkIndexAppContractRefs(props map[string]any, where string, contracts *indexState) {

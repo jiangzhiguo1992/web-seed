@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	dataidentity "github.com/yourorg/web-seed/apps/api/internal/data/identity"
+	dataaccount "github.com/yourorg/web-seed/apps/api/internal/data/account"
 	"github.com/yourorg/web-seed/apps/api/internal/pkg/config"
 )
 
@@ -15,9 +15,9 @@ func TestNewWiresAccountNotifier(t *testing.T) {
 		AccountNotifyEndpoint: "http://notify.example/deleted",
 		AccountNotifyTimeout:  3 * time.Second,
 	}, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	n, ok := app.AccountNotifier.(*dataidentity.HTTPNotifier)
+	n, ok := app.AccountNotifier.(*dataaccount.HTTPNotifier)
 	if !ok {
-		t.Fatalf("AccountNotifier = %T, want *dataidentity.HTTPNotifier", app.AccountNotifier)
+		t.Fatalf("AccountNotifier = %T, want *dataaccount.HTTPNotifier", app.AccountNotifier)
 	}
 	if n.Endpoint != "http://notify.example/deleted" {
 		t.Fatalf("Endpoint = %q", n.Endpoint)

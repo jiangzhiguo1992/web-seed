@@ -9,9 +9,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/yourorg/web-seed/apps/api/internal/generated"
 	"github.com/yourorg/web-seed/apps/api/internal/pkg/httpserver"
-	service "github.com/yourorg/web-seed/apps/api/internal/service/identity"
+	service "github.com/yourorg/web-seed/apps/api/internal/service/account"
+	"github.com/yourorg/web-seed/apps/api/pkg/errcode"
 )
 
 // AccountService 是 HTTP adapter 依赖的账号用例接口（由 *Service 实现）。
@@ -48,7 +48,7 @@ func (h *AccountHTTP) Register(r chi.Router) {
 func (h *AccountHTTP) getAccount(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r)
 	if !ok {
-		writeAPIProblem(w, r, generated.CommonBadRequest)
+		writeAPIProblem(w, r, errcode.CommonBadRequest)
 		return
 	}
 	item, err := h.svc.Get(r.Context(), id)
@@ -62,7 +62,7 @@ func (h *AccountHTTP) getAccount(w http.ResponseWriter, r *http.Request) {
 func (h *AccountHTTP) deleteAccount(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r)
 	if !ok {
-		writeAPIProblem(w, r, generated.CommonBadRequest)
+		writeAPIProblem(w, r, errcode.CommonBadRequest)
 		return
 	}
 	if err := h.svc.Delete(r.Context(), id); err != nil {
@@ -98,7 +98,7 @@ func (h *AccountHTTP) createAccount(w http.ResponseWriter, r *http.Request) {
 		} `json:"input"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeAPIProblem(w, r, generated.CommonBadRequest)
+		writeAPIProblem(w, r, errcode.CommonBadRequest)
 		return
 	}
 	input := service.CreateAccountInput{}
@@ -118,7 +118,7 @@ func (h *AccountHTTP) createAccount(w http.ResponseWriter, r *http.Request) {
 func (h *AccountHTTP) updateAccount(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r)
 	if !ok {
-		writeAPIProblem(w, r, generated.CommonBadRequest)
+		writeAPIProblem(w, r, errcode.CommonBadRequest)
 		return
 	}
 	var body struct {
@@ -127,7 +127,7 @@ func (h *AccountHTTP) updateAccount(w http.ResponseWriter, r *http.Request) {
 		} `json:"input"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeAPIProblem(w, r, generated.CommonBadRequest)
+		writeAPIProblem(w, r, errcode.CommonBadRequest)
 		return
 	}
 	input := service.UpdateAccountInput{}
@@ -153,7 +153,7 @@ func (h *AccountHTTP) suspendAccount(w http.ResponseWriter, r *http.Request) {
 func (h *AccountHTTP) setAccountStatus(w http.ResponseWriter, r *http.Request, activate bool) {
 	id, ok := pathID(r)
 	if !ok {
-		writeAPIProblem(w, r, generated.CommonBadRequest)
+		writeAPIProblem(w, r, errcode.CommonBadRequest)
 		return
 	}
 	var (
@@ -173,18 +173,18 @@ func (h *AccountHTTP) setAccountStatus(w http.ResponseWriter, r *http.Request, a
 }
 
 func writeAccountError(w http.ResponseWriter, r *http.Request, err error) {
-	code := generated.CommonInternal
+	code := errcode.CommonInternal
 	switch {
 	case errors.Is(err, service.ErrNotFound):
-		code = generated.AccountNotFound
+		code = errcode.AccountNotFound
 	case errors.Is(err, service.ErrForbidden):
-		code = generated.CommonForbidden
+		code = errcode.CommonForbidden
 	case errors.Is(err, service.ErrBadRequest):
-		code = generated.CommonBadRequest
+		code = errcode.CommonBadRequest
 	case errors.Is(err, service.ErrDBNotConfigured):
-		code = generated.InfraDbNotConfigured
+		code = errcode.InfraDbNotConfigured
 	case errors.Is(err, service.ErrNotifierUnavailable):
-		code = generated.CommonInternal
+		code = errcode.CommonInternal
 	}
 	writeAPIProblem(w, r, code)
 }

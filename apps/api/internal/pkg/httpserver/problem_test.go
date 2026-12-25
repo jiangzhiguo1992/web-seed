@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/yourorg/web-seed/apps/api/internal/generated"
+	"github.com/yourorg/web-seed/apps/api/pkg/errcode"
 )
 
 func TestWriteProblem(t *testing.T) {
@@ -200,12 +200,12 @@ func TestProblemForCode(t *testing.T) {
 		internal string
 		ok       bool
 	}{
-		{"wire", generated.AccountNotFound, 60001, 404, "", true},
-		{"common", generated.CommonUnauthorized, 10002, 401, "", true},
-		{"forbidden", generated.CommonForbidden, 10003, 403, "", true},
-		{"internal maps to unavailable", generated.InfraDbNotConfigured, 10010, http.StatusServiceUnavailable, generated.InfraDbNotConfigured, true},
-		{"constraint internal maps to common internal", generated.InfraDbConstraintViolated, 10007, 500, generated.InfraDbConstraintViolated, true},
-		{"internal without mapping falls back", generated.AccountNotifierUnavailable, 10007, 500, generated.AccountNotifierUnavailable, true},
+		{"wire", errcode.AccountNotFound, 60001, 404, "", true},
+		{"common", errcode.CommonUnauthorized, 10002, 401, "", true},
+		{"forbidden", errcode.CommonForbidden, 10003, 403, "", true},
+		{"internal maps to unavailable", errcode.InfraDbNotConfigured, 10010, http.StatusServiceUnavailable, errcode.InfraDbNotConfigured, true},
+		{"constraint internal maps to common internal", errcode.InfraDbConstraintViolated, 10007, 500, errcode.InfraDbConstraintViolated, true},
+		{"internal without mapping falls back", errcode.AccountNotifierUnavailable, 10007, 500, errcode.AccountNotifierUnavailable, true},
 		{"unknown falls back", "plug.errors.common.errors.NOT_REGISTERED", 10007, 500, "", false},
 	}
 	for _, tt := range tests {
@@ -233,7 +233,7 @@ func TestProblemWriterWriteError(t *testing.T) {
 		wantCode int
 		wantHTTP int
 	}{
-		{"coded", codedTestError{code: generated.AccountNotFound}, 60001, 404},
+		{"coded", codedTestError{code: errcode.AccountNotFound}, 60001, 404},
 		{"uncoded", codedTestError{code: ""}, 10007, 500},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

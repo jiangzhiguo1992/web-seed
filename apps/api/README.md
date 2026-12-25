@@ -2,64 +2,82 @@
 
 Go API 应用目录，按 [golang-standards/project-layout](https://github.com/golang-standards/project-layout) 的**适用子集**规划；该仓库明确说明自己不是 Go 官方标准，原则是“只保留需要的目录，不要整套照搬”。
 
+本目录的每一项都必须在 `contracts/index.yaml` 的 `apps.api` 树下登记并选一个 kind：
+
+- `infra`：与具体契约无关的技术设施（本例：`cmd/`、`internal/app/`、`internal/pkg/`、`pkg/`、`api/`、`assets/`、`test/`、`tools/`、`third_party/`、README/构建配置）
+- `contract`：受契约约束的骨架/实现，AI 填充，脚本锁定公开骨架（`internal/service/<domain>/`、`internal/data/<domain>/`、`internal/handler/http/`、`internal/queue/`、`internal/cron/`）
+- `generated`：契约完全生成的产物，禁止手改（`pkg/model/model_gen.go`、`internal/pkg/config/config_gen.go`、`pkg/errcode/errors_gen.go`、`scripts/schema.sql`、`scripts/migrations/0001_baseline.sql`）
+- `free`：Git 忽略的本地/构建产物（`vendor/`、`coverage.out` 等）
+
 ## 目录取舍
 
-| 目录 | 本应用取舍 | 说明 |
+| 目录 | 取舍 | 说明 |
 |---|---|---|
-| `cmd/admin/` | 采用 | 一个可执行程序一个目录，`main.go` 只做启动、信号与退出；目录名对应 client `admin`，不重复写 `api` 后缀。 |
-| `internal/app/admin/` | 采用 | project-layout `/internal/app/<app>`：admin client 的 composition root（依赖装配、路由接线、生命周期）。 |
-| `internal/handler/` | 采用（分层） | 入站适配器：`http/<client>/` 按 HTTP 契约放 adapter，`queue/` 放入站队列消费者；只做请求/消息到 `service` 的映射。 |
-| `internal/service/` | 采用（分层） | 业务服务：每个领域模块一个子目录（`identity/catalog/attachment/audit`），放 service、lifecycle、rules 与仓储接口；不访问 `net/http` 与具体数据库。 |
-| `internal/data/` | 采用（分层） | 出站数据适配器：按模块放 PostgreSQL 仓储、对象存储、SMS/通知等具体实现；实现 `internal/service` 定义的接口。 |
-| `internal/pkg/` | 采用 | project-layout `/internal/pkg` 语义：跨模块共享、与业务无关的私有基础设施（config、httpserver、database、cache、storage、queue、scheduler、access、rbac、observability、i18n、idgen、validate、trace）。 |
-| `internal/generated/` | 采用（生成物） | 契约生成物（Go 模型、错误码、配置、sqlc 输出）；只读，禁止手改。 |
-| `scripts/` | 采用（脚本目录） | project-layout `/scripts` 承载构建/安装/分析操作脚本；按约定本应用将原 `db/` 整体改名为 `scripts/`，集中放数据库操作资产：`scripts/schema.sql`、`scripts/migrations/`、`scripts/queries/`。`sqlc.yaml` 留在 module 根并指向这些路径。后续应用级操作脚本也放这里，根 `Makefile` 保持入口。 |
-| `test/` | 采用（规划） | 外部集成测试与测试数据位置；与实现强绑定的单元测试仍按 Go 惯例与源码同包。 |
-| `pkg/` | 预留 | 顶层 `/pkg` 是外部项目可导入的公共库；当前无稳定对外 API，只保留 README 说明启用条件。 |
-| `configs/` | 采用（映射） | 配置真相源在 `contracts/plug/{configs,env}.yaml`，`env.example` 固定生成到 `apps/build/contracts/`；这里只记录映射，不复制模板。 |
-| `api/` | 采用（说明+预留） | project-layout `/api` 放 OpenAPI/Swagger、JSON Schema、协议定义；本仓库协议真相源唯一在根 `contracts/biz/protocols/`，这里只放目录说明，不复制第二份定义；应用级协议资产后续可加到此目录并对账。 |
-| `init/` | 采用（模板） | project-layout `/init` 的 systemd/upstart/sysv、runit/supervisord 配置；容器部署走 `deploys/`，当前提供 `init/systemd/admin.service.example` 的宿主机托管示例。 |
-| `tools/` | 采用（预留） | project-layout `/tools` 的项目支撑工具，可 import 本 app 的 `internal` 与 `pkg`；每个工具一个独立 `main` 包子目录；根 `scripts/cmd` 仍是契约工具链。 |
-| `third_party/` | 采用（预留） | project-layout `/third_party` 的外部辅助工具/fork 代码/第三方工具；普通 Go 依赖走 `go.mod`/`vendor`；当前无内容。 |
-| `assets/` | 采用（预留） | project-layout `/assets` 的图片、徽标、文档插图等仓库/服务资产；运行时前端静态资源仍在 `apps/web/admin/public`；当前无内容。 |
-| `vendor/` | 采用（本地产物，忽略） | project-layout `/vendor` 放应用依赖，`go mod vendor` 生成；本项目使用 Go Modules + 代理，`.gitignore` 忽略 `apps/api/vendor/`，不提交依赖副本，也不展开逐文件索引。 |
-| `build/`、`deployments/`、`docs/`、`examples/`、`website/` | 不复制 | 仓库根已有固定 `apps/build/`、`deploys/`、`docs/`；`examples/`、`website/` 当前无需求。 |
-| `migrations/`、`queries/`、`schema.sql`（app 根） | 已归并到 `scripts/` | 原 `db/` 改名后的数据库资产统一放 `scripts/`，不再散落在 app 根。 |
+| `cmd/admin/` | 采用 | 一个可执行程序一个目录；`main.go` 只做启动、信号与退出；目录名对应 client `admin`。 |
+| `internal/app/admin/` | 采用 | composition root：依赖装配、路由/消费者/周期任务显式接线、生命周期；不写业务分支。 |
+| `internal/handler/http/<client>/` | 采用（入站 HTTP） | 按 `biz.protocols.http.<domain>` 一个文件放 adapter；只做请求/响应与 service 的映射。 |
+| `internal/queue/` | 采用（入站队列） | 与 `handler/`、`cron/` 同级，不再挂在 handler 下；每个 `biz.queues` consumer 一个文件，只解码消息并调用 service。 |
+| `internal/cron/` | 采用（入站周期触发） | 与 handler、queue 同级；每个 `biz.crons` 任务一个文件，只做触发→service 映射。 |
+| `internal/service/<domain>/` | 采用（业务层） | 目录名 = 契约域：`account`、`auth`、`token`、`verification`、`dictionary`、`unit`、`attachment`、`audit`。一个契约域一个 Go package，不再有 `identity`/`catalog` 这种契约里不存在的聚合名。 |
+| `internal/data/<domain>/` | 采用（出站适配） | 与 service 的契约域一一对应：PostgreSQL 仓储、通知 webhook、短信外部协议适配；实现 service 定义的仓储接口。`sqlc/` 是生成物落点。 |
+| `pkg/` | 采用（project-layout `/pkg`） | 公共契约包根：`pkg/model`（generated 读模型）、`pkg/errcode`（generated 错误码目录）、`pkg/apperr`（错误载体）；可被外部 Go 代码导入，不依赖 `internal/*` 或数据库/HTTP 运行时。 |
+| `internal/pkg/` | 采用（infra） | project-layout `/internal/pkg`：config、httpserver、database、cache、queue、storage、scheduler、access、rbac、observability、i18n、idgen、validate、trace 等私有适配；不 import service/data，不能反向依赖业务。 |
+| `scripts/` | 采用 | 数据库操作资产：`schema.sql`、`migrations/`、`queries/`；`sqlc.yaml` 留在 module 根并指向这些路径，sqlc 输出到 `internal/data/sqlc/`。 |
+| `test/` | 采用（规划） | 外部集成测试与测试数据位置；单元测试仍随源码同包。 |
+| `configs/`、`api/`、`init/`、`tools/`、`third_party/`、`assets/` | 采用（说明/预留/模板） | 分别承接 project-layout 的配置映射、协议说明、宿主机进程托管（`init/systemd/admin.service.example`，关联 `plug.inits`）、支撑工具、外部辅助代码、仓库资产；都不复制第二份真相源。 |
+| `vendor/`、`coverage.out` | 采用（free，忽略） | `go mod vendor` 本地副本与覆盖率产物：`.gitignore` 忽略、不展开逐文件、禁止手改。 |
+| `build/`、`deployments/`、`docs/`、`examples/`、`website/` | 不复制 | 仓库根已有对应固定目录。 |
 
 ## 依赖方向
 
 ```text
-cmd/admin → internal/app/admin → internal/handler/http/admin → internal/service → internal/data → internal/generated
-                                         └────────→ internal/pkg          └──→ internal/pkg
-scripts/ 由 make gen-db 与 sqlc 消费；不参与 Go import
+cmd/admin → internal/app/admin → internal/handler/http/admin ┐
+                                  internal/queue            ├→ internal/service/<domain> → internal/data/<domain>
+                                  internal/cron             ┘                             ↘ pkg/model
+                                             ↘ internal/pkg（共享技术设施，不 import 业务层）
+scripts/ 由 make gen-db / sqlc 消费；不参与 Go import
 ```
 
-- `internal/app/<client>` 只做依赖构造、路由注册与生命周期，不写业务分支。
-- `internal/handler` 是入站适配器（HTTP/队列），只调用 `service` 接口与 `pkg` 传输设施；`handler` 之间不互相 import。
-- `internal/service/<module>` 是业务层，不 import `handler`、`app` 或 `data` 具体实现；仓储接口由服务模块定义。
-- `internal/data/<module>` 实现服务模块定义的接口，可使用 `internal/generated/db` 与 `scripts/` 中的 SQL 输入。
-- `internal/pkg` 不 import 业务层；`service`、`data` 可以 import `pkg`，不能反向。
-- 生成物在 `internal/generated/`，禁止手改；数据库操作资产统一在 `scripts/`。
+- `internal/app/<client>` 只做依赖构造、路由/消费者/周期任务注册与生命周期，不写业务分支。
+- `internal/handler`、`internal/queue`、`internal/cron` 都是入站适配器，只调用 `service` 与 `platform`；彼此不 import。
+- `internal/service/<domain>` 是业务层，不 import handler/app 或 data 具体实现；仓储接口由服务包定义。
+- `internal/data/<domain>` 实现服务包定义的接口，可使用 `pkg/model` 与 `scripts/` 中的 SQL 输入；通用对象存储适配在 `internal/pkg/storage`，不再有 `data/attachment/storage.go` 这种重复落点。
+- `internal/pkg` 不 import 业务层；service、data 可以 import platform，不能反向。
+- 生成物就近放置：`pkg/model/model_gen.go`、`internal/pkg/config/config_gen.go`、`pkg/errcode/errors_gen.go`、`scripts/schema.sql`、`scripts/migrations/0001_baseline.sql`；由 `make gen-check` 校验，禁止手改。
 
-## 扩展点：新增 client / module 要改哪些地方
+## 契约关联与骨架
+
+- 每个 `kind: contract` 节点在 `contracts/index.yaml` 的 `contracts` 列出它实现/约束的契约 ID 与模板 ID；模板的 `apps` 列表与 apps 节点反向引用必须相等（`index-template-apps`）。
+- 代码文件（`.go`/`.ts`/`.vue`）还必须声明 `skeleton` 摘要：只锁 package / 导出声明签名 / `contract-id` 锚点，函数体与内部 helper 归 AI 填充。修改公开骨架须显式运行 `make gen-skeleton`，否则 `make contract-check` 以 `index-contract-skeleton` 拒绝。
+- 契约 → apps 的反向覆盖：每个非 `index` 契约叶至少有一个实际存在且 kind=contract|generated 的路径直接引用；没有遗漏、没有悬空引用、没有 `extension` 之类的自造维度。
+
+### 占位骨架生成（make gen-skeleton）
+
+`make gen-skeleton` 不只是写摘要：它先把**仍带占位标记**（`契约实现落点占位`）的 Go 业务占位文件按契约生成可编译骨架，再重算全部 code skeleton 摘要：
+
+- `service/<domain>/service.go`（account 除外）：本地 schemas → Go struct，`services[]` → `Contract` interface（类型来自 `_types`/实体/枚举/跨域 schema 的映射）。
+- `data/<domain>/postgres.go`（account 除外）：`data.queries.*` → `Queries` interface。
+- `queue/<snake>.go`：`biz.queues` → `<Queue>Payload` + `Handle<Queue>` 入口。
+- `cron/<snake>.go`：`biz.crons` → `<Cron>(ctx) error` 入口。
+
+生成文件首行是 `// Code generated by gen-skeleton from contracts; DO NOT EDIT the skeleton surface.`，归生成器所有；**AI 实现要放在新文件**，不要修改生成头文件。带生成头的文件会被 `make gen-skeleton` 按当前契约重写；没有生成头且没有占位标记的文件（例如已实现的 account 纵切）不会被覆盖。`gen-skeleton -check` 同时检查骨架摘要和占位/生成文件的契约新鲜度，已接入 `make gen-check`。
+
+## 扩展点
 
 ### 新增一个 client（例如 `web`）
 
-1. 协议契约：先在 `contracts/plug/registry.yaml` 的 `clients` 登记，并在 `contracts/biz/protocols/http/`、`contracts/view/` 声明该 client 的契约（由契约工具链校验）。
-2. 进程入口：新建 `apps/api/cmd/<client>/main.go`（一个 client 一个 main）。
-3. 装配根：新建 `apps/api/internal/app/<client>/`（`app.go`、`routes.go`；如需队列/周期任务再加 `consumers.go`、`crons.go`），复用 `internal/service`、`internal/data`，不复制业务代码。
-4. HTTP 入口：新建 `apps/api/internal/handler/http/<client>/`，每个 HTTP 协议契约放一个文件（如 `account.go`），只写参数解析/响应映射。
-5. 前端（如需要）：新建 `apps/web/<client>/`，沿用 `admin` 的 FSD 五层；不要改 `apps/web/admin` 的结构来塞新 client。
-6. 同步 `contracts/index.yaml` 的 `apps` 树与契约覆盖；更新测试。
+1. 协议契约：在 `contracts/plug/registry.yaml` 登记 client，并在 `contracts/biz/protocols/http/`、`contracts/view/` 声明该 client 的契约。
+2. 入口：新建 `apps/api/cmd/<client>/main.go`、`apps/api/internal/app/<client>/`（`app.go`、`routes.go`；需要时加 `consumers.go`、`crons.go`）与 `apps/api/internal/handler/http/<client>/`；复用 `internal/service` 与 `internal/data`。
+3. 若需要前端 client：新建 `apps/web/<client>/` 目录，沿用 `admin` 的 FSD 五层；共享能力放 `apps/web/packages/`，不要改 `admin` 的结构来塞新 client。
+4. 同步 `contracts/index.yaml` 的 apps 树、契约/skeleton 与测试。
 
 ### 新增一个业务 module（例如 `order`）
 
 1. 契约：新增 `data/tables`/`data/queries`/`data/entities`/`biz/services` 等源文件并登记 `contracts/index.yaml`。
-2. 业务层：新建 `apps/api/internal/service/<module>/` 目录，放 `service.go`（编排）、`lifecycle*.go`（状态机）、可选的 `import.go` 等；文件按业务能力增长。
-3. 数据层：新建 `apps/api/internal/data/<module>/` 目录，放 PostgreSQL 仓储（可拆 `postgres*.go`）与出站适配器；实现 `service` 模块定义的仓储接口。
-4. 入口层：在 `apps/api/internal/handler/http/<client>/` **新增文件** `<module>.go`（不建新分层目录；如果该 client 不需要暴露，则不加）；有异步消费时在 `handler/queue/` 新增 `<module>.go`。
-5. 数据库：在 `apps/api/scripts/queries/` 新增 `<module>.sql`（每个 `data.queries.<module>` 一个文件）；迁移由生成器在 `apps/api/scripts/migrations/` 生成，不手写。
-6. 装配：在对应 `apps/api/internal/app/<client>/routes.go` 注册已实现的 adapter；必要时在 `modules.go`/`consumers.go`/`crons.go` 增加显式接线。**只新增注册行，不复制既有 module 的代码。**
-7. 同步 `contracts/index.yaml` 的 apps 树、契约反向引用与测试；`internal/pkg` 只有在多个 module 共同需要且与业务无关时才扩展。
+2. 业务层：新建 `apps/api/internal/service/order/`（`service.go`、如需要 `lifecycle.go`、`import.go`）；数据层：新建 `apps/api/internal/data/order/`。
+3. 入口层：HTTP 在 `internal/handler/http/<client>/order.go` 新增文件；队列消费在 `internal/queue/` 新增文件；周期任务在 `internal/cron/` 新增文件。不要新建 handler/queue 之类的混合目录。
+4. 数据库：在 `scripts/tables/` 新增 `order.sql`；迁移由生成器写入 `scripts/migrations/`，不手写。
+5. 装配：在对应 `internal/app/<client>/routes.go` 注册已实现的 adapter；在 `modules.go`/`consumers.go`/`crons.go` 增加显式接线。
+6. 同步 `contracts/index.yaml`（kind、contracts、skeleton）与测试。
 
-> 当前只有 `admin` client 与 `identity` 的账号最小纵切真正接通；其余目录是明确标注的实现落点。新增 module/client 时以上扩展点以本 README、`docs/adr/0069` 与 `contracts/index.yaml` 的 `extension` 标注为准。
+> 当前只有 `admin` client 的账号最小纵切（`service/account` + `data/account` + `handler/http/admin/account.go`）真正接通；其余文件是明确标注的实现落点，不能当作已完成能力。

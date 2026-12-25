@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/yourorg/web-seed/apps/api/internal/generated"
+	"github.com/yourorg/web-seed/apps/api/pkg/errcode"
 )
 
 // Problem 是 plug.protocol.http.response 错误响应契约的 Go 实现。
@@ -27,18 +27,18 @@ type Problem struct {
 // ProblemForCode 把错误 code 解析为契约信封；backend 错误按契约转换表映射到 wire 错误。
 // 第二个返回值是后端错误 code（用于日志）；wire 错误为空。
 func ProblemForCode(code string) (Problem, string, bool) {
-	entry, ok := generated.ErrorCatalog[code]
+	entry, ok := errcode.ErrorCatalog[code]
 	if !ok {
 		return fallbackProblem(), "", false
 	}
 	switch entry.Class {
-	case generated.ClassBackend:
-		mapped, ok := generated.ErrorCatalog[generated.WireMappings[code]]
-		if !ok || mapped.Class != generated.ClassWire {
+	case errcode.ClassBackend:
+		mapped, ok := errcode.ErrorCatalog[errcode.WireMappings[code]]
+		if !ok || mapped.Class != errcode.ClassWire {
 			return fallbackProblem(), code, true
 		}
 		return Problem{Code: mapped.BizCode, Message: mapped.Message, Status: mapped.Status}, code, true
-	case generated.ClassWire:
+	case errcode.ClassWire:
 		return Problem{Code: entry.BizCode, Message: entry.Message, Status: entry.Status}, "", true
 	default:
 		return fallbackProblem(), code, true
@@ -47,7 +47,7 @@ func ProblemForCode(code string) (Problem, string, bool) {
 
 // fallbackProblem 返回未声明/未知错误的统一 500 信封。
 func fallbackProblem() Problem {
-	if entry, ok := generated.ErrorCatalog[generated.CommonInternal]; ok {
+	if entry, ok := errcode.ErrorCatalog[errcode.CommonInternal]; ok {
 		return Problem{Code: entry.BizCode, Message: entry.Message, Status: entry.Status}
 	}
 	return Problem{Code: 10007, Message: http.StatusText(http.StatusInternalServerError), Status: http.StatusInternalServerError}

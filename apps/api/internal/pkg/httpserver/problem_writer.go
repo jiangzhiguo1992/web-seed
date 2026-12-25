@@ -8,7 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/yourorg/web-seed/apps/api/internal/generated"
+	"github.com/yourorg/web-seed/apps/api/pkg/errcode"
 )
 
 type problemWriterKey struct{}
@@ -48,7 +48,7 @@ func (pw ProblemWriter) WriteError(w http.ResponseWriter, err error) {
 	if err != nil {
 		pw.log(slog.LevelError, "unhandled error", "error", err)
 	}
-	pw.WriteCode(w, generated.CommonInternal)
+	pw.WriteCode(w, errcode.CommonInternal)
 }
 
 func (pw ProblemWriter) Write(w http.ResponseWriter, p Problem) {
@@ -58,7 +58,7 @@ func (pw ProblemWriter) Write(w http.ResponseWriter, p Problem) {
 }
 
 func (pw ProblemWriter) logInternal(code string) {
-	entry, ok := generated.ErrorCatalog[code]
+	entry, ok := errcode.ErrorCatalog[code]
 	if !ok {
 		return
 	}

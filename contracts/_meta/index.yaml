@@ -4,7 +4,7 @@ id: meta.index
 title: "契约索引"
 do_not:
   - "[流程] 新增、删除或改名 contracts/ 或 apps/ 下的条目时，必须在同一次变更同步索引；不要留下未登记或悬空条目。"
-  - "[设计] 不要把 import 白名单、依赖图或步骤教程写进 apps；扩展点只用 extension 标注维度（client/module/file/slice），具体约束写在对应目录的 desc 与 docs 中。"
+  - "[设计] index 只记录节点事实：kind 表达约束模式，contracts 表达契约归属；不要另设 extension、依赖方向或 import 白名单。"
   - "[安全] 不要把 node_modules、dist、coverage.out 等本地/生成产物展开成逐文件清单；用 ignore 标注后只保留目录或文件本身。"
 
 fields:
@@ -29,7 +29,7 @@ fields:
     type: _types.structures.map<_types.basics.any>
     required: true
     min_items: 1
-    description: "contracts/ 目录树：key 为目录名或去掉扩展名的文件名（_meta 为完整 stem 且不可嵌套）；目录值含 $desc 和子节点；契约文件值含 id/desc/meta 及可选 gen/test；_meta 模板值含 id/desc 及可选 impl；非 YAML 文档叶只含 desc。具体字段、关联与覆盖规则见 rules.index-contracts-tree"
+    description: "contracts/ 目录树：key 为目录名或去掉扩展名的文件名（_meta 为完整 stem 且不可嵌套）；目录值含 $desc 和子节点；三种叶子分别严格符合 nodes.contract_leaf / nodes.meta_leaf / nodes.doc_leaf，不允许未声明的字段。具体覆盖与引用规则见 rules.index-contracts-tree"
 
   - name: apps
     type: _types.structures.map<_types.basics.any>
@@ -39,15 +39,32 @@ fields:
 
 nodes:
   app_props:
-    - { name: desc, type: _types.basics.string, required: true, min_len: 1, description: "该目录/文件的职责、边界与内容约束" }
-    - { name: kind, type: _types.basics.string, required: true, enum: [ infra, contract, free ], description: "约束类别：infra=项目基建目录和文件；contract=契约约束和派生的目录或文件；free=无约束的自由目录或文件" }
+    - { name: desc, type: _types.basics.string, required: true, min_len: 1, description: "该目录/文件的职责、边界与内容约束；说明为什么这样设计、放什么、不这样会有什么问题" }
+    - { name: kind, type: _types.basics.string, required: true, enum: [ infra, generated, contract, free ], description: "约束模式：infra=与契约无关的技术设施；contract=契约约束下的骨架/实现，AI 填充且骨架不可改；generated=完全由契约生成，禁止手改；free=git 忽略/本地自由产物" }
     - { name: ignore, type: _types.basics.string, required: true, enum: [ none, git, ai, all ], description: "忽略模式：none=正常受约束；git=仅 Git 忽略的本地产物；ai=仅对 AI 隐藏但 Git 跟踪；all=Git 与 AI 都忽略；git/all 条目可不存在且目录不展开子项" }
-    - { name: contracts, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, description: "约束或派生该目录/文件的契约文件或模板 ID 集合；kind=contract 时必填；每项必须存在于 contracts 树，且 ignore=git/all 的条目不得声明；除 index 外每个契约必须至少被一个存在的非忽略条目引用" }
-    - { name: gen, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, description: "生成该目录/文件的 make 命令列表；kind=contract 时必填；格式与 contracts 条目的 gen 相同" }
+    - { name: contracts, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, description: "约束或派生该目录/文件的契约文件或模板 ID 集合；仅 kind=contract/generated 可以声明且必须声明；每项必须存在于 contracts 树；ignore=git/all 的条目不得声明" }
+    - { name: gen, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, description: "生成该目录/文件的 make 命令列表；kind=generated 时必填；kind=contract 可选（骨架生成命令）；infra/free 不得声明；格式与 contracts 条目的 gen 相同" }
     - { name: test, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, description: "验证该目录/文件的 Go _test.go 路径列表；格式与 contracts 条目的 test 相同" }
-    - { name: extension, type: _types.basics.string, required: false, enum: [ none, file, directory, module, client, slice ], description: "扩展点维度：none=固定不扩展；file=目录内可按文件扩展；directory=可按技术组件新增同级目录；module=按业务模块新增同级目录；client=按客户端新增同级目录；slice=按 FSD slice 新增同级目录。省略表示无特殊扩展点声明；仍须在文件系统中逐项登记新增项。" }
+    - { name: skeleton, type: _types.basics.string, required: false, pattern: '^sha256:[a-f0-9]{64}$', description: "kind=contract 且是代码文件（.go/.ts/.vue）时必填：契约骨架摘要，覆盖 package/导出声明签名/contract-id 锚点，不覆盖函数体与内部 helper；由 make gen-skeleton 写入，AI 不得手改" }
+
+  contract_leaf:
+    - { name: id, type: _types.basics.string, required: true, min_len: 1, description: "契约 ID，必须与文件顶层 id 一致且全局唯一" }
+    - { name: desc, type: _types.basics.string, required: true, min_len: 1, description: "契约实例一句话说明" }
+    - { name: meta, type: _types.basics.string, required: true, min_len: 1, description: "契约模板 ID（meta.<type>），必须存在于 contracts 树" }
+    - { name: gen, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, description: "从该契约生成产物的 make 命令列表；目标必须在 Makefile 存在" }
+    - { name: test, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, description: "验证该契约的 Go _test.go 路径列表；文件必须存在" }
+
+  meta_leaf:
+    - { name: id, type: _types.basics.string, required: true, min_len: 1, description: "模板 ID（meta.<type>），必须与文件顶层 id 一致且全局唯一" }
+    - { name: desc, type: _types.basics.string, required: true, min_len: 1, description: "该契约类型的字段规范与机器规则说明" }
+    - { name: apps, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 0, description: "该模板的实现在 apps 树中的目录/文件路径列表，每项必须是 apps/ 开头的真实路径，且被引用的 apps 节点 kind 只能是 contract 或 generated；必须与 apps 节点 contracts 中引用该模板的路径集合双向相等；除 meta.index 外不得为空" }
+
+  doc_leaf:
+    - { name: desc, type: _types.basics.string, required: true, min_len: 1, description: "非 YAML 文档叶的一句话说明；文档叶不允许 id/meta/gen/test/apps 字段" }
 
 rules:
-  - { id: index-contracts-tree, text: "contracts 是 contracts/ 完整目录树：所有目录与非隐藏文件必须登记且不得登记不存在或隐藏条目；目录 key 是目录名且必须有非空 $desc，文件 key 是去掉扩展名的 stem（_meta 为完整 stem 且不可有子目录），同一目录不允许两个文件同 stem；key 不含路径分隔符或首尾空白；YAML 叶子的 id 必须等于文件顶层 id 且全局唯一；契约叶子必须有 meta 指向已知 _meta 模板；模板 impl 覆盖的契约叶子集合必须与该模板 meta 反向引用完全一致；gen 必须是 Makefile 中存在的 make 命令，test 必须是存在的 Go _test.go 文件；非 YAML 文档叶只允许 desc。", implemented_by: [ index-contracts-tree ] }
-  - { id: index-apps-tree, text: "apps 是 apps/ 完整目录文件树：除 ignore=git/all 的目录子树外，真实目录与文件（含隐藏文件）必须逐项登记；目录 key 是目录名且有 $props，文件 key 是完整文件名且值直接为属性，key 不得为空、带首尾空白、含路径分隔符或为 . / ..；属性严格为 desc/kind/ignore/contracts/gen/test/extension；desc 非空；kind 只能是 infra/contract/free；ignore 只能是 none/git/ai/all；extension 只能是 none/file/directory/module/client/slice；ignore=ai 必须被 Git 跟踪且仍须存在并覆盖其子树；ignore=git/all 条目不得包含 Git 跟踪文件、不得声明 contracts、可以不存在且目录无需展开子项；kind=contract 必须声明非空 contracts 与 gen；contracts 每项必须是 contracts 树中已登记的契约文件或模板 ID，gen/test 格式与 contracts 条目一致；非 ignore 条目必须存在且目录/文件类型与结构一致。", implemented_by: [ index-apps-tree ] }
-  - { id: index-contract-coverage, text: "除 index 外，每个契约叶必须至少被一个实际存在且非 ignore=git/all 的 apps 目录或文件通过 contracts 引用作为实现落点；模板可以直接被引用覆盖，也可以在其实现字段指向的全部契约叶均被覆盖时视为覆盖；任何契约不得无实现落点而悬空。", implemented_by: [ index-contract-coverage ] }
+  - { id: index-contracts-tree, text: "contracts 是 contracts/ 完整目录树：所有目录与非隐藏文件必须登记且不得登记不存在或隐藏条目；目录 key 是目录名且必须有非空 $desc，文件 key 是去掉扩展名的 stem（_meta 为完整 stem 且不可有子目录），同一目录不允许两个文件同 stem；key 不含路径分隔符或首尾空白；三种叶子严格按 nodes.contract_leaf / nodes.meta_leaf / nodes.doc_leaf 校验（未知字段、缺失必填、枚举值都拒绝）；YAML 叶子的 id 必须等于文件顶层 id 且全局唯一；契约叶 meta 必须指向已知模板；模板 apps 必须与 apps 引用双向对账（见 index-template-apps）；gen 必须是 Makefile 中存在的 make 命令，test 必须是存在的 Go _test.go 文件。", implemented_by: [ index-contracts-tree ] }
+  - { id: index-apps-tree, text: "apps 是 apps/ 完整目录文件树：除 ignore=git/all 的目录子树外，真实目录与文件（含隐藏文件）必须逐项登记；目录 key 是目录名且有 $props，文件 key 是完整文件名且值直接为属性，key 不得为空、带首尾空白、含路径分隔符或为 . / ..；属性严格取 nodes.app_props 的字段集合（不存在 extension 字段）；desc 非空；kind 只能是 infra/generated/contract/free；ignore 只能是 none/git/ai/all；ignore=ai 必须被 Git 跟踪且仍须存在并覆盖其子树；ignore=git/all 条目不得包含 Git 跟踪文件、不得声明 contracts 或 gen、必须 kind=free，可以不存在且目录无需展开子项；kind=free 必须 ignore=git/all；kind=infra 不得声明 contracts 或 gen；kind=contract 必须声明非空 contracts；kind=generated 必须声明非空 contracts 与 gen；contracts 每项必须是 contracts 树中已登记的契约文件或模板 ID；gen/test 格式与 contracts 条目一致；非 ignore 条目必须存在且目录/文件类型与结构一致。", implemented_by: [ index-apps-tree ] }
+  - { id: index-contract-skeleton, text: "kind=contract 的代码文件（扩展名 .go/.ts/.vue）必须声明 skeleton 摘要；摘要必须等于对文件当前内容提取的骨架摘要（Go=package+导出声明签名，TS=export 声明，Vue=contract-id 锚点），且 skeleton 字段只能出现在 kind=contract 的节点；修改骨架必须显式运行 make gen-skeleton，禁止手改 skeleton 值或删除锚点。", implemented_by: [ index-contract-skeleton ] }
+  - { id: index-contract-coverage, text: "除 index 与模板外，每个契约叶必须至少被一个实际存在、非 ignore=git/all 且 kind 为 contract 或 generated 的 apps 目录或文件通过 contracts 直接引用作为实现落点；目录级引用也算落点，但不能只用模板引用代替具体契约；任何契约不得无实现落点而悬空。", implemented_by: [ index-contract-coverage ] }
+  - { id: index-template-apps, text: "对每个模板 T：T.apps 必须精确等于所有 apps 节点 contracts 中包含 T 的 apps 路径集合（双向对账，路径写成 apps/...）；T.apps 的每一项必须是 apps 树中已登记的路径、kind 只能是 contract 或 generated、且该节点 contracts 必须包含 T；T.apps 不许重复；除 meta.index 外每个模板的 apps 必须非空；meta.index 的 apps 必须为空。", implemented_by: [ index-template-apps ] }

@@ -29,7 +29,7 @@
 
 ## 4. E2E
 
-- 工具：Playwright（`apps/web/admin` 的 `test:e2e` / `test:ui`）。
+- 工具：Playwright（`apps/web` 的 `test:e2e` / `test:ui`）。
 - 入口：`make test-e2e`；不设置 `E2E_BASE_URL` 时 Playwright 配置自动启动 Vite。
 - base URL 来源：`plug.env`（按环境配置）。当前 CI 的 web job 只运行 build / typecheck，E2E 与 a11y 尚未接入 CI 阻断，不要把它们当作已生效的硬门槛。
 
@@ -45,4 +45,4 @@
 
 - 改质量策略：编辑 `scripts/quality/quality.yaml`，运行 `make quality-check` 与相关测试命令；若改 API 覆盖率范围，`make coverage-api` 会使用同一份 package 清单。
 - 改 CI 命令 / 阻断：直接改 `.github/workflows/ci.yml` 或 `Makefile`，不要另加一份重复的 gates/ci 清单。
-- `make gen-check` 现在包含 `make quality-check`；CI 的 `contracts` job 与 `lefthook` 的 pre-push 都会经过它。pre-commit 在 `scripts/quality/**`、apps 或相关工具变化时调用 `make quality-check`。
+- `make gen-check` 现在包含 `make quality-check`；CI 的 `contracts` job 与 `scripts/hooks/pre-push` 都会经过它。pre-commit 在 `scripts/quality/**`、apps 或相关工具变化时调用 `make quality-check`。
