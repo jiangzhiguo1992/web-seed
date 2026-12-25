@@ -621,7 +621,7 @@ services:
     kind: protocol
     params:
       - { id: ctx, type: context.Context, description: "请求上下文", validation: "由框架注入请求上下文，无需业务校验。" }
-      - { id: accessToken, type: _types.basics.string, description: "access_token 参数", validation: "不得为 null；必须为非空且格式合法的访问令牌字符串，并校验签名、有效期与吊销状态；校验逻辑：access_token 参数。" }
+      - { id: accessToken, type: _types.basics.string, description: "accessToken 参数", validation: "不得为 null；必须为非空且格式合法的访问令牌字符串，并校验签名、有效期与吊销状态；校验逻辑：accessToken 参数。" }
     returns:
       - { id: account, type: data.entities.account, value: biz.services.token.services.Verify.steps.verify.output.account, description: "账号实体" }
       - { id: err, type: error, value: "*", description: "错误" }

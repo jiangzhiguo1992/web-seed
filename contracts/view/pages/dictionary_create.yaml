@@ -1,3 +1,5 @@
+# 新建字典弹窗。
+
 id: view.pages.dictionary_create
 summary: "新建字典弹窗"
 owner_client: plug.registry.clients.admin

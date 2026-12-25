@@ -619,7 +619,10 @@ func TestPlugErrorUsedByRequired(t *testing.T) {
 }
 
 func TestFlowRejectsInternalError(t *testing.T) {
-	c := &Checker{backendErrSet: map[string]bool{"InfraX": true}}
+	c := &Checker{
+		backendErrSet:  map[string]bool{"InfraX": true},
+		backendErrFull: map[string]bool{"plug.errors.system.errors.InfraX": true},
+	}
 	c.checkFlowOperationErrors("view.flows.x.operations.op", "view.flows.x", "op", []flowStep{{
 		ID:   "step",
 		Kind: "backend",
@@ -755,7 +758,10 @@ func TestHTTPCodeMappingRejectsNonWireKinds(t *testing.T) {
 }
 
 func TestFlowFrontendErrorKind(t *testing.T) {
-	c := &Checker{frontendErrSet: map[string]bool{"FrontendX": true}}
+	c := &Checker{
+		frontendErrSet:  map[string]bool{"FrontendX": true},
+		frontendErrFull: map[string]bool{"plug.errors.account.errors.FrontendX": true},
+	}
 	c.checkFlowOperationErrors("view.flows.x.operations.op", "view.flows.x", "op", []flowStep{{
 		ID:     "step",
 		Kind:   "backend",

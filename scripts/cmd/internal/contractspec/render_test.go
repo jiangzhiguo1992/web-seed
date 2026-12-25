@@ -465,6 +465,9 @@ func TestRenderEnumItem(t *testing.T) {
 	if value, _ := values[0].(map[string]any)["value"].(string); value != "NoteStatus" {
 		t.Fatalf("enum scaffold value must follow enum id naming, got %#v", doc["values"])
 	}
+	if code, _ := values[0].(map[string]any)["code"].(int); code < 0 {
+		t.Fatalf("enum scaffold code must satisfy meta range (>= 0), got %#v", doc["values"])
+	}
 	if _, ok := doc["go_type"]; ok {
 		t.Fatalf("enum item must not carry go_type: %#v", doc)
 	}

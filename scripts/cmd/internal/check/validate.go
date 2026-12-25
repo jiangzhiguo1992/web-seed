@@ -21,8 +21,9 @@ var schemaFieldTypes = map[string]bool{
 // types 是 schema 节点种类列表，与单值 type 互斥。
 // typeExpr 是解析后的类型表达式：Base 是类型名，Args 是泛型参数。
 type typeExpr struct {
-	Base string
-	Args []typeExpr
+	Base        string
+	Args        []typeExpr
+	IntegerBits int
 }
 
 func containsObject(expr typeExpr) bool {
@@ -242,7 +243,20 @@ func parseTypeExprDepth(raw string, vt ValueTypes, depth int) (typeExpr, error) 
 					return typeExpr{}, fmt.Errorf("unknown basics variant %q for family %s", variant, family)
 				}
 			}
-			return typeExpr{Base: family}, nil
+			bits := 0
+			if family == "integer" && hasVariant {
+				switch variant {
+				case "8":
+					bits = 8
+				case "16":
+					bits = 16
+				case "32":
+					bits = 32
+				case "64":
+					bits = 64
+				}
+			}
+			return typeExpr{Base: family, IntegerBits: bits}, nil
 		}
 		if !hasVariant {
 			if _, ok := vt.CustomTypes[name]; ok {
@@ -626,6 +640,11 @@ func validateFieldConstraints(f Field, expr typeExpr, vt ValueTypes) error {
 			if !ok {
 				return nil
 			}
+			if leaf.Base == "integer" {
+				if lo, hi, bounded := signedIntegerBounds(leaf.IntegerBits); bounded && (n < float64(lo) || n > float64(hi)) {
+					return fmt.Errorf("field %s: value %v is outside signed integer.%d range [%d, %d]", f.Name, value, leaf.IntegerBits, lo, hi)
+				}
+			}
 			if min, ok := toFloat(f.Min); ok && n < min {
 				return fmt.Errorf("field %s: value %v < min %v", f.Name, value, min)
 			}
@@ -775,6 +794,20 @@ func validateMetaFields(fields []Field, where string) error {
 		if strings.TrimSpace(f.Description) == "" {
 			return fmt.Errorf("%s.%s: description must not be empty", where, f.Name)
 		}
+		if f.RequiredWhen != nil {
+			if f.RequiredWhen.Field == "" {
+				return fmt.Errorf("%s.%s: required_when.field must not be empty", where, f.Name)
+			}
+			if f.Required {
+				return fmt.Errorf("%s.%s: required and required_when are mutually exclusive", where, f.Name)
+			}
+			if f.RequiredWhen.Field == f.Name {
+				return fmt.Errorf("%s.%s: required_when must reference a sibling field", where, f.Name)
+			}
+			if _, ok := contractspec.FindField(fields, f.RequiredWhen.Field); !ok {
+				return fmt.Errorf("%s.%s: required_when references unknown sibling %q", where, f.Name, f.RequiredWhen.Field)
+			}
+		}
 		if err := validateMetaFields(f.Fields, where+"."+f.Name+".fields"); err != nil {
 			return err
 		}
@@ -840,14 +873,75 @@ func (c *Checker) validateDoc(doc map[string]any, fields []Field, path string) {
 			continue
 		}
 		v, ok := doc[f.Name]
-		if !ok || v == nil {
-			if f.Required {
+		required := f.Required || fieldPresenceConditionMet(doc, f)
+		if !ok {
+			if required {
 				c.rulef("schema.required", "%s: missing required field %q", path, f.Name)
+			}
+			continue
+		}
+		if v == nil {
+			if normalizeTypeExpr(f.Type) != "any" {
+				c.rulef("schema.type", "%s.%s: null is not allowed for type %s", path, f.Name, f.Type)
 			}
 			continue
 		}
 		c.validateValue(v, f, path+"."+f.Name)
 	}
+}
+
+func fieldPresenceConditionMet(doc map[string]any, f Field) bool {
+	if f.RequiredWhen == nil || f.RequiredWhen.Field == "" {
+		return false
+	}
+	value, ok := doc[f.RequiredWhen.Field]
+	return ok && value != nil
+}
+
+// metaFieldBoolDefault 从模板字段的 default 读取布尔缺省值；局部夹具缺少
+// 模板时回退到调用方给定值，避免在领域脚本复制第二份默认值。
+func (c *Checker) metaFieldBoolDefault(typ, name string, fallback bool) bool {
+	schema, err := c.loadSchemaByType(typ)
+	if err != nil {
+		return fallback
+	}
+	return schemaFieldBoolDefault(schema.Fields, name, fallback)
+}
+
+func schemaFieldBoolDefault(fields []Field, name string, fallback bool) bool {
+	for _, f := range fields {
+		if f.Name == name && f.Default != nil {
+			if value, ok := f.Default.(bool); ok {
+				return value
+			}
+		}
+		if value, ok := findNestedFieldDefault(f.Fields, name); ok {
+			if b, ok := value.(bool); ok {
+				return b
+			}
+		}
+		if value, ok := findNestedFieldDefault(f.ItemFields, name); ok {
+			if b, ok := value.(bool); ok {
+				return b
+			}
+		}
+	}
+	return fallback
+}
+
+func findNestedFieldDefault(fields []Field, name string) (any, bool) {
+	for _, f := range fields {
+		if f.Name == name && f.Default != nil {
+			return f.Default, true
+		}
+		if value, ok := findNestedFieldDefault(f.Fields, name); ok {
+			return value, true
+		}
+		if value, ok := findNestedFieldDefault(f.ItemFields, name); ok {
+			return value, true
+		}
+	}
+	return nil, false
 }
 
 func (c *Checker) validateValue(v any, f Field, path string) {
@@ -911,7 +1005,7 @@ func (c *Checker) validateExpr(v any, f Field, expr typeExpr, path string) {
 		}
 		c.checkConst(v, f, path)
 		c.checkNumericEnum(fmt.Sprint(n), f, path)
-		c.checkIntRange(n, f, path)
+		c.checkIntRange(n, f, path, expr.IntegerBits)
 	case "number", "float", "decimal":
 		n, ok := toFloat(v)
 		if !ok {
@@ -1102,7 +1196,10 @@ func (c *Checker) checkNumericEnum(s string, f Field, path string) {
 	}
 }
 
-func (c *Checker) checkIntRange(n int, f Field, path string) {
+func (c *Checker) checkIntRange(n int, f Field, path string, bits int) {
+	if lo, hi, bounded := signedIntegerBounds(bits); bounded && (n < lo || n > hi) {
+		c.rulef("schema.range", "%s: %d is outside signed integer.%d range [%d, %d]", path, n, bits, lo, hi)
+	}
 	if f.Min != nil {
 		if m, ok := toInt(f.Min); ok && n < m {
 			c.rulef("schema.range", "%s: %d < min %d", path, n, m)
@@ -1117,6 +1214,20 @@ func (c *Checker) checkIntRange(n int, f Field, path string) {
 		if m, ok := toInt(f.Max); ok && n > m {
 			c.rulef("schema.range", "%s: %d > max %d", path, n, m)
 		}
+	}
+}
+
+// signedIntegerBounds 返回基础整数位宽的取值范围；64 位在 Go int 上天然受限。
+func signedIntegerBounds(bits int) (lo, hi int, bounded bool) {
+	switch bits {
+	case 8:
+		return -1 << 7, 1<<7 - 1, true
+	case 16:
+		return -1 << 15, 1<<15 - 1, true
+	case 32:
+		return -1 << 31, 1<<31 - 1, true
+	default:
+		return 0, 0, false
 	}
 }
 

@@ -44,7 +44,7 @@ paths:
           service: biz.services.dictionary.services.ListRoots
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             query:
               - { name: offset, required: false, type: _types.customs.PageOffset, description: "分页偏移；默认 0", to: biz.services.dictionary.services.ListRoots.params.offset }
@@ -64,7 +64,7 @@ paths:
           service: biz.services.dictionary.services.Create
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             body: { kind: json, type: biz.services.dictionary.schemas.CreateDictionaryInput, to: biz.services.dictionary.services.Create.params.input }
@@ -90,7 +90,7 @@ paths:
           service: biz.services.dictionary.services.Import
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             body: { kind: json, type: biz.services.dictionary.schemas.DictionaryImportInput, to: biz.services.dictionary.services.Import.params.input }
@@ -115,7 +115,7 @@ paths:
           service: biz.services.dictionary.services.Get
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
               - { name: code, type: _types.basics.string, description: "字典编码", to: biz.services.dictionary.services.Get.params.code }
@@ -139,7 +139,7 @@ paths:
           service: biz.services.dictionary.services.GetByID
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
               - { name: id, type: _types.customs.Id, description: "字典 ID", to: biz.services.dictionary.services.GetByID.params.id }
@@ -160,7 +160,7 @@ paths:
           service: biz.services.dictionary.services.Update
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             path:
@@ -185,7 +185,7 @@ paths:
           service: biz.services.dictionary.services.Delete
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
               - { name: id, type: _types.customs.Id, description: "字典 ID", to: biz.services.dictionary.services.Delete.params.id }
@@ -205,7 +205,7 @@ paths:
           service: biz.services.dictionary.services.ListChildren
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
               - { name: id, type: _types.customs.Id, description: "父字典 ID", to: biz.services.dictionary.services.ListChildren.params.parentID }
@@ -228,7 +228,7 @@ paths:
           service: biz.services.dictionary.services.SetStatus
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             path:
@@ -254,7 +254,7 @@ paths:
           service: biz.services.dictionary.services.Move
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             path:

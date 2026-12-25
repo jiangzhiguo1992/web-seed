@@ -118,11 +118,12 @@ func (c *Checker) checkExternalProtocolAuth(rel string, doc map[string]any) {
 	}
 	credentialNames := map[string]bool{}
 	envOwner := map[string]string{}
+	defaultSecret := c.metaFieldBoolDefault("biz.protocols.external", "secret", true)
 	for _, rawCred := range asList(auth["credentials"]) {
 		cred, _ := asMap(rawCred)
 		name, _ := cred["name"].(string)
 		env, _ := cred["env"].(string)
-		secret := true
+		secret := defaultSecret
 		if rawSecret, present := cred["secret"]; present {
 			if value, ok := rawSecret.(bool); ok {
 				secret = value
@@ -204,11 +205,12 @@ func (c *Checker) checkExternalResponseFields(rel, opID string, op map[string]an
 func (c *Checker) checkExternalWireFields(rel, opID, where string, fields []any) map[string]externalProtocolField {
 	out := map[string]externalProtocolField{}
 	seen := map[string]string{}
+	defaultRequired := c.metaFieldBoolDefault("biz.protocols.external", "required", true)
 	for i, raw := range fields {
 		field, _ := asMap(raw)
 		wireName, _ := field["name"].(string)
 		typ, _ := field["type"].(string)
-		required := true
+		required := defaultRequired
 		if rawRequired, present := field["required"]; present {
 			if value, ok := rawRequired.(bool); ok {
 				required = value

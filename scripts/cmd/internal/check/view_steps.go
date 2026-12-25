@@ -139,7 +139,7 @@ func (c *Checker) checkViewOperationCall(fd *viewContainerDoc, action map[string
 	params := viewParamList(op, "params")
 	for _, raw := range params {
 		p, _ := asMap(raw)
-		if !viewParamRequired(p) || stringValue(p["id"]) == "access_token" {
+		if !viewParamRequired(p) || isPlugAuthInjectedParam(stringValue(p["id"])) {
 			continue
 		}
 		if !containsString(step.InputIDs, stringValue(p["id"])) {
@@ -167,7 +167,7 @@ func (c *Checker) checkViewOperationCall(fd *viewContainerDoc, action map[string
 			}
 			src := viewFieldByName(actionParams, root)
 			if src == nil {
-				if root != "access_token" {
+				if !isPlugAuthInjectedParam(root) {
 					c.rulef("page-action-steps", "%s: input %s references unknown action param %s", where, id, root)
 				}
 				continue
@@ -180,7 +180,7 @@ func (c *Checker) checkViewOperationCall(fd *viewContainerDoc, action map[string
 				if i := strings.IndexAny(root, ".["); i >= 0 {
 					root = root[:i]
 				}
-				if root == "access_token" {
+				if isPlugAuthInjectedParam(root) {
 					continue
 				}
 			}
@@ -310,7 +310,7 @@ func (c *Checker) checkViewContainerActionCall(fd *viewContainerDoc, action map[
 	targetParams := viewParamList(targetDoc, "params")
 	for _, rawParam := range targetParams {
 		param, _ := asMap(rawParam)
-		if !viewParamRequired(param) || stringValue(param["id"]) == "access_token" {
+		if !viewParamRequired(param) || isPlugAuthInjectedParam(stringValue(param["id"])) {
 			continue
 		}
 		if !containsString(step.InputIDs, stringValue(param["id"])) {

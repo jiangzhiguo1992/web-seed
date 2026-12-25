@@ -105,6 +105,12 @@ func (c *Checker) checkAccess() {
 	recordFields := c.parseAccessRecords(rel, recordsRoot)
 	rawRecordFields, _ := asMap(recordsRoot["fields"])
 	audits := c.checkAccessAudits(rel, doc, queueIDs, queuePayloads, topics, protocolOps, tables, rawRecordFields)
+	c.auditQueueIDs = map[string]bool{}
+	for _, audit := range audits {
+		if audit.backend {
+			c.auditQueueIDs[audit.event] = true
+		}
+	}
 	c.checkAccessAuditStorage(rel, recordsRoot, audits, tables)
 	c.checkAccessStorageColumns(rel, recordsRoot, recordFields, tableColumns)
 	c.checkAccessRecords(rel, recordFields)

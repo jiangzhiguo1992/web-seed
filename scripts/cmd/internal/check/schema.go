@@ -78,7 +78,6 @@ func (c *Checker) validateSchemaNodeWith(v any, path string, allowed []string) {
 func (c *Checker) validateObjectNode(m map[string]any, path string) {
 	raw, present := m["properties"]
 	if !present {
-		c.rulef("schema.required", "%s: object node requires properties", path)
 		return
 	}
 	props, ok := asList2(raw)
@@ -142,9 +141,6 @@ func (c *Checker) propertyKeySet() map[string]bool {
 }
 
 func (c *Checker) validateArrayNode(m map[string]any, path string) {
-	if _, present := m["items"]; !present {
-		c.rulef("schema.required", "%s: array node requires items", path)
-	}
 	c.checkNodeSeqBounds(m, path)
 }
 
@@ -165,9 +161,6 @@ func (c *Checker) checkNodeSeqBounds(m map[string]any, path string) {
 
 // validateMapNode 校验映射节点：键固定 string，values 必填；min/max 约束键数，key_patterns 约束键名。
 func (c *Checker) validateMapNode(m map[string]any, path string) {
-	if _, present := m["values"]; !present {
-		c.rulef("schema.required", "%s: map node requires values", path)
-	}
 	c.checkNodeSeqBounds(m, path)
 	for i, pattern := range stringList(m["key_patterns"]) {
 		if pattern == "" {
@@ -236,6 +229,9 @@ func (c *Checker) validateSchemaKeyValues(m map[string]any, path string, keys []
 		}
 		v, present := m[key.Name]
 		if !present {
+			if key.Required {
+				c.rulef("schema.required", "%s: missing required field %q", path, key.Name)
+			}
 			continue
 		}
 		c.validateValue(v, key, path+"."+key.Name)

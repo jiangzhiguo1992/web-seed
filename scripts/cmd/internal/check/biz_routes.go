@@ -11,6 +11,15 @@ import (
 // plugAuthInjectedParams 是 authentication 中间件注入的 service 参数；由平台基线固定。
 var plugAuthInjectedParams = []string{"accountID", "accessToken"}
 
+func isPlugAuthInjectedParam(name string) bool {
+	for _, injected := range plugAuthInjectedParams {
+		if name == injected {
+			return true
+		}
+	}
+	return false
+}
+
 // httpRoutePolicy 是一个 client/version/business path/method 的认证与权限策略。
 // permissions 是 HTTP 入口的权限要求，与 plug.rbac.requirements.protocols 双向对账。
 type httpRoutePolicy struct {

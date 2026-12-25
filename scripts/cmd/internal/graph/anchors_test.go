@@ -469,7 +469,7 @@ queues:
     summary: "x"
     kind: event
     payload: [ { id: id, type: _types.customs.Id, required: true, description: "消息 ID" }, { id: value, type: _types.basics.integer, required: true, description: "x" } ]
-    emitted_by: []
+    emitted_by: [ plug.protocol.http.middleware.notreal ]
     consumers:
       - id: consume
         summary: "x"
@@ -557,6 +557,9 @@ queues:
 		if !strings.Contains(string(queues), want) {
 			t.Fatalf("queues missing %q:\n%s", want, queues)
 		}
+	}
+	if strings.Contains(string(queues), "middleware.notreal") {
+		t.Fatalf("graph absorbed forged platform emitter instead of removing it:\n%s", queues)
 	}
 }
 

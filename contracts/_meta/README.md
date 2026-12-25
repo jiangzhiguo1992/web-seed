@@ -80,7 +80,7 @@
 
 - `supported_tables`、`supported_caches`、`supported_objects` 分别是权威表、缓存、对象存储引擎集合；`supported_objects` 不得与 `supported_tables`/`supported_caches` 相交，每个对象存储引擎必须在 `plug.versions.third_parties` 中有同 id 条目。不再保留已废弃的拓扑排除列表。
 - `id_generations` 是 ID 生成方式枚举，声明在 `tables` 之前；只定义枚举，不定义生成器实现契约。当前包含 `auto_increment`、`database_sequence`、`snowflake`、`sonyflake`、`segment`、`redis_increment`、`uuid_v4`、`uuid_v7`、`ulid`、`ksuid`、`xid`、`nanoid`、`objectid`、`cuid2`。
-- `tables.<engine>.<database>` 是 `表 ID -> 条目` 的 map（引擎 → 物理数据库 → 表 ID，当前 `postgres.webseed`）；表 ID 是库内寻址键，条目内的 `table` 指向 `data.tables.<table>`，同一逻辑表在全部引擎/数据库内只能登记一次。普通条目写 `table` / `id_generation` / `description` / `retention_age_by` / 可选 `retention`；`retention_age_by` 必填、默认 `created_at`，取值是当前表列 id，保留时长使用 `retention_unit` / `retention_ttl`。归档条目必须写 `retention_age_by`（源表列 id），`age_by` 默认 `created_at`、取值是源表列 id 而非固定枚举；普通条目的 `id_generation` 必填、默认 `auto_increment`，且必须取自 `id_generations`（普通条目仍须显式声明）；归档条目的 key 是归档表名（如 `token_archive`），只写 `archive_of` 指向源表，不写 `table` 与 `id_generation`（`table` 与 `archive_of` 二选一）。
+- `tables.<engine>.<database>` 是 `表 ID -> 条目` 的 map（引擎 → 物理数据库 → 表 ID，当前 `postgres.webseed`）；表 ID 是库内寻址键，条目内的 `table` 指向 `data.tables.<table>`，同一逻辑表在全部引擎/数据库内只能登记一次。普通条目写 `table` / `id_generation` / `description` / `retention_age_by` / 可选 `retention`；`retention_age_by` 必填、默认 `created_at`，取值是当前表列 id，保留时长使用 `retention_unit` / `retention_ttl`。归档条目在 `archive_of` 存在时必须写 `promotable`、`retention_age_by`（源表列 id），`age_by` 默认 `created_at`、取值是源表列 id 而非固定枚举；普通条目的 `id_generation` 由 `required_when: { field: table }` 条件必填、默认 `auto_increment`，且必须取自 `id_generations`；归档条目的 key 是归档表名（如 `token_archive`），只写 `archive_of` 指向源表，不写 `table` 与 `id_generation`（`table` 与 `archive_of` 二选一）。
 - `caches.<engine>` 是 `缓存 key -> 条目` 的 map；key 同时是 Redis 前缀（如 `web-seed-token`），条目内不再写 `id` / `prefix`，只写 `cache_of` / `key` / `retention` / `unit` / `ttl`。
 - `supported_objects` 是对象存储引擎集合，默认集成华为云 OBS（`huawei_obs`）；每个引擎必须在 `plug.versions.third_parties` 中有同 id 条目，且与 `supported_tables`/`supported_caches` 不相交。
 - `objects.<engine>.<bucket>.<object>` 是对象存储契约条目（引擎 → bucket → 对象契约 ID，当前 `huawei_obs.webseed.attachment` 与 `huawei_obs.webseed-staging.attachment`）：bucket 名必须 3-63 位小写字母/数字/./-；对象契约 ID 是桶内寻址键并同时是对象 key 前缀（不再单独写 `key_prefix`）。`table` 绑定权威元数据表（当前 `data.tables.attachment`），所有对象类别共用与 attachment 一致的固定元数据列映射：`object_key`（key，string）、`original_name`（文件名，string）、`content_type`（MIME，string）、`size_bytes`（字节数，integer）、`sha256`（摘要，string）、`visibility`（访问级别，integer）；这些列必须属于该表，不在 bucket 条目重复声明。通用对象存储策略字段包括必填 `max_bytes`（>=1）与 `allowed_types`（非空、去重、小写 MIME type/subtype 或通配），以及 `storage_class`、`encryption`、可选 `url_ttl_min`（预签名 URL 有效期上限，分钟；省略表示不设上限）与 `obj_expire_days`（对象过期天数；省略表示不设过期限制）。SHA-256 摘要算法与分片上传策略由实现统一固定，不按 bucket 声明；对象条目只定义契约，不存字节、URL、桶凭据或真实 ACL；端点/凭据仍由 `plug.env.backend[].object_storage_*` 按环境注入。`make gen-db` 不生成对象存储 DDL 或配置。
@@ -182,12 +182,11 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | 命令 | 作用 |
 |---|---|
 | `make contract-new type=<type> name=<name> [module=...] [table=...] [service=...]` | 按 `_meta/<type>.yaml` 渲染最小骨架；`contract-new` 不支持的类型需手写 |
-| `make gen-graph` | 写回 table/entity/query 反向索引、`service.used_by`、`constraints[].used_by`、`validation[].used_by`、`indexes[].used_by`、`enums[].used_by`、`view.flows.rules[].used_by`（仅 flow step 引用）与 `biz.services.rules[].used_by`（仅 service step 引用）、service step 的 `errors`（错误闭包及 sources）、`biz.protocols.http.paths.*.used_by` 与 `mount.flows`、biz.services.mount（handlers 为 `{service,protocol}` 配对）、生命周期 `states.values`/`subjects`/动作与 `gates[].implemented_by`、queues/crons 锚点、`errors[].used_by`、`permissions[].used_count`、access records.tables.used_by 等；具体清单以各 `_meta` 字段的 `generated: true` 描述为准 |
+| `make gen-graph` | 写回 table/entity/query 反向索引、`service.used_by`、`constraints[].used_by`、`validation[].used_by`、`indexes[].used_by`、`enums[].used_by`（entity/query/service step/HTTP 与外部协议 operation/flow step/三类容器 action step/topic payload）、`view.flows.rules[].used_by`（仅 flow step 引用）与 `biz.services.rules[].used_by`（仅 service step 引用）、service step 的 `errors`（错误闭包及 sources）、`biz.protocols.http.paths.*.used_by` 与 `mount.flows`、biz.services.mount（handlers 为 `{service,protocol}` 配对）、生命周期 `states.values`/`subjects`/动作与 `gates[].implemented_by`、queues/crons 锚点、`errors[].used_by`、`permissions[].used_count`、access records.tables.used_by 等；具体清单以各 `_meta` 字段的 `generated: true` 描述为准 |
 | `make gen-graph-check` | 只校验生成字段是否最新 |
 | `make contract-check` | 结构 / ID / 约束 / 索引 / 引用 / owner / 数据流 / 类型级规则 / service.used_by 与 gates[].implemented_by 对账 / 样式（基础值 / 语义颜色 / 品牌配色 / 属性词汇 / 引用 / 主题 / 配方 / 覆盖率 / 对比度） |
 | `make audit-types` | 审计全部契约 `type` 键：`_types.*` / 外部引用 / 显式例外，输出计数并以非零退出码报告裸类型 |
 | `make audit-meta-text` | 审计 `_meta` 规则文本中的字段路径与已移除词汇；只做提示，不进入 CI 闸门 |
-| `make check-index` | 校验 index 全类型登记及组件/targets ID 一致 |
 | `make gen-model` | 生成 Go 模型（`apps/api/internal/generated/model`）与 TS 模型（`apps/web/packages/api-client/src/generated/model.ts`） |
 | `make gen` | 生成 DDL / Go/TS 模型 / 错误文档 / 样式 |
 | `make gen-check` | 校验入库生成物最新 |
@@ -197,7 +196,7 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 | `make gen-styles-check` | 校验样式生成物是否最新（CI `gen-check` 的一环） |
 | `make gen-widgets` / `make gen-widgets-check` | `_widgets` 结构性轴 → 固定组件（Flex/Button/Table/Drawer） |
 
-`contract-check` 已接入 `lefthook` pre-commit（`contracts/**/*.yaml`）与 CI；CI 额外运行 `make audit-types` 输出类型词汇报告。
+`contract-check` 已接入 `lefthook` pre-commit（`contracts/**/*.yaml`）与 CI；CI 只运行 `make gen-check`（已含契约校验、规则映射和生成物检查），不再重复运行 `audit-types` / `versions-report` / `check-index`。
 
 `contracts/` 下所有 YAML 一律按 `type` 只承载数据类型校验，没有可配置例外；投影物不进入 `contracts/`。
 
@@ -209,15 +208,15 @@ schema 节点只描述值域：`object`（`kind: _types.schemas.object` + `prope
 - `_meta` 的 `pattern` / `key_patterns` 必须能编译且整体锚定（`^...$`），在加载期直接失败，避免退化为子串匹配；实例 schema 的 `key_patterns` 同样要求锚定。
 - 字段规范里的 `enum` / `const` / `default` / `examples` 值必须与字段类型兼容，并满足该字段的 `pattern` / `min_len` / `max_len` / `min` / `max`；`unique_key` 必须指向 string 字段，适用于对象 list/set/array 以及值为此类集合的 map（如 `map<K,list<object>>`）；`unique` 只用于集合。**任何 `item_fields`（含 `node_ref` 解析后的字段）声明 `id` 的集合必须写 `unique_key: id`**，缺失会被元契约校验拒绝。
 - 嵌套键与类型严格配套：`_types.structures.object` 用 `fields` 或 `node_ref`，不得用 `item_fields`；`item_fields` / `node_ref` 只用于元素或值为 object 的 list/set/array/map；标量字段声明 `item_fields` / `node_ref` 直接报错。
-- `default` 对可选字段是语义默认值；对 `required: true` 字段是 `contract-new` 的骨架值（checker 仍要求实例显式声明，不会用 default 补值）。
-- 枚举兼容：`id` / `value` / `code` 只能追加，不得删除或改名；`make contract-compat` 默认对比 `HEAD^1`，pre-commit 用 `make contract-compat-staged` 对比 index，CI 在完整历史 checkout 上执行。
-- 实例结构由 `fields` / `item_fields` 的 `required` / `type` / `enum` / `pattern` / `unique` /
+- `default` 对可选字段是语义默认值；对 `required: true` 字段是 `contract-new` 的骨架值（checker 仍要求实例显式声明，不会用 default 补值）。`required_when: { field: <同对象兄弟键> }` 表达互斥分支的条件必填，兄弟键值非 null 时触发 `schema.required`。
+- 枚举兼容（仅 `contracts/data/enums/*.yaml`）：`value` 与 `code` 语义必须保留，不得删除或改 code；允许枚举/值的大小写与下划线/连字符归一命名迁移，以及旧枚举的 value+code 全部保留到新枚举中的拆分/改名。`make contract-compat` 默认对比 `HEAD^1`，pre-commit 用 `make contract-compat-staged` 对比 index，CI 在完整历史 checkout 上执行。
+- 实例结构由 `fields` / `item_fields` 的 `required` / `required_when` / `type` / `enum` / `pattern` / `unique` /
   `unique_key` / `min` / `max` / `min_items` / `min_len` / `max_len` / `len` / `const` / `types` / `key_patterns` 校验；`data.enums` 的 `values` 至少一个枚举值；
   `_meta` 不再支持放宽字段值域的软标记。
 - `data.entities.fields.export` 必须显式声明：`export: true` 要求字段 id 以大写字母开头并进入 JSON/API 投影；`export: false` 要求字段 id 以小写字母开头、禁止声明 `json_name` 且不进入对外 JSON 投影。`fields.source.description`、`validation.description`、`biz.services.steps.when[].description` 与 `view.flows.operations[].steps.when[].description` 均为软约束相关性描述，不是可执行表达式。状态枚举字段的 type 指向对应枚举，生命周期 `subjects` 由 type 等于该枚举的实体字段生成并双向对账。
 - `data.tables.indexes[].on_violation` 是单个可选错误码字符串（非列表），无冲突语义时省略；`data.queries` 的 `params[].description` 与 `returns[].description` 必填；`queries[].archive` 是自动生成的归档 ID 字符串列表，`archive`/`caches` 仅在适用时展示，`index_ref[].columns` 与表索引 columns 精确对账；`queries[].tables` 条目与 `index_ref` 均可用块式或 flow 排版，生成字段漂移时由 `gen-graph` 规范化写回并保留手写字段；`crud.services` 与 `queries[].used_by` 聚合双向对账。
 - 字段顺序以模板为准（`checkFieldOrder`）；新增字段只改 `_meta` 模板。
-- `contracts/**/*.yaml` 的文案字段必须有双引号（`schema.quote`）；`plug.versions` 条目保持单行 flow mapping 展示，条目内的 `description`、`source` 与 `forbidden[].reason` 必须双引号，`manifests` 列表项必须无引号；其余普通值保持无引号（YAML 语法或类型必需时保留双引号，例如 `forbidden.name` 以 `@` 开头、`toolchains[node].version` 的 `"26"`、`services[].version` 的 `"17"`、`tools[].version` 的 `"24.0"`）；其他契约的文案字段仍须双引号；同一对象不得重复键。
+- 排版不是契约硬约束：已入库 YAML 不强制双引号或 flow/block；`contract-new` 骨架仍按现有风格输出双引号文案。同一对象不得重复键（`schema.duplicate-key`）。`contracts/**/*.yaml` 文件头注释必须恰好一行，并由工具测试守护。
 - `contracts/` 下所有 YAML（含 `_meta` 字段规范）的 `type` 值必须是 `_types.basics.*` / `_types.structures.*` 或已声明外部引用（`data.enums.*` / `data.entities.*` / `biz.services.*.schemas.*` / `data.tables.*.columns.*` / `context.Context` / `error` / `time.*`，其中 `context.Context` 与 `error` 只能裸值、不得指针或列表包装）；`_types.schemas.*` 只允许出现在字段规范的 `types` 节点种类列表里，不得作为 `type` 值。多变体 basics 族必须带具体 variant（缺 variant 报 `schema.type-concrete`）；单变体族必须裸写（带冗余 variant 也报 `schema.type-concrete`）；裸类型名报 `schema.type-vocabulary`，由 checker 扫描 `contracts/` 下全部 YAML；同一文件/路径已有更精确的领域错误时不重复报。`_meta` 顶层用 `id: meta.<type>`。
 - 类型级 `rules` 的每条必须有 `implemented_by`，包含自身 ID，且每个 ID 都是 checker 实际输出的
   `[rule-id]`；反向检查所有非 `schema.*` 输出都必须被某条规则声明。

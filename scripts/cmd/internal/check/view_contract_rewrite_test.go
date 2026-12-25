@@ -970,6 +970,32 @@ func TestViewViewInputSourceSupportsIframeContainerSources(t *testing.T) {
 	}
 }
 
+func TestViewNonCallStepRejectsErrors(t *testing.T) {
+	fd := &viewContainerDoc{
+		ID: "view.pages.x", Rel: "contracts/view/pages/x.yaml",
+		OwnerClient: "plug.registry.clients.admin",
+		Actions: map[string]any{
+			"show": map[string]any{
+				"params": []any{}, "returns": []any{},
+				"steps": []any{map[string]any{
+					"id": "show", "kind": "views", "summary": "x",
+					"input": []any{}, "output": []any{}, "goto": "$end",
+					"rules": []any{"view.flows.x.rules.r1"},
+					"errors": []any{map[string]any{
+						"error": "plug.errors.base.errors.CommonInternal", "sources": []any{"self"},
+					}},
+					"views": map[string]any{"kind": "refresh", "target": "ui.body.x"},
+				}},
+			},
+		},
+	}
+	c := &Checker{}
+	c.checkViewActions(fd)
+	if got := strings.Join(c.errs, "\n"); !hasRule(c.errs, "page-lifecycle") || !strings.Contains(got, "kind=views step must not declare errors") {
+		t.Fatalf("non-call page step errors accepted: %v", c.errs)
+	}
+}
+
 func TestAttachmentGuideCloseButtonIsStandaloneOnly(t *testing.T) {
 	t.Parallel()
 	c := &Checker{root: repoRoot(t)}

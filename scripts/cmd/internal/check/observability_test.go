@@ -49,6 +49,23 @@ func TestLogFieldGroupsValid(t *testing.T) {
 	}
 }
 
+func TestLogFieldEnumsMustMatchSourceTemplates(t *testing.T) {
+	c := &Checker{root: repoRoot(t)}
+	c.checkLogFieldEnums("contracts/plug/logs.yaml", map[string][]string{
+		"actionStepKind": {"actions", "broadcasts", "operations", "perm", "providers", "views", "when"},
+	})
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[log-field-groups]") || !strings.Contains(got, "actionStepKind") {
+		t.Fatalf("stale log field enum accepted: %v", c.errs)
+	}
+	c.errs = nil
+	c.checkLogFieldEnums("contracts/plug/logs.yaml", map[string][]string{
+		"actionStepKind": {"actions", "broadcasts", "operations", "providers", "views", "when"},
+	})
+	if len(c.errs) != 0 {
+		t.Fatalf("current log field enum rejected: %v", c.errs)
+	}
+}
+
 func TestLogFieldGroupsRequireAllLayers(t *testing.T) {
 	missing := strings.Replace(validLogFieldGroupsDoc, "  flows:\n    - { id: flow, type: _types.basics.string, pii: false }\n", "", 1)
 	missingErrs := checkLogFieldGroups(t, missing)

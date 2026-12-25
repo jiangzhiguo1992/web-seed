@@ -25,7 +25,7 @@ import (
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	typ := flag.String("type", "", "contract type: data.tables | data.enums | data.entities | data.queries | biz.services | biz.lifecycles | biz.queues | biz.routes | plug.inits | view.flows | view.pages | biz.protocols.http")
+	typ := flag.String("type", "", "contract type: data.tables | data.enums | data.entities | data.queries | biz.services | biz.lifecycles | biz.queues | biz.routes | plug.inits | plug.configs | view.flows | view.pages | biz.protocols.http")
 	name := flag.String("name", "", "snake_case name")
 	module := flag.String("module", "", "owner_module / query module (default: name)")
 	table := flag.String("table", "", "table stem (default: name)")
@@ -39,7 +39,7 @@ func main() {
 	flag.Parse()
 
 	if *typ == "" || *name == "" {
-		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|biz.services|biz.lifecycles|biz.queues|biz.routes|plug.inits|view.flows|view.pages|biz.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <biz.services.*.*>] [-path <business>] [-http-method get] [-preset empty]")
+		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|biz.services|biz.lifecycles|biz.queues|biz.routes|plug.inits|plug.configs|view.flows|view.pages|biz.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <biz.services.*.*>] [-path <business>] [-http-method get] [-preset empty]")
 		os.Exit(2)
 	}
 	if *module == "" {

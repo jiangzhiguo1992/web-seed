@@ -6,10 +6,8 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 
-	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
@@ -908,105 +906,4 @@ func flowOperationOwner(id string) string {
 		return id[:idx]
 	}
 	return ""
-}
-
-func (c *Checker) checkFlowOperationErrors(where, flowID, operationID string, steps []flowStep, closure map[string]bool, operationProtocol string) {
-	_ = closure
-	for _, step := range steps {
-		if step.Kind == "when" {
-			continue
-		}
-		for _, err := range step.Errors {
-			if err.Code == "" {
-				c.rulef("flow-step-errors", "%s.steps.%s: error is required", where, step.ID)
-				continue
-			}
-			if len(err.Sources) == 0 {
-				c.rulef("flow-step-errors", "%s.steps.%s: error %s requires non-empty source list", where, step.ID, err.Code)
-				continue
-			}
-			if c.errorIsBackend(err.Code) {
-				c.rulef("error-kind", "%s.steps.%s: backend error %s must not be returned by a flow", where, step.ID, err.Code)
-			} else if c.errorIsFrontend(err.Code) {
-				if step.Kind != "frontend" {
-					c.rulef("error-kind", "%s.steps.%s: frontend error %s must not be returned by a backend flow step", where, step.ID, err.Code)
-				}
-			} else if !c.errorCodeDeclared(err.Code) {
-				c.rulef("flow-step-errors", "%s.steps.%s: unknown error %s", where, step.ID, err.Code)
-			}
-			proto := step.Protocol
-			if proto == "" {
-				proto = operationProtocol
-			}
-			for _, source := range err.Sources {
-				switch {
-				case source == "self":
-					if step.Kind != "frontend" {
-						c.rulef("flow-step-errors", "%s.steps.%s: backend error %s must use a protocol response source", where, step.ID, err.Code)
-					}
-				case strings.HasPrefix(source, "biz.protocols."):
-					opID, status, ok := contractid.SplitProtocolResponseID(source)
-					if !ok {
-						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s must end with .response.<status>", where, step.ID, err.Code, source)
-						continue
-					}
-					info, exists := c.httpOps[opID]
-					if !exists {
-						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s is not a known operation", where, step.ID, err.Code, opID)
-						continue
-					}
-					if proto == "" || proto == "\x00multi" || opID != proto {
-						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s must be the operation protocol %s", where, step.ID, err.Code, opID, proto)
-						continue
-					}
-					n, convErr := strconv.Atoi(status)
-					if convErr != nil {
-						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s has invalid response status", where, step.ID, err.Code, source)
-						continue
-					}
-					baseline := strings.HasPrefix(err.Code, "plug.errors.base.errors.Common")
-					if !info.Statuses[n] && (!baseline || c.errorStatus[errorCodeName(err.Code)] != n) {
-						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s has unknown response status", where, step.ID, err.Code, source)
-						continue
-					}
-					if !baseline && !info.StatusErrors[n][err.Code] {
-						c.rulef("flow-step-errors", "%s.steps.%s: error %s is not declared in response %s", where, step.ID, err.Code, source)
-					}
-					if step.Kind == "frontend" {
-						c.rulef("flow-step-errors", "%s.steps.%s: frontend error %s must not use protocol response source", where, step.ID, err.Code)
-					}
-				case strings.HasPrefix(source, "view.flows."):
-					if _, _, _, ok := contractid.SplitFlowStepID(source); !ok {
-						found := false
-						for _, rule := range step.Rules {
-							if rule == source {
-								found = true
-							}
-						}
-						if !found || step.Kind != "frontend" {
-							c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s must be a flow step ID or this step rule", where, step.ID, err.Code, source)
-						}
-						continue
-					}
-					if step.Kind != "frontend" || step.Operation == "" {
-						c.rulef("flow-step-errors", "%s.steps.%s: error %s flow source is only allowed on frontend operation calls", where, step.ID, err.Code)
-					}
-				default:
-					if step.Kind == "frontend" {
-						found := false
-						for _, rule := range step.Rules {
-							if rule == source {
-								found = true
-							}
-						}
-						if !found {
-							c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s is not self, a step rule, or a flow step", where, step.ID, err.Code, source)
-						}
-					} else {
-						c.rulef("flow-step-errors", "%s.steps.%s: error %s source %s must be a protocol response", where, step.ID, err.Code, source)
-					}
-				}
-			}
-		}
-	}
 }

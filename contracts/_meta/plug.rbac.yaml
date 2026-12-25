@@ -1,4 +1,4 @@
-# RBAC 权限点目录与权限要求索引：权限点在最底层声明，三类载体（flow step / HTTP route policy / service step）各自声明 permissions，本契约以 requirements.flows/protocols/services 三组做双向索引。
+# RBAC 权限点目录与三类载体的权限要求索引。
 
 id: meta.plug.rbac
 title: "RBAC 权限点目录与权限要求索引"

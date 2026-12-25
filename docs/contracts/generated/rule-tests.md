@@ -282,7 +282,7 @@
 | plug.inits | inits-refs | inits-refs | 3 | 0 |
 | plug.inits | inits-client | inits-client | 2 | 0 |
 | plug.inits | inits-params | inits-params | 7 | 1 |
-| plug.logs | log-field-groups | log-field-groups | 1 | 0 |
+| plug.logs | log-field-groups | log-field-groups | 2 | 0 |
 | plug.protocol.http.request | http-headers | http-headers, http-shape, routes-auth-header | 9 | 2 |
 | plug.protocol.http.response | http-response-statuses | http-response-statuses | 1 | 0 |
 | plug.protocol.http.response | http-error-codes | http-error-codes | 1 | 1 |

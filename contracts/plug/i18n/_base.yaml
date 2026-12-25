@@ -8,11 +8,7 @@ do_not:
   - "locale 只在此登记；页面不得硬编码语言分支"
   - "formats 只声明展示格式；不承载业务默认值"
   - "调用方只能选择 formats 注册的格式 ID（写作 formats.<id>）；不得在代码里写日期/数字 pattern"
-  - "params[].kind 与 formats[].kind 使用同一枚举"
-  - "formats[].used_by 与 strings.params.format 双向对账；未引用格式不得登记"
   - "strings 只放所有模块共享的通用文案；模块文案归对应模块文件"
-  - "string 引用遵循单 owner_module 约束：业务模块只能引用本模块或 base/system 文案；base/system 文案可被任意模块引用；plug.errors 与 biz.protocols.http.response.msg 引用同样受此约束"
-  - "strings[].used_by 由 gen-i18n-usage 写入；禁止手改"
 
 default_locale: zh-CN
 

@@ -1,3 +1,5 @@
+# 当前账号页。
+
 id: view.pages.current_account
 summary: "当前账号页"
 owner_client: plug.registry.clients.admin

@@ -1,4 +1,4 @@
-# 入口访问策略：limits 声明协议入口限流，auths 声明强制用户认证的协议范围，audits 绑定触发步骤、落表与记录规则，records.fields 声明记录字段约束、records.tables 声明落表清单。
+# 入口访问策略：限流、用户认证与审计绑定。
 
 id: meta.plug.access
 title: "入口访问与审计策略"

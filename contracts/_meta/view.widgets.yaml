@@ -1,4 +1,4 @@
-# 全局 widget 页面使用注册；widget 定义在 _meta/_widgets.yaml，本文件只记录 pages。
+# 全局 widget 使用注册（页面/内联视图/弹框）；widget 定义在 _meta/_widgets.yaml。
 
 id: meta.view.widgets
 title: "页面 widget 使用注册"

@@ -1,4 +1,4 @@
-# 前端 widget 契约：一级分组 page/layout/navigation/input/display/feedback/action；页面只选 widget 与 variant。
+# 前端 widget 契约：一级分组、结构轴与渲染配方；页面只选 widget 与 variant。
 
 id: meta.widgets
 styles: contracts/_meta/_styles.yaml
@@ -1765,7 +1765,7 @@ display:
     props:
       $description: "table 的实例属性白名单；页面只能使用这里声明的属性。"
       source: { kind: source, required: true, description: "表格数据来源" }
-      fields: { kind: field_list, required: true, description: "表格列字段；顺序由页面声明，集合必须与页面 props.fields 对应" }
+      fields: { kind: field_list, required: true, description: "表格列字段；顺序由页面声明，集合必须与页面 bind 所绑定来源的 schema 字段集合一致" }
       density: { kind: string, required: false, description: "表格密度" }
       caption: { kind: string, required: false, description: "表格标题" }
       empty_text: { kind: string, required: false, description: "空态文案" }
@@ -1868,7 +1868,7 @@ display:
     props:
       $description: "timeline 的实例属性白名单；页面只能使用这里声明的属性。"
       source: { kind: source, required: true, description: "时间线数据来源" }
-      fields: { kind: field_list, required: true, description: "时间线字段；第一个字段作为主文案；集合必须与页面 props.fields 对应" }
+      fields: { kind: field_list, required: true, description: "时间线字段；第一个字段作为主文案；集合必须与页面 bind 所绑定来源的 schema 字段集合一致" }
     base:
       $description: "timeline 配方的基础属性；所有变体共享。"
       display: block
@@ -1901,7 +1901,7 @@ display:
     props:
       $description: "detail 的实例属性白名单；页面只能使用这里声明的属性。"
       source: { kind: source, required: true, description: "详情数据来源" }
-      fields: { kind: field_list, required: true, description: "详情字段；集合必须与页面 props.fields 对应" }
+      fields: { kind: field_list, required: true, description: "详情字段；集合必须与页面 bind 所绑定来源的 schema 字段集合一致" }
     base:
       $description: "detail 配方的基础属性；所有变体共享。"
       display: grid

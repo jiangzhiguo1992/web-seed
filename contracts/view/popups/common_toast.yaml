@@ -1,3 +1,5 @@
+# 通用轻提示。
+
 id: view.popups.common_toast
 summary: "通用轻提示"
 owner_client: plug.registry.clients.admin

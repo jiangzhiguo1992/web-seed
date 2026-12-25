@@ -286,7 +286,7 @@ func (c *Checker) checkFrontendOperationStep(where string, op *rawFlowOp, step f
 		}
 	}
 	for name, required := range callee.ParamRequired {
-		if !required || name == "access_token" {
+		if !required || isPlugAuthInjectedParam(name) {
 			continue
 		}
 		found := false

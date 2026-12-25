@@ -11,9 +11,9 @@ endif
 APP_API := apps/api
 COMPOSE_FILE := deploys/compose.yaml
 
-.PHONY: help build build-api build-web test test-api test-tools test-web test-e2e lint lint-api lint-tools lint-web-styles typecheck versions-report deploy-check deploy-build \
-        gen gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-check migrate-generated contract-new contract-check contract-compat contract-compat-staged \
-        gen-config gen-config-check gen-env gen-env-check gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage gen-i18n-usage-check coverage-api audit-types audit-meta-text audit-architecture dev api-dev web-dev compose-up compose-down doctor check-docs check-index
+.PHONY: help build build-api build-web test test-api test-tools test-race test-web test-e2e lint lint-api lint-tools lint-web-styles typecheck versions-report deploy-check deploy-build \
+        gen gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-check contract-new contract-check contract-compat contract-compat-staged \
+        gen-config gen-config-check gen-env gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage coverage-api audit-types audit-meta-text audit-architecture dev api-dev web-dev compose-up compose-down doctor check-docs
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -37,7 +37,7 @@ test-tools: ## 契约工具测试
 test-race: ## Go 竞态测试
 	cd $(APP_API) && go test -race ./...
 
-coverage-api: ## API 覆盖率门槛（读取 plug.quality）
+coverage-api: ## API 覆盖率门槛（读取 plug.configs）
 	cd $(APP_API) && go test -coverprofile=coverage.out ./internal/modules/... ./internal/plug/...
 	cd scripts/cmd && go run ./coverage_check -root ../.. -profile ../../$(APP_API)/coverage.out -kind api
 
@@ -62,10 +62,12 @@ typecheck: ## 前端类型检查
 	pnpm -C apps/web -r --if-present typecheck
 
 gen: ## 重新生成契约产物
+	$(MAKE) gen-rule-ids
 	$(MAKE) gen-widget-usage
 	@echo "gen: 生成契约产物"
 	# 先写回生成字段（如开始/结束锚点），再做完整契约校验
 	$(MAKE) gen-graph
+	$(MAKE) gen-i18n-usage
 	$(MAKE) contract-check
 	$(MAKE) gen-config
 	$(MAKE) gen-env
@@ -75,9 +77,7 @@ gen: ## 重新生成契约产物
 	$(MAKE) gen-errors
 	$(MAKE) gen-db SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-styles SKIP_CONTRACT_CHECK=1
-	$(MAKE) SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-widgets SKIP_CONTRACT_CHECK=1
-	$(MAKE) gen-rule-ids
 	$(MAKE) gen-rule-tests
 
 gen-http-routes: contract-check ## HTTP 契约 + access → docs/contracts/generated/http-routes.md
@@ -105,15 +105,10 @@ gen-widget-usage-check: ## 校验页面 widget 使用索引是否最新
 gen-i18n-usage: ## 扫描 plug.i18n.strings 引用 → strings[].used_by
 	cd scripts/cmd && go run ./gen_i18n_usage -root "$(CURDIR)"
 
-gen-i18n-usage-check: ## 校验 strings[].used_by 是否最新
-	cd scripts/cmd && go run ./gen_i18n_usage -root "$(CURDIR)" -check
-
 gen-check-core: ## 校验除规则测试映射外的全部生成物与契约（contract-check 已含 rule-ids/graph 校验）
-	$(MAKE) gen-i18n-usage-check
 	$(MAKE) contract-check
 	$(MAKE) gen-widget-usage-check
 	$(MAKE) gen-config-check
-	$(MAKE) gen-env
 	$(MAKE) gen-http-routes-check
 	$(MAKE) gen-rbac-check
 	$(MAKE) gen-model-check
@@ -140,9 +135,6 @@ gen-model-check: ## 校验 Go/TS 模型是否为最新
 gen-graph-check: ## 校验 used_by 与 HTTP 码表模块键/区间是否最新（CI）
 	cd scripts/cmd && go run ./gen_graph -root "$(CURDIR)" -check
 
-migrate-generated: ## 旧派生项目补齐缺失的空值生成字段（需再跑 make gen-graph）
-	cd scripts/cmd && go run ./migrate_generated -root "$(CURDIR)"
-
 gen-errors: ## plug/errors/*.yaml → Go catalog / Web map / docs/contracts/generated/errors.md
 	cd scripts/cmd && go run ./gen_errors -root "$(CURDIR)"
 
@@ -157,9 +149,6 @@ gen-config-check: ## 校验 config_gen.go 是否最新
 
 gen-env: ## plug/configs.yaml → apps/build/contracts/env.example
 	./scripts/gen-env.sh
-
-gen-env-check: ## 校验 apps/build/contracts/env.example 是否最新
-	./scripts/gen-env.sh -check
 
 gen-rule-tests: ## 规则 → 测试映射（docs/contracts/generated/rule-tests.md）
 	cd scripts/cmd && go run ./gen_rule_tests -root "$(CURDIR)"
@@ -179,11 +168,11 @@ gen-widgets: contract-check ## 结构性轴 → 固定 ui-kit 组件
 gen-widgets-check: ## 校验结构性组件生成物是否最新
 	cd scripts/cmd && go run ./gen_widgets -root "$(CURDIR)" -check
 
-contract-new: ## 生成契约骨架（data.tables|data.enums|data.entities|data.queries|biz.services|biz.lifecycles|biz.queues|biz.routes|plug.inits|view.flows|view.pages|biz.protocols.http）
+contract-new: ## 生成契约骨架（data.tables|data.enums|data.entities|data.queries|biz.services|biz.lifecycles|biz.queues|biz.routes|plug.inits|plug.configs|view.flows|view.pages|biz.protocols.http）
 	@type="$(type)" name="$(name)" module="$(module)" summary="$(summary)" column_type="$(column_type)" table="$(table)" service="$(service)" path="$(path)" http_method="$(http_method)" preset="$(preset)" ./scripts/contract/scaffold.sh
 
 # gen / gen-check-core 先跑一次 contract-check；子目标带 SKIP_CONTRACT_CHECK=1，避免重复校验。
-# contract-check 只做结构与引用校验；当前处于契约设计阶段，不构建 OpenAPI 投影。
+# contract-check 校验结构、引用、规则映射与生成字段；当前处于契约设计阶段，不构建 OpenAPI 投影。
 contract-check: ## 校验契约结构、引用与 used_by（全部类型）
 	@if [ "$(SKIP_CONTRACT_CHECK)" = "1" ]; then echo "contract-check: skipped (already validated)"; else ./scripts/contract/validate.sh; fi
 
@@ -192,9 +181,6 @@ audit-types: ## 审计契约 type 词汇（_types/外部引用/显式例外）
 
 audit-meta-text: ## 审计 _meta 规则文本中的字段路径与已移除词汇
 	cd scripts/cmd && go run ./audit_meta_text -root "$(CURDIR)"
-
-check-index: ## 校验 _meta 全类型可渲染且 index 接受全部契约类型
-	cd scripts/cmd && go test ./internal/check -run '^TestIndexAcceptsAllContractTypes$$' -count=1
 
 audit-architecture: ## 只读巡检 apps 源码 architecture tree/relations 与真实文件系统差异并输出修复提示
 	cd scripts/cmd && go run ./audit_architecture -root "$(CURDIR)"

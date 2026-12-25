@@ -1,3 +1,5 @@
+# 附件上传弹窗。
+
 id: view.pages.attachment_upload
 summary: "附件上传弹窗"
 owner_client: plug.registry.clients.admin

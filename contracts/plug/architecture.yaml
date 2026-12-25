@@ -1,5 +1,4 @@
-# 架构契约：apps 源码目录树由规则优先定义（地基性特殊节点显式、.gitkeep 忽略），
-# relations 是 apps 源码内文件映射，dependencies 是 apps 目录级单向依赖树；目录 props.derived 绑定契约集合。
+# 架构契约：apps 源码目录树、关系映射与目录级单向依赖。
 
 id: plug.architecture
 summary: "架构约束：apps 源码规则优先目录树（特殊节点显式、.gitkeep 忽略）、源码内级联映射与目录级单向依赖"
@@ -7,10 +6,6 @@ schema_version: 1
 stability: draft
 do_not:
   - "plug.architecture 只负责 apps 目录下的约束：tree、dependencies、relations 只允许 apps 路径，contracts、docs、scripts 等 apps 之外的内容一律不管"
-  - "tree 只定义地基性特殊节点；范式化文件/子目录写在所在目录的 file_naming/file_formats/dir_naming/dir_file_formats 规则中隐式覆盖，不得每次新增文件都改 tree，也不得为个别特殊文件放宽规则兼容所有；.gitkeep 不写入 tree、不参与任何校验"
-  - "fixed=true 的条目不可删除、改名或移动；apps 内 relations 的 primary 缺失时 mapped 必须同步清理或重新生成，mapped 缺失时必须按 primary 重建（通配模板按 {name} 捕获的文件名映射）"
-  - "依赖方向只能沿 dependencies 目录级树向祖先链单向依赖；只有 apps 内目录可作为依赖节点（可由 tree 或 dir_naming 规则隐式覆盖），未列出的依赖一律禁止；外部库由 plug.versions 对账，不在 architecture 中声明 imports/forbidden_imports"
-  - "public=false 的文件/目录不得被其允许访问范围之外的源码 import"
 
 tree:
   - id: apps

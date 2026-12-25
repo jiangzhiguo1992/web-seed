@@ -181,7 +181,7 @@ paths:
           service: biz.services.auth.services.BindPassword
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             body: { kind: json, type: biz.services.auth.schemas.BindPasswordInput, to: biz.services.auth.services.BindPassword.params.input }
@@ -214,7 +214,7 @@ paths:
           service: biz.services.auth.services.BindPhone
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             body: { kind: json, type: biz.services.auth.schemas.BindPhoneInput, to: biz.services.auth.services.BindPhone.params.input }
@@ -245,7 +245,7 @@ paths:
           service: biz.services.auth.services.BindEmail
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
               - { name: Content-Type, value: application/json, description: "请求体媒体类型" }
             body: { kind: json, type: biz.services.auth.schemas.BindEmailInput, to: biz.services.auth.services.BindEmail.params.input }
@@ -276,7 +276,7 @@ paths:
           service: biz.services.token.services.Verify
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
           response:
             200:

@@ -1,14 +1,10 @@
-# RBAC：权限点目录与权限要求索引。权限点是唯一授权词表；三类载体各自声明 permissions，
-# requirements 三组对全部载体做双向全量索引；具体角色由项目自己实现，不在本契约出现。
+# RBAC 权限点目录与三类载体的权限要求索引；角色由项目实现。
 
 id: plug.rbac
 summary: "RBAC 权限点目录与权限要求索引"
 schema_version: 1
 stability: draft
 do_not:
-  - "权限只在三类载体声明：biz.routes.http 的 route_policy.permissions、view.flows steps 的 permissions、biz.services 中声明 permissions 的任意 kind step；requirements 只做双向索引"
-  - "requirements 的 flows/protocols/services 与载体 permissions 必须完全一致；不得只改一侧"
-  - "permissions[].used_count 由 gen-graph 按 requirements 统计写回，禁止手改；修改 requirements 后必须运行 make gen-graph"
   - "permissions 是全部满足（AND）的权限点集合；禁止通配"
 
 permissions:

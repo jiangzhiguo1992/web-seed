@@ -240,21 +240,6 @@ func computeAnchors(root string, serviceTarget scanTarget) (*Anchors, error) {
 				}
 			}
 		}
-		// queues.emitted_by 允许任意 plug.protocol.http.* 声明；保留这些手写条目，不作为漂移删除。
-		if queueDoc, err := loadYAML(filepath.Join(root, "contracts/biz/queues.yaml")); err == nil {
-			for _, rawQueue := range asList(queueDoc["queues"]) {
-				queue, _ := asMap(rawQueue)
-				queueID := stringValue(queue["id"])
-				if queueID == "" {
-					continue
-				}
-				for _, emitter := range stringList(queue["emitted_by"]) {
-					if strings.HasPrefix(emitter, "plug.protocol.http.") {
-						a.addMessage(contractid.QueueID(queueID), emitter)
-					}
-				}
-			}
-		}
 	}
 	flowProtocolSteps := map[string][]string{}
 	if flowTarget, err := resolveTarget(root, "view.flows"); err == nil {

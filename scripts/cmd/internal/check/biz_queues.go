@@ -31,6 +31,14 @@ func (c *Checker) checkQueuesDoc(schema *Schema, serviceMeta map[string]serviceM
 		declaredEmitters := map[string]bool{}
 		for _, emitter := range stringList(item["emitted_by"]) {
 			if strings.HasPrefix(emitter, "plug.protocol.http.") {
+				if emitter != "plug.protocol.http.middleware.audits" {
+					c.rulef("queue-structure", "%s.%s: unknown platform emitter %s; only the declared audits middleware may emit a queue", rel, name, emitter)
+					continue
+				}
+				if !c.auditQueueIDs[full] {
+					c.rulef("queue-structure", "%s.%s: emitter %s requires plug.access.audits.backend[].event referencing this queue", rel, name, emitter)
+					continue
+				}
 				declaredEmitters[emitter] = true
 				continue
 			}
@@ -49,6 +57,9 @@ func (c *Checker) checkQueuesDoc(schema *Schema, serviceMeta map[string]serviceM
 					c.rulef("queue-structure", "%s.%s: emitted_by is missing %s", rel, name, stepID)
 				}
 			}
+		}
+		if c.auditQueueIDs[full] && !declaredEmitters["plug.protocol.http.middleware.audits"] {
+			c.rulef("queue-structure", "%s.%s: emitted_by is missing plug.protocol.http.middleware.audits required by plug.access.audits", rel, name)
 		}
 		consumers := asList(item["consumers"])
 		if kind == "command" && len(consumers) != 1 {

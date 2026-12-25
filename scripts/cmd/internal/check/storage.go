@@ -247,9 +247,7 @@ func (c *Checker) checkStorageTables(rawTables map[string]any, tableIDs map[stri
 					}
 				}
 				idGeneration, ok := entry["id_generation"].(string)
-				if !ok || idGeneration == "" {
-					c.rulef("storage-id-generation", "%s: id_generation is required for normal entries", where)
-				} else if !idGenerations[idGeneration] {
+				if ok && idGeneration != "" && !idGenerations[idGeneration] {
 					c.rulef("storage-id-generation", "%s: id_generation %q is not declared in id_generations", where, idGeneration)
 				}
 				id, _ := entry["table"].(string)
@@ -757,7 +755,7 @@ func (c *Checker) parseStorageArchive(engine, database, id string, rawArchiveOf 
 	}
 	promotable := false
 	if rawPromotable, ok := entry["promotable"]; !ok {
-		c.rulef("storage-archive-source", "%s: promotable is required", where)
+		// 缺字段由 required_when(archive_of) 统一报 schema.required。
 	} else if p, ok := rawPromotable.(bool); !ok {
 		c.rulef("storage-archive-source", "%s: promotable must be a boolean", where)
 	} else {

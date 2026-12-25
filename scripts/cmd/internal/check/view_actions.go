@@ -145,6 +145,9 @@ func (c *Checker) checkViewActions(fd *viewContainerDoc) {
 			if s.Kind != "operations" && s.Kind != "actions" && s.Kind != "broadcasts" && s.Kind != "providers" && s.Kind != "views" && s.Kind != "when" {
 				c.rulef("page-action-steps", "%s: unsupported step kind %q", where, s.Kind)
 			}
+			if s.Kind != "operations" && s.Kind != "actions" && len(s.Errors) > 0 {
+				c.rulef("page-lifecycle", "%s: kind=%s step must not declare errors", where, s.Kind)
+			}
 			if s.Kind == "operations" {
 				if s.Operation == "" {
 					c.rulef("page-action-steps", "%s: operations step requires operation", where)

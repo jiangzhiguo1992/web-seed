@@ -155,7 +155,7 @@ func TestSchemaMapNode(t *testing.T) {
 	}
 	c.errs = nil
 	c.validateSchemaNode(map[string]any{"kind": "_types.schemas.map"}, "payload")
-	if !strings.Contains(strings.Join(c.errs, "\n"), "map node requires values") {
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[schema.required]") || !strings.Contains(got, `"values"`) {
 		t.Fatalf("map node without values not rejected: %v", c.errs)
 	}
 

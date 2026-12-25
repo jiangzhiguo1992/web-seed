@@ -1,3 +1,5 @@
+# 附件详情页。
+
 id: view.pages.attachment_detail
 summary: "附件详情页"
 owner_client: plug.registry.clients.admin

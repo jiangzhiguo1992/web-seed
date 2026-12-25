@@ -1,15 +1,10 @@
-# 协议路由注册表：当前只有 http，按 client → version → 业务路径 → method 汇聚认证、权限与弃用策略；auth 是认证唯一来源，route_policy.permissions 是 HTTP 入口权限要求并只在 plug.rbac.requirements.protocols 双向索引；auth 由脚本与 biz.protocols.http 的 Authorization 请求头与 deprecated 双向对账。
+# 协议路由注册表：版本、认证、权限与弃用策略；与 protocol 契约双向对账。
 
 id: biz.routes
 summary: "协议路由注册表（当前 HTTP）"
 schema_version: 1
 stability: draft
-do_not:
-  - "路径、版本、认证与 route_policy.permissions 只在此声明；biz.protocols.http 不得声明 api_version 或 permissions"
-  - "route_policy.permissions 必须与 plug.rbac.requirements.protocols 对应条目双向完全一致；省略表示无权限要求"
-  - "permissions 非空时 auth 必须是 Bearer；公开路径也必须显式写 auth: None"
-  - "auth=Bearer 的 operation 必须在 request.headers 声明 Authorization；auth=None 的 operation 不得声明 Authorization"
-  - "deprecated 省略为 false；必须与 biz.protocols.http 对应 operation 的有效 deprecated 状态一致，不得只改一侧"
+do_not: []
 
 http:
   admin:

@@ -176,7 +176,6 @@ make build-web        # apps/web/admin/dist
 | `make gen-styles` / `gen-styles-check` | 样式契约 → `theme.css` / `design-system.json` / 样式指南 / 预览；校验生成物 |
 | `make contract-new type=data.tables name=note` | 从 `_meta` 生成契约骨架 |
 | `make contract-check` | 校验契约结构、ID、约束/索引、`used_by`、`owner_module` 写归属、`persistence.queries`（data.tables / data.enums 试点） |
-| `make check-index` | 校验 `index.yaml` 全类型登记及 renderer/targets ID 一致 |
 | `make contract-compat` | 破坏性变更检测（P5） |
 | `make doctor` | 编译、格式、文档、生成物健康检查 |
 | `make check-docs` | 校验文档关键路径与相对链接 |

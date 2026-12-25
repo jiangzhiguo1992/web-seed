@@ -304,6 +304,18 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 			}
 		case strings.HasPrefix(d.id, "biz.protocols.http."):
 			c.collectHTTPEnumRefs(d.doc, d.id, serviceSchemas, add)
+		case strings.HasPrefix(d.id, "biz.protocols.external."):
+			for _, rawOp := range asList(d.doc["operations"]) {
+				op, _ := asMap(rawOp)
+				opID := stringValue(op["id"])
+				if opID == "" {
+					continue
+				}
+				owner := d.id + ".operations." + opID
+				c.collectEnumRefs(op, func(enumID string) {
+					add(enumID, owner)
+				})
+			}
 		default:
 			c.collectEnumRefs(d.doc, func(enumID string) {
 				add(enumID, d.id)
@@ -311,10 +323,71 @@ func (c *Checker) enumUsages() map[string]*enumUsage {
 		}
 	}
 	c.collectViewEnumRefs(usages)
+	c.collectQueryEnumRefs(usages)
+	c.collectTopicEnumRefs(usages)
 	return usages
 }
 
-// collectViewEnumRefs 收集 flow step 与 page action step 的枚举类型引用。
+// collectQueryEnumRefs 收集 data.queries 的查询参数/返回类型中的枚举引用。
+func (c *Checker) collectQueryEnumRefs(usages map[string]*enumUsage) {
+	schema, err := c.loadSchemaByType("data.queries")
+	if err != nil {
+		return
+	}
+	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+		doc, err := c.loadYAML(file)
+		if err != nil {
+			continue
+		}
+		fileID, _ := doc["id"].(string)
+		if fileID == "" {
+			continue
+		}
+		for _, raw := range asList(doc["queries"]) {
+			query, _ := asMap(raw)
+			id := stringValue(query["id"])
+			if id == "" {
+				continue
+			}
+			owner := fileID + ".queries." + id
+			c.collectEnumRefs(query, func(enumID string) {
+				enumUsageFor(usages, enumID).biz[owner] = true
+			})
+		}
+	}
+}
+
+// collectTopicEnumRefs 收集 view.topics payload 类型中的枚举引用。
+func (c *Checker) collectTopicEnumRefs(usages map[string]*enumUsage) {
+	schema, err := c.loadSchemaByType("view.topics")
+	if err != nil {
+		return
+	}
+	for _, file := range glob(c.root, filepath.Join(schema.Targets.Dir, schema.Targets.Glob)) {
+		doc, err := c.loadYAML(file)
+		if err != nil {
+			continue
+		}
+		for key, raw := range doc {
+			if !strings.HasPrefix(key, "client_") {
+				continue
+			}
+			for _, rawTopic := range asList(raw) {
+				topic, _ := asMap(rawTopic)
+				id := stringValue(topic["id"])
+				if id == "" {
+					continue
+				}
+				owner := "view.topics." + key + "." + id
+				c.collectEnumRefs(topic, func(enumID string) {
+					enumUsageFor(usages, enumID).biz[owner] = true
+				})
+			}
+		}
+	}
+}
+
+// collectViewEnumRefs 收集 flow step 与 page/iframe/popup action step 的枚举类型引用。
 func (c *Checker) collectViewEnumRefs(usages map[string]*enumUsage) {
 	for _, candidate := range []struct {
 		typ     string
@@ -323,6 +396,8 @@ func (c *Checker) collectViewEnumRefs(usages map[string]*enumUsage) {
 	}{
 		{"view.flows", "operations", "steps"},
 		{"view.pages", "actions", "steps"},
+		{"view.iframes", "actions", "steps"},
+		{"view.popups", "actions", "steps"},
 	} {
 		schema, err := c.loadSchemaByType(candidate.typ)
 		if err != nil {

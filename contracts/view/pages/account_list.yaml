@@ -1,3 +1,5 @@
+# 账号列表页。
+
 id: view.pages.account_list
 summary: "账号列表页"
 owner_client: plug.registry.clients.admin

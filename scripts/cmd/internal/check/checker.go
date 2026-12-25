@@ -140,6 +140,7 @@ type Checker struct {
 	httpUsedCodes             map[string]bool
 	httpUsedRequestHeaders    map[string]bool
 	httpUsedResponseHeaders   map[string]bool
+	auditQueueIDs             map[string]bool
 	flowIDs                   map[string]bool
 	pageRouteByPage           map[string]string
 	flowOperations            map[string]map[string]bool

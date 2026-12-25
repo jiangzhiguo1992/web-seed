@@ -113,7 +113,7 @@ func (c *Checker) checkHTTPBindings(schema *Schema, serviceMeta map[string]servi
 		}
 		rel := relPath(c.root, file)
 		if c.strictHTTP {
-			applyHTTPRequiredDefaults(doc)
+			applyHTTPRequiredDefaults(schema, doc)
 			c.validateDoc(doc, schema.Fields, rel)
 			c.checkHTTPHeaderKinds(rel, doc)
 			c.checkFieldOrder(rel, schema.Fields, orderRules{})
@@ -678,37 +678,38 @@ func rawHTTPOps(doc map[string]any, policy httpPolicy, stability string, authReq
 
 // applyHTTPRequiredDefaults 把省略的 required 按 true 补进内存文档。
 // HTTP 语义默认必填；模板把该字段声明为 optional + default:true，源契约无需重复写 required: true。
-func applyHTTPRequiredDefaults(doc map[string]any) {
+func applyHTTPRequiredDefaults(schema *Schema, doc map[string]any) {
+	requiredDefault := schemaFieldBoolDefault(schema.Fields, "required", true)
 	paths, _ := asMap(doc["paths"])
 	contractid.ForEachHTTPOperation(paths, func(client, version, business, method string, op map[string]any) {
 		request, _ := asMap(op["request"])
-		applyRequiredDefaults(request["headers"])
-		applyRequiredDefaults(request["query"])
+		applyRequiredDefaults(request["headers"], requiredDefault)
+		applyRequiredDefaults(request["query"], requiredDefault)
 		if body, ok := asMap(request["body"]); ok {
-			setRequiredDefault(body)
-			applyRequiredDefaults(body["fields"])
+			setRequiredDefault(body, requiredDefault)
+			applyRequiredDefaults(body["fields"], requiredDefault)
 		}
 		responses := asMapValue(op["response"])
 		for _, rawResp := range responses {
 			for _, rawVariant := range asList(rawResp) {
 				resp, _ := asMap(rawVariant)
-				applyRequiredDefaults(resp["headers"])
+				applyRequiredDefaults(resp["headers"], requiredDefault)
 			}
 		}
 	})
 }
 
-func applyRequiredDefaults(raw any) {
+func applyRequiredDefaults(raw any, defaultValue bool) {
 	for _, item := range asList(raw) {
 		if value, ok := asMap(item); ok {
-			setRequiredDefault(value)
+			setRequiredDefault(value, defaultValue)
 		}
 	}
 }
 
-func setRequiredDefault(value map[string]any) {
+func setRequiredDefault(value map[string]any, defaultValue bool) {
 	if _, ok := value["required"]; !ok {
-		value["required"] = true
+		value["required"] = defaultValue
 	}
 }
 

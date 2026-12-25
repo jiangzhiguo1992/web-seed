@@ -10,11 +10,10 @@
 | `scripts/contract/compat.sh` | `make contract-compat*`：枚举 append-only 兼容检查 |
 | `scripts/check-docs.sh` | 文档关键路径与链接检查（pre-commit 按需、CI docs job） |
 | `scripts/check-deploys.sh` | 部署资产与 compose 配置检查（`make deploy-check` / `deploy-build`） |
-| `scripts/gen-env.sh` | `make gen-env` / `gen-env-check`：生成或校验 `apps/build/contracts/env.example` |
+| `scripts/gen-env.sh` | `make gen-env`：生成 `apps/build/contracts/env.example`（构建产物，gitignored） |
 | `scripts/doctor.sh` | 组合现有 Makefile 闸门的仓库健康检查，不复制校验实现 |
 | `scripts/go-exec-unquarantine.sh` | macOS Go 临时二进制 exec 包装：在启动前清理 SourceTree 引入的 `com.apple.quarantine`，避免 Gatekeeper 拦截 `go run`（由 Makefile 在 Darwin 自动设为 `GOFLAGS=-exec=...`） |
 | `scripts/cmd/gen_*` | 单一生成器的写入模式与 `-check` 漂移校验 |
-| `scripts/cmd/migrate_generated` | `make migrate-generated`：旧项目补齐新增生成字段 |
 | `scripts/cmd/audit_*`、`lint_*`、`contract_*`、`versions_report`、`deploy_check`、`coverage_check` | 对应独立校验/审计工具 |
 
 完整生成物校验由 `lefthook.yml` 的 `pre-push` 触发；契约工具全量测试由 CI tools job 与 `make test-tools` 执行（避免 push 被 6 分钟测试阻塞）。提交阶段只保留快速闸门。

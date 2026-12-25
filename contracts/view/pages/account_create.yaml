@@ -1,3 +1,5 @@
+# 新建账号页。
+
 id: view.pages.account_create
 summary: "新建账号页"
 owner_client: plug.registry.clients.admin

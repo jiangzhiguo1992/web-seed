@@ -1,3 +1,5 @@
+# 删除账号确认弹窗。
+
 id: view.popups.account_delete_confirm
 summary: "删除账号确认弹窗"
 owner_client: plug.registry.clients.admin

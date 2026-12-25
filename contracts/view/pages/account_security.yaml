@@ -1,3 +1,5 @@
+# 账号认证安全页。
+
 id: view.pages.account_security
 summary: "账号认证安全页"
 owner_client: plug.registry.clients.admin
@@ -97,8 +99,8 @@ sources:
       - id: bindPhoneInput
         type: biz.services.auth.schemas.BindPhoneInput
         fields:
-          - { id: action, description: "密码认证操作类型：创建、修改、启用或停用", value: biz.services.auth.schemas.BindPhoneInput.action, type: data.enums.account.enums.AuthBindAction, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
-          - { id: code, description: "收到的短信验证码", value: biz.services.auth.schemas.BindPhoneInput.code, type: _types.customs.PhoneCode, nullable: true, edit: true, validation: "可空；填写时必须为合法短信验证码。", autocomplete: one-time-code }
+          - { id: action, description: "认证绑定操作类型：创建、启用、停用或替换", value: biz.services.auth.schemas.BindPhoneInput.action, type: data.enums.account.enums.AuthBindAction, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
+          - { id: code, description: "手机号国际区号，例如 +86", value: biz.services.auth.schemas.BindPhoneInput.code, type: _types.customs.PhoneCode, nullable: true, edit: true, validation: "可空；填写时必须为 + 加 1–4 位数字的国际区号。" }
           - { id: phone, description: "待绑定的手机号", value: biz.services.auth.schemas.BindPhoneInput.number, type: _types.customs.PhoneNumber, nullable: true, edit: true, validation: "可空；填写时必须为合法手机号，只允许数字。" }
     actions:
       - { kind: to_params, action: view.pages.account_security.actions.bindPhone, values: [ sources.bind_phone_form.schemas.bindPhoneInput ] }
@@ -108,9 +110,9 @@ sources:
       - id: bindEmailInput
         type: biz.services.auth.schemas.BindEmailInput
         fields:
-          - { id: action, description: "密码认证操作类型：创建、修改、启用或停用", value: biz.services.auth.schemas.BindEmailInput.action, type: data.enums.account.enums.AuthBindAction, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
+          - { id: action, description: "认证绑定操作类型：创建、启用、停用或替换", value: biz.services.auth.schemas.BindEmailInput.action, type: data.enums.account.enums.AuthBindAction, nullable: false, edit: true, validation: "不得为空；必须为字段说明对应的合法枚举值。" }
           - { id: username, description: "登录用户名", value: biz.services.auth.schemas.BindEmailInput.username, type: _types.customs.EmailUsername, nullable: true, edit: true, validation: "可空；填写时必须为合法邮箱用户名。" }
-          - { id: email, description: "待绑定的邮箱地址", value: biz.services.auth.schemas.BindEmailInput.domain, type: _types.customs.EmailDomain, nullable: true, edit: true, validation: "可空；填写时必须为合法邮箱域名。" }
+          - { id: email, description: "待绑定的邮箱域名", value: biz.services.auth.schemas.BindEmailInput.domain, type: _types.customs.EmailDomain, nullable: true, edit: true, validation: "可空；填写时必须为合法邮箱域名。" }
     actions:
       - { kind: to_params, action: view.pages.account_security.actions.bindEmail, values: [ sources.bind_email_form.schemas.bindEmailInput ] }
     widgets: [ ui.body.emailForm ]
@@ -161,7 +163,7 @@ actions:
         kind: operations
         summary: "调用密码绑定接口"
         input:
-          - { id: accountID, value: view.pages.account_security.info.params.default.id, description: "输入 account_id" }
+          - { id: accountID, value: view.pages.account_security.info.params.default.id, description: "输入 accountID" }
           - { id: action, value: params.action, description: "输入 action" }
           - { id: username, value: params.username, description: "输入 username" }
           - { id: password, value: params.password, description: "输入 password" }
@@ -226,7 +228,7 @@ actions:
         kind: operations
         summary: "调用手机号绑定接口"
         input:
-          - { id: accountID, value: view.pages.account_security.info.params.default.id, description: "输入 account_id" }
+          - { id: accountID, value: view.pages.account_security.info.params.default.id, description: "输入 accountID" }
           - { id: action, value: params.action, description: "输入 action" }
           - { id: code, value: params.code, description: "输入 code" }
           - { id: number, value: params.phone, description: "输入 number" }
@@ -285,7 +287,7 @@ actions:
         kind: operations
         summary: "调用邮箱绑定接口"
         input:
-          - { id: accountID, value: view.pages.account_security.info.params.default.id, description: "输入 account_id" }
+          - { id: accountID, value: view.pages.account_security.info.params.default.id, description: "输入 accountID" }
           - { id: action, value: params.action, description: "输入 action" }
           - { id: username, value: params.username, description: "输入 username" }
           - { id: domain, value: params.email, description: "输入 domain" }

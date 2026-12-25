@@ -326,3 +326,91 @@ func TestMetaFieldValueBounds(t *testing.T) {
 		})
 	}
 }
+
+func TestExplicitNullCannotBypassFieldConstraints(t *testing.T) {
+	c := &Checker{valueTypes: testValueTypes()}
+	field := Field{
+		Name:     "permissions",
+		Type:     "_types.structures.set<_types.basics.string>",
+		Unique:   true,
+		MinItems: 1,
+		Pattern:  "^[a-z]+$",
+	}
+	c.validateDoc(map[string]any{"permissions": nil}, []Field{field}, "contracts/biz/routes.yaml")
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[schema.type]") || !strings.Contains(got, "null is not allowed") {
+		t.Fatalf("explicit null bypassed field constraints: %v", c.errs)
+	}
+
+	c.errs = nil
+	c.validateDoc(map[string]any{"default": nil}, []Field{{Name: "default", Type: "_types.basics.any"}}, "x")
+	if len(c.errs) != 0 {
+		t.Fatalf("literal any null must stay allowed: %v", c.errs)
+	}
+}
+
+func TestIntegerVariantBoundsEnforced(t *testing.T) {
+	c := &Checker{valueTypes: testValueTypes()}
+	c.validateValue(1<<31, Field{Type: "_types.basics.integer.32"}, "x")
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[schema.range]") || !strings.Contains(got, "integer.32") {
+		t.Fatalf("integer.32 overflow accepted: %v", c.errs)
+	}
+
+	c.errs = nil
+	c.validateValue(2147483647, Field{Type: "_types.basics.integer.32"}, "x")
+	c.validateValue(-128, Field{Type: "_types.basics.integer.8"}, "y")
+	c.validateValue(127, Field{Type: "_types.basics.integer.8"}, "z")
+	if len(c.errs) != 0 {
+		t.Fatalf("in-range integers rejected: %v", c.errs)
+	}
+
+	if err := validateFieldTypes([]Field{{
+		Name: "n", Type: "_types.basics.integer.8", Default: 128,
+	}}, testValueTypes(), false); err == nil || !strings.Contains(err.Error(), "integer.8") {
+		t.Fatalf("out-of-range meta default accepted: %v", err)
+	}
+}
+
+func TestSchemaKindRequiredKeyDrivesValidation(t *testing.T) {
+	c := &Checker{
+		valueTypes: testValueTypes(),
+		nodeKinds: map[string]contractspec.SchemaKind{
+			"array": {Keys: []contractspec.Field{
+				{Name: "kind", Type: "_types.basics.string", Required: true, Const: "_types.schemas.array"},
+				{Name: "items", Types: []string{"_types.schemas.*"}, Required: true},
+				{Name: "min_items", Type: "_types.basics.integer.32", Required: true},
+			}},
+		},
+	}
+	c.validateSchemaNodeWith(map[string]any{
+		"kind":  "_types.schemas.array",
+		"items": map[string]any{"type": "_types.basics.string"},
+	}, "node", nil)
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[schema.required]") || !strings.Contains(got, "min_items") {
+		t.Fatalf("schema key required metadata not enforced: %v", c.errs)
+	}
+}
+
+func TestRequiredWhenFollowsSiblingPresence(t *testing.T) {
+	fields := []Field{
+		{Name: "table", Type: "_types.basics.string"},
+		{Name: "archive_of", Type: "_types.basics.string"},
+		{Name: "id_generation", Type: "_types.basics.string", RequiredWhen: &contractspec.FieldPresenceCondition{Field: "table"}},
+	}
+	c := &Checker{valueTypes: testValueTypes()}
+	c.validateDoc(map[string]any{"table": "data.tables.x"}, fields, "x")
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[schema.required]") || !strings.Contains(got, `"id_generation"`) {
+		t.Fatalf("required_when did not require field when sibling exists: %v", c.errs)
+	}
+	c.errs = nil
+	c.validateDoc(map[string]any{"archive_of": "data.tables.x"}, fields, "x")
+	if len(c.errs) != 0 {
+		t.Fatalf("required_when fired without sibling: %v", c.errs)
+	}
+	c.errs = nil
+	c.validateDoc(map[string]any{"table": "data.tables.x", "id_generation": "auto_increment"}, fields, "x")
+	if len(c.errs) != 0 {
+		t.Fatalf("required_when field present rejected: %v", c.errs)
+	}
+}

@@ -1,4 +1,4 @@
-# 字典读取服务。
+# 字典读写服务。
 
 id: biz.services.dictionary
 summary: "字典读写服务"

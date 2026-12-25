@@ -1,7 +1,7 @@
 // gen_env 把 contracts/plug/configs.yaml 中带 env 的全局后端与远程参数投影为 apps/build/contracts/env.example；
 // 随部署环境切换的配置在 contracts/plug/env.yaml 的 backend / frontend 中按环境声明。
 //
-// 敏感参数只输出空值；手改即漂移，由 gen-env-check 拦截。
+// 敏感参数只输出空值；该文件是 gitignored 的构建产物，每次由 make gen-env 重建。
 package main
 
 import (

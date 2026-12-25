@@ -1,3 +1,5 @@
+# 字典编码详情页。
+
 id: view.pages.dictionary_code_detail
 summary: "字典编码详情页"
 owner_client: plug.registry.clients.admin

@@ -39,7 +39,7 @@ func archDerivedWriteModules(t *testing.T, root string, names ...string) {
 
 func TestArchDerivedAllKindsResolveFromContracts(t *testing.T) {
 	c := &Checker{root: repoRoot(t)}
-	for _, kind := range archDerivedKinds {
+	for _, kind := range c.architectureDerivedKinds() {
 		got, err := c.archDerivedExpected(kind)
 		if err != nil {
 			t.Fatalf("derived=%s resolve: %v", kind, err)
@@ -51,7 +51,7 @@ func TestArchDerivedAllKindsResolveFromContracts(t *testing.T) {
 	cases := map[string]string{
 		"storage": "postgres", "table": "account", "enum": "account", "entity": "account",
 		"query": "account", "lifecycle": "account", "http": "account", "external": "huawei_sms",
-		"flow": "account", "widget": "button", "module": "account", "client": "admin",
+		"flow": "account", "page": "account_create", "widget": "button", "module": "account", "client": "admin",
 	}
 	for kind, id := range cases {
 		got, err := c.archDerivedExpected(kind)

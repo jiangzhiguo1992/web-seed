@@ -1,3 +1,5 @@
+# 通用提示框。
+
 id: view.popups.common_alert
 summary: "通用提示框"
 owner_client: plug.registry.clients.admin

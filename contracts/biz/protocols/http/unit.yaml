@@ -27,7 +27,7 @@ paths:
           service: biz.services.unit.services.List
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             query:
               - { name: dimension, required: false, type: _types.basics.string, description: "量纲；省略表示全部", to: biz.services.unit.services.List.params.dimension }
@@ -49,7 +49,7 @@ paths:
           deprecated: true
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
               - { name: code, type: _types.basics.string, description: "单位编码", to: biz.services.unit.services.Get.params.code }
@@ -75,7 +75,7 @@ paths:
           service: biz.services.unit.services.ListChildren
           request:
             headers:
-              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 account_id" }
+              - { name: Authorization, type: _types.basics.string, description: "Bearer 访问令牌；由 authentication 中间件验签并注入 accountID" }
               - { name: Accept, required: false, value: application/json, description: "期望响应媒体类型" }
             path:
               - { name: id, type: _types.customs.Id, description: "父单位 ID", to: biz.services.unit.services.ListChildren.params.parentID }

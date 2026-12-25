@@ -376,7 +376,7 @@ func RenderEnumItem(s *Schema, name, module string) ([]byte, error) {
 		ID:          upperCamel(name),
 		Description: "TODO: 枚举用途",
 		Lifecycles:  []string{},
-		Values:      []enumValueScaffold{{Value: upperCamel(name), Code: -1, Description: "TODO: 枚举值说明"}},
+		Values:      []enumValueScaffold{{Value: upperCamel(name), Code: 0, Description: "TODO: 枚举值说明"}},
 		UsedBy:      []string{},
 	}
 	b, err := marshal2(doc)
@@ -462,7 +462,7 @@ func RenderQueueItem(s *Schema, name, module, summary string) ([]byte, error) {
 		return nil, err
 	}
 	target := filepath.Join(s.Targets.Dir, s.Targets.Glob)
-	header := fmt.Sprintf("# 追加到 %s 的 queues 列表；替换 TODO 与示例 service。\n# emitted_by 由 make gen-graph 从 kind=queue 的 service step 反推；event 至少一个消费者，command 恰好一个；make contract-check。\n\n", target)
+	header := fmt.Sprintf("# 追加到 %s 的 queues 列表；emitted_by 由 make gen-graph 写回，替换 TODO 与示例 service。\n\n", target)
 	return append([]byte(header), b...), nil
 }
 

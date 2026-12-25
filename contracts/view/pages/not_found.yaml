@@ -1,3 +1,5 @@
+# 404 页。
+
 id: view.pages.not_found
 summary: "404 页"
 owner_client: plug.registry.clients.admin

@@ -1460,6 +1460,30 @@ queues:
 	if !strings.Contains(strings.Join(c.errs, "\n"), "[service-ref]") {
 		t.Fatalf("unknown ref not reported: %v", c.errs)
 	}
+
+	fakeEmitter := strings.Replace(valid, "biz.services.x.services.emit.steps.emit", "plug.protocol.http.middleware.notreal", 1)
+	writeFixtureFile(t, root, rel, fakeEmitter)
+	c.errs = nil
+	c.auditQueueIDs = map[string]bool{}
+	c.checkQueuesDoc(schema, services, steps)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "unknown platform emitter") {
+		t.Fatalf("forged platform emitter accepted: %v", c.errs)
+	}
+
+	auditEmitter := strings.Replace(valid, "biz.services.x.services.emit.steps.emit", "plug.protocol.http.middleware.audits", 1)
+	writeFixtureFile(t, root, rel, auditEmitter)
+	c.errs = nil
+	c.checkQueuesDoc(schema, services, steps)
+	if !strings.Contains(strings.Join(c.errs, "\n"), "requires plug.access.audits") {
+		t.Fatalf("audits emitter without audit relation accepted: %v", c.errs)
+	}
+
+	c.errs = nil
+	c.auditQueueIDs = map[string]bool{"biz.queues.queues.Created": true}
+	c.checkQueuesDoc(schema, services, steps)
+	if len(c.errs) != 0 {
+		t.Fatalf("audit-derived emitter rejected: %v", c.errs)
+	}
 }
 
 func TestCheckQueuesDoc(t *testing.T) {

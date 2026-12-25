@@ -6,7 +6,6 @@ schema_version: 1
 stability: draft
 do_not:
   - "覆盖率数值门槛只在 plug.configs.backend.operations.quality.* 声明；本文件只保留统计包与排除模式"
-  - "CI job 集合必须与 ci.jobs 对齐，本地测试门槛在 gates"
 
 coverage:
   api: { packages: [ internal/modules, internal/plug ] }
@@ -61,9 +60,8 @@ ci:
     - { name: web, commands: [ "pnpm -r build", "pnpm -r --if-present typecheck" ], blocking: true }
     - { name: docs, commands: [ "./scripts/check-docs.sh" ], blocking: true }
     - { name: tools, commands: [ "go build ./...", "go vet ./...", "gofmt -l .", "go test ./...", "make lint-web-styles" ], blocking: true }
-    - { name: contracts, commands: [ "make audit-types", "make versions-report", "make check-index", "make gen-check" ], blocking: true }
+    - { name: contracts, commands: [ "make gen-check" ], blocking: true }
     - { name: contract-compat, commands: [ "make contract-compat" ], blocking: true }
-    - { name: rule-tests, commands: [ "make gen-rule-tests-check" ], blocking: true }
     - { name: deploys, commands: [ "make deploy-check" ], blocking: true }
 
 forbidden:

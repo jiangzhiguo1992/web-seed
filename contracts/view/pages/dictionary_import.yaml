@@ -1,3 +1,5 @@
+# 批量导入字典弹窗。
+
 id: view.pages.dictionary_import
 summary: "批量导入字典弹窗"
 owner_client: plug.registry.clients.admin

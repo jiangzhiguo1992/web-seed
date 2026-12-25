@@ -299,9 +299,6 @@ func RenderPagePreset(s *Schema, preset, name, summary string, clients ...string
 		return nil, err
 	}
 	header := fmt.Sprintf("# %s\n\n", summary)
-	if preset != "empty" {
-		header += "# TODO: replace TODO operation/fields/triggers and page mount before make contract-check.\n\n"
-	}
 	return append([]byte(header), b...), nil
 }
 

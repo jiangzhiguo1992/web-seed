@@ -9,32 +9,31 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 var archDerivedKinds = []string{
 	"storage", "table", "enum", "entity", "query", "lifecycle",
 	"http", "grpc", "graphql", "websocket", "socket", "external",
-	"flow", "widget", "module", "client",
+	"flow", "page", "widget", "module", "client",
 }
-
-var archDerivedKindSet = func() map[string]bool {
-	out := map[string]bool{}
-	for _, kind := range archDerivedKinds {
-		out[kind] = true
-	}
-	return out
-}()
 
 // checkArchDerived 对每个 derived 目录核对“未被显式 children 声明”的直属条目集合：
 // 契约集合中的每个 id 恰好对应一个真实条目，不允许缺失、多余或归一后重复。
 func (c *Checker) checkArchDerived(t *archTree) {
 	rel := t.rel
+	derivedKinds := c.architectureDerivedKinds()
+	derivedKindSet := map[string]bool{}
+	for _, kind := range derivedKinds {
+		derivedKindSet[kind] = true
+	}
 	for _, n := range t.ordered {
 		if n.Derived == "" {
 			continue
 		}
-		if !archDerivedKindSet[n.Derived] {
-			c.rulef("architecture-derived", "%s: %s props.derived %q must be one of %s", rel, n.Path, n.Derived, strings.Join(archDerivedKinds, "/"))
+		if !derivedKindSet[n.Derived] {
+			c.rulef("architecture-derived", "%s: %s props.derived %q must be one of %s", rel, n.Path, n.Derived, strings.Join(derivedKinds, "/"))
 			continue
 		}
 		if n.Kind != "dir" {
@@ -51,6 +50,37 @@ func (c *Checker) checkArchDerived(t *archTree) {
 		}
 		c.checkArchDerivedEntries(rel, n, expected)
 	}
+}
+
+// architectureDerivedKinds 从模板读取 derived 的合法枚举，避免脚本再维护一份词表。
+// 仅在没有复制 _meta 的局部夹具中回退到内置词表。
+func (c *Checker) architectureDerivedKinds() []string {
+	schema, err := c.loadSchemaByType("plug.architecture")
+	if err != nil {
+		return archDerivedKinds
+	}
+	tree, ok := contractspec.FindField(schema.Fields, "tree")
+	if !ok {
+		return archDerivedKinds
+	}
+	props, ok := contractspec.FindField(tree.ItemFields, "props")
+	if !ok {
+		return archDerivedKinds
+	}
+	derived, ok := contractspec.FindField(props.Fields, "derived")
+	if !ok || len(derived.Enum) == 0 {
+		return archDerivedKinds
+	}
+	kinds := make([]string, 0, len(derived.Enum))
+	for _, raw := range derived.Enum {
+		if kind, ok := raw.(string); ok {
+			kinds = append(kinds, kind)
+		}
+	}
+	if len(kinds) == 0 {
+		return archDerivedKinds
+	}
+	return kinds
 }
 
 func (c *Checker) checkArchDerivedEntries(rel string, n *archNode, expected map[string]bool) {
@@ -162,6 +192,8 @@ func (c *Checker) archDerivedExpected(kind string) (map[string]bool, error) {
 		return archDerivedFileStems(c.root, "contracts/biz/protocols/"+kind+"/*.yaml")
 	case "flow":
 		return archDerivedFileStems(c.root, "contracts/view/flows/*.yaml")
+	case "page":
+		return archDerivedFileStems(c.root, "contracts/view/pages/*.yaml")
 	case "widget":
 		return c.archDerivedWidgets()
 	case "module", "client":

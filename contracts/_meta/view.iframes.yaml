@@ -1,4 +1,4 @@
-# 页面契约：info/ui/sources/actions；widget 只引用 _widgets 变体，后端只经 view.flows。
+# 内联视图契约：info/ui/sources/actions；widget 只引用 _widgets 变体，后端只经 view.flows。
 
 id: meta.view.iframes
 title: "内联页面契约"

@@ -1,9 +1,10 @@
+# 按 client 归属的 topic 注册。
+
 id: view.topics
 summary: "按 client 归属的 topic 注册"
 schema_version: 1
 stability: draft
-do_not:
-  - "subscribers 与 publishers 都是由 gen-graph 写回的派生字段；订阅事实只写在容器 info.topics（list<{topic,consumer}>），不在这里维护第二份"
+do_not: []
 
 client_admin:
   - id: accountDeleted

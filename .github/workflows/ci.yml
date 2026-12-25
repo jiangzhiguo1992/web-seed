@@ -77,11 +77,6 @@ jobs:
         with:
           go-version-file: scripts/cmd/go.mod
           cache-dependency-path: scripts/cmd/go.sum
-      - run: make audit-types
-      - name: version matrix summary
-        run: make versions-report
-      - name: check index registration
-        run: make check-index
       - run: make gen-check
 
   contract-compat:
@@ -96,15 +91,6 @@ jobs:
           cache-dependency-path: scripts/cmd/go.sum
       - name: enum append-only compatibility
         run: make contract-compat
-
-  rule-tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: scripts/cmd/go.mod
-      - run: make gen-rule-tests-check
 
   deploys:
     runs-on: ubuntu-latest

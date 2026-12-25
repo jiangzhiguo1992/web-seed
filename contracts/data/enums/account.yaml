@@ -54,6 +54,11 @@ enums:
       - biz.services.verification.services.Verify.steps.statusVerified
       - data.entities.auth_email
       - data.entities.auth_phone
+      - data.queries.auth.queries.CreateAuthEmail
+      - data.queries.auth.queries.CreateAuthPhone
+      - data.queries.auth.queries.ResolveVerificationTarget
+      - data.queries.auth.queries.SetAuthEmailStatus
+      - data.queries.auth.queries.SetAuthPhoneStatus
 
   - id: AuthPwdStatus
     description: "密码认证绑定状态"
@@ -69,6 +74,8 @@ enums:
       - biz.services.auth.services.BindPassword.steps.enableStatus
       - biz.services.auth.services.BindPassword.steps.toBinding
       - data.entities.auth_pwd
+      - data.queries.auth.queries.CreateAuthPwd
+      - data.queries.auth.queries.SetAuthPwdStatus
 
   - id: TokenStatus
     description: "令牌状态"
@@ -82,6 +89,8 @@ enums:
       - biz.services.token.services.Expire.steps.statusExpired
       - biz.services.token.services.RevokeByAccount.steps.statusRevoked
       - data.entities.token
+      - data.queries.token.queries.ExpireTokens
+      - data.queries.token.queries.RevokeTokensByAccount
 
   - id: TokenRevokeReason
     description: "令牌吊销原因"
@@ -100,6 +109,8 @@ enums:
       - biz.services.token.services.Refresh.steps.reason
       - biz.services.token.services.RevokeByAccount.steps.reason
       - data.entities.token
+      - data.queries.token.queries.RevokeToken
+      - data.queries.token.queries.RevokeTokensByAccount
 
   - id: AuthType
     description: "认证方式"
@@ -151,6 +162,10 @@ enums:
       - biz.services.verification.services.Verify.steps.resolveAuthId
       - biz.services.verification.services.Verify.steps.resolveTarget
       - data.entities.verification_body
+      - data.queries.auth.queries.ResolveVerificationTarget
+      - data.queries.verification.queries.CreateVerification
+      - data.queries.verification.queries.GetLatestVerification
+      - data.queries.verification.queries.RevokeActiveVerificationsByAuth
       - view.flows.auth.operations.login.steps.login
       - view.flows.auth.operations.login.steps.validate
       - view.flows.auth.operations.login.steps.validateLoginForm
@@ -186,6 +201,14 @@ enums:
       - biz.services.verification.services.Verify.steps.statusConsumed
       - biz.services.verification.services.Verify.steps.statusSent
       - data.entities.verification_body
+      - data.queries.verification.queries.ConsumeVerification
+      - data.queries.verification.queries.ExpireStaleVerifications
+      - data.queries.verification.queries.IncrementVerificationAttempt
+      - data.queries.verification.queries.MarkVerificationSent
+      - data.queries.verification.queries.RevokeActiveVerificationsByAccount
+      - data.queries.verification.queries.RevokeActiveVerificationsByAuth
+      - data.queries.verification.queries.RevokeExhaustedVerifications
+      - data.queries.verification.queries.SetVerificationStatus
 
   - id: VerificationPurpose
     description: "验证用途"
@@ -223,6 +246,9 @@ enums:
       - biz.services.verification.services.Verify.steps.resolveAuthId
       - biz.services.verification.services.Verify.steps.resolveTarget
       - data.entities.verification_body
+      - data.queries.verification.queries.CreateVerification
+      - data.queries.verification.queries.GetLatestVerification
+      - data.queries.verification.queries.RevokeActiveVerificationsByAuth
       - view.flows.auth.operations.sendCode.steps.send
       - view.flows.auth.operations.sendCode.steps.validate
       - view.flows.auth.operations.verifyCode.steps.validate
@@ -243,6 +269,7 @@ enums:
       - biz.services.verification.services.Verify.steps.check
       - biz.services.verification.services.recordFailure.steps.log
       - data.entities.verification_action
+      - data.queries.verification.queries.CreateVerificationAction
 
   - id: AuthBindAction
     description: "认证绑定动作（手机/邮箱）"

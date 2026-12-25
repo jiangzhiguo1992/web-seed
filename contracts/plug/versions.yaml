@@ -1,5 +1,4 @@
-# 全仓外部版本矩阵：语言工具链、构建部署工具、外部服务引擎、第三方服务集成、
-# 契约规范与直接依赖库的唯一登记处；容器镜像随所属条目的 dockers 登记。
+# 全仓外部版本矩阵：工具链、工具、镜像、服务引擎、第三方服务、规范与依赖库。
 
 id: plug.versions
 summary: "全仓外部版本矩阵：工具链、工具、镜像、服务引擎、第三方服务、规范与依赖库"
@@ -9,8 +8,6 @@ do_not:
   - "外部版本只在本文件登记；go.mod / package.json / Dockerfile / compose / 工作流 / 契约不得声明未登记或不同版本"
   - "精确传递依赖由 go.sum 与 pnpm-lock.yaml 锁定，不在本文件逐条重复"
   - "项目自有版本（HTTP API vN、契约 schema_version）与尚未选定引擎的外部端点不登记"
-  - "托管第三方服务只在 third_parties 登记，不写成 services；services 只登记自建或可部署的外部运行时引擎"
-  - "libraries 只定义 apps/ 下清单的依赖版本约束；scripts/cmd 等非 apps 工具链清单不登记为 libraries 组"
 
 toolchains:
   - { id: go, description: "Go 后端编译与测试工具链", version: 1.27.0, dockers: { golang: 1.27-alpine, gcr.io/distroless/static-debian12: nonroot }, manifests: [ apps/api/go.mod, scripts/cmd/go.mod ] }

@@ -182,7 +182,7 @@ services:
           - biz.services.audit.rules.audit_log_integrity
         goto: prepareRecord
       - id: prepareRecord
-        summary: "用 Bearer 注入的 account_id 覆盖 actor_id 并组装完整审计记录"
+        summary: "用 Bearer 注入的 accountID 覆盖 actor_id 并组装完整审计记录"
         kind: logic
         input:
           - { id: accountID, value: params.accountID, description: "认证注入的当前账号 ID" }
@@ -199,7 +199,7 @@ services:
         input:
           - { id: id, value: biz.services.audit.services.Report.steps.newId.output.id, description: "审计日志主键 ID" }
           - { id: eventID, value: params.input.event_id, description: "审计事件 ID" }
-          - { id: actorID, value: biz.services.audit.services.Report.steps.prepareRecord.output.record.actor_id, description: "操作者标识；由 Bearer 注入的 account_id 生成" }
+          - { id: actorID, value: biz.services.audit.services.Report.steps.prepareRecord.output.record.actor_id, description: "操作者标识；由 Bearer 注入的 accountID 生成" }
           - { id: action, value: params.input.action, description: "动作标识" }
           - { id: module, value: params.input.module, description: "业务模块" }
           - { id: subModule, value: params.input.sub_module, description: "业务子模块" }
@@ -240,7 +240,7 @@ services:
 
 rules:
   - id: audit_log_integrity
-    summary: "审计日志只追加、不更新或删除；主键由服务端生成，记录必须补齐动作、资源、操作者与链路关联字段；前端审计的 actor_id 必须由 Bearer 注入的 account_id 覆盖。"
+    summary: "审计日志只追加、不更新或删除；主键由服务端生成，记录必须补齐动作、资源、操作者与链路关联字段；前端审计的 actor_id 必须由 Bearer 注入的 accountID 覆盖。"
     used_by:
       - biz.services.audit.services.Record.steps.insertAuditBackendLog
       - biz.services.audit.services.Record.steps.newId

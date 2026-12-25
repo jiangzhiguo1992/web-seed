@@ -240,10 +240,13 @@ type Field struct {
 	// Types 声明 schema 节点允许的种类；与 Type 互斥，用于代替抽象的 type: schema。
 	Types    []string `yaml:"types"`
 	Required bool     `yaml:"required"`
-	Const    any      `yaml:"const"`
-	Enum     []any    `yaml:"enum"`
-	Min      any      `yaml:"min"`
-	Max      any      `yaml:"max"`
+	// RequiredWhen 声明同对象中某兄弟键存在（且非 null）时本字段才必填；
+	// 用于同一字段树承载互斥分支（普通/归档 storage 条目）。
+	RequiredWhen *FieldPresenceCondition `yaml:"required_when"`
+	Const        any                     `yaml:"const"`
+	Enum         []any                   `yaml:"enum"`
+	Min          any                     `yaml:"min"`
+	Max          any                     `yaml:"max"`
 	// MinItems/MaxItems 约束集合元素数：list/set/map。
 	MinItems any `yaml:"min_items"`
 	MaxItems any `yaml:"max_items"`
@@ -274,6 +277,11 @@ type Field struct {
 	// RootMap 标记“键直接展开在文档顶层”的 map 字段：字段名不是 YAML 键，
 	// 顶层未声明的键按 KeyPatterns 校验，值按该字段的 Type/ItemFields 校验。
 	RootMap bool `yaml:"root_map"`
+}
+
+// FieldPresenceCondition 是 required_when 条件：命名的兄弟字段存在时触发必填。
+type FieldPresenceCondition struct {
+	Field string `yaml:"field"`
 }
 
 // SchemaIndex 是 contracts/_meta 的类型索引；一次扫描所有 meta 文件头后可按类型加载，

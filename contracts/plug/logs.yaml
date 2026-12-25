@@ -1,6 +1,4 @@
-# 实现层日志字段切面：每个分组声明对应实现层日志需要输出的字段。
-# 只约束日志字段，不修改 data.queries / biz.services / biz.protocols /
-# view.flows / view.pages 契约的内容；公共信封字段在 required。
+# 实现层日志字段切面：只约束日志字段，不修改业务契约。
 
 id: plug.logs
 summary: "实现层日志字段切面"
@@ -78,7 +76,7 @@ fields:
     - { id: page, type: _types.basics.string, pii: false, note: "页面 ID：view.pages.<page>" }
     - { id: action, type: _types.basics.string, pii: false, note: "页面动作 ID：view.pages.<page>.actions.<id>" }
     - { id: actionStep, type: _types.basics.string, pii: false, note: "页面动作 step ID：<action ID>.steps.<step id>" }
-    - { id: actionStepKind, type: _types.basics.string, enum: [ actions, operations, broadcasts, providers, views, when, perm ], pii: false, note: "页面动作 step 类型；取自 actions.<action>.steps[].kind" }
+    - { id: actionStepKind, type: _types.basics.string, enum: [ actions, operations, broadcasts, providers, views, when ], pii: false, note: "页面动作 step 类型；取自 actions.<action>.steps[].kind" }
     - { id: event, type: _types.basics.string, pii: false, note: "触发该页面动作的交互事件名（如 click）" }
     - { id: durationMs, type: _types.basics.integer.32, pii: false, note: "页面动作执行耗时（毫秒）" }
     - { id: errorCode, type: _types.basics.string, pii: false, note: "失败时的错误码（plug.errors.<module>.errors.<CODE>）" }

@@ -1,3 +1,5 @@
+# 登录页。
+
 id: view.pages.login
 summary: "登录页"
 owner_client: plug.registry.clients.admin
@@ -176,7 +178,7 @@ actions:
       - { id: authType, type: data.enums.account.enums.AuthType, nullable: false, description: "表单字段 auth_type" }
       - { id: identifier, type: _types.customs.VerificationTarget, nullable: false, description: "表单字段 identifier" }
       - { id: purpose, type: data.enums.account.enums.VerificationPurpose, nullable: false, description: "表单字段 purpose" }
-      - { id: accountID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段 account_id" }
+      - { id: accountID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段 accountID" }
     returns:
       - { id: verification, type: biz.services.verification.schemas.VerificationSent, value: view.pages.login.actions.sendCode.steps.call.output.verification, nullable: false, description: "动作产出 verification" }
     steps:
@@ -187,7 +189,7 @@ actions:
           - { id: authType, value: params.authType, description: "输入 auth_type" }
           - { id: target, value: params.identifier, description: "输入 target" }
           - { id: purpose, value: params.purpose, description: "输入 purpose" }
-          - { id: accountID, value: params.accountID, description: "输入 account_id" }
+          - { id: accountID, value: params.accountID, description: "输入 accountID" }
         output:
           - { id: verification, type: biz.services.verification.schemas.VerificationSent, nullable: false, description: "验证码票据" }
         errors:
@@ -241,7 +243,7 @@ actions:
       - { id: identifier, type: _types.customs.VerificationTarget, nullable: false, description: "表单字段 identifier" }
       - { id: purpose, type: data.enums.account.enums.VerificationPurpose, nullable: false, description: "表单字段 purpose" }
       - { id: code, type: _types.customs.VerificationCode, nullable: false, description: "表单字段 code" }
-      - { id: accountID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段 account_id" }
+      - { id: accountID, type: _types.customs.Id, nullable: true, default: null, description: "表单字段 accountID" }
     returns:
       - { id: result, type: biz.services.verification.schemas.VerificationResult, value: view.pages.login.actions.verifyCode.steps.call.output.result, nullable: false, description: "动作产出 result" }
     steps:
@@ -253,7 +255,7 @@ actions:
           - { id: target, value: params.identifier, description: "输入 target" }
           - { id: purpose, value: params.purpose, description: "输入 purpose" }
           - { id: code, value: params.code, description: "输入 code" }
-          - { id: accountID, value: params.accountID, description: "输入 account_id" }
+          - { id: accountID, value: params.accountID, description: "输入 accountID" }
         output:
           - { id: result, type: biz.services.verification.schemas.VerificationResult, nullable: false, description: "校验结果" }
         errors:

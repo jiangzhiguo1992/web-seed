@@ -1,5 +1,4 @@
 # 平台配置参数注册表：只登记参数定义、默认值与敏感等级，不登记敏感值。
-# 参数引用写法：plug.configs.<backend|frontend|remote>.<组名>.<id>。
 
 id: plug.configs
 summary: "平台配置参数注册表（backend / frontend / remote）"
@@ -7,12 +6,8 @@ schema_version: 1
 stability: draft
 do_not:
   - "环境无关的参数默认值只在本文件声明；随部署环境切换的配置只在 plug.env.backend 声明，不在本文件重复登记"
-  - "applies_to 指向该参数将要应用到的契约或位置；目标无需已登记或已实现，不做存在性校验；至少写一项"
-  - "persist 为 sensitive/encrypted 的参数必须声明 env、不得写默认值"
-  - "参数名必须与组名拼接为全路径后唯一；env 只能属于一个参数"
   - "backend / frontend / remote 互不复制参数；前端参数只登记前端将要应用的参数"
   - "remote 参数只声明远程配置中心的参数元数据；配置中心地址、凭据、证书按环境写在 plug.env.backend[].remote，不写进本文件"
-  - "remote 参数 required=true 时不得写 default；远端缺失时由启动流程报错，而不是静默回退"
 
 backend:
   runtime:

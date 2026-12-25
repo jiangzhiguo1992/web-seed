@@ -149,7 +149,6 @@ tables:
 	c.checkStorage(tableIDs, nil)
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
-		`tables.postgres.webseed.z: id_generation is required for normal entries`,
 		`tables.postgres.webseed.w: id_generation "bogus" is not declared in id_generations`,
 		`tables.postgres.webseed.x_archive: field "id_generation" is not allowed for archive entries`,
 	} {

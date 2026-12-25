@@ -191,11 +191,9 @@ func stringValue(v any) string {
 
 func render(groups []groupDef, used map[string]*usage) []byte {
 	var b strings.Builder
-	b.WriteString("# 页面 widget 使用注册；由 make gen-widget-usage 从页面 ui 生成。\n\n")
+	b.WriteString("# 全局 widget 使用注册（页面/内联视图/弹框）；由 make gen-widget-usage 从 ui 生成。\n\n")
 	b.WriteString("id: view.widgets\nsummary: \"页面 widget 使用注册\"\nschema_version: 1\nstability: draft\n")
-	b.WriteString("do_not:\n")
-	b.WriteString("  - \"widget 定义、renders、placements 与 variants 只在 _meta/_widgets.yaml；本文件只记录页面使用实例\"\n")
-	b.WriteString("  - \"本文件由 make gen-widget-usage 生成；不要手改路径，改页面后重新生成\"\n\n")
+	b.WriteString("do_not: []\n\n")
 	b.WriteString("widgets:\n")
 	for _, group := range groups {
 		fmt.Fprintf(&b, "  %s:\n", group.Name)

@@ -17,7 +17,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 usage() {
   echo "usage: type=<type> name=<name> [module=<module>] [summary=<text>] [column_type=<family>] [table=<stem>] [service=<biz.services.*.*>] [path=<business>] [http_method=<verb>] [preset=<preset>] $0" >&2
   echo "       make contract-new type=<type> name=<name> [module=...] [summary=...] [service=...] [path=...] [preset=...]" >&2
-  echo "  type: data.tables | data.enums | data.entities | data.queries | biz.services | biz.lifecycles | biz.queues | biz.routes | plug.inits | view.flows | view.pages | biz.protocols.http" >&2
+  echo "  type: data.tables | data.enums | data.entities | data.queries | biz.services | biz.lifecycles | biz.queues | biz.routes | plug.inits | plug.configs | view.flows | view.pages | biz.protocols.http" >&2
   exit 2
 }
 
@@ -52,7 +52,7 @@ case "$type" in
     ;;
 
   data.enums)
-    go run ./contract_new -root "$ROOT" -type data.enums -name "$name"
+    go run ./contract_new -root "$ROOT" -type data.enums -name "$name" -module "$module"
     ;;
 
   data.entities)
@@ -85,6 +85,10 @@ case "$type" in
 
   plug.inits)
     go run ./contract_new -root "$ROOT" -type plug.inits -name "$name" -summary "$summary"
+    ;;
+
+  plug.configs)
+    go run ./contract_new -root "$ROOT" -type plug.configs -name "$name" -summary "$summary"
     ;;
 
   biz.queues)

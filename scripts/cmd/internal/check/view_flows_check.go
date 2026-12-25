@@ -2,7 +2,10 @@ package check
 
 import (
 	"path/filepath"
+	"strconv"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
 )
 
 type viewFlowInfoExpected struct {
@@ -485,6 +488,10 @@ func (c *Checker) checkFlowReachability(where string, steps []*viewStep, index m
 
 func (c *Checker) checkFlowStepErrors(f *viewFlowDoc, op *viewFlowOp, s *viewStep, allOps map[string]*viewFlowOp) {
 	where := f.Rel + ".operations." + op.ID + ".steps." + s.ID
+	protocol := s.Protocol
+	if s.Kind == "when" && len(s.Errors) > 0 {
+		c.rulef("flow-step-when", "%s: when step must not declare errors", where)
+	}
 	for _, raw := range s.Errors {
 		e, _ := asMap(raw)
 		code := stringValue(e["error"])
@@ -514,9 +521,9 @@ func (c *Checker) checkFlowStepErrors(f *viewFlowDoc, op *viewFlowOp, s *viewSte
 			if want, known := c.errorBizCode[errorCodeName(code)]; known && ok && v != want {
 				c.rulef("flow-step-errors", "%s: error %s code %d must be %d", where, code, v, want)
 			}
-		} else if s.Kind == "backend" && s.Protocol != "" {
+		} else if s.Kind == "backend" && protocol != "" {
 			if want, known := c.errorBizCode[errorCodeName(code)]; known && want != 0 {
-				info, ok := c.httpOps[s.Protocol]
+				info, ok := c.httpOps[protocol]
 				if ok && info.Codes[code] {
 					c.rulef("flow-step-errors", "%s: protocol error %s requires code %d", where, code, want)
 				}
@@ -529,8 +536,39 @@ func (c *Checker) checkFlowStepErrors(f *viewFlowDoc, op *viewFlowOp, s *viewSte
 				continue
 			}
 			if strings.HasPrefix(src, "biz.protocols.") {
-				if s.Protocol == "" || !strings.HasPrefix(src, s.Protocol+".response.") {
-					c.rulef("flow-step-errors", "%s: error %s protocol source %s does not belong to step protocol %s", where, code, src, s.Protocol)
+				opID, status, ok := contractid.SplitProtocolResponseID(src)
+				if !ok {
+					c.rulef("flow-step-errors", "%s: error %s source %s must end with .response.<status>", where, code, src)
+					continue
+				}
+				info, exists := c.httpOps[opID]
+				if !exists {
+					c.rulef("flow-step-errors", "%s: error %s source %s is not a known operation", where, code, opID)
+					continue
+				}
+				if info.StatusErrors == nil {
+					// 归一化已报错，原始 operation 元数据没有错误索引，不再级联。
+					continue
+				}
+				if protocol == "" || opID != protocol {
+					c.rulef("flow-step-errors", "%s: error %s protocol source %s does not belong to step protocol %s", where, code, src, protocol)
+					continue
+				}
+				n, convErr := strconv.Atoi(status)
+				if convErr != nil {
+					c.rulef("flow-step-errors", "%s: error %s source %s has invalid response status", where, code, src)
+					continue
+				}
+				baseline := strings.HasPrefix(code, "plug.errors.base.errors.Common")
+				if !info.Statuses[n] && (!baseline || c.errorStatus[errorCodeName(code)] != n) {
+					c.rulef("flow-step-errors", "%s: error %s source %s has unknown response status", where, code, src)
+					continue
+				}
+				if !baseline && !info.StatusErrors[n][code] {
+					c.rulef("flow-step-errors", "%s: error %s is not declared in response %s", where, code, src)
+				}
+				if s.Kind == "frontend" {
+					c.rulef("flow-step-errors", "%s: frontend error %s must not use protocol response source", where, code)
 				}
 				continue
 			}
@@ -538,37 +576,45 @@ func (c *Checker) checkFlowStepErrors(f *viewFlowDoc, op *viewFlowOp, s *viewSte
 				continue
 			}
 			if strings.HasPrefix(src, "view.flows.") {
-				allowed := false
-				for _, rr := range stringList(s.Raw["rules"]) {
-					if rr == src {
-						allowed = true
+				if strings.Contains(src, ".rules.") {
+					allowed := false
+					for _, rr := range stringList(s.Raw["rules"]) {
+						if rr == src {
+							allowed = true
+						}
+					}
+					if !allowed {
+						c.rulef("flow-step-errors", "%s: error %s source %s is not this step's declared rule", where, code, src)
+					}
+					continue
+				}
+				flowID, opID, stepID, ok := contractid.SplitFlowStepID(src)
+				if !ok {
+					c.rulef("flow-step-errors", "%s: error %s source %s is not a valid flow step ID", where, code, src)
+					continue
+				}
+				target := allOps[flowID+".operations."+opID]
+				if target == nil {
+					c.rulef("flow-step-errors", "%s: error %s source %s is not a declared operation", where, code, src)
+					continue
+				}
+				found := false
+				for _, ts := range target.Steps {
+					if ts.ID == stepID {
+						found = true
+						break
 					}
 				}
-				if idx := strings.Index(src, ".steps."); idx > 0 {
-					if _, _, _, ok := contractidSplitFlowStep(src); ok {
-						allowed = true
-					}
+				if !found {
+					c.rulef("flow-step-errors", "%s: error %s source %s is not a declared step", where, code, src)
+					continue
 				}
-				if !allowed {
-					c.rulef("flow-step-errors", "%s: error %s source %s is not a declared rule or flow step", where, code, src)
+				if s.Kind != "frontend" || s.Operation == "" || s.Operation != target.FullID {
+					c.rulef("flow-step-errors", "%s: error %s source %s must belong to the called operation %s", where, code, src, s.Operation)
 				}
 				continue
 			}
 			c.rulef("flow-step-errors", "%s: error %s source %s is not a valid source ID", where, code, src)
 		}
 	}
-}
-
-func contractidSplitFlowStep(ref string) (string, string, string, bool) {
-	const marker = ".operations."
-	idx := strings.Index(ref, marker)
-	if idx < 0 {
-		return "", "", "", false
-	}
-	flowID, rest := ref[:idx], ref[idx+len(marker):]
-	opID, stepID, ok := strings.Cut(rest, ".steps.")
-	if !ok || opID == "" || stepID == "" {
-		return "", "", "", false
-	}
-	return flowID, opID, stepID, true
 }

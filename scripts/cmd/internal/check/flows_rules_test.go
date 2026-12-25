@@ -7,6 +7,49 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/i18nusage"
 )
 
+// checkFlowOperationErrors 保留旧测试的 flowStep 夹具入口，实际走生产的
+// checkFlowStepErrors，避免测试继续覆盖已删除的旁路实现。
+func (c *Checker) checkFlowOperationErrors(_ string, flowID, operationID string, steps []flowStep, _ map[string]bool, operationProtocol string) {
+	f := &viewFlowDoc{ID: flowID, Rel: "contracts/view/flows/x.yaml"}
+	op := &viewFlowOp{
+		ID: operationID, FullID: flowID + ".operations." + operationID,
+		FlowID: flowID, Doc: map[string]any{"protocol": operationProtocol},
+	}
+	allOps := map[string]*viewFlowOp{op.FullID: op}
+	for _, st := range steps {
+		protocol := st.Protocol
+		if protocol == "" {
+			protocol = operationProtocol
+		}
+		vs := &viewStep{
+			ID: st.ID, Kind: st.Kind, Operation: st.Operation, Protocol: protocol,
+			Goto: st.Goto, Raw: map[string]any{},
+		}
+		if len(st.Rules) > 0 {
+			rawRules := make([]any, 0, len(st.Rules))
+			for _, rule := range st.Rules {
+				rawRules = append(rawRules, rule)
+			}
+			vs.Raw["rules"] = rawRules
+		}
+		for _, e := range st.Errors {
+			rawErr := map[string]any{"error": e.Code}
+			if len(e.Sources) > 0 {
+				sources := make([]any, 0, len(e.Sources))
+				for _, src := range e.Sources {
+					sources = append(sources, src)
+				}
+				rawErr["sources"] = sources
+			}
+			vs.Errors = append(vs.Errors, rawErr)
+		}
+		op.Steps = append(op.Steps, vs)
+	}
+	for _, s := range op.Steps {
+		c.checkFlowStepErrors(f, op, s, allOps)
+	}
+}
+
 func validFlowYAML() string {
 	return `id: view.flows.x
 summary: "x"
@@ -277,6 +320,47 @@ func TestFlowFrontendErrorRequiresSource(t *testing.T) {
 		map[string]bool{"biz.services.x.services.create": true}, "biz.protocols.http.x.paths.admin.v1.x.post")
 	if len(c.errs) != 0 {
 		t.Fatalf("frontend self error rejected: %v", c.errs)
+	}
+}
+
+func TestFlowStepErrorSourcesMustResolve(t *testing.T) {
+	code := "plug.errors.base.errors.CommonInternal"
+	protocol := "biz.protocols.http.x.paths.admin.v1.x.post"
+	c := &Checker{
+		errCodeSet:  map[string]bool{"CommonInternal": true},
+		httpOps:     map[string]httpOpInfo{protocol: {Statuses: map[int]bool{201: true}, StatusErrors: map[int]map[string]bool{201: {code: true}}}},
+		errorStatus: map[string]int{"CommonInternal": 500},
+	}
+	c.checkFlowOperationErrors("contracts/view/flows/x.yaml", "view.flows.x", "create", []flowStep{{
+		ID:       "call",
+		Kind:     "backend",
+		Protocol: protocol,
+		Errors:   []flowStepError{{Code: code, Sources: []string{protocol + ".response.599"}}},
+	}}, nil, protocol)
+	if !hasRule(c.errs, "flow-step-errors") || !strings.Contains(strings.Join(c.errs, "\n"), "unknown response status") {
+		t.Fatalf("ghost protocol response source accepted: %v", c.errs)
+	}
+
+	c.errs = nil
+	c.checkFlowOperationErrors("contracts/view/flows/x.yaml", "view.flows.x", "create", []flowStep{{
+		ID:     "call",
+		Kind:   "frontend",
+		Rules:  []string{"view.flows.x.rules.r1"},
+		Errors: []flowStepError{{Code: code, Sources: []string{"view.flows.x.operations.ghost.steps.nope"}}},
+	}}, nil, "")
+	if !hasRule(c.errs, "flow-step-errors") || !strings.Contains(strings.Join(c.errs, "\n"), "not a declared operation") {
+		t.Fatalf("ghost flow step source accepted: %v", c.errs)
+	}
+
+	c.errs = nil
+	f := &viewFlowDoc{ID: "view.flows.x", Rel: "contracts/view/flows/x.yaml"}
+	op := &viewFlowOp{ID: "create", FullID: "view.flows.x.operations.create", FlowID: "view.flows.x"}
+	branch := &viewStep{ID: "branch", Kind: "when", Errors: []map[string]any{
+		{"error": code, "sources": []any{"self"}},
+	}}
+	c.checkFlowStepErrors(f, op, branch, map[string]*viewFlowOp{op.FullID: op})
+	if !hasRule(c.errs, "flow-step-when") || !strings.Contains(strings.Join(c.errs, "\n"), "when step must not declare errors") {
+		t.Fatalf("when step errors accepted: %v", c.errs)
 	}
 }
 

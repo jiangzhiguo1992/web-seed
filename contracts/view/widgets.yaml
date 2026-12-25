@@ -1,12 +1,10 @@
-# 页面 widget 使用注册；由 make gen-widget-usage 从页面 ui 生成。
+# 全局 widget 使用注册（页面/内联视图/弹框）；由 make gen-widget-usage 从 ui 生成。
 
 id: view.widgets
 summary: "页面 widget 使用注册"
 schema_version: 1
 stability: draft
-do_not:
-  - "widget 定义、renders、placements 与 variants 只在 _meta/_widgets.yaml；本文件只记录页面使用实例"
-  - "本文件由 make gen-widget-usage 生成；不要手改路径，改页面后重新生成"
+do_not: []
 
 widgets:
   page:
