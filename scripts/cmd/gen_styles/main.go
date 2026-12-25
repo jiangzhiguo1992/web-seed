@@ -491,6 +491,39 @@ func brandCSS(m *styles.Model) string {
 	return b.String()
 }
 
+// focusCSS 只生成公共 focus-visible 焦点环；不恢复 a11y 的 target size、
+// motion、contrast 等其它闸门。recipe 仍可保留自己的 focus 视觉覆盖。
+func focusCSS(m *styles.Model) string {
+	seen := map[string]bool{}
+	var selectors []string
+	add := func(name string) {
+		selector := ".ui-" + name
+		if seen[selector] {
+			return
+		}
+		seen[selector] = true
+		selectors = append(selectors, selector)
+	}
+	for name, raw := range m.Doc.PageWidgets() {
+		node, _ := asMap(raw)
+		if interactive, _ := node["interactive"].(bool); interactive {
+			add(name)
+		}
+	}
+	for name := range m.Doc.FieldControls() {
+		add(name)
+	}
+	if len(selectors) == 0 {
+		return ""
+	}
+	sort.Strings(selectors)
+	return fmt.Sprintf("  :where(%s):focus-visible {\n    outline: %s solid %s;\n    outline-offset: %s;\n  }\n",
+		strings.Join(selectors, ", "),
+		cssToken("{primitives.focus.width}"),
+		cssToken("{semantics.color.focus.ring}"),
+		cssToken("{primitives.focus.offset}"))
+}
+
 func baseCSS(defaultScheme string) string {
 	if defaultScheme == "" {
 		defaultScheme = "light"
@@ -536,6 +569,7 @@ func baseCSS(defaultScheme string) string {
 func componentCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
 	b.WriteString("@layer components {\n")
+	b.WriteString(focusCSS(m))
 	if textStyles := localRecipes(m, styles.SectionTexts); len(textStyles) > 0 {
 		for _, name := range sortedKeys(textStyles) {
 			if strings.HasPrefix(name, "$") || !sel.textStyle(name) {

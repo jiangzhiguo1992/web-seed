@@ -67,7 +67,7 @@ targets: [opencode, claude, cursor]
 
 新增字段配方的顺序：控件放 `_widgets.input.<name>`，写 `placements: [field_control]` 与 `applies_to`；展示放 `_widgets.display.<name>`，写 `placements: [field_render]`；页面字段不再声明 `render`，展示模式由实现按类型/语义选择。`applies_to` 被 `gen_styles`（`fields.controls`）消费。字段条目与页面 widget 共用 `base`/`states`/`parts`，但页面放置检查会拒绝不含 `page` placement 的条目；不要恢复 `commons` 命名空间。
 
-新增配方属性的顺序：先在 `vocabularies.properties` 声明 `css` 与取值域（`kind: color` / `keywords` / `values`），再在 recipe 使用；生成器会按同一份词汇输出 CSS。新增交互状态的顺序：先在 `vocabularies.states` 声明 `{base}` selector，再在 recipe 使用。
+新增配方属性的顺序：先在 `vocabularies.properties` 声明 `css` 与取值域（`kind: color` / `keywords` / `values`），再在 recipe 使用；生成器会按同一份词汇输出 CSS。新增交互状态的顺序：先在 `vocabularies.states` 声明 `{base}` selector，再在 recipe 使用。 交互控件 `required_states` 必须包含 `focus-visible`，`vocabularies.default_required_states` 同样强制 `focus-visible`；焦点环只消费现有 `semantics.color.focus.ring` / `primitives.focus.*`，不恢复已删除的 `a11y`、target size、motion 或对比度矩阵。
 
 新增品牌的顺序：在 `brands` 下补 primary/secondary/accent 三组 50-950 档位；`on` 自动计算；主题的 `brand_stops` 决定每个明暗模式使用哪一档；`make contract-check` 会按全部主题×品牌重算对比度。
 

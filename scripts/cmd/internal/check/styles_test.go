@@ -379,10 +379,68 @@ func TestCheckStylesPartSelector(t *testing.T) {
 
 func TestCheckStylesRequiredStateCoverage(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, "    triggers: [ row_click ]\n    required_states:\n      - hover\n", "    triggers: [ row_click ]\n")
+	mutateWidgets(t, root, "    triggers: [ row_click ]\n    required_states:\n      - hover\n      - focus-visible\n", "    triggers: [ row_click ]\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "required state") {
 		t.Fatalf("required state not reported:\n%s", errs)
+	}
+}
+
+func TestInteractiveWidgetsRequireFocusVisible(t *testing.T) {
+	root := repoRoot(t)
+	doc, err := styles.Load(filepath.Join(root, "contracts/_meta/_styles.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !containsString(doc.Vocabulary.DefaultRequiredStates, "focus-visible") {
+		t.Fatalf("default_required_states must include focus-visible: %v", doc.Vocabulary.DefaultRequiredStates)
+	}
+	if _, ok := doc.Vocabulary.States["focus-visible"]; !ok {
+		t.Fatal("vocabularies.states must declare focus-visible")
+	}
+	b, err := os.ReadFile(filepath.Join(root, "contracts/_meta/_widgets.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var widgets map[string]any
+	if err := yaml.Unmarshal(b, &widgets); err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	var walk func(string, any)
+	walk = func(path string, node any) {
+		m, ok := node.(map[string]any)
+		if !ok {
+			return
+		}
+		interactive, _ := m["interactive"].(bool)
+		fieldControl := containsString(stringList(m["placements"]), "field_control")
+		if interactive || fieldControl {
+			checked++
+			required := stringList(m["required_states"])
+			if len(required) == 0 {
+				required = doc.Vocabulary.DefaultRequiredStates
+			}
+			if !containsString(required, "focus-visible") {
+				t.Errorf("%s: interactive/field_control widget must require focus-visible, got %v", path, required)
+			}
+		}
+		for key, child := range m {
+			switch child.(type) {
+			case map[string]any, []any:
+				walk(path+"."+key, child)
+			}
+		}
+	}
+	for key, child := range widgets {
+		if _, ok := child.(map[string]any); ok {
+			walk(key, child)
+		} else if _, ok := child.([]any); ok {
+			walk(key, child)
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no interactive widgets found")
 	}
 }
 

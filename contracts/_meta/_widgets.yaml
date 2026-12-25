@@ -474,6 +474,7 @@ navigation:
       selected: { kind: string, required: false, description: "当前选中项 value" }
     required_states:
       - hover
+      - focus-visible
       - selected
     base:
       $description: "menu 配方的基础属性；所有变体共享。"
@@ -772,6 +773,7 @@ navigation:
     triggers: [ click ]
     required_states:
       - hover
+      - focus-visible
       - disabled
       - selected
     base:
@@ -1098,7 +1100,7 @@ input:
     disabled:
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, disabled, checked ]
+    required_states: [ hover, focus-visible, disabled, checked ]
     states:
       $description: "switch 控件的交互状态。"
       hover:
@@ -1222,7 +1224,7 @@ input:
       border-color: "{semantics.color.border.subtle}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, disabled, invalid ]
+    required_states: [ hover, focus-visible, disabled, invalid ]
     states:
       $description: "input 控件的交互状态。"
       hover:
@@ -1279,7 +1281,7 @@ input:
       border-color: "{semantics.color.border.subtle}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, disabled, invalid ]
+    required_states: [ hover, focus-visible, disabled, invalid ]
     states:
       $description: "textarea 控件的交互状态。"
       hover:
@@ -1335,7 +1337,7 @@ input:
       border-color: "{semantics.color.border.subtle}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, disabled, invalid ]
+    required_states: [ hover, focus-visible, disabled, invalid ]
     states:
       $description: "select 控件的交互状态。"
       hover:
@@ -1383,7 +1385,7 @@ input:
       border-color: "{semantics.color.border.subtle}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, disabled, invalid ]
+    required_states: [ hover, focus-visible, disabled, invalid ]
     states:
       $description: "combobox 控件的交互状态。"
       hover:
@@ -1440,7 +1442,7 @@ input:
       background: "{semantics.color.surface.disabled}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, disabled, invalid ]
+    required_states: [ hover, focus-visible, disabled, invalid ]
     states:
       $description: "color 控件的交互状态。"
       hover:
@@ -1483,7 +1485,7 @@ input:
       $description: "otp 容器的禁用态。"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, disabled, invalid ]
+    required_states: [ hover, focus-visible, disabled, invalid ]
     states:
       $description: "otp 容器的交互状态；hover/invalid 视觉细节由 digit 承载。"
     parts:
@@ -1550,7 +1552,7 @@ input:
       border-color: "{semantics.color.border.subtle}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, disabled, checked ]
+    required_states: [ hover, focus-visible, disabled, checked ]
     states:
       $description: "checkbox 控件的交互状态。"
       hover:
@@ -1596,7 +1598,7 @@ input:
       border-color: "{semantics.color.border.subtle}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, disabled, checked ]
+    required_states: [ hover, focus-visible, disabled, checked ]
     states:
       $description: "radio 控件的交互状态。"
       hover:
@@ -1627,7 +1629,7 @@ input:
       $description: "slider 控件的禁用态。"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, disabled, invalid ]
+    required_states: [ hover, focus-visible, disabled, invalid ]
     states:
       $description: "slider 控件的交互状态。"
       hover:
@@ -1657,7 +1659,7 @@ input:
       $description: "rate 控件的禁用态。"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, disabled, selected ]
+    required_states: [ hover, focus-visible, disabled, selected ]
     states:
       $description: "rate 控件的交互状态。"
       hover:
@@ -1692,7 +1694,7 @@ input:
       background: "{semantics.color.surface.disabled}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, disabled ]
+    required_states: [ hover, focus-visible, disabled ]
     states:
       $description: "transfer 控件的交互状态。"
       hover:
@@ -1726,7 +1728,7 @@ input:
       background: "{semantics.color.surface.disabled}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, disabled, invalid ]
+    required_states: [ hover, focus-visible, disabled, invalid ]
     states:
       $description: "upload 控件的交互状态。"
       hover:
@@ -1771,6 +1773,7 @@ display:
     triggers: [ row_click ]
     required_states:
       - hover
+      - focus-visible
     base:
       $description: "table 配方的基础属性；所有变体共享。"
       display: table
@@ -2736,6 +2739,7 @@ action:
     triggers: [ click ]
     required_states:
       - hover
+      - focus-visible
       - active
       - disabled
       - loading

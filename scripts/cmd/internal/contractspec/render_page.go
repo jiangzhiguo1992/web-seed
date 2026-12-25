@@ -178,6 +178,7 @@ type pageWidgetScaffold struct {
 	OnShowed    string                 `yaml:"on_showed,omitempty"`
 	OnHided     string                 `yaml:"on_hided,omitempty"`
 	OnRefreshed string                 `yaml:"on_refreshed,omitempty"`
+	OnFocused   string                 `yaml:"on_focused,omitempty"`
 	Triggers    []pageTriggerScaffold  `yaml:"triggers,omitempty"`
 	Container   *pageContainerScaffold `yaml:"container,omitempty"`
 	Children    []pageWidgetScaffold   `yaml:"children,omitempty"`

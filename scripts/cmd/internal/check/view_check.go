@@ -255,7 +255,7 @@ func (c *Checker) checkViewContainer(fd *viewContainerDoc) {
 			}
 			c.checkViewTriggerParams(fd, w, tr)
 		}
-		for _, field := range []string{"Disabled", "Visible", "OnShowed", "OnHided", "OnRefreshed"} {
+		for _, field := range []string{"Disabled", "Visible", "OnShowed", "OnHided", "OnRefreshed", "OnFocused"} {
 			var ref string
 			switch field {
 			case "Disabled":
@@ -268,6 +268,8 @@ func (c *Checker) checkViewContainer(fd *viewContainerDoc) {
 				ref = w.OnHided
 			case "OnRefreshed":
 				ref = w.OnRefreshed
+			case "OnFocused":
+				ref = w.OnFocused
 			}
 			if ref == "" {
 				continue
@@ -330,6 +332,7 @@ func (c *Checker) checkViewContainer(fd *viewContainerDoc) {
 	c.checkViewInfoSignatures(fd)
 	c.checkViewInfoFlows(fd)
 	c.checkViewActions(fd)
+	c.checkViewWidgetEffectTargets(fd)
 	c.checkViewCopy(fd)
 	c.checkViewFieldBindings(fd)
 	c.checkViewFieldSensitivity(fd)

@@ -1944,7 +1944,7 @@ vocabularies:
     drag-over: { selector: '{base}[data-drag-over]' }
     placeholder: { selector: '{base}::placeholder, {base}[data-placeholder]' }
     highlighted: { selector: "{base}[data-highlighted]" }
-  default_required_states: [ hover, active, disabled ]
+  default_required_states: [ hover, active, focus-visible, disabled ]
 
 rules:
   - id: style-registry

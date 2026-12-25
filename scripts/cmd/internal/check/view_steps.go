@@ -564,18 +564,68 @@ func (c *Checker) checkViewView(fd *viewContainerDoc, action map[string]any, act
 		if returns, ok := c.checkViewTargetSignature(where, target, step.OutputIDs, "returns"); ok {
 			c.checkViewViewOutputs(where, target, returns, step)
 		}
-	} else if v.Kind == "refresh" || v.Kind == "animation" || v.Kind == "visible" {
+	} else if v.Kind == "disable" || v.Kind == "visible" || v.Kind == "refresh" || v.Kind == "focus" || v.Kind == "animation" {
 		widgetPath := strings.TrimPrefix(v.Target, fd.ID+".")
 		w := fd.WidgetByPath[widgetPath]
 		if w == nil {
 			c.rulef("page-action-effects", "%s: %s target %s must be a widget path in %s", where, v.Kind, v.Target, fd.ID)
 			return
 		}
-		if v.Kind == "refresh" && w.OnRefreshed == "" {
-			c.rulef("page-action-effects", "%s: refresh target %s must declare on_refreshed", where, v.Target)
+		if field, ref := viewWidgetEffectRef(w, v.Kind); field != "" && ref == "" {
+			c.rulef("page-action-effects", "%s: %s target %s must declare %s", where, v.Kind, v.Target, field)
 		}
 	} else {
 		c.rulef("page-action-steps", "%s: unknown views.kind %q", where, v.Kind)
+	}
+}
+
+func viewWidgetEffectRef(w *viewWidgetInfo, kind string) (field, ref string) {
+	if w == nil {
+		return "", ""
+	}
+	switch kind {
+	case "disable":
+		return "disabled", w.Disabled
+	case "visible":
+		return "visible", w.Visible
+	case "refresh":
+		return "on_refreshed", w.OnRefreshed
+	case "focus":
+		return "on_focused", w.OnFocused
+	default:
+		return "", ""
+	}
+}
+
+// checkViewWidgetEffectTargets 对处理器字段做反向对账：on_refreshed / on_focused
+// 若被声明，必须至少有一个对应的 views.kind=refresh / focus 指向同一 widget。
+// disabled / visible 是持续渲染守卫，允许没有显式 views effect。
+func (c *Checker) checkViewWidgetEffectTargets(fd *viewContainerDoc) {
+	referenced := map[string]map[string]bool{"refresh": {}, "focus": {}}
+	for _, rawAction := range fd.Actions {
+		action, _ := asMap(rawAction)
+		for _, rawStep := range asList(action["steps"]) {
+			step := parseViewStep(rawStep)
+			if step == nil || step.Kind != "views" || step.Views == nil {
+				continue
+			}
+			kind := step.Views.Kind
+			if kind != "refresh" && kind != "focus" {
+				continue
+			}
+			widgetPath := strings.TrimPrefix(step.Views.Target, fd.ID+".")
+			if fd.WidgetByPath[widgetPath] != nil {
+				referenced[kind][widgetPath] = true
+			}
+		}
+	}
+	for _, w := range fd.Widgets {
+		if w.OnRefreshed != "" && !referenced["refresh"][w.Path] {
+			c.rulef("page-widget-binding", "%s: widget %s declares on_refreshed without a views.kind=refresh target", fd.Rel, w.Path)
+		}
+		if w.OnFocused != "" && !referenced["focus"][w.Path] {
+			c.rulef("page-widget-binding", "%s: widget %s declares on_focused without a views.kind=focus target", fd.Rel, w.Path)
+		}
 	}
 }
 

@@ -597,13 +597,13 @@
 | `display` | `badge` | page, field_render | false | accent, danger, default, info, primary, secondary, success, warning |  |  |  |
 | `display` | `boolean` | field_render | false |  |  |  |  |
 | `navigation` | `breadcrumb` | page | false | default |  |  | item |
-| `action` | `button` | page | true | accent, block, danger, default, ghost, icon, link, primary, secondary, support | lg, md, sm, xl | hover, active, disabled, loading |  |
+| `action` | `button` | page | true | accent, block, danger, default, ghost, icon, link, primary, secondary, support | lg, md, sm, xl | hover, focus-visible, active, disabled, loading |  |
 | `action` | `button_group` | page | false | attached, default, segmented |  |  |  |
 | `display` | `carousel` | page | false | default, fade |  |  |  |
 | `display` | `chart` | page | false | area, bar, default, line, pie | fill, lg, md, screen, sm |  |  |
-| `input` | `checkbox` | field_control | false |  |  | hover, disabled, checked |  |
-| `input` | `color` | field_control | false |  |  | hover, disabled, invalid | panel |
-| `input` | `combobox` | field_control | false |  |  | hover, disabled, invalid | listbox |
+| `input` | `checkbox` | field_control | false |  |  | hover, focus-visible, disabled, checked |  |
+| `input` | `color` | field_control | false |  |  | hover, focus-visible, disabled, invalid | panel |
+| `input` | `combobox` | field_control | false |  |  | hover, focus-visible, disabled, invalid | listbox |
 | `navigation` | `command_palette` | page | false | default |  |  | input, item |
 | `page` | `dashboard` | page | false | compact, default, fluid |  |  |  |
 | `display` | `date` | field_render | false |  |  |  |  |
@@ -620,36 +620,36 @@
 | `input` | `form` | page | false | default, dialog, inline |  |  |  |
 | `layout` | `grid` | page | false | default, four, three, two |  |  |  |
 | `feedback` | `hover_card` | page | false | default |  |  |  |
-| `input` | `input` | field_control | false |  |  | hover, disabled, invalid |  |
-| `navigation` | `menu` | page | true | default, horizontal |  | hover, selected | item, submenu |
+| `input` | `input` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
+| `navigation` | `menu` | page | true | default, horizontal |  | hover, focus-visible, selected | item, submenu |
 | `navigation` | `navbar` | page | false | default |  |  |  |
-| `input` | `otp` | field_control | false |  |  | hover, disabled, invalid | digit |
+| `input` | `otp` | field_control | false |  |  | hover, focus-visible, disabled, invalid | digit |
 | `page` | `page` | page | false | centered, default, full, wide |  |  |  |
 | `navigation` | `page_header` | page | false | default |  |  |  |
-| `navigation` | `pagination` | page | true | default |  | hover, disabled, selected | item |
+| `navigation` | `pagination` | page | true | default |  | hover, focus-visible, disabled, selected | item |
 | `feedback` | `popover` | page | false | confirm, default |  |  |  |
 | `feedback` | `progress` | page | false | danger, default, success |  |  |  |
-| `input` | `radio` | field_control | false |  |  | hover, disabled, checked |  |
-| `input` | `rate` | field_control | false |  |  | hover, disabled, selected |  |
+| `input` | `radio` | field_control | false |  |  | hover, focus-visible, disabled, checked |  |
+| `input` | `rate` | field_control | false |  |  | hover, focus-visible, disabled, selected |  |
 | `layout` | `section` | page | false | aside, card, default, footer, header, nav, toolbar |  |  |  |
-| `input` | `select` | field_control | false |  |  | hover, disabled, invalid |  |
+| `input` | `select` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
 | `navigation` | `sidebar` | page | false | default |  |  |  |
 | `feedback` | `skeleton` | page | false | button, default, detail, table |  |  |  |
-| `input` | `slider` | field_control | false |  |  | hover, disabled, invalid |  |
+| `input` | `slider` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
 | `feedback` | `spinner` | page | false | default | lg, md, sm |  |  |
 | `layout` | `splitter` | page | false | default, vertical |  |  |  |
 | `navigation` | `steps` | page | false | default, dot, vertical |  |  | item |
-| `input` | `switch` | page, field_control | true | default |  | hover, disabled, checked |  |
-| `display` | `table` | page | true | compact, default, list, tree |  | hover | cell, header, row |
+| `input` | `switch` | page, field_control | true | default |  | hover, focus-visible, disabled, checked |  |
+| `display` | `table` | page | true | compact, default, list, tree |  | hover, focus-visible | cell, header, row |
 | `navigation` | `tabs` | page | true | default, pills |  |  | trigger |
 | `display` | `text` | page, field_render | false | body, body_muted, default |  |  |  |
-| `input` | `textarea` | field_control | false |  |  | hover, disabled, invalid |  |
+| `input` | `textarea` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
 | `display` | `timeline` | page | false | alternate, default |  |  |  |
 | `feedback` | `toast` | page | false | default, error, info, success, warning |  |  |  |
 | `action` | `toggle` | page | true | default, outline |  |  |  |
 | `feedback` | `tooltip` | page | false | default |  |  |  |
-| `input` | `transfer` | field_control | false |  |  | hover, disabled |  |
-| `input` | `upload` | field_control | false |  |  | hover, disabled, invalid |  |
+| `input` | `transfer` | field_control | false |  |  | hover, focus-visible, disabled |  |
+| `input` | `upload` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
 
 ### 5.1 组件内部部件
 

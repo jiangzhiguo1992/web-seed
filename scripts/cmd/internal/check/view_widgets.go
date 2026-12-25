@@ -22,6 +22,7 @@ type viewWidgetInfo struct {
 	OnShowed     string
 	OnHided      string
 	OnRefreshed  string
+	OnFocused    string
 	HasContainer bool
 	Children     []*viewWidgetInfo
 	ChildIDs     []string
@@ -52,6 +53,7 @@ func parseViewWidgets(fd *viewContainerDoc) {
 				OnShowed:    stringValue(m["on_showed"]),
 				OnHided:     stringValue(m["on_hided"]),
 				OnRefreshed: stringValue(m["on_refreshed"]),
+				OnFocused:   stringValue(m["on_focused"]),
 			}
 			if group, widget, _, ok := splitWidgetRef(w.Ref); ok {
 				w.Group, w.Widget = group, widget

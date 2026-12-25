@@ -132,7 +132,7 @@ func derivedViewLists(root string) (derivedLists, error) {
 						add(strings.TrimPrefix(a, id+".actions."), id+"."+path)
 					}
 				}
-				for _, fn := range []string{"disabled", "visible", "on_showed", "on_hided", "on_refreshed"} {
+				for _, fn := range []string{"disabled", "visible", "on_showed", "on_hided", "on_refreshed", "on_focused"} {
 					a, _ := m[fn].(string)
 					if strings.HasPrefix(a, id+".actions.") {
 						add(strings.TrimPrefix(a, id+".actions."), id+"."+path)

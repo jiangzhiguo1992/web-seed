@@ -1265,3 +1265,91 @@ func TestViewFlowErrorCarriesCodeAndError(t *testing.T) {
 		t.Fatal("flow step errors must not declare i18n field err")
 	}
 }
+
+func TestViewEffectKindsAndOnFocusedTemplateShape(t *testing.T) {
+	t.Parallel()
+	root := repoRoot(t)
+	wantKinds := "[page_in page_out iframe_in iframe_out popup_in popup_out disable visible refresh focus animation]"
+	for _, typ := range []string{"view.pages", "view.iframes", "view.popups"} {
+		schema, _, err := contractspec.LoadSchemaByType(root, typ)
+		if err != nil {
+			t.Fatal(err)
+		}
+		actions := requireField(t, schema.Fields, "actions")
+		steps := requireField(t, actions.ItemFields, "steps")
+		views := requireField(t, steps.ItemFields, "views")
+		kind := requireField(t, views.Fields, "kind")
+		if got := fmt.Sprint(kind.Enum); got != wantKinds {
+			t.Fatalf("%s views.kind = %s, want %s", typ, got, wantKinds)
+		}
+		node := schema.Nodes["page_widget"]
+		onRefreshed := requireField(t, node, "on_refreshed")
+		onFocused, ok := contractspec.FindField(node, "on_focused")
+		if !ok {
+			t.Fatalf("%s page_widget must declare on_focused", typ)
+		}
+		if onFocused.Type != onRefreshed.Type || onFocused.Pattern != onRefreshed.Pattern || onFocused.Required != onRefreshed.Required || onFocused.Default != onRefreshed.Default {
+			t.Fatalf("%s on_focused must have the same value type/constraints as on_refreshed: %+v vs %+v", typ, onFocused, onRefreshed)
+		}
+	}
+}
+
+func TestViewWidgetEffectDeclarationRejections(t *testing.T) {
+	t.Parallel()
+	const detailFields = "view.pages.account_detail.ui.body.detailFields"
+	cases := []struct {
+		name string
+		old  string
+		new  string
+		want string
+	}{
+		{
+			name: "focus requires on_focused",
+			old:  "views: { kind: refresh, target: view.pages.account_detail.ui.body.detailFields }",
+			new:  "views: { kind: focus, target: view.pages.account_detail.ui.body.detailFields }",
+			want: "focus target view.pages.account_detail.ui.body.detailFields must declare on_focused",
+		},
+		{
+			name: "disable requires disabled",
+			old:  "views: { kind: refresh, target: view.pages.account_detail.ui.body.detailFields }",
+			new:  "views: { kind: disable, target: view.pages.account_detail.ui.body.detailFields }",
+			want: "disable target view.pages.account_detail.ui.body.detailFields must declare disabled",
+		},
+		{
+			name: "visible requires visible",
+			old:  "views: { kind: refresh, target: view.pages.account_detail.ui.body.detailFields }",
+			new:  "views: { kind: visible, target: view.pages.account_detail.ui.body.detailFields }",
+			want: "visible target view.pages.account_detail.ui.body.detailFields must declare visible",
+		},
+		{
+			name: "on_focused requires a focus target",
+			old:  "      on_refreshed: view.pages.account_detail.actions.loadDetail",
+			new:  "      on_refreshed: view.pages.account_detail.actions.loadDetail\n      on_focused: view.pages.account_detail.actions.loadDetail",
+			want: "widget ui.body.detailFields declares on_focused without a views.kind=focus target",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			errs := mutateViewRepo(t, []viewMutation{{
+				"contracts/view/pages/account_detail.yaml", tc.old, tc.new,
+			}})
+			if got := strings.Join(errs, "\n"); !strings.Contains(got, tc.want) {
+				t.Fatalf("expected %q, got:\n%s", tc.want, got)
+			}
+		})
+	}
+}
+
+func TestViewFocusHandlerTargetAccepted(t *testing.T) {
+	t.Parallel()
+	const refresh = "views: { kind: refresh, target: view.pages.account_detail.ui.body.detailFields }"
+	const focus = "views: { kind: focus, target: view.pages.account_detail.ui.body.detailFields }"
+	errs := mutateViewRepo(t, []viewMutation{
+		{"contracts/view/pages/account_detail.yaml", refresh, focus},
+		{"contracts/view/pages/account_detail.yaml", refresh, focus},
+		{"contracts/view/pages/account_detail.yaml", "      on_refreshed: view.pages.account_detail.actions.loadDetail", "      on_focused: view.pages.account_detail.actions.loadDetail"},
+	})
+	if len(errs) != 0 {
+		t.Fatalf("valid focus target/handler mutation must pass, got:\n%s", strings.Join(errs, "\n"))
+	}
+}

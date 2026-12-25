@@ -39,7 +39,7 @@ func (c *Checker) checkViewActionUsedBy(fd *viewContainerDoc) {
 				add(strings.TrimPrefix(ref, fd.ID+".actions."), fd.ID+"."+w.Path)
 			}
 		}
-		for _, ref := range []string{w.Disabled, w.Visible, w.OnShowed, w.OnHided, w.OnRefreshed} {
+		for _, ref := range []string{w.Disabled, w.Visible, w.OnShowed, w.OnHided, w.OnRefreshed, w.OnFocused} {
 			if strings.HasPrefix(ref, fd.ID+".actions.") {
 				add(strings.TrimPrefix(ref, fd.ID+".actions."), fd.ID+"."+w.Path)
 			}

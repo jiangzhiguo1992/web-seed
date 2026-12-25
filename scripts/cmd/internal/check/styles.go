@@ -479,6 +479,9 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 // checkStyleControlRequiredStates 校验控件的必需状态是否被 states 或共享块覆盖。
 func (c *Checker) checkStyleControlRequiredStates(where string, required []string, states map[string]any, node map[string]any) {
 	for _, state := range required {
+		if state == "focus-visible" && styleFocusCoveredByGlobal(node) {
+			continue
+		}
 		switch state {
 		case "focus-visible":
 			if _, ok := node["focus"]; ok {
@@ -511,6 +514,9 @@ func (c *Checker) checkStyleRecipeRequiredStates(where string, required []string
 		states, _ := asMap(vnode["states"])
 		parts, _ := asMap(node["parts"])
 		for _, state := range required {
+			if state == "focus-visible" && styleFocusCoveredByGlobal(node) {
+				continue
+			}
 			switch state {
 			case "focus-visible":
 				if _, ok := node["focus"]; ok {
@@ -534,6 +540,14 @@ func (c *Checker) checkStyleRecipeRequiredStates(where string, required []string
 			c.rulef("style-recipe", "%s.variants.%s: required state %q is not covered", where, variant, state)
 		}
 	}
+}
+
+// styleFocusCoveredByGlobal 判断 focus-visible 是否由 focusCSS 生成的公共规则覆盖。
+func styleFocusCoveredByGlobal(node map[string]any) bool {
+	if interactive, _ := node["interactive"].(bool); interactive {
+		return true
+	}
+	return styles.HasPlacement(node, "field_control")
 }
 
 // styleStateInParts 判断状态是否由某个 part 承载（例如表格行 hover、分页项 selected）。
