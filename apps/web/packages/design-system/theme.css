@@ -2782,10 +2782,6 @@
     background-color: var(--color-selection-bg);
     color: var(--color-selection-fg);
   }
-  a:focus-visible {
-    outline: var(--focus-width) solid var(--color-focus-ring);
-    outline-offset: var(--focus-offset);
-  }
   @keyframes ui-spin {
     to { transform: rotate(360deg); }
   }
@@ -2805,20 +2801,9 @@
     from { transform: translateY(100%); }
     to { transform: translateY(0); }
   }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0ms !important;
-    }
-  }
 }
 
 @layer components {
-  :where(.ui-back_top, .ui-button, .ui-checkbox, .ui-color, .ui-combobox, .ui-input, .ui-menu, .ui-otp, .ui-pagination, .ui-radio, .ui-rate, .ui-select, .ui-slider, .ui-switch, .ui-table, .ui-tabs, .ui-textarea, .ui-toggle, .ui-transfer, .ui-upload):focus-visible {
-    outline: var(--primitive-focus-width) solid var(--color-focus-ring);
-    outline-offset: var(--primitive-focus-offset);
-  }
   .ui-text-body {
     font-family: var(--font-sans);
     font-size: var(--text-body);
@@ -4889,10 +4874,3 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0ms !important;
-  }
-}

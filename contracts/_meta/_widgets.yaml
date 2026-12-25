@@ -2,7 +2,7 @@
 
 id: meta.widgets
 styles: contracts/_meta/_styles.yaml
-summary: "前端 widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组，每个条目声明 renders（component/tag/attrs/props/slots/variants）与结构（props/triggers/variant）/视觉配方（base/parts/sizes 等）。"
+summary: "前端 widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组，每个条目声明 renders（component/tag/attrs/props/slots/variants）、组件接口（props/triggers/variant）与视觉配方（base/parts/sizes 等）。页面契约只选择 widget/variant 并 bind 来源，不声明这些视觉属性和内部数据映射。"
 
 page:
   $description: "页面外壳组；view.pages.ui.page 从这里引用，提供通用、认证与工作台三类页面外壳及其布局变体"
@@ -388,7 +388,7 @@ navigation:
     placements: [ page ]
     interactive: false
     props:
-      $description: "breadcrumb 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "breadcrumb 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       items: { kind: link_list, required: true, description: "面包屑项列表；每项需要 label 与 href" }
     base:
       $description: "breadcrumb 配方的基础属性；所有变体共享。"
@@ -469,12 +469,11 @@ navigation:
     placements: [ page ]
     interactive: true
     props:
-      $description: "menu 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "menu 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       items: { kind: item_list, required: true, description: "菜单项列表" }
       selected: { kind: string, required: false, description: "当前选中项 value" }
     required_states:
       - hover
-      - focus-visible
       - selected
     base:
       $description: "menu 配方的基础属性；所有变体共享。"
@@ -563,7 +562,7 @@ navigation:
     placements: [ page ]
     interactive: true
     props:
-      $description: "tabs 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "tabs 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       tabs: { kind: item_list, required: true, description: "标签页列表" }
     base:
       $description: "tabs 配方的基础属性；所有变体共享。"
@@ -647,7 +646,7 @@ navigation:
     placements: [ page ]
     interactive: false
     props:
-      $description: "dropdown_menu 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "dropdown_menu 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       items: { kind: item_list, required: true, description: "菜单项列表；每项 value 必须绑定本页动作" }
       label: { kind: string, required: false, description: "菜单按钮文案" }
     base:
@@ -700,7 +699,7 @@ navigation:
     placements: [ page ]
     interactive: false
     props:
-      $description: "command_palette 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "command_palette 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       commands: { kind: command_list, required: true, description: "命令列表；每项 value 必须绑定本页动作" }
     base:
       $description: "command_palette 配方的基础属性；所有变体共享。"
@@ -766,14 +765,13 @@ navigation:
     placements: [ page ]
     interactive: true
     props:
-      $description: "pagination 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "pagination 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       source: { kind: source, required: true, description: "分页数据来源" }
       limit_default: { kind: int, required: false, description: "默认页大小；必须小于等于 limit_max" }
       limit_max: { kind: int, required: false, description: "最大页大小" }
     triggers: [ click ]
     required_states:
       - hover
-      - focus-visible
       - disabled
       - selected
     base:
@@ -836,7 +834,7 @@ navigation:
     placements: [ page ]
     interactive: false
     props:
-      $description: "steps 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "steps 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       steps: { kind: item_list, required: true, description: "步骤列表" }
       current: { kind: string, required: false, description: "当前步骤 value" }
     base:
@@ -886,7 +884,7 @@ navigation:
     placements: [ page ]
     interactive: false
     props:
-      $description: "anchor 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "anchor 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       items: { kind: item_list, required: true, description: "锚点项列表" }
     base:
       $description: "anchor 配方的基础属性；所有变体共享。"
@@ -999,8 +997,8 @@ input:
     placements: [ page ]
     interactive: false
     props:
-      $description: "form 的实例属性白名单；页面只能使用这里声明的属性。"
-      fields: { kind: field_list, required: true, description: "表单字段列表；顺序由页面声明，集合必须与 sources 绑定的动作参数一致" }
+      $description: "form 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
+      fields: { kind: field_list, required: true, description: "表单字段列表；顺序由组件实现按已绑定来源决定，集合必须与 sources 绑定的动作参数一致" }
     triggers: [ click ]
     base:
       $description: "form 配方的基础属性；所有变体共享。"
@@ -1036,7 +1034,7 @@ input:
     placements: [ page ]
     interactive: false
     props:
-      $description: "field 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "field 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       field: { kind: field, required: true, description: "展示字段名" }
     base:
       $description: "field 配方的基础属性；所有变体共享。"
@@ -1100,7 +1098,7 @@ input:
     disabled:
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, focus-visible, disabled, checked ]
+    required_states: [ hover, disabled, checked ]
     states:
       $description: "switch 控件的交互状态。"
       hover:
@@ -1129,7 +1127,7 @@ input:
     placements: [ page ]
     interactive: false
     props:
-      $description: "date_picker 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "date_picker 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       min: { kind: string, required: false, description: "最小日期" }
       max: { kind: string, required: false, description: "最大日期" }
     base:
@@ -1224,7 +1222,7 @@ input:
       border-color: "{semantics.color.border.subtle}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, focus-visible, disabled, invalid ]
+    required_states: [ hover, disabled, invalid ]
     states:
       $description: "input 控件的交互状态。"
       hover:
@@ -1281,7 +1279,7 @@ input:
       border-color: "{semantics.color.border.subtle}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, focus-visible, disabled, invalid ]
+    required_states: [ hover, disabled, invalid ]
     states:
       $description: "textarea 控件的交互状态。"
       hover:
@@ -1337,7 +1335,7 @@ input:
       border-color: "{semantics.color.border.subtle}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, focus-visible, disabled, invalid ]
+    required_states: [ hover, disabled, invalid ]
     states:
       $description: "select 控件的交互状态。"
       hover:
@@ -1385,7 +1383,7 @@ input:
       border-color: "{semantics.color.border.subtle}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, focus-visible, disabled, invalid ]
+    required_states: [ hover, disabled, invalid ]
     states:
       $description: "combobox 控件的交互状态。"
       hover:
@@ -1442,7 +1440,7 @@ input:
       background: "{semantics.color.surface.disabled}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, focus-visible, disabled, invalid ]
+    required_states: [ hover, disabled, invalid ]
     states:
       $description: "color 控件的交互状态。"
       hover:
@@ -1485,7 +1483,7 @@ input:
       $description: "otp 容器的禁用态。"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, focus-visible, disabled, invalid ]
+    required_states: [ hover, disabled, invalid ]
     states:
       $description: "otp 容器的交互状态；hover/invalid 视觉细节由 digit 承载。"
     parts:
@@ -1552,7 +1550,7 @@ input:
       border-color: "{semantics.color.border.subtle}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, focus-visible, disabled, checked ]
+    required_states: [ hover, disabled, checked ]
     states:
       $description: "checkbox 控件的交互状态。"
       hover:
@@ -1598,7 +1596,7 @@ input:
       border-color: "{semantics.color.border.subtle}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, focus-visible, disabled, checked ]
+    required_states: [ hover, disabled, checked ]
     states:
       $description: "radio 控件的交互状态。"
       hover:
@@ -1629,7 +1627,7 @@ input:
       $description: "slider 控件的禁用态。"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, focus-visible, disabled, invalid ]
+    required_states: [ hover, disabled, invalid ]
     states:
       $description: "slider 控件的交互状态。"
       hover:
@@ -1659,7 +1657,7 @@ input:
       $description: "rate 控件的禁用态。"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, focus-visible, disabled, selected ]
+    required_states: [ hover, disabled, selected ]
     states:
       $description: "rate 控件的交互状态。"
       hover:
@@ -1694,7 +1692,7 @@ input:
       background: "{semantics.color.surface.disabled}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, focus-visible, disabled ]
+    required_states: [ hover, disabled ]
     states:
       $description: "transfer 控件的交互状态。"
       hover:
@@ -1728,7 +1726,7 @@ input:
       background: "{semantics.color.surface.disabled}"
       opacity: "{primitives.opacity.disabled}"
       cursor: not-allowed
-    required_states: [ hover, focus-visible, disabled, invalid ]
+    required_states: [ hover, disabled, invalid ]
     states:
       $description: "upload 控件的交互状态。"
       hover:
@@ -1763,9 +1761,9 @@ display:
     placements: [ page ]
     interactive: true
     props:
-      $description: "table 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "table 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       source: { kind: source, required: true, description: "表格数据来源" }
-      fields: { kind: field_list, required: true, description: "表格列字段；顺序由页面声明，集合必须与页面 bind 所绑定来源的 schema 字段集合一致" }
+      fields: { kind: field_list, required: true, description: "表格列字段；顺序由组件实现按已绑定来源决定，集合必须与页面 bind 所绑定来源的 schema 字段集合一致" }
       density: { kind: string, required: false, description: "表格密度" }
       caption: { kind: string, required: false, description: "表格标题" }
       empty_text: { kind: string, required: false, description: "空态文案" }
@@ -1773,7 +1771,6 @@ display:
     triggers: [ row_click ]
     required_states:
       - hover
-      - focus-visible
     base:
       $description: "table 配方的基础属性；所有变体共享。"
       display: table
@@ -1866,7 +1863,7 @@ display:
     placements: [ page ]
     interactive: false
     props:
-      $description: "timeline 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "timeline 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       source: { kind: source, required: true, description: "时间线数据来源" }
       fields: { kind: field_list, required: true, description: "时间线字段；第一个字段作为主文案；集合必须与页面 bind 所绑定来源的 schema 字段集合一致" }
     base:
@@ -1899,7 +1896,7 @@ display:
     placements: [ page ]
     interactive: false
     props:
-      $description: "detail 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "detail 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       source: { kind: source, required: true, description: "详情数据来源" }
       fields: { kind: field_list, required: true, description: "详情字段；集合必须与页面 bind 所绑定来源的 schema 字段集合一致" }
     base:
@@ -1950,7 +1947,7 @@ display:
     placements: [ page ]
     interactive: false
     props:
-      $description: "chart 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "chart 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       source: { kind: source, required: true, description: "图表数据来源" }
       x: { kind: string, required: true, description: "X 轴字段" }
       series: { kind: field_list, required: true, description: "至少一个序列字段" }
@@ -2006,7 +2003,7 @@ display:
     placements: [ page ]
     interactive: false
     props:
-      $description: "accordion 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "accordion 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       items: { kind: item_list, required: true, description: "折叠项列表" }
     base:
       $description: "accordion 配方的基础属性；所有变体共享。"
@@ -2039,7 +2036,7 @@ display:
     placements: [ page ]
     interactive: false
     props:
-      $description: "carousel 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "carousel 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       items: { kind: item_list, required: true, description: "轮播项列表" }
     base:
       $description: "carousel 配方的基础属性；所有变体共享。"
@@ -2072,7 +2069,7 @@ display:
     placements: [ page ]
     interactive: false
     props:
-      $description: "avatar 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "avatar 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       src: { kind: string, required: false, description: "头像地址" }
       alt: { kind: string, required: false, description: "头像替代文本" }
       fallback: { kind: string, required: false, description: "头像回退文本" }
@@ -2123,7 +2120,7 @@ display:
     placements: [ page, field_render ]
     interactive: false
     props:
-      $description: "text 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "text 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       field: { kind: string, required: true, description: "静态文案字段：title 或 description" }
     base:
       $description: "text 展示模式的基础属性。"
@@ -2160,7 +2157,7 @@ display:
     placements: [ page, field_render ]
     interactive: false
     props:
-      $description: "badge 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "badge 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       text: { kind: string, required: false, description: "徽标文本" }
       field: { kind: string, required: false, description: "徽标字段名" }
     base:
@@ -2469,7 +2466,7 @@ feedback:
     placements: [ page ]
     interactive: false
     props:
-      $description: "empty_state 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "empty_state 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       title: { kind: string, required: false, description: "空态标题" }
       body: { kind: string, required: false, description: "空态描述" }
     base:
@@ -2661,7 +2658,7 @@ feedback:
     placements: [ page ]
     interactive: false
     props:
-      $description: "drawer 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "drawer 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       title: { kind: string, required: false, description: "抽屉标题" }
       body: { kind: string, required: false, description: "抽屉说明" }
       trigger_label: { kind: string, required: false, description: "触发按钮文案" }
@@ -2732,7 +2729,7 @@ action:
     placements: [ page ]
     interactive: true
     props:
-      $description: "button 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "button 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       label: { kind: string, required: false, description: "按钮文案；省略时回退到绑定动作名" }
       size: { kind: string, required: false, description: "按钮尺寸；省略按配方默认" }
       icon: { kind: string, required: false, description: "icon 形态的文本字形；shape=icon 时必填" }
@@ -2740,7 +2737,6 @@ action:
     required_states:
       - hover
       - active
-      - focus-visible
       - disabled
       - loading
     base:
@@ -3010,7 +3006,7 @@ action:
     placements: [ page ]
     interactive: true
     props:
-      $description: "toggle 的实例属性白名单；页面只能使用这里声明的属性。"
+      $description: "toggle 的组件属性白名单；供组件渲染层读取，页面只通过 bind 提供数据来源，不声明这些属性。"
       label: { kind: string, required: false, description: "切换按钮文案" }
     triggers: [ click ]
     base:

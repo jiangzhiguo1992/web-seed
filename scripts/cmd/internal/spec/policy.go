@@ -13,11 +13,12 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"go.yaml.in/yaml/v4"
 )
 
-var errorCodeIDRe = regexp.MustCompile(`^plug\.errors\.[a-z][a-z0-9_]*\.errors\.[A-Z][A-Za-z0-9]*$`)
-var mediaTypeRe = regexp.MustCompile(`^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$`)
+var errorCodeIDRe = regexp.MustCompile(contractspec.RuleErrorCodePattern)
+var mediaTypeRe = regexp.MustCompile(contractspec.RuleMediaTypePattern)
 
 // WireErrorCode 是错误 code 到 HTTP 业务码与状态的映射。
 type WireErrorCode struct {

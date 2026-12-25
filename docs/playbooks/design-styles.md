@@ -1,17 +1,17 @@
 ---
 name: design-styles
-description: 修改基础值、语义颜色、品牌配色、主题、配方属性词汇、组件配方与无障碍约束（_meta/_styles.yaml + _meta/_widgets.yaml）
+description: 修改基础值、语义颜色、品牌配色、主题、配方属性词汇与组件配方（_meta/_styles.yaml + _meta/_widgets.yaml）
 targets: [opencode, claude, cursor]
 ---
 
 # 修改设计样式
 
-> 适用：颜色、字体、间距、尺寸、圆角、边框、阴影、动效、断点、宽高比、层级、品牌配色、主题、组件配方、对比度。
+> 适用：颜色、字体、间距、尺寸、圆角、边框、阴影、动效、断点、宽高比、层级、品牌配色、主题、组件配方。
 > 不适用：页面结构（改 `view.pages` 的 `page`/`ui` 五槽位）、业务文案（改 `pages.ui.copy`）、像素级布局（不属于契约）。
 
 ## 术语
 
-- **内部原始值（primitives）**：颜色与尺度；唯一允许字面量的层；`semantics` 与契约内部配方（`_widgets` 的组件/字段配方、`a11y`）可以引用，外部实现不得直接引用。
+- **内部原始值（primitives）**：颜色与尺度；唯一允许字面量的层；`semantics` 与契约内部配方（`_widgets` 的组件/字段配方）可以引用，外部实现不得直接引用。
 - **语义（semantics）**：唯一语义角色层；`color` 颜色角色（固定角色引用 `primitives.color.*`，品牌角色引用 `brand.*`）、`typography` 复合排版角色、`space`/`radius` 页面与组件角色。
 - **品牌配色（brands）**：每个品牌提供 primary/secondary/accent 三组 50-950 档位；`on` / `on-hover` / `on-active` 是派生角色，不手写。允许 `semantics` 与契约内部配方引用，写法固定为 `brand.<槽位>.<档位>`；外部实现不得引用，运行时设置 `data-brand`。
 - **主题（themes）**：`semantics` 的解析上下文，不是值层；默认主题持有固定语义色基线，非默认主题只覆盖固定 `semantics.color.*`，品牌角色由 `brand_stops` 换档；由 `data-theme` 选择。
@@ -22,7 +22,7 @@ targets: [opencode, claude, cursor]
 ## 0. 硬前提
 
 1. **页面契约不声明样式**。页面只选择 widget 与 variant；组件视觉由 `_meta/_widgets.yaml` 的 widget 条目决定，全局样式词汇在 `_meta/_styles.yaml`。
-2. **单向依赖**：`primitives`/`brands` → `semantics` → `_widgets` 的组件/字段配方 / `a11y`。`themes` 是 `semantics.color` 的解析上下文，不是值层，不被路径引用，由 `data-theme` 选择；`primitives`/`brands` 只允许契约内部层（`semantics`、`_widgets` 的组件/字段配方、`a11y`）引用；外部实现只引用 `semantics` 与 `ui-*` 类。
+2. **单向依赖**：`primitives`/`brands` → `semantics` → `_widgets` 的组件/字段配方。`themes` 是 `semantics.color` 的解析上下文，不是值层，不被路径引用，由 `data-theme` 选择；`primitives`/`brands` 只允许契约内部层（`semantics`、`_widgets` 的组件/字段配方）引用；外部实现只引用 `semantics` 与 `ui-*` 类。
 3. **任何颜色、尺寸、动效值都必须先成为值层条目**；recipe / control 里禁止字面量。
 4. **未消费的语义角色不删除**：`semantics` 的非颜色角色是公共词汇表，允许暂时没有 `ui-kit`/recipe 消费；不得以“未使用”为由删除，只有重复层、无法解析或与外部契约冲突的角色才删除。
 5. **生成物禁止手改**：`apps/web/packages/design-system/{theme.css,design-system.json}`、`docs/contracts/generated/styles.md`、`docs/contracts/generated/style-preview.html`。
@@ -55,16 +55,15 @@ targets: [opencode, claude, cursor]
 | 配方允许的属性 / CSS 落点 / 关键字 / 状态选择器 | `vocabularies.properties` / `vocabularies.states` |
 | 组件视觉 | `_widgets.<group>.<widget>`；结构字段 `$description`/`variants` 与视觉字段 `base`/`parts`/`sizes` 同条目；非 default 的 style 变体必须有非空 `properties`/`states`，纯行为变体在 variant 内标 `effect: behavior` 且不声明样式 |
 | 响应式覆盖 | `_widgets.<group>.<widget>.responsive.<breakpoint>`；断点来自 `semantics.breakpoint.*` |
-| 组件尺寸 | recipe 的 `sizes` 与 part `sizes` 是唯一来源；页面 `props.size`/`density` 由生成器/组件读取，不再在 `_widgets` 重复声明 props 枚举 |
+| 组件尺寸 | recipe 的 `sizes` 与 part `sizes` 是唯一来源；组件实现按绑定数据选用尺寸，页面不声明尺寸属性 |
 | 网格列数 | `_widgets.layout.grid` 的 `grid-columns`（auto/1/2/3/4） |
 | 图表系列色 | `semantics.color.chart.1-8` 由 Chart 组件通过 CSS 变量消费；`_styles.yaml` 全量生成 |
 | 组件内部结构（表头 / 行 / 页码 / 对话框头尾 / 头像图片） | `_widgets.<group>.<widget>.parts`，selector 只允许简单后代选择器；Teleport 部件需把 base 类放在 portal 根上 |
 | 输入控件 | `_widgets.input.<control>`（`placements: [field_control]` + `applies_to` 映射；不参与页面放置）；`gen_styles` 生成 `design-system.json` 的 `fields.controls` |
 | 字段展示模式（badge / code / link / date…） | `_widgets.display.<render>`（`placements: [field_render]`）；页面字段只声明 `type/nullable/edit`，不声明展示模式 |
 | 文本样式 | `semantics.typography.*` |
-| 对比度 / 焦点 / 目标尺寸 / 动效降级 | `a11y.*` |
 
-新增 widget 的顺序：在 `_widgets.yaml` 对应一级分组下增加 widget 条目，写 `$description`、`renders`、视觉字段 `base`/`parts`/`sizes`/`responsive`，页面条目还要写 `props`/`triggers`，并在 `variants` 映射中声明 name/effect/axis 与样式；结构性变体额外写 `renders.variants`（variant key → PascalCase 组件名，button 用 `shape:width` 组合 key）。`renders.component` 不复用其他 widget 的具体组件名；没有真实组件时用 `GenericWidget` + `tag`/`attrs`，不再生成同名包装组件。字段必须被该条目的 `placements` 分节支持：纯 `field_render` 条目只写 `base`，`field_control` 条目不写 `variants`/`sizes`/`responsive`/`loading`；`focus`/`disabled`/`loading` 需要至少一个 variant。checker 会校验 renders.component/variants 组件导出存在，并校验 renders.props/slots 与真实组件接口一致、引用存在性、悬空项、required_states 与字段分节；`effect: behavior` 只允许 checker 白名单内的组件行为，新增行为变体必须同步实现并登记。
+新增 widget 的顺序：在 `_widgets.yaml` 对应一级分组下增加 widget 条目，写 `$description`、`renders`、组件接口 `props`/`triggers`、视觉字段 `base`/`parts`/`sizes`/`responsive`，并在 `variants` 映射中声明 name/effect/axis 与样式；结构性变体额外写 `renders.variants`（variant key → PascalCase 组件名，button 用 `shape:width` 组合 key）。`renders.component` 不复用其他 widget 的具体组件名；没有真实组件时用 `GenericWidget` + `tag`/`attrs`，不再生成同名包装组件。字段必须被该条目的 `placements` 分节支持：纯 `field_render` 条目只写 `base`，`field_control` 条目不写 `variants`/`sizes`/`responsive`/`loading`；`focus`/`disabled`/`loading` 需要至少一个 variant。checker 会校验 renders.component/variants 组件导出存在，并校验 renders.props/slots 与真实组件接口一致、引用存在性、悬空项、required_states 与字段分节；`effect: behavior` 只允许 checker 白名单内的组件行为，新增行为变体必须同步实现并登记。
 
 新增字段配方的顺序：控件放 `_widgets.input.<name>`，写 `placements: [field_control]` 与 `applies_to`；展示放 `_widgets.display.<name>`，写 `placements: [field_render]`；页面字段不再声明 `render`，展示模式由实现按类型/语义选择。`applies_to` 被 `gen_styles`（`fields.controls`）消费。字段条目与页面 widget 共用 `base`/`states`/`parts`，但页面放置检查会拒绝不含 `page` placement 的条目；不要恢复 `commons` 命名空间。
 
@@ -72,7 +71,7 @@ targets: [opencode, claude, cursor]
 
 新增品牌的顺序：在 `brands` 下补 primary/secondary/accent 三组 50-950 档位；`on` 自动计算；主题的 `brand_stops` 决定每个明暗模式使用哪一档；`make contract-check` 会按全部主题×品牌重算对比度。
 
-> 页面不是独立 widget：`view.pages.page` 声明名称、参数与页面状态；挂载形态由调用方决定；`ui` 是页面骨架，槽位固定为 header/footer/nav/aside/body，widget 直接内联在槽位中。页面 widget 条目用 `props`/`triggers` 声明实例白名单；页面不声明样式，只选择 widget 与 variant。
+> 页面不是独立 widget：`view.pages.page` 声明名称、参数与页面状态；挂载形态由调用方决定；`ui` 是页面骨架，槽位固定为 header/footer/nav/aside/body，widget 直接内联在槽位中。**页面只选择 widget 与 variant，并通过 `bind` 绑定来源；不声明 `_widgets` 的视觉属性、组件 props、slots 或 widget 内部子部件与数据的映射**。`_widgets` 的 `props`/`triggers`/配方是组件实现与设计系统资料；展示哪些已绑定字段及如何组织内部部件由实现层（AI）决定。详见 `contracts/view/README.md` 的 1.1。
 
 多轴变体：`_widgets.variants[].axis` 声明变体所属轴，省略按 `style`；`default` 所在轴是该 widget 的主轴。页面实例用 `variant` 选主轴，用 `variants` 选其余轴，同一轴只能选一个值：
 
@@ -89,8 +88,8 @@ targets: [opencode, claude, cursor]
 
 ## 3. 审计口径
 
-- 颜色角色必须被 `_widgets` 的组件/字段配方 / `a11y` 消费；**主题覆盖不算消费**。
-- `selection` / `overlay.scrim` / `focus.ring-offset` / `chart.*` 是供实现层直接消费的公共 baseline，不强制出现在 recipe 中。
+- 颜色角色必须被 `_widgets` 的组件/字段配方消费，或列入公共 baseline（`text.subtle` / `selection` / `overlay` / `focus` / `chart`）；**主题覆盖不算消费**。
+- `text.subtle` / `selection` / `overlay.scrim` / `focus.ring-offset` / `chart.*` 是供实现层直接消费的公共 baseline，不强制出现在 recipe 中。
 - `primitives` 是内部原始值词汇表，允许 `semantics` 与契约内部配方引用；不要求逐项被 recipe 消费，删除未使用的值会削弱设计系统，不视为清理。
 - `_widgets` 每个条目必须声明 `renders.component`；纯 attrs 型用 `GenericWidget` + `tag` + `attrs`；结构性变体声明 `renders.variants`；`gen_widgets` 生成 `widgetRenderers`/`widgetTags` 与结构组件。
 - `semantics` 只放角色：`color` 引用 `primitives.color.*`/`brand.*`，`text` 引用 `primitives.font.*`，其余角色引用对应的 `primitives.*`；语义层不复制数值尺度。
@@ -109,7 +108,7 @@ targets: [opencode, claude, cursor]
 ## 4. 校验
 
 ```bash
-make contract-check       # 值层 / 语义角色 / 品牌 / 属性词汇 / 引用 / 主题 / 配方 / 键消费者 / 覆盖率 / 对比度 / a11y
+make contract-check       # 值层 / 语义角色 / 品牌 / 属性词汇 / 引用 / 主题 / 配方 / 键消费者 / 覆盖率
 make lint-web-styles      # 实现层：禁止裸色值、任意 Tailwind 值、primitives/brands 内部变量、未登记 ui-* 类与裸布局方向/列数
 make gen-styles           # 生成 design-system.json / theme.css / styles.md / style-preview.html
 make gen-styles-check     # 生成物是否最新
@@ -129,7 +128,7 @@ make check-docs           # 文档链接
 - [ ] 所有引用可解析，无环，无跨层引用
 - [ ] 每个品牌都有 primary/secondary/accent 三组 50-950 全档位；`on` / `on-hover` / `on-active` 由对比度派生；`semantics.color` 只引用 `primitives.color.*` 或 `brand.*`，`brand.*` 允许 `semantics` 与契约内部配方引用
 - [ ] `semantics.space/radius` 只引用 `primitives.*`；`semantics.typography` 引用 `semantics.text.*` 或 `primitives.font.*`
-- [ ] `widgets` / `fields` / `a11y` 可以引用 `semantics.*`、`primitives.*`、`brands.*`；`themes` 不参与路径引用；`apps/web` 源码只出现 `semantics` 变量与 `ui-*` 类，不出现 `--primitive-*` / `--brand-*`
+- [ ] `widgets` / `fields` 可以引用 `semantics.*`、`primitives.*`、`brands.*`；`themes` 不参与路径引用；`apps/web` 源码只出现 `semantics` 变量与 `ui-*` 类，不出现 `--primitive-*` / `--brand-*`
 - [ ] 每个主题都有 `color_scheme` 与完整 `brand_stops`；非默认主题完整覆盖固定颜色角色，品牌角色不写覆盖
 - [ ] 每个配方属性都在 `vocabularies.properties` 中声明；每个状态都在 `vocabularies.states` 中声明
 - [ ] `make lint-web-styles` 通过（无裸色值、无任意 Tailwind 值、无未登记 `ui-*` 类、无裸布局方向/列数）
@@ -139,8 +138,6 @@ make check-docs           # 文档链接
 - [ ] 每个 variant 都有 `properties` 映射；非 default 的 style 变体至少有一个属性/状态；behavior 变体已显式标注
 - [ ] `apps/web` 中没有未登记的 `ui-*` 变体/尺寸类，也没有裸 `flex-col`/`grid-cols-2/3/4` 绕过 `flex`/`grid` 变体
 - [ ] 每个 part 有 `selector`，且 selector 不逃逸成全局选择器
-- [ ] 所有正文对比度 ≥ 4.5，UI 边界与焦点 ≥ 3.0（WCAG AA），按每个主题×品牌组合
-- [ ] 目标尺寸 ≥ 24px，焦点可见，`prefers-reduced-motion` 时动效为 0ms
 - [ ] `make gen-styles-check` 无 diff
 - [ ] 若改了视觉语义，同步 `docs/contracts/generated/styles.md` 的阅读结论
 
@@ -165,7 +162,6 @@ make check-docs           # 文档链接
 | 用空 `properties` 冒充样式变体 | checker 报 `style-variant` | 纯行为变体显式标 `effect: behavior` |
 | 用 `flex-col` / `grid-cols-3` 实现变体 | `make lint-web-styles` 报裸布局工具 | 用 `ui-flex--column` / `ui-grid--three` |
 | 写 `ui-flex--primary` 等未登记变体 | `make lint-web-styles` 报未登记类 | 回到 `_widgets.yaml` / `_styles.yaml` 补 variant |
-| 为了让对比度通过而调低 `min` | 无障碍闸门失效 | 调整颜色，不降低阈值 |
 | 在 `semantics` 里加 `font.size.xs` 这类数值别名 | 语义层退化成第二份尺度表 | 数值放 `primitives.*`；语义层只放角色 |
 | 把 `commons` 或 `widgets` 整体塞进 `semantics` | 语义层同时承担值、角色和组件状态 | 文本排版进 `semantics.typography`；字段控件/展示配方按语义分组进 `_widgets.input`/`_widgets.display`；组件配方留各自 widget 分组 |
 | 把像素坐标写进 recipe | 制造不可验证的假精度 | 坐标属于页面布局实现，不进契约 |

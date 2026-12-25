@@ -56,6 +56,12 @@ func (c *Checker) emitAsyncRule(rule, format string, args ...any) {
 		c.rulef("cron-service", format, args...)
 	case "cron-structure":
 		c.rulef("cron-structure", format, args...)
+	case "service-async":
+		c.rulef("service-async", format, args...)
+	case "flow-step-io":
+		c.rulef("flow-step-io", format, args...)
+	case "page-action-steps":
+		c.rulef("page-action-steps", format, args...)
 	}
 }
 

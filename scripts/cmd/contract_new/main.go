@@ -25,7 +25,7 @@ import (
 
 func main() {
 	root := flag.String("root", "../..", "repo root")
-	typ := flag.String("type", "", "contract type: data.tables | data.enums | data.entities | data.queries | biz.services | biz.lifecycles | biz.queues | biz.routes | plug.inits | plug.configs | view.flows | view.pages | biz.protocols.http")
+	typ := flag.String("type", "", "contract type: data.tables | data.enums | data.entities | data.queries | biz.services | biz.lifecycles | biz.queues | biz.routes | biz.protocols.http | biz.protocols.external | plug.errors | plug.i18n | plug.inits | plug.configs | view.flows | view.pages | view.iframes | view.popups")
 	name := flag.String("name", "", "snake_case name")
 	module := flag.String("module", "", "owner_module / query module (default: name)")
 	table := flag.String("table", "", "table stem (default: name)")
@@ -39,7 +39,7 @@ func main() {
 	flag.Parse()
 
 	if *typ == "" || *name == "" {
-		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|biz.services|biz.lifecycles|biz.queues|biz.routes|plug.inits|plug.configs|view.flows|view.pages|biz.protocols.http -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <biz.services.*.*>] [-path <business>] [-http-method get] [-preset empty]")
+		fmt.Fprintln(os.Stderr, "usage: contract_new -type data.tables|data.enums|data.entities|data.queries|biz.services|biz.lifecycles|biz.queues|biz.routes|biz.protocols.http|biz.protocols.external|plug.errors|plug.i18n|plug.inits|plug.configs|view.flows|view.pages|view.iframes|view.popups -name <name> [-module <module>] [-table <table>] [-summary <text>] [-column-type <family>] [-out <file|auto>] [-service <biz.services.*.*>] [-path <business>] [-http-method get] [-preset empty]")
 		os.Exit(2)
 	}
 	if *module == "" {
@@ -61,7 +61,7 @@ func main() {
 		fail(err)
 	}
 	switch *typ {
-	case "data.tables", "data.entities", "data.queries", "biz.services", "biz.lifecycles", "view.flows", "view.pages", "biz.protocols.http":
+	case "data.tables", "data.entities", "data.queries", "biz.services", "biz.lifecycles", "view.flows", "view.pages", "view.iframes", "view.popups", "biz.protocols.http", "biz.protocols.external", "plug.errors", "plug.i18n":
 		if *out == "auto" {
 			if schema.Targets.Dir == "" {
 				fail(fmt.Errorf("targets.dir is empty"))
@@ -147,6 +147,17 @@ func main() {
 		}
 		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; mount via view.routes four categories; use bind + sources.actions[].schema and typed page/iframe/popup views; run make gen-widget-usage; register in contracts/index.yaml; make contract-check")
 
+	case "view.iframes", "view.popups":
+		clients, err := registryClients(abs)
+		if err != nil {
+			fail(err)
+		}
+		b, err := contractspec.RenderListView(schema, *name, *summary, clients...)
+		if err != nil {
+			fail(err)
+		}
+		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; fill info/ui/sources/actions; wire routes and widget usage; register in contracts/index.yaml; make gen-graph; make contract-check")
+
 	case "biz.lifecycles":
 		b, err := contractspec.RenderLifecycle(schema, *name, *module, *summary)
 		if err != nil {
@@ -194,6 +205,27 @@ func main() {
 			fail(err)
 		}
 		writeScaffold(abs, *typ, *name, *out, b, "next: replace the 200 response schema; add components if needed; ensure the service exists and is public/sync; make contract-check")
+
+	case "biz.protocols.external":
+		b, err := contractspec.RenderExternalProtocol(schema, *name, *module, *summary)
+		if err != nil {
+			fail(err)
+		}
+		writeScaffold(abs, *typ, *name, *out, b, "next: replace TODO; fill transport/auth/operations/constraints with the real external protocol; register in contracts/index.yaml; make contract-check")
+
+	case "plug.errors":
+		b, err := contractspec.RenderErrorsModule(schema, *name, *module, *summary)
+		if err != nil {
+			fail(err)
+		}
+		writeScaffold(abs, *typ, *name, *out, b, "next: add module errors (wire/frontend require i18n; backend requires log_level/message); register in contracts/index.yaml; make gen-graph; make contract-check")
+
+	case "plug.i18n":
+		b, err := contractspec.RenderI18nModule(schema, *name, *module, *summary)
+		if err != nil {
+			fail(err)
+		}
+		writeScaffold(abs, *typ, *name, *out, b, "next: add locale texts for this module; register in contracts/index.yaml; make gen-i18n-usage; make contract-check")
 
 	default:
 		fail(fmt.Errorf("unsupported type: %s", *typ))

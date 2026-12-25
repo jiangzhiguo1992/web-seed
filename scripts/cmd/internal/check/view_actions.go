@@ -378,6 +378,11 @@ func (c *Checker) checkViewActions(fd *viewContainerDoc) {
 			}
 		}
 		c.checkViewStepReachability(fd.Rel+".actions."+name, steps, index)
+		refStep := func(value string) (string, bool) {
+			containerID, actionName, stepID, _, _, ok := splitViewStepOutput(value)
+			return stepID, ok && containerID == fd.ID && actionName == name
+		}
+		c.checkViewAsyncDataflow(fd.Rel+".actions."+name, "page-action-steps", steps, index, viewParamList(action, "returns"), refStep)
 		_ = action
 	}
 }

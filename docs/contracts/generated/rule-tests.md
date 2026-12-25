@@ -11,13 +11,11 @@
 | meta.styles | style-vocabularies | style-vocabularies | 4 | 0 |
 | meta.styles | style-ref | style-ref | 5 | 0 |
 | meta.styles | style-theme | style-theme | 3 | 0 |
-| meta.styles | style-recipe | style-recipe | 4 | 0 |
+| meta.styles | style-recipe | style-recipe | 3 | 0 |
 | meta.styles | style-variant | style-variant | 3 | 0 |
 | meta.styles | style-part | style-part | 1 | 0 |
 | meta.styles | style-coverage | style-coverage | 1 | 0 |
 | meta.styles | style-role-usage | style-role-usage | 2 | 0 |
-| meta.styles | style-contrast | style-contrast | 2 | 0 |
-| meta.styles | style-a11y | style-a11y | 1 | 0 |
 | biz.crons | cron-structure | cron-structure | 2 | 2 |
 | biz.crons | cron-service | cron-service, cron-structure, service-ref | 1 | 1 |
 | biz.crons | cron-marker | cron-marker | 2 | 1 |
@@ -86,7 +84,7 @@
 | biz.services | service-when-shape | service-when-shape | 1 | 0 |
 | biz.services | service-when-refs | service-when-refs | 1 | 0 |
 | biz.services | service-goto | service-goto | 3 | 0 |
-| biz.services | service-async | service-async | 3 | 1 |
+| biz.services | service-async | service-async | 4 | 1 |
 | biz.services | service-cycle | service-cycle | 3 | 1 |
 | biz.services | service-input-format | service-input-format | 2 | 0 |
 | biz.services | service-input-ref | service-input-ref | 4 | 1 |
@@ -314,7 +312,7 @@
 | view.flows | flow-step-protocol | flow-step-protocol | 0 | 1 |
 | view.flows | flow-step-operation | flow-step-operation | 3 | 0 |
 | view.flows | flow-step-when | flow-step-when | 0 | 0 |
-| view.flows | flow-step-goto | flow-step-goto | 1 | 0 |
+| view.flows | flow-step-goto | flow-step-goto | 2 | 0 |
 | view.flows | flow-operation-io | flow-operation-io, schema.type | 1 | 0 |
 | view.flows | flow-operation-rules | flow-operation-rules | 1 | 0 |
 | view.flows | flow-rule-usage | flow-rule-usage | 0 | 0 |
@@ -333,7 +331,7 @@
 | view.pages | page-widget-binds | page-widget-binds | 9 | 1 |
 | view.pages | page-widget-binding | page-widget-binding | 2 | 1 |
 | view.pages | page-field-binding | page-field-binding | 0 | 1 |
-| view.pages | page-action-steps | page-action-steps | 2 | 1 |
+| view.pages | page-action-steps | page-action-steps | 3 | 1 |
 | view.pages | page-action-call | page-action-call | 0 | 1 |
 | view.pages | page-returns | page-returns | 0 | 2 |
 | view.pages | page-topics | page-topics, schema.unique | 0 | 1 |

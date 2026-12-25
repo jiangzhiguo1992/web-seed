@@ -131,6 +131,7 @@ type pageStepViewsScaffold struct {
 
 type pageStepAsyncScaffold struct {
 	Open bool   `yaml:"open"`
+	Wait bool   `yaml:"wait"`
 	Goto string `yaml:"goto,omitempty"`
 }
 

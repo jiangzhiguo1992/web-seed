@@ -131,7 +131,44 @@ queues / crons ──service──> services
 - 数据链是硬约束：`input` 只能引用 `params.*` 或前序 `step.*`；显式 `output` 必须被后续消费；分支汇聚要求前序生产者在所有路径上都已执行，或构成完备互斥切面。`[强制: service-input-format]` `[强制: service-input-order]` `[强制: service-chain]` `[强制: service-merge]`
 - 无匹配分支的 `when` 走该步骤自身的 `goto` 作为默认分支；`kind=when` 必须有非空 `when`；每个分支为 `{inputs: list<string>, description, goto}`，`inputs` 是输入名列表（可同时判断多个输入值），`description` 是软约束业务描述。`[强制: service-when-shape]`
 - 每个 step 都必须写 `rules`（可为空）；`validations`、`lifecycles`、`permissions`、`rules` 是任意 kind 都可携带的载体字段，只有 `rules` 必填。`permissions` 声明后必须与 `plug.rbac.requirements.services` 对应 step 完全一致。`[强制: service-step-fields]` `[强制: permission-requirement-sync]`
-- `async` 可选；不写或 `open: false` 表示同步，`open: true` 时同步流仍按 `steps.goto` 继续，异步完成后转到 `async.goto`（省略或 `$end` 表示结束）；`async.goto` 只能与 `open: true` 同用，且指向本 service 更靠后的 step。`[强制: service-async]`
+- `async` 可选；不写或 `open: false` 表示同步。`async.wait` 必填、默认 `true`，表示同步流程是否等待当前异步返回；`wait=false` 时 `async.goto` 必填，`wait=true` 时可省略（等待完成后按步骤自身 `steps.goto` 继续）。`async.goto` 只能与 `open: true` 同用，且指向本 service 更靠后的 step。`wait=false` 时该 step 的输出只能由 `async.goto` 完成分支可达的消费者读取，普通 `steps.goto`/when 分支和 `returns` 不得读取；`wait=true` 时等待完成后可按普通分支消费。事务分析同样按 `wait` 区分：`wait=false` 时 `steps.goto` 与 `async.goto` 是两条独立分支并分别校验事务闭合；`wait=true` 且省略 `async.goto` 时不产生独立的异步出口分支，声明 `async.goto` 时同时分析该显式分支。`[强制: service-async]`
+  `async.wait` 示例（只列步骤片段，其他必填字段和规则定义按完整 service 补齐）：
+
+  ```yaml
+  steps:
+    # wait=true（默认）：等待异步返回，async.goto 可省略，等待完成后继续走该步的 goto
+    - id: awaitRefresh
+      kind: logic
+      summary: "发起并等待缓存刷新"
+      input: []
+      output: []
+      errors: []
+      rules: [ biz.services.account.rules.awaitRefresh ]
+      async: { open: true, wait: true }
+      goto: $end
+
+    # wait=false：同步 goto 分支立即继续；async.goto 必填，异步输出只能在该完成分支消费
+    - id: warmUp
+      kind: logic
+      summary: "发起异步预热"
+      input: []
+      output:
+        - { id: result, type: _types.basics.string, nullable: false }
+      errors: []
+      rules: [ biz.services.account.rules.warmUp ]
+      async: { open: true, wait: false, goto: afterWarmUp }
+      goto: $end
+    - id: afterWarmUp
+      kind: logic
+      summary: "消费预热结果"
+      input:
+        - { id: result, value: step.warmUp.output.result, description: "预热结果" }
+      output: []
+      errors: []
+      rules: [ biz.services.account.rules.afterWarmUp ]
+      goto: $end
+  ```
+
 - `logic` 声明 `errors` 时必须绑定非空 `rules`；纯变换可写空。`[强制: service-step-shape]`
 - `services[].kind` 是三选一作用域：`protocol` 专供 protocol 绑定调用（当前即 HTTP operation 的目标，且与 HTTP 文件同 `owner_module`、未被异步任务引用）；`public` 可被除 protocol 外的调用方（service step、queue consumer、cron handler、`plug.inits`）调用；`internal` 只能被同一份 `biz.services.<file>` 内的 `kind=service` 调用。`[强制: service-kind]`
 - `services[].id` 首字母按 `kind` 区分：`internal` 必须小写，`protocol`/`public` 必须大写。每个 `params[]` 必须同时声明 `description` 与 `validation`（参数校验逻辑的自然语言描述，不是表达式或伪代码；`protocol` service 的校验必须为非空、非占位的实际逻辑）。`[强制: service-kind]` `[强制: service-param-validation]`

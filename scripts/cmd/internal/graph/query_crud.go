@@ -6,11 +6,12 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 	"go.yaml.in/yaml/v4"
 )
 
 // queryCRUDKinds 是 crud 的四个操作类型；顺序与契约字段顺序一致。
-var queryCRUDKinds = []string{"create", "delete", "update", "read"}
+var queryCRUDKinds = contractspec.RuleQueryCRUDKinds
 
 // QueryTableRef 是 queries[].tables 的一项。
 type QueryTableRef struct {

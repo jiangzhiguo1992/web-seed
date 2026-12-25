@@ -22,6 +22,7 @@ type viewStep struct {
 	Views     *viewStepView
 	AsyncOpen bool
 	HasAsync  bool
+	AsyncWait bool
 	AsyncGoto string
 	Goto      string
 	InputIDs  []string
@@ -48,6 +49,10 @@ func parseViewStep(raw any) *viewStep {
 	if a, ok := asMap(m["async"]); ok {
 		step.HasAsync = true
 		step.AsyncOpen = boolValue(a["open"])
+		step.AsyncWait = true
+		if wait, ok := a["wait"].(bool); ok {
+			step.AsyncWait = wait
+		}
 		step.AsyncGoto = stringValue(a["goto"])
 	}
 	for _, rawIn := range asList(m["input"]) {
@@ -692,6 +697,9 @@ func (c *Checker) checkViewViewOutputs(where string, target *viewContainerDoc, r
 }
 
 func (c *Checker) checkViewAsync(where string, step *viewStep, index map[string]int) {
+	if step.HasAsync && !step.AsyncWait && step.AsyncGoto == "" {
+		c.rulef("page-action-steps", "%s: async.goto is required when async.wait=false", where)
+	}
 	if !step.AsyncOpen && step.AsyncGoto != "" {
 		c.rulef("page-action-steps", "%s: async.goto requires async.open=true", where)
 		return
@@ -700,6 +708,96 @@ func (c *Checker) checkViewAsync(where string, step *viewStep, index map[string]
 		next, ok := index[step.AsyncGoto]
 		if !ok || next <= index[step.ID] {
 			c.rulef("page-action-steps", "%s: async.goto %s must target a later step or $end", where, step.AsyncGoto)
+		}
+	}
+}
+
+func viewStepAsyncDetached(step *viewStep) bool {
+	return step != nil && step.HasAsync && step.AsyncOpen && !step.AsyncWait
+}
+
+// viewStepSyncTargets 返回不经过异步完成边就能继续的控制流目标。
+func viewStepSyncTargets(step *viewStep) []string {
+	if step == nil {
+		return nil
+	}
+	targets := []string{step.Goto}
+	if step.Kind == "when" {
+		for _, raw := range step.When {
+			targets = append(targets, stringValue(raw["goto"]))
+		}
+	}
+	return targets
+}
+
+// viewStepAllTargets 返回步骤的全部控制流目标（异步完成边仅 open=true 时成立）。
+func viewStepAllTargets(step *viewStep) []string {
+	targets := viewStepSyncTargets(step)
+	if step != nil && step.HasAsync && step.AsyncOpen && step.AsyncGoto != "" {
+		targets = append(targets, step.AsyncGoto)
+	}
+	return targets
+}
+
+// checkViewAsyncDataflow 约束 wait=false 的异步输出只能在 async.goto 的完成分支上消费。
+// wait=true 表示同步流程已经等待异步返回，后续步骤可以直接读取该 step 输出。
+func (c *Checker) checkViewAsyncDataflow(where, rule string, steps []*viewStep, index map[string]int, returns []map[string]any, refStep func(string) (string, bool)) {
+	adj := map[string][]string{}
+	for _, step := range steps {
+		for _, target := range viewStepAllTargets(step) {
+			if target == "" || target == "$end" {
+				continue
+			}
+			if _, ok := index[target]; ok {
+				adj[step.ID] = append(adj[step.ID], target)
+			}
+		}
+	}
+	for _, producer := range steps {
+		if !viewStepAsyncDetached(producer) {
+			continue
+		}
+		unsafe := map[string]bool{}
+		queue := []string{}
+		for _, target := range viewStepSyncTargets(producer) {
+			if target == "" || target == "$end" || unsafe[target] {
+				continue
+			}
+			if _, ok := index[target]; !ok {
+				continue
+			}
+			unsafe[target] = true
+			queue = append(queue, target)
+		}
+		for len(queue) > 0 {
+			cur := queue[0]
+			queue = queue[1:]
+			for _, next := range adj[cur] {
+				if !unsafe[next] {
+					unsafe[next] = true
+					queue = append(queue, next)
+				}
+			}
+		}
+		for _, consumer := range steps {
+			if !unsafe[consumer.ID] {
+				continue
+			}
+			for _, rawInput := range asList(consumer.Raw["input"]) {
+				input, _ := asMap(rawInput)
+				ref, ok := refStep(stringValue(input["value"]))
+				if !ok || ref != producer.ID {
+					continue
+				}
+				c.emitAsyncRule(rule, "%s: step %s input %s reads output of async step %s while async.wait=false on the sync path; set async.wait=true or consume it only after async.goto", where, consumer.ID, stringValue(input["id"]), producer.ID)
+			}
+		}
+		for _, ret := range returns {
+			ref, ok := refStep(stringValue(ret["value"]))
+			if !ok || ref != producer.ID {
+				continue
+			}
+			c.emitAsyncRule(rule, "%s: return %s reads output of async step %s while async.wait=false; set async.wait=true or await it before returning", where, stringValue(ret["id"]), producer.ID)
 		}
 	}
 }

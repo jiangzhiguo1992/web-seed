@@ -9,10 +9,14 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
-// rbacPermissionActions 是权限类型词表：增删改查。
-var rbacPermissionActions = map[string]bool{
-	"create": true, "read": true, "update": true, "delete": true,
-}
+// rbacPermissionActions 由 _meta/plug.rbac.yaml 的 permissions[].action.enum 生成。
+var rbacPermissionActions = func() map[string]bool {
+	out := map[string]bool{}
+	for _, action := range contractspec.RuleRBACPermissionActions {
+		out[action] = true
+	}
+	return out
+}()
 
 func (c *Checker) loadRbacDoc() (map[string]any, string, bool) {
 	path := filepath.Join(c.root, "contracts/plug/rbac.yaml")

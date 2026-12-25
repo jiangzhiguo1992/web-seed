@@ -15,6 +15,13 @@
 
 `view.*` 之间不再使用旧的平面 routes / 内联 `props` / page `kind=perm` 模型。规则内嵌在 flow 的 `rules:` 中（`id/summary/used_by`），只承载前端流程规则；每个 flow step 的 `rules` 是 `list<string>`，只写当前 step 自身引用的 `view.flows.<file>.rules.<id>`，不再有 `implemented_by`，也不再带入 service/lifecycle 底层规则；`rules[].used_by` 由 gen-graph 与 flow step.rules 双向对账。operation 通过 `export: true` 对外导出，并由 `info.exports` 精确登记。
 
+### 1.1 页面契约与视觉实现的边界
+
+- `view.pages` / `view.iframes` / `view.popups` 只声明 widget 的身份、variant、`bind` 到 `sources`/`info` 的关系，以及动作、生命周期等结构事实；**不声明 `_widgets` 的视觉属性、组件 props/slots，也不规定 widget 内部子部件与数据的映射**。
+- widget 展示哪些已绑定字段、如何把数据映射到内部子部件、布局与视觉呈现，属于实现层（AI）的视觉设计职责，契约不约束。`_widgets` 中的 `props`/`renders`/`parts`/配方是组件实现接口与设计系统资料，不是页面需要填写的实例属性。
+- 实现层必须消费并展示 `bind` 指定的全部数据；不得以“契约没有规定怎么展示”为由漏展示数据。数据是否应展示由 `sources` 与绑定决定，展示形式由实现决定。
+- 需要改变数据内容时，改 `sources`/字段与 `bind`；需要改变视觉表现时，改 widget 实现或样式系统，不回写 `view.pages` / `view.iframes` / `view.popups` 的 widget 属性。
+
 ## 2. 关联关系
 
 ```
@@ -115,7 +122,7 @@ actions:
 - 动作字段：`summary/params/returns/steps`。`params[]` = `{id,type,nullable,default?,description}`；`returns[]` = `{id,type,value,nullable,description}`。
 - `steps[].kind` 只能是 `operations | actions | broadcasts | providers | views | when`；每步必须声明 `input/output/errors` 与 `goto`，`goto` 只能指向后续 step 或 `$end`。`kind=providers` 时必须声明非空 `provider` 自然语言步骤描述（不是表达式或伪代码），其他 kind 不得声明 `provider`。
 - `steps[].views.kind` 只能是：`page_in | page_out | iframe_in | iframe_out | popup_in | popup_out | visible | refresh | animation`。`page_in/iframe_in/popup_in` 的 target 是对应容器的完整 ID 且 input 命中目标 params 签名；`page_out/iframe_out/popup_out` 的目标是当前容器且 output 按 id 命中当前容器 returns 签名、覆盖 required 项、type 与 return 项一致；`visible` 控制 widget 显示/隐藏，`visible` / `refresh` / `animation` 的 target 是本容器内 widget 全路径，refresh 目标必须声明 `on_refreshed`。
-- `async` = `{open: bool, goto?: string}`：`open: true` 时同步流程仍按 `goto` 继续；异步完成转 `async.goto`（省略或 `$end` 表示结束），`async.goto` 必须指向后续 step 或 `$end`。
+- `async` = `{open: bool, wait: bool, goto?: string}`：`wait` 必填、默认 `true`，表示同步流程是否等待当前异步返回；`wait=false` 时必须声明 `async.goto`，`wait=true` 时可省略（等待完成后按步骤自身 `goto` 继续）。`wait=false` 时该 step 的输出只能由 `async.goto` 完成分支可达的后续步骤消费，普通 `goto`/when 分支和 action `returns` 不得读取；`wait=true` 时等待完成后可按普通分支消费。`async.goto` 仅在 `open=true` 时可写，非 `$end` 时必须指向后续 step 或 `$end`。
 - 页面 `when` 分支为 `{inputs: list<string>,description,goto}`，`inputs` 每项都必须在本步 `input` 中声明，可同时判断多个输入值；`description` 是触发条件的业务描述（软约束，不是表达式）；flow 与 biz.services 的 when 同形。
 - 页面动作不再支持 `kind=perm` 或 `permissions`；权限由 flow step 的 `permissions` 与 `plug.rbac.requirements.flows` 双向对齐。
 - `steps[].errors` 为 `{error, code?, show, sources}`，flow step 的 `error` 与 `code` 一并透传到 view，`code` 比对必须与 flow 声明一致；`show` 为 `{kind, title, target}`（title 在 kind 后），`kind` ∈ `page|iframes|alert|field|toast`：page/iframes 分别指向 `view.pages`/`view.iframes` 完整 ID，alert 固定指向 `view.popups.common_alert`，toast 固定指向 `view.popups.common_toast`，field 指向本容器 widget 全路径；`sources` 必须指向实际产生该错误的 flow step（字符串 stepRef），错误码必须已声明；operations 的错误覆盖 operation 的错误闭包。`view.routes.codes` 当前登记 10002（未认证）→ 登录页、10006（限流）→ 通用轻提示、10007（服务端错误）→ 通用提示框、60020/60021（令牌无效/过期）→ 登录页；命中这些公共业务码的容器 errors 必须移除，对账错误闭包时自动过滤。
@@ -171,7 +178,7 @@ rules:
 
 ## 5. 不做的事
 
-- 不定义组件样式、间距、颜色与像素坐标；只定义 widget 类型、事件、变体和区域。
+- 不定义组件样式、间距、颜色与像素坐标，也不要求页面/iframe/popup 声明 widget 的视觉属性或内部部件数据映射；只定义 widget 类型、事件、变体和区域。
 - 不在 view 契约引用 `data.tables` / `data.queries` / `data.storage`。
 - 不手写 `used_by`、`exports`、`flows`、`routes`、`publishers`、`subscribers` 等生成字段；`info.topics` 是手写订阅事实第一真相源。
 - 不复制 service 内部 query/table 链到 flow；flow 只通过 operation/step/protocol 引用协议与规则。

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>样式契约预览 · 前端全局样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段控件/展示配方与可计算的无障碍约束；组件视觉配方在 _meta/_widgets.yaml 的 widget 条目。</title>
+<title>样式契约预览 · 前端全局样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段控件/展示配方；组件视觉配方在 _meta/_widgets.yaml 的 widget 条目。</title>
 <style>
 /* 预览内联样式：由 make gen-styles 从 contracts/_meta/_styles.yaml 与 _widgets.yaml 组件条目生成。 */
 :root {
@@ -2782,10 +2782,6 @@
     background-color: var(--color-selection-bg);
     color: var(--color-selection-fg);
   }
-  a:focus-visible {
-    outline: var(--focus-width) solid var(--color-focus-ring);
-    outline-offset: var(--focus-offset);
-  }
   @keyframes ui-spin {
     to { transform: rotate(360deg); }
   }
@@ -2805,20 +2801,9 @@
     from { transform: translateY(100%); }
     to { transform: translateY(0); }
   }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0ms !important;
-    }
-  }
 }
 
 @layer components {
-  :where(.ui-back_top, .ui-button, .ui-checkbox, .ui-color, .ui-combobox, .ui-input, .ui-menu, .ui-otp, .ui-pagination, .ui-radio, .ui-rate, .ui-select, .ui-slider, .ui-switch, .ui-table, .ui-tabs, .ui-textarea, .ui-toggle, .ui-transfer, .ui-upload):focus-visible {
-    outline: var(--primitive-focus-width) solid var(--color-focus-ring);
-    outline-offset: var(--primitive-focus-offset);
-  }
   .ui-text-body {
     font-family: var(--font-sans);
     font-size: var(--text-body);
@@ -4889,13 +4874,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0ms !important;
-  }
-}
 
 .preview-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-card); padding: var(--spacing-inset) var(--primitive-space-6); border-bottom: var(--border-width-default) solid var(--color-border-default); background: var(--color-surface-default); position: sticky; top: 0; z-index: var(--primitive-z-sticky); }
 .preview-main { max-width: var(--primitive-size-container-page); margin: 0 auto; padding: var(--primitive-space-6) var(--primitive-space-6); }
@@ -5245,7 +5223,6 @@
 <div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">权限不足</h3><div class="ui-alert ui-alert--forbidden" style="margin-top: var(--primitive-space-4);">你没有查看该资源的权限，请联系管理员。</div><button class="ui-button ui-button--ghost ui-button--md" type="button" style="margin-top: var(--primitive-space-3);">返回列表</button></div>
 <div class="ui-section ui-section--card" style="flex: 1; min-width: 280px;"><h3 class="ui-text-heading-3">空态</h3><div class="ui-empty_state ui-empty_state--not_found" style="margin-top: var(--primitive-space-4);"><strong class="ui-text-heading-3">未找到记录</strong><span class="ui-text-body-sm">调整筛选条件后重试。</span><button class="ui-button ui-button--secondary ui-button--md" type="button">清除筛选</button></div></div>
 </div></section>
-<section class="preview-section"><h2 class="ui-text-heading-2">无障碍对比度</h2><p class="ui-text-caption">每列取全部品牌中的最低值；checker 对每个主题×品牌组合分别校验。</p><table class="ui-table ui-table--compact"><thead><tr><th>名称</th><th>类型</th><th>最低要求</th><th>dark</th><th>high-contrast</th><th>high-contrast-dark</th><th>light</th></tr></thead><tbody><tr><td><code>body-on-canvas</code></td><td>text</td><td>4.5</td><td>18.41</td><td>20.17</td><td>20.17</td><td>17.06</td></tr><tr><td><code>body-on-surface</code></td><td>text</td><td>4.5</td><td>16.30</td><td>20.17</td><td>20.17</td><td>17.85</td></tr><tr><td><code>muted-on-surface</code></td><td>text</td><td>4.5</td><td>6.96</td><td>14.63</td><td>13.59</td><td>7.58</td></tr><tr><td><code>body-on-subtle</code></td><td>text</td><td>4.5</td><td>13.35</td><td>18.41</td><td>17.85</td><td>16.30</td></tr><tr><td><code>body-on-selected</code></td><td>text</td><td>4.5</td><td>12.23</td><td>16.37</td><td>13.40</td><td>15.97</td></tr><tr><td><code>subtle-on-surface</code></td><td>text</td><td>4.5</td><td>6.96</td><td>10.35</td><td>16.36</td><td>4.76</td></tr><tr><td><code>placeholder-on-surface</code></td><td>text</td><td>4.5</td><td>6.96</td><td>10.35</td><td>13.59</td><td>4.76</td></tr><tr><td><code>selection-on-secondary</code></td><td>text</td><td>4.5</td><td>5.36</td><td>6.37</td><td>8.02</td><td>6.62</td></tr><tr><td><code>accent-badge</code></td><td>text</td><td>4.5</td><td>5.36</td><td>6.37</td><td>8.02</td><td>6.84</td></tr><tr><td><code>primary-badge</code></td><td>text</td><td>4.5</td><td>5.36</td><td>6.37</td><td>8.02</td><td>6.62</td></tr><tr><td><code>secondary-badge</code></td><td>text</td><td>4.5</td><td>5.36</td><td>6.37</td><td>8.02</td><td>6.62</td></tr><tr><td><code>inverse-on-inverse</code></td><td>text</td><td>4.5</td><td>18.41</td><td>20.17</td><td>20.17</td><td>17.85</td></tr><tr><td><code>link-on-surface</code></td><td>text</td><td>4.5</td><td>5.98</td><td>6.85</td><td>10.12</td><td>6.85</td></tr><tr><td><code>primary-action</code></td><td>text</td><td>4.5</td><td>6.76</td><td>6.85</td><td>10.12</td><td>4.60</td></tr><tr><td><code>primary-action-hover</code></td><td>text</td><td>4.5</td><td>10.12</td><td>8.67</td><td>13.52</td><td>4.92</td></tr><tr><td><code>primary-action-active</code></td><td>text</td><td>4.5</td><td>13.52</td><td>13.40</td><td>16.37</td><td>6.85</td></tr><tr><td><code>secondary-action</code></td><td>text</td><td>4.5</td><td>13.35</td><td>16.36</td><td>14.63</td><td>16.30</td></tr><tr><td><code>secondary-action-hover</code></td><td>text</td><td>4.5</td><td>9.45</td><td>13.59</td><td>10.35</td><td>14.48</td></tr><tr><td><code>secondary-action-active</code></td><td>text</td><td>4.5</td><td>6.92</td><td>7.87</td><td>7.58</td><td>12.02</td></tr><tr><td><code>support-action</code></td><td>text</td><td>4.5</td><td>6.76</td><td>6.85</td><td>10.12</td><td>4.71</td></tr><tr><td><code>support-action-hover</code></td><td>text</td><td>4.5</td><td>10.12</td><td>8.67</td><td>13.52</td><td>4.92</td></tr><tr><td><code>support-action-active</code></td><td>text</td><td>4.5</td><td>13.52</td><td>13.40</td><td>16.37</td><td>6.85</td></tr><tr><td><code>accent-action</code></td><td>text</td><td>4.5</td><td>6.76</td><td>7.08</td><td>10.12</td><td>4.60</td></tr><tr><td><code>accent-action-hover</code></td><td>text</td><td>4.5</td><td>10.12</td><td>8.73</td><td>13.52</td><td>4.99</td></tr><tr><td><code>accent-action-active</code></td><td>text</td><td>4.5</td><td>13.52</td><td>13.40</td><td>16.37</td><td>7.08</td></tr><tr><td><code>danger-action</code></td><td>text</td><td>4.5</td><td>4.83</td><td>10.02</td><td>8.31</td><td>4.83</td></tr><tr><td><code>danger-action-hover</code></td><td>text</td><td>4.5</td><td>6.47</td><td>16.14</td><td>6.47</td><td>6.47</td></tr><tr><td><code>danger-action-active</code></td><td>text</td><td>4.5</td><td>8.31</td><td>16.14</td><td>4.83</td><td>8.31</td></tr><tr><td><code>ghost-action</code></td><td>text</td><td>4.5</td><td>5.98</td><td>6.85</td><td>10.12</td><td>6.85</td></tr><tr><td><code>ghost-action-hover</code></td><td>text</td><td>4.5</td><td>4.90</td><td>6.25</td><td>8.96</td><td>6.25</td></tr><tr><td><code>success-alert</code></td><td>text</td><td>4.5</td><td>10.62</td><td>8.70</td><td>10.62</td><td>4.79</td></tr><tr><td><code>warning-alert</code></td><td>text</td><td>4.5</td><td>10.39</td><td>8.75</td><td>10.39</td><td>4.84</td></tr><tr><td><code>danger-alert</code></td><td>text</td><td>4.5</td><td>8.51</td><td>9.16</td><td>8.51</td><td>5.91</td></tr><tr><td><code>info-alert</code></td><td>text</td><td>4.5</td><td>8.32</td><td>8.87</td><td>8.32</td><td>5.57</td></tr><tr><td><code>border-strong</code></td><td>ui</td><td>3.0</td><td>3.75</td><td>20.17</td><td>20.17</td><td>4.76</td></tr><tr><td><code>focus-on-canvas</code></td><td>ui</td><td>3.0</td><td>6.76</td><td>8.67</td><td>10.12</td><td>4.71</td></tr><tr><td><code>focus-on-surface</code></td><td>ui</td><td>3.0</td><td>5.98</td><td>8.67</td><td>10.12</td><td>4.92</td></tr></tbody></table></section>
 </main>
 <script>
 var themes = ["dark", "high-contrast", "high-contrast-dark", "light"];

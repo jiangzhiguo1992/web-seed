@@ -11,7 +11,7 @@ import (
 )
 
 // logFieldAspectGroups 是 plug.logs.fields 的固定切面分组，顺序即契约字段顺序。
-var logFieldAspectGroups = []string{"queries", "services", "protocols", "flows", "actions"}
+var logFieldAspectGroups = contractspec.RuleLogFieldAspectGroups
 
 type logFieldShape struct {
 	typ  string

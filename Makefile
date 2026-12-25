@@ -13,7 +13,7 @@ COMPOSE_FILE := deploys/compose.yaml
 
 .PHONY: help build build-api build-web test test-api test-tools test-race test-web test-e2e lint lint-api lint-tools lint-web-styles typecheck versions-report deploy-check deploy-build \
         gen gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-check contract-new contract-check contract-compat contract-compat-staged \
-        gen-config gen-config-check gen-env gen-rule-ids check-rule-ids gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage coverage-api audit-types audit-meta-text audit-architecture dev api-dev web-dev compose-up compose-down doctor check-docs
+        gen-config gen-config-check gen-env gen-rule-ids check-rule-ids gen-contract-rules check-contract-rules gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage coverage-api audit-types audit-meta-text audit-architecture dev api-dev web-dev compose-up compose-down doctor check-docs
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -63,6 +63,7 @@ typecheck: ## 前端类型检查
 
 gen: ## 重新生成契约产物
 	$(MAKE) gen-rule-ids
+	$(MAKE) gen-contract-rules
 	$(MAKE) gen-widget-usage
 	@echo "gen: 生成契约产物"
 	# 先写回生成字段（如开始/结束锚点），再做完整契约校验
@@ -168,7 +169,7 @@ gen-widgets: contract-check ## 结构性轴 → 固定 ui-kit 组件
 gen-widgets-check: ## 校验结构性组件生成物是否最新
 	cd scripts/cmd && go run ./gen_widgets -root "$(CURDIR)" -check
 
-contract-new: ## 生成契约骨架（data.tables|data.enums|data.entities|data.queries|biz.services|biz.lifecycles|biz.queues|biz.routes|plug.inits|plug.configs|view.flows|view.pages|biz.protocols.http）
+contract-new: ## 生成契约骨架（data.* 文件型、biz.services/lifecycles/protocols.*、plug.errors/i18n/inits/configs、view.flows/pages/iframes/popups）
 	@type="$(type)" name="$(name)" module="$(module)" summary="$(summary)" column_type="$(column_type)" table="$(table)" service="$(service)" path="$(path)" http_method="$(http_method)" preset="$(preset)" ./scripts/contract/scaffold.sh
 
 # gen / gen-check-core 先跑一次 contract-check；子目标带 SKIP_CONTRACT_CHECK=1，避免重复校验。
@@ -187,6 +188,12 @@ audit-architecture: ## 只读巡检 apps 源码 architecture tree/relations 与�
 
 gen-rule-ids: ## 从 checker 的 rulef(...) 生成 rule_ids_gen.go
 	cd scripts/cmd && go run ./gen_rule_ids
+
+gen-contract-rules: ## 从 _meta 生成跨领域复用的正则/枚举常量（rule_consts_gen.go）
+	cd scripts/cmd && go run ./gen_contract_rules -root "$(CURDIR)"
+
+check-contract-rules: ## 校验 rule_consts_gen.go 是否由 _meta 最新生成
+	cd scripts/cmd && go run ./gen_contract_rules -root "$(CURDIR)" -check
 
 check-rule-ids: ## 校验 rule_ids_gen.go 是否最新（AST 扫描，独立于 contract-check）
 	cd scripts/cmd && go run ./gen_rule_ids -check

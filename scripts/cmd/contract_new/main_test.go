@@ -255,6 +255,21 @@ func TestScaffoldPassesStructureCheck(t *testing.T) {
 		{"plug.configs", "configs.yaml", func(s *contractspec.Schema) ([]byte, error) {
 			return contractspec.RenderConfigs(s, "平台配置参数")
 		}},
+		{"biz.protocols.external", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
+			return contractspec.RenderExternalProtocol(s, "scaffold_note", "account", "备注外部协议")
+		}},
+		{"plug.errors", "note.yaml", func(s *contractspec.Schema) ([]byte, error) {
+			return contractspec.RenderErrorsModule(s, "note", "note", "备注错误码")
+		}},
+		{"plug.i18n", "note.yaml", func(s *contractspec.Schema) ([]byte, error) {
+			return contractspec.RenderI18nModule(s, "note", "note", "备注文案")
+		}},
+		{"view.iframes", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
+			return contractspec.RenderListView(s, "scaffold_note", "备注内联视图", "admin")
+		}},
+		{"view.popups", "scaffold_note.yaml", func(s *contractspec.Schema) ([]byte, error) {
+			return contractspec.RenderListView(s, "scaffold_note", "备注弹框", "admin")
+		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.typ, func(t *testing.T) {

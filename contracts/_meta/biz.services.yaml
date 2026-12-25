@@ -180,10 +180,11 @@ fields:
           - name: async
             type: _types.structures.object
             required: false
-            description: "异步执行声明；不写或 open=false 表示同步执行。open=true 时本步骤异步执行，同步侧仍按 goto 继续；异步完成后转到 async.goto（省略或 $end 表示结束）"
+            description: "异步执行声明；不写或 open=false 表示同步执行。open=true 时由 wait 决定同步流程是否等待当前异步返回；wait=false 时必须声明 async.goto 作为异步完成后的去向；wait=true 时可省略 async.goto，等待完成后按步骤自身 goto 继续，声明时异步完成后转到 async.goto（省略或 $end 表示结束）"
             fields:
               - { name: open, type: _types.basics.boolean, required: true, default: false, description: "是否开始异步执行；默认 false" }
-              - { name: goto, type: _types.basics.string, required: false, pattern: '^(\$end|[a-z][a-zA-Z0-9]*)$', description: "异步完成后的跳转目标；可省略；非 $end 时必须指向本 service 内更靠后的 step，且只有 open=true 时可写" }
+              - { name: wait, type: _types.basics.boolean, required: true, default: true, description: "是否等待当前异步返回；默认 true；false 时不同步等待，必须声明 async.goto" }
+              - { name: goto, type: _types.basics.string, required: false, pattern: '^(\$end|[a-z][a-zA-Z0-9]*)$', description: "异步完成后的跳转目标；仅在 open=true 时可写，非 $end 时必须指向本 service 内更靠后的 step；wait=true 时可省略，wait=false 时必填" }
 
           - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9]*)$', description: "默认跳转目标；$end 结束 service；kind=when 时表示全部分支不匹配的兜底目标" }
 
@@ -220,7 +221,7 @@ rules:
   - { id: service-when-shape, text: "when 只允许 kind=when；每项必须有 inputs/description/goto；inputs 是非空且不重复的输入名列表；description 是软约束相关性描述（不是可执行表达式）；全部 branch 都不匹配时以 step.goto 作为默认目标（该字段必填且必须指向后续步骤或 $end）", implemented_by: [ service-when-shape ] }
   - { id: service-when-refs, text: "when.inputs 的每个名字都必须是本步 input 中声明的名字", implemented_by: [ service-when-refs ] }
   - { id: service-goto, text: "goto 必填；除 $end 外只能指向本 service 内更靠后的 step，保证控制流无环；$end 表示直接结束 service；第一个 step 必须能经 goto 到达所有 step，不得有不可达 step", implemented_by: [ service-goto ] }
-  - { id: service-async, text: "async 不写或 open=false 表示同步执行；async.goto 只能与 open=true 同时出现，非空且非 $end 时必须指向本 service 内更靠后的 step；open=true 时同步流仍按 steps.goto 继续，异步完成后按 async.goto 继续（省略或 $end 表示结束），async.goto 是步骤可达性与控制流的合法边", implemented_by: [ service-async ] }
+  - { id: service-async, text: "async 不写或 open=false 表示同步执行；async.wait 必填、默认 true，表示同步流程是否等待当前异步返回；async.goto 只能与 open=true 同时出现，非空且非 $end 时必须指向本 service 内更靠后的 step；open=true 时 async.goto 是步骤可达性与控制流的合法边；wait=false 时 async.goto 必填，wait=true 时可省略；wait=false 时该 step 的输出只能被 async.goto 完成分支可达的消费者读取，普通 goto/when 分支和 returns 不得读取；wait=true 时等待完成后可按普通 goto/when 分支消费其输出", implemented_by: [ service-async ] }
   - { id: service-cycle, text: "kind=service 调用图必须无环", implemented_by: [ service-cycle ] }
   - { id: service-input-format, text: "input.value 必须是 params.<path>、step.<id>.<path> 或 biz.services.<file>.services.<svc>.steps.<id>.output.<path>；全限定形式必须指向当前 service；禁止内联表达式", implemented_by: [ service-input-format ] }
   - { id: service-input-ref, text: "引用的 params/step 字段必须存在且可按静态类型解析", implemented_by: [ service-input-ref ] }
@@ -235,5 +236,5 @@ rules:
   - { id: service-output-value, text: "returns 每个字段必须写 value：业务字段用 params.<path> 或前序 step 输出（全限定），err 固定写 *；业务字段不得写 *", implemented_by: [ service-output-value ] }
   - { id: service-chain, text: "每个显式 output（queue/cron_start/cron_stop 除外）必须被后续 step 的 input 引用或被 returns.value 引用；service 的每个非 ctx 参数必须被至少一个 step 的 input 值引用；kind=service 的目标 returns 不要求全部声明为 output，一旦声明 output 必须被消费；step input 中的 step.<id> 引用必须通过 goto 可达；returns.value 的引用必须能到达 $end", implemented_by: [ service-chain, service-merge ] }
   - { id: service-merge, text: "step input 引用的前序 step 必须在所有到达消费点的路径上都已执行；若无法保证，同一消费点引用的未保证生产者必须两两互斥（互不可达），且所有到达消费点的路径必须恰好经过其中之一；returns.value 只要求来源能到达 $end", implemented_by: [ service-merge ] }
-  - { id: service-transaction, text: "事务由 query.tx 声明并在 service 调用链上传播：无活动事务时遇到 read/write/read_shared/write_exclusive 的 query 即开启对应事务；活动事务遇到同类型 tx 继承而不重开；遇到不同类型 tx 是嵌套/切换错误；tx=close 的 query 关闭当前事务并结束该事务链，无活动事务时 close 是错误；tx=none 的 query 不开启也不关闭事务（无活动事务时单条 query 按自身原子执行，有活动事务时继承并加入链）；每一层从空事务开始的完整入口调用链结束时不得残留活动事务；read/read_shared 事务内不得直接或间接触发写 query（含 tx=none 的写 query）；mount.transactions 必须精确等于所有入口调用链产生的事务链（每条链按执行顺序列出从开启到关闭经历的全部 query step）", implemented_by: [ service-transaction ] }
+  - { id: service-transaction, text: "事务由 query.tx 声明并在 service 调用链上传播：无活动事务时遇到 read/write/read_shared/write_exclusive 的 query 即开启对应事务；活动事务遇到同类型 tx 继承而不重开；遇到不同类型 tx 是嵌套/切换错误；tx=close 的 query 关闭当前事务并结束该事务链，无活动事务时 close 是错误；tx=none 的 query 不开启也不关闭事务（无活动事务时单条 query 按自身原子执行，有活动事务时继承并加入链）；每一层从空事务开始的完整入口调用链结束时不得残留活动事务；read/read_shared 事务内不得直接或间接触发写 query（含 tx=none 的写 query）；mount.transactions 必须精确等于所有入口调用链产生的事务链（每条链按执行顺序列出从开启到关闭经历的全部 query step）；async.open=true 且 wait=false 时同步 steps.goto 与 async.goto 是两条独立分支并分别分析事务闭包；wait=true 且没有 async.goto 时不存在独立的 async 出口分支，等待完成后继续沿 steps.goto；wait=true 且声明 async.goto 时同时分析该显式分支", implemented_by: [ service-transaction ] }
   - { id: service-mount, text: "每个 biz.services 文件顶部必须有 gen-graph 生成的 mount：handlers 必须精确等于本文件 kind=protocol service 与其 HTTP operation 的 {service, protocol} 配对（与 biz.protocols.http.paths 的 service 双向对账），publics/internals 必须精确等于本文件 kind=public/internal 的 service 集合，crons/queues 必须精确等于本文件步骤直接引用的全部 cron/queue ID，transactions 必须精确等于事务分析得到的全部事务链且链内/链间不得重复；挂载项不得悬空、遗漏或漂移；mount.name 必须是 PascalCase 业务名，不得带统一 Service 后缀", implemented_by: [ service-mount ] }

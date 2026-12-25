@@ -11,10 +11,11 @@ import (
 	"strings"
 
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractid"
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 // queryCRUDKinds 是 crud 的四个操作类型；顺序与契约字段顺序一致。
-var queryCRUDKinds = []string{"create", "delete", "update", "read"}
+var queryCRUDKinds = contractspec.RuleQueryCRUDKinds
 
 // isQueryWriteKind 判断该操作是否写表；read 不写。
 func isQueryWriteKind(kind string) bool {

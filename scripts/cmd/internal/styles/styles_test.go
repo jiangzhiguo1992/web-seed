@@ -156,7 +156,6 @@ primitives: {}
 themes: {}
 semantics:
   typography: {}
-a11y: {}
 rules: []
 `
 	if err := os.WriteFile(stylesPath, []byte(body), 0o600); err != nil {
@@ -191,7 +190,6 @@ semantics:
   typography:
     body: {}
     display: {}
-a11y: {}
 rules: []
 `
 	if err := os.WriteFile(stylesPath, []byte(body), 0o600); err != nil {

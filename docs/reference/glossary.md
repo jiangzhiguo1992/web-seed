@@ -14,7 +14,7 @@
 | 手机认证 | auth_phone | 账号绑定的手机号记录 | mobile、phone（作为实体名） |
 | 邮箱认证 | auth_email | 账号绑定的邮箱记录，拆分为 username/domain/entity/tld | mail |
 | 认证令牌 | token | JWT：access/refresh 都是 JWT；token 表只存哈希用于吊销/轮换/审计，不存原文 | 旧的登录态方案（当前不保存服务端认证状态） |
-| 内部原始值 | primitives | 唯一允许字面量色值与尺度的层；`semantics` 与契约内部配方（`_widgets` 的组件/字段配方、`a11y`）可以引用，外部实现不得直接引用 | 在 `_styles.yaml` 之外重复定义原始值；外部代码引用 `--primitive-*` |
+| 内部原始值 | primitives | 唯一允许字面量色值与尺度的层；`semantics` 与契约内部配方（`_widgets` 的组件/字段配方）可以引用，外部实现不得直接引用 | 在 `_styles.yaml` 之外重复定义原始值；外部代码引用 `--primitive-*` |
 | 语义值 | semantics | 唯一公共值与角色层：`color` 颜色角色、`typography` 复合排版角色、`text`/`space`/`radius`/`control`/`layer` 等组件角色；固定色引用 `primitives.color.*`，品牌角色引用 `brand.*`，其余角色引用 `primitives.*` | 外部实现绕过 semantics 直接引用 `primitives.*`/brands；在 semantics 里复制数值尺度 |
 | 品牌配色 | brand | 每个品牌提供 primary/secondary/accent 三组 50-950 档位与 `on` / `on-hover` / `on-active` 策略；颜色角色用 `{brand.*}` 引用，运行时设置 `data-brand` | 把品牌色写死为单一色板 |
 | 颜色角色 | color role | 配方可消费的颜色层：`semantics.color.*`，含固定角色与 `brand.*` 派生的品牌角色 | recipe 直接引用 `primitives.color.*` 或 `brand.*` |

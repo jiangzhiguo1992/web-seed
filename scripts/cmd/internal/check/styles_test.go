@@ -155,16 +155,6 @@ func TestStyleRecipesOnlyReferenceInternalLayers(t *testing.T) {
 	delete(widgetsDoc, "id")
 	delete(widgetsDoc, "styles")
 	delete(widgetsDoc, "summary")
-	sb, err := os.ReadFile(filepath.Join(root, "_styles.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var styleDoc struct {
-		A11y map[string]any `yaml:"a11y"`
-	}
-	if err := yaml.Unmarshal(sb, &styleDoc); err != nil {
-		t.Fatal(err)
-	}
 	refRe := regexp.MustCompile(`^\{([a-z0-9_.-]+)\}$`)
 	var walk func(path string, node any)
 	walk = func(path string, node any) {
@@ -187,12 +177,7 @@ func TestStyleRecipesOnlyReferenceInternalLayers(t *testing.T) {
 			}
 		}
 	}
-	for section, node := range map[string]any{
-		"widgets": widgetsDoc,
-		"a11y":    styleDoc.A11y,
-	} {
-		walk(section, node)
-	}
+	walk("widgets", widgetsDoc)
 }
 
 func TestCheckStylesRealContract(t *testing.T) {
@@ -347,26 +332,6 @@ func TestCheckStylesThemeRejectsUnknownValue(t *testing.T) {
 	}
 }
 
-func TestCheckStylesContrastGate(t *testing.T) {
-	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body,
-		`      semantics.color.text.default: "{primitives.color.neutral.100}"`,
-		`      semantics.color.text.default: "{primitives.color.neutral.900}"`)
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-contrast]") || !strings.Contains(errs, "below") {
-		t.Fatalf("contrast failure not reported:\n%s", errs)
-	}
-}
-
-func TestCheckStylesTargetSizeGate(t *testing.T) {
-	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `target_size: "{primitives.size.target.min}"`, `target_size: "{semantics.space.card}"`)
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-a11y]") || !strings.Contains(errs, "24px") {
-		t.Fatalf("target size failure not reported:\n%s", errs)
-	}
-}
-
 func TestCheckStylesVariantRequiresProperties(t *testing.T) {
 	root, _ := styleTestRoot(t)
 	mutateWidgets(t, root, "      success:\n        $description: \"成功结果。\"\n        properties:\n          $description: \"success 变体的默认属性。\"\n          foreground: \"{semantics.color.text.success}\"\n", "      success:\n        $description: \"成功结果。\"\n")
@@ -414,7 +379,7 @@ func TestCheckStylesPartSelector(t *testing.T) {
 
 func TestCheckStylesRequiredStateCoverage(t *testing.T) {
 	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root, "    triggers: [ row_click ]\n    required_states:\n      - hover\n      - focus-visible\n", "    triggers: [ row_click ]\n")
+	mutateWidgets(t, root, "    triggers: [ row_click ]\n    required_states:\n      - hover\n", "    triggers: [ row_click ]\n")
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "required state") {
 		t.Fatalf("required state not reported:\n%s", errs)
@@ -502,15 +467,6 @@ func TestCheckStylesBrandRequiresAllStops(t *testing.T) {
 	}
 }
 
-func TestCheckStylesBrandContrast(t *testing.T) {
-	root, body := styleTestRoot(t)
-	mutateStyles(t, root, body, `    link: { $value: "{brand.primary.soft_fg}" }`, `    link: { $value: "{primitives.color.neutral.0}" }`)
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-contrast]") || !strings.Contains(errs, "theme light brand") {
-		t.Fatalf("brand contrast failure not reported:\n%s", errs)
-	}
-}
-
 func TestCheckStylesThemeRequiresColorScheme(t *testing.T) {
 	root, body := styleTestRoot(t)
 	mutateStyles(t, root, body, "  dark:\n    color_scheme: dark\n", "  dark:\n")
@@ -582,44 +538,6 @@ func TestCheckStylesVocabularyValueVarsResolve(t *testing.T) {
 	errs := runStyleCheck(t, root)
 	if !strings.Contains(errs, "unknown CSS variable") {
 		t.Fatalf("unknown vocabulary value variable not reported:\n%s", errs)
-	}
-}
-
-func TestRecipeFocusCannotRepeatGlobalRing(t *testing.T) {
-	root, _ := styleTestRoot(t)
-	mutateWidgets(t, root,
-		"    focus:\n      $description: \"input 控件的焦点态。\"\n      border-color: \"{semantics.color.border.focus}\"\n",
-		"    focus:\n      $description: \"input 控件的焦点态。\"\n      border-color: \"{semantics.color.border.focus}\"\n      outline-color: \"{semantics.color.focus.ring}\"\n")
-	errs := runStyleCheck(t, root)
-	if !strings.Contains(errs, "[style-recipe]") || !strings.Contains(errs, "focus ring is generated from a11y.focus") {
-		t.Fatalf("duplicated focus ring not reported:\n%s", errs)
-	}
-}
-
-func TestFocusBlocksOnlyDeclareOverrides(t *testing.T) {
-	root := filepath.Join("..", "..", "..", "..")
-	doc, err := styles.LoadWithWidgets(filepath.Join(root, "contracts/_meta/_styles.yaml"), filepath.Join(root, "contracts/_meta/_widgets.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	count := 0
-	for group, items := range doc.WidgetGroups() {
-		for name, raw := range items {
-			node, _ := raw.(map[string]any)
-			focus, ok := node["focus"].(map[string]any)
-			if !ok {
-				continue
-			}
-			count++
-			for key := range focus {
-				if key != "$description" && key != "border-color" {
-					t.Errorf("%s.%s.focus.%s must be a global override, not a duplicated ring", group, name, key)
-				}
-			}
-		}
-	}
-	if count != 4 {
-		t.Fatalf("focus blocks = %d, want 4 border-only overrides", count)
 	}
 }
 

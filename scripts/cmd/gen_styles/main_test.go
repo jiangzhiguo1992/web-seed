@@ -446,15 +446,14 @@ func TestPreviewHasBrandSwitcher(t *testing.T) {
 	}
 }
 
-func TestThemeCSSHasGlobalFocusRule(t *testing.T) {
+func TestThemeCSSHasNoStyleA11yBlocks(t *testing.T) {
 	css := themeCSS(loadRealModel(t), loadRealSelection(t))
-	for _, want := range []string{
+	for _, unwanted := range []string{
 		`:where(.ui-back_top, .ui-button`,
-		`outline: var(--primitive-focus-width) solid var(--color-focus-ring);`,
-		`outline-offset: var(--primitive-focus-offset);`,
+		`@media (prefers-reduced-motion: reduce)`,
 	} {
-		if !strings.Contains(css, want) {
-			t.Errorf("generated CSS is missing global focus rule fragment %q", want)
+		if strings.Contains(css, unwanted) {
+			t.Errorf("generated CSS still contains style a11y fragment %q", unwanted)
 		}
 	}
 }

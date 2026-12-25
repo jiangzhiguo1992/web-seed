@@ -509,10 +509,6 @@ func baseCSS(defaultScheme string) string {
     background-color: var(--color-selection-bg);
     color: var(--color-selection-fg);
   }
-  a:focus-visible {
-    outline: var(--focus-width) solid var(--color-focus-ring);
-    outline-offset: var(--focus-offset);
-  }
   @keyframes ui-spin {
     to { transform: rotate(360deg); }
   }
@@ -532,13 +528,6 @@ func baseCSS(defaultScheme string) string {
     from { transform: translateY(100%); }
     to { transform: translateY(0); }
   }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0ms !important;
-    }
-  }
 }
 
 `
@@ -547,7 +536,6 @@ func baseCSS(defaultScheme string) string {
 func componentCSS(m *styles.Model, sel *selection) string {
 	var b strings.Builder
 	b.WriteString("@layer components {\n")
-	b.WriteString(focusCSS(m))
 	if textStyles := localRecipes(m, styles.SectionTexts); len(textStyles) > 0 {
 		for _, name := range sortedKeys(textStyles) {
 			if strings.HasPrefix(name, "$") || !sel.textStyle(name) {
@@ -748,52 +736,7 @@ func componentCSS(m *styles.Model, sel *selection) string {
 		}
 	}
 	b.WriteString("}\n\n")
-	b.WriteString(`@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0ms !important;
-  }
-}
-`)
 	return b.String()
-}
-
-// focusCSS 从 a11y.focus 生成一条公共 focus-visible 规则；recipe 只保留例外覆盖。
-func focusCSS(m *styles.Model) string {
-	seen := map[string]bool{}
-	var selectors []string
-	add := func(name string) {
-		selector := ".ui-" + name
-		if seen[selector] {
-			return
-		}
-		seen[selector] = true
-		selectors = append(selectors, selector)
-	}
-	for name, raw := range m.Doc.PageWidgets() {
-		node, _ := asMap(raw)
-		if interactive, _ := node["interactive"].(bool); interactive {
-			add(name)
-		}
-	}
-	for name := range m.Doc.FieldControls() {
-		add(name)
-	}
-	if len(selectors) == 0 {
-		return ""
-	}
-	sort.Strings(selectors)
-	a11y, _ := asMap(m.Doc.A11y)
-	focus, _ := asMap(a11y["focus"])
-	ring, _ := focus["ring"].(string)
-	width, _ := focus["width"].(string)
-	offset, _ := focus["offset"].(string)
-	if ring == "" || width == "" || offset == "" {
-		return ""
-	}
-	return fmt.Sprintf("  :where(%s):focus-visible {\n    outline: %s solid %s;\n    outline-offset: %s;\n  }\n",
-		strings.Join(selectors, ", "), cssToken(width), cssToken(ring), cssToken(offset))
 }
 
 func cssToken(raw string) string {
@@ -1041,7 +984,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		}
 	}
 	b.WriteString("\n## 3. 语义值（按主题，默认品牌 `" + m.DefaultBrand + "`）\n\n")
-	b.WriteString("> `semantics.typography` 是复合排版角色，不是单值 token，见第 9 节。\n\n")
+	b.WriteString("> `semantics.typography` 是复合排版角色，不是单值 token，见第 8 节。\n\n")
 	b.WriteString("| 路径 | 类型 |")
 	for _, theme := range themes {
 		b.WriteString(" " + theme + " |")
@@ -1070,25 +1013,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		}
 		b.WriteString("\n")
 	}
-	b.WriteString("\n## 4. 对比度实测\n\n")
-	b.WriteString("每个单元格是全部品牌中的最低值；checker 对每个主题×品牌组合分别校验。\n\n")
-	b.WriteString("| 名称 | 类型 | 最低要求 |")
-	for _, theme := range themes {
-		b.WriteString(" " + theme + " |")
-	}
-	b.WriteString("\n|---|---|---|")
-	for range themes {
-		b.WriteString("---|")
-	}
-	b.WriteString("\n")
-	for _, row := range contrastRows(m, themes) {
-		fmt.Fprintf(&b, "| `%s` | %s | %.1f |", row.Name, row.Kind, row.Min)
-		for _, ratio := range row.Ratios {
-			fmt.Fprintf(&b, " %.2f |", ratio)
-		}
-		b.WriteString("\n")
-	}
-	b.WriteString("\n## 5. 配方属性词汇（vocabularies）\n\n")
+	b.WriteString("\n## 4. 配方属性词汇（vocabularies）\n\n")
 	b.WriteString("| 属性 | CSS | 约束 |\n|---|---|---|\n")
 	for _, name := range sortedPropertyKeys(m.Doc.Vocabulary.Properties) {
 		prop := m.Doc.Vocabulary.Properties[name]
@@ -1107,7 +1032,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		}
 		fmt.Fprintf(&b, "| `%s` | `%s` | %s |\n", name, prop.CSS, mdEscape(rule))
 	}
-	b.WriteString("\n## 6. 组件配方\n\n")
+	b.WriteString("\n## 5. 组件配方\n\n")
 	b.WriteString("| group | widget | placements | 交互 | variants | sizes | required states | parts |\n|---|---|---|---|---|---|---|---|\n")
 	widgets := m.Doc.WidgetRecipes()
 	groupOf := map[string]string{}
@@ -1131,7 +1056,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		required := stringList(node["required_states"])
 		fmt.Fprintf(&b, "| `%s` | `%s` | %s | %t | %s | %s | %s | %s |\n", groupOf[name], name, strings.Join(styles.Placements(node), ", "), interactive, strings.Join(variants, ", "), strings.Join(sizes, ", "), strings.Join(required, ", "), strings.Join(parts, ", "))
 	}
-	b.WriteString("\n### 6.1 组件内部部件\n\n")
+	b.WriteString("\n### 5.1 组件内部部件\n\n")
 	b.WriteString("| widget | part | selector |\n|---|---|---|\n")
 	for _, name := range sortedKeys(widgets) {
 		if strings.HasPrefix(name, "$") {
@@ -1154,7 +1079,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 			fmt.Fprintf(&b, "| `%s` | `%s` | `%s` |\n", name, part, mdEscape(selector))
 		}
 	}
-	b.WriteString("\n## 7. 输入控件映射\n\n")
+	b.WriteString("\n## 6. 输入控件映射\n\n")
 	b.WriteString("| field_control 条目 | control |\n|---|---|\n")
 	mapping := fieldMapping(m)
 	for _, widget := range sortedStringKeys(mapping) {
@@ -1164,7 +1089,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		}
 		fmt.Fprintf(&b, "| `%s` | `%s` |\n", widget, control)
 	}
-	b.WriteString("\n## 8. 字段渲染\n\n")
+	b.WriteString("\n## 7. 字段渲染\n\n")
 	b.WriteString("| field_render 条目 | 属性 |\n|---|---|\n")
 	renders := localRecipes(m, styles.SectionRenders)
 	for _, name := range sortedKeys(renders) {
@@ -1178,7 +1103,7 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		base, _ := asMap(node["base"])
 		fmt.Fprintf(&b, "| `%s` | %s |\n", name, mdEscape(renderProps(base)))
 	}
-	b.WriteString("\n## 9. 文本样式\n\n")
+	b.WriteString("\n## 8. 文本样式\n\n")
 	b.WriteString("| 名称 | 属性 |\n|---|---|\n")
 	textStyles := localRecipes(m, styles.SectionTexts)
 	for _, name := range sortedKeys(textStyles) {
@@ -1198,72 +1123,12 @@ func stylesMD(m *styles.Model, sel *selection) string {
 		}
 		fmt.Fprintf(&b, "| `%s` | %s |\n", name, mdEscape(strings.Join(parts, "; ")))
 	}
-	b.WriteString("\n## 10. 无障碍\n\n")
-	if a11y, ok := asMap(m.Doc.A11y); ok {
-		fmt.Fprintf(&b, "- 目标尺寸：`%s`\n", a11y["target_size"])
-		if focus, ok := asMap(a11y["focus"]); ok {
-			fmt.Fprintf(&b, "- 焦点：可见=%v，ring=`%s`，width=`%s`，offset=`%s`\n", focus["visible"], focus["ring"], focus["width"], focus["offset"])
-		}
-		if motion, ok := asMap(a11y["motion"]); ok {
-			fmt.Fprintf(&b, "- 动效：respect_reduced_motion=%v，reduced_duration=`%s`\n", motion["respect_reduced_motion"], motion["reduced_duration"])
-		}
-	}
-	b.WriteString("\n\n## 11. 参考来源\n\n")
+	b.WriteString("\n\n## 9. 参考来源\n\n")
 	for _, source := range m.Doc.Sources {
 		b.WriteString("- " + source + "\n")
 	}
 	b.WriteString("\n")
 	return b.String()
-}
-
-type contrastRow struct {
-	Name   string
-	Kind   string
-	Min    float64
-	Ratios []float64
-}
-
-func contrastRows(m *styles.Model, themes []string) []contrastRow {
-	a11y, _ := asMap(m.Doc.A11y)
-	list, _ := a11y["contrast"].([]any)
-	rows := make([]contrastRow, 0, len(list))
-	for _, raw := range list {
-		node, ok := asMap(raw)
-		if !ok {
-			continue
-		}
-		name, _ := node["name"].(string)
-		kind, _ := node["kind"].(string)
-		min, _ := number(node["min"])
-		fg, _ := styles.Ref(node["foreground"])
-		bg, _ := styles.Ref(node["background"])
-		row := contrastRow{Name: name, Kind: kind, Min: min}
-		brands := m.BrandNames
-		if len(brands) == 0 {
-			brands = []string{""}
-		}
-		for _, theme := range themes {
-			ratio := 0.0
-			if fg != "" && bg != "" {
-				for index, brand := range brands {
-					current := 0.0
-					fgColor, fgErr := m.ColorFor(fg, theme, brand)
-					bgColor, bgErr := m.ColorFor(bg, theme, brand)
-					if fgErr == nil && bgErr == nil {
-						if r, err := styles.ContrastRatio(fgColor, bgColor); err == nil {
-							current = r
-						}
-					}
-					if index == 0 || current < ratio {
-						ratio = current
-					}
-				}
-			}
-			row.Ratios = append(row.Ratios, ratio)
-		}
-		rows = append(rows, row)
-	}
-	return rows
 }
 
 // recipeVariants 返回 recipe 的 variant 名（跳过 $description），按字母序。
@@ -1533,21 +1398,6 @@ func previewHTML(m *styles.Model, sel *selection) string {
 	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 280px;\"><h3 class=\"ui-text-heading-3\">权限不足</h3><div class=\"ui-alert ui-alert--forbidden\" style=\"margin-top: var(--primitive-space-4);\">你没有查看该资源的权限，请联系管理员。</div><button class=\"ui-button ui-button--ghost ui-button--md\" type=\"button\" style=\"margin-top: var(--primitive-space-3);\">返回列表</button></div>\n")
 	b.WriteString("<div class=\"ui-section ui-section--card\" style=\"flex: 1; min-width: 280px;\"><h3 class=\"ui-text-heading-3\">空态</h3><div class=\"ui-empty_state ui-empty_state--not_found\" style=\"margin-top: var(--primitive-space-4);\"><strong class=\"ui-text-heading-3\">未找到记录</strong><span class=\"ui-text-body-sm\">调整筛选条件后重试。</span><button class=\"ui-button ui-button--secondary ui-button--md\" type=\"button\">清除筛选</button></div></div>\n")
 	b.WriteString("</div></section>\n")
-
-	// Contrast.
-	b.WriteString("<section class=\"preview-section\"><h2 class=\"ui-text-heading-2\">无障碍对比度</h2><p class=\"ui-text-caption\">每列取全部品牌中的最低值；checker 对每个主题×品牌组合分别校验。</p><table class=\"ui-table ui-table--compact\"><thead><tr><th>名称</th><th>类型</th><th>最低要求</th>")
-	for _, theme := range themes {
-		b.WriteString("<th>" + htmlEscape(theme) + "</th>")
-	}
-	b.WriteString("</tr></thead><tbody>")
-	for _, row := range contrastRows(m, themes) {
-		fmt.Fprintf(&b, "<tr><td><code>%s</code></td><td>%s</td><td>%.1f</td>", htmlEscape(row.Name), htmlEscape(row.Kind), row.Min)
-		for _, ratio := range row.Ratios {
-			fmt.Fprintf(&b, "<td>%.2f</td>", ratio)
-		}
-		b.WriteString("</tr>")
-	}
-	b.WriteString("</tbody></table></section>\n")
 
 	b.WriteString("</main>\n<script>\nvar themes = [")
 	for i, theme := range themes {

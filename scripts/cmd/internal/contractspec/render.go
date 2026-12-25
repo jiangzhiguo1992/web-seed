@@ -765,7 +765,7 @@ func scaffoldFamilyParams(s *Schema, columnType string) (map[string]any, error) 
 	return out, nil
 }
 
-var snakeNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+var snakeNamePattern = regexp.MustCompile(RuleSnakeNamePattern)
 
 // scaffoldStability 固定 draft：stable 的进入/退出必须由用户手动修改，生成器不得写入 stable。
 const scaffoldStability = "draft"
@@ -1104,6 +1104,7 @@ type flowStepScaffold struct {
 
 type flowAsyncScaffold struct {
 	Open bool   `yaml:"open"`
+	Wait bool   `yaml:"wait"`
 	Goto string `yaml:"goto,omitempty"`
 }
 

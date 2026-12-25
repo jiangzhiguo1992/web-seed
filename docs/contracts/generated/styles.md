@@ -4,7 +4,7 @@
 
 **ID**: `meta.styles` · **默认主题**: `light` · **默认品牌**: `blue`
 
-前端全局样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段控件/展示配方与可计算的无障碍约束；组件视觉配方在 _meta/_widgets.yaml 的 widget 条目。
+前端全局样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段控件/展示配方；组件视觉配方在 _meta/_widgets.yaml 的 widget 条目。
 
 ## 1. 基础值（primitives）
 
@@ -277,7 +277,7 @@
 
 ## 3. 语义值（按主题，默认品牌 `blue`）
 
-> `semantics.typography` 是复合排版角色，不是单值 token，见第 9 节。
+> `semantics.typography` 是复合排版角色，不是单值 token，见第 8 节。
 
 | 路径 | 类型 | dark | high-contrast | high-contrast-dark | light |
 |---|---|---|---|---|---|
@@ -489,51 +489,7 @@
 | `semantics.text.weight.strong` | `fontWeight` | `600` | `600` | `600` | `600` |
 | `semantics.textarea.min-height` | `dimension` | `6rem` | `6rem` | `6rem` | `6rem` |
 
-## 4. 对比度实测
-
-每个单元格是全部品牌中的最低值；checker 对每个主题×品牌组合分别校验。
-
-| 名称 | 类型 | 最低要求 | dark | high-contrast | high-contrast-dark | light |
-|---|---|---|---|---|---|---|
-| `body-on-canvas` | text | 4.5 | 18.41 | 20.17 | 20.17 | 17.06 |
-| `body-on-surface` | text | 4.5 | 16.30 | 20.17 | 20.17 | 17.85 |
-| `muted-on-surface` | text | 4.5 | 6.96 | 14.63 | 13.59 | 7.58 |
-| `body-on-subtle` | text | 4.5 | 13.35 | 18.41 | 17.85 | 16.30 |
-| `body-on-selected` | text | 4.5 | 12.23 | 16.37 | 13.40 | 15.97 |
-| `subtle-on-surface` | text | 4.5 | 6.96 | 10.35 | 16.36 | 4.76 |
-| `placeholder-on-surface` | text | 4.5 | 6.96 | 10.35 | 13.59 | 4.76 |
-| `selection-on-secondary` | text | 4.5 | 5.36 | 6.37 | 8.02 | 6.62 |
-| `accent-badge` | text | 4.5 | 5.36 | 6.37 | 8.02 | 6.84 |
-| `primary-badge` | text | 4.5 | 5.36 | 6.37 | 8.02 | 6.62 |
-| `secondary-badge` | text | 4.5 | 5.36 | 6.37 | 8.02 | 6.62 |
-| `inverse-on-inverse` | text | 4.5 | 18.41 | 20.17 | 20.17 | 17.85 |
-| `link-on-surface` | text | 4.5 | 5.98 | 6.85 | 10.12 | 6.85 |
-| `primary-action` | text | 4.5 | 6.76 | 6.85 | 10.12 | 4.60 |
-| `primary-action-hover` | text | 4.5 | 10.12 | 8.67 | 13.52 | 4.92 |
-| `primary-action-active` | text | 4.5 | 13.52 | 13.40 | 16.37 | 6.85 |
-| `secondary-action` | text | 4.5 | 13.35 | 16.36 | 14.63 | 16.30 |
-| `secondary-action-hover` | text | 4.5 | 9.45 | 13.59 | 10.35 | 14.48 |
-| `secondary-action-active` | text | 4.5 | 6.92 | 7.87 | 7.58 | 12.02 |
-| `support-action` | text | 4.5 | 6.76 | 6.85 | 10.12 | 4.71 |
-| `support-action-hover` | text | 4.5 | 10.12 | 8.67 | 13.52 | 4.92 |
-| `support-action-active` | text | 4.5 | 13.52 | 13.40 | 16.37 | 6.85 |
-| `accent-action` | text | 4.5 | 6.76 | 7.08 | 10.12 | 4.60 |
-| `accent-action-hover` | text | 4.5 | 10.12 | 8.73 | 13.52 | 4.99 |
-| `accent-action-active` | text | 4.5 | 13.52 | 13.40 | 16.37 | 7.08 |
-| `danger-action` | text | 4.5 | 4.83 | 10.02 | 8.31 | 4.83 |
-| `danger-action-hover` | text | 4.5 | 6.47 | 16.14 | 6.47 | 6.47 |
-| `danger-action-active` | text | 4.5 | 8.31 | 16.14 | 4.83 | 8.31 |
-| `ghost-action` | text | 4.5 | 5.98 | 6.85 | 10.12 | 6.85 |
-| `ghost-action-hover` | text | 4.5 | 4.90 | 6.25 | 8.96 | 6.25 |
-| `success-alert` | text | 4.5 | 10.62 | 8.70 | 10.62 | 4.79 |
-| `warning-alert` | text | 4.5 | 10.39 | 8.75 | 10.39 | 4.84 |
-| `danger-alert` | text | 4.5 | 8.51 | 9.16 | 8.51 | 5.91 |
-| `info-alert` | text | 4.5 | 8.32 | 8.87 | 8.32 | 5.57 |
-| `border-strong` | ui | 3.0 | 3.75 | 20.17 | 20.17 | 4.76 |
-| `focus-on-canvas` | ui | 3.0 | 6.76 | 8.67 | 10.12 | 4.71 |
-| `focus-on-surface` | ui | 3.0 | 5.98 | 8.67 | 10.12 | 4.92 |
-
-## 5. 配方属性词汇（vocabularies）
+## 4. 配方属性词汇（vocabularies）
 
 | 属性 | CSS | 约束 |
 |---|---|---|
@@ -628,7 +584,7 @@
 | `width` | `width` | 引用 dimension |
 | `z-index` | `z-index` | 引用 number |
 
-## 6. 组件配方
+## 5. 组件配方
 
 | group | widget | placements | 交互 | variants | sizes | required states | parts |
 |---|---|---|---|---|---|---|---|
@@ -641,13 +597,13 @@
 | `display` | `badge` | page, field_render | false | accent, danger, default, info, primary, secondary, success, warning |  |  |  |
 | `display` | `boolean` | field_render | false |  |  |  |  |
 | `navigation` | `breadcrumb` | page | false | default |  |  | item |
-| `action` | `button` | page | true | accent, block, danger, default, ghost, icon, link, primary, secondary, support | lg, md, sm, xl | hover, active, focus-visible, disabled, loading |  |
+| `action` | `button` | page | true | accent, block, danger, default, ghost, icon, link, primary, secondary, support | lg, md, sm, xl | hover, active, disabled, loading |  |
 | `action` | `button_group` | page | false | attached, default, segmented |  |  |  |
 | `display` | `carousel` | page | false | default, fade |  |  |  |
 | `display` | `chart` | page | false | area, bar, default, line, pie | fill, lg, md, screen, sm |  |  |
-| `input` | `checkbox` | field_control | false |  |  | hover, focus-visible, disabled, checked |  |
-| `input` | `color` | field_control | false |  |  | hover, focus-visible, disabled, invalid | panel |
-| `input` | `combobox` | field_control | false |  |  | hover, focus-visible, disabled, invalid | listbox |
+| `input` | `checkbox` | field_control | false |  |  | hover, disabled, checked |  |
+| `input` | `color` | field_control | false |  |  | hover, disabled, invalid | panel |
+| `input` | `combobox` | field_control | false |  |  | hover, disabled, invalid | listbox |
 | `navigation` | `command_palette` | page | false | default |  |  | input, item |
 | `page` | `dashboard` | page | false | compact, default, fluid |  |  |  |
 | `display` | `date` | field_render | false |  |  |  |  |
@@ -664,38 +620,38 @@
 | `input` | `form` | page | false | default, dialog, inline |  |  |  |
 | `layout` | `grid` | page | false | default, four, three, two |  |  |  |
 | `feedback` | `hover_card` | page | false | default |  |  |  |
-| `input` | `input` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
-| `navigation` | `menu` | page | true | default, horizontal |  | hover, focus-visible, selected | item, submenu |
+| `input` | `input` | field_control | false |  |  | hover, disabled, invalid |  |
+| `navigation` | `menu` | page | true | default, horizontal |  | hover, selected | item, submenu |
 | `navigation` | `navbar` | page | false | default |  |  |  |
-| `input` | `otp` | field_control | false |  |  | hover, focus-visible, disabled, invalid | digit |
+| `input` | `otp` | field_control | false |  |  | hover, disabled, invalid | digit |
 | `page` | `page` | page | false | centered, default, full, wide |  |  |  |
 | `navigation` | `page_header` | page | false | default |  |  |  |
-| `navigation` | `pagination` | page | true | default |  | hover, focus-visible, disabled, selected | item |
+| `navigation` | `pagination` | page | true | default |  | hover, disabled, selected | item |
 | `feedback` | `popover` | page | false | confirm, default |  |  |  |
 | `feedback` | `progress` | page | false | danger, default, success |  |  |  |
-| `input` | `radio` | field_control | false |  |  | hover, focus-visible, disabled, checked |  |
-| `input` | `rate` | field_control | false |  |  | hover, focus-visible, disabled, selected |  |
+| `input` | `radio` | field_control | false |  |  | hover, disabled, checked |  |
+| `input` | `rate` | field_control | false |  |  | hover, disabled, selected |  |
 | `layout` | `section` | page | false | aside, card, default, footer, header, nav, toolbar |  |  |  |
-| `input` | `select` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
+| `input` | `select` | field_control | false |  |  | hover, disabled, invalid |  |
 | `navigation` | `sidebar` | page | false | default |  |  |  |
 | `feedback` | `skeleton` | page | false | button, default, detail, table |  |  |  |
-| `input` | `slider` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
+| `input` | `slider` | field_control | false |  |  | hover, disabled, invalid |  |
 | `feedback` | `spinner` | page | false | default | lg, md, sm |  |  |
 | `layout` | `splitter` | page | false | default, vertical |  |  |  |
 | `navigation` | `steps` | page | false | default, dot, vertical |  |  | item |
-| `input` | `switch` | page, field_control | true | default |  | hover, focus-visible, disabled, checked |  |
-| `display` | `table` | page | true | compact, default, list, tree |  | hover, focus-visible | cell, header, row |
+| `input` | `switch` | page, field_control | true | default |  | hover, disabled, checked |  |
+| `display` | `table` | page | true | compact, default, list, tree |  | hover | cell, header, row |
 | `navigation` | `tabs` | page | true | default, pills |  |  | trigger |
 | `display` | `text` | page, field_render | false | body, body_muted, default |  |  |  |
-| `input` | `textarea` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
+| `input` | `textarea` | field_control | false |  |  | hover, disabled, invalid |  |
 | `display` | `timeline` | page | false | alternate, default |  |  |  |
 | `feedback` | `toast` | page | false | default, error, info, success, warning |  |  |  |
 | `action` | `toggle` | page | true | default, outline |  |  |  |
 | `feedback` | `tooltip` | page | false | default |  |  |  |
-| `input` | `transfer` | field_control | false |  |  | hover, focus-visible, disabled |  |
-| `input` | `upload` | field_control | false |  |  | hover, focus-visible, disabled, invalid |  |
+| `input` | `transfer` | field_control | false |  |  | hover, disabled |  |
+| `input` | `upload` | field_control | false |  |  | hover, disabled, invalid |  |
 
-### 6.1 组件内部部件
+### 5.1 组件内部部件
 
 | widget | part | selector |
 |---|---|---|
@@ -720,7 +676,7 @@
 | `table` | `row` | `[data-part="row"]` |
 | `tabs` | `trigger` | `[data-part="trigger"]` |
 
-## 7. 输入控件映射
+## 6. 输入控件映射
 
 | field_control 条目 | control |
 |---|---|
@@ -755,7 +711,7 @@
 | `upload` | `widgets.input.upload` |
 | `url` | `widgets.input.input` |
 
-## 8. 字段渲染
+## 7. 字段渲染
 
 | field_render 条目 | 属性 |
 |---|---|
@@ -764,7 +720,7 @@
 | `date` | font-size={primitives.font.size.xs}; foreground={semantics.color.text.muted} |
 | `text` | font-size={primitives.font.size.sm}; foreground={semantics.color.text.default} |
 
-## 9. 文本样式
+## 8. 文本样式
 
 | 名称 | 属性 |
 |---|---|
@@ -779,14 +735,8 @@
 | `heading-3` | font-size={semantics.text.size.heading-3}; font-weight={semantics.text.weight.strong}; letter-spacing={semantics.text.tracking.normal}; line-height={semantics.text.leading.heading} |
 | `label` | font-size={semantics.text.size.control}; font-weight={semantics.text.weight.emphasis}; letter-spacing={semantics.text.tracking.normal}; line-height={semantics.text.leading.heading} |
 
-## 10. 无障碍
 
-- 目标尺寸：`{primitives.size.target.min}`
-- 焦点：可见=true，ring=`{semantics.color.focus.ring}`，width=`{primitives.focus.width}`，offset=`{primitives.focus.offset}`
-- 动效：respect_reduced_motion=true，reduced_duration=`{primitives.motion.duration.instant}`
-
-
-## 11. 参考来源
+## 9. 参考来源
 
 - W3C DTCG: $type / $value / alias 语法
 - GitHub Primer: 语义色层、焦点环、组件状态覆盖率

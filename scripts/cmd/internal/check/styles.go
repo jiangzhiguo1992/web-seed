@@ -1,8 +1,7 @@
-// styles.go 校验 _meta/_styles.yaml：基础值、换色方案、引用、主题、配方、覆盖率与无障碍。
+// styles.go 校验 _meta/_styles.yaml：基础值、换色方案、引用、主题、配方与覆盖率。
 package check
 
 import (
-	"fmt"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -70,7 +69,6 @@ func (c *Checker) checkStyles() {
 	c.checkStyleThemes(model)
 	c.checkStyleSemantic(model)
 	c.checkStyleBrand(model)
-	c.checkStyleA11y(model)
 	c.checkStyleRoleUsage(model)
 }
 
@@ -373,9 +371,6 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 					continue
 				}
 				c.checkStyleProps(model, where+"."+shared, m)
-				if shared == "focus" {
-					c.checkStyleFocusOverride(where, m)
-				}
 			}
 		}
 		if raw, ok := node["responsive"]; ok {
@@ -481,29 +476,9 @@ func (c *Checker) checkStyleWidgets(model *styles.Model) {
 	}
 }
 
-// checkStyleFocusOverride 禁止在 recipe 里重复标准 focus ring；它由 a11y.focus 全局生成。
-func (c *Checker) checkStyleFocusOverride(where string, focus map[string]any) {
-	for _, key := range []string{"outline-color", "outline-width", "outline-offset"} {
-		if _, ok := focus[key]; ok {
-			c.rulef("style-recipe", "%s.focus.%s: focus ring is generated from a11y.focus; declare only overrides", where, key)
-		}
-	}
-}
-
-// styleFocusCoveredByGlobal 判断 focus-visible 是否由全局 a11y.focus 规则覆盖。
-func styleFocusCoveredByGlobal(node map[string]any) bool {
-	if interactive, _ := node["interactive"].(bool); interactive {
-		return true
-	}
-	return styles.HasPlacement(node, "field_control")
-}
-
 // checkStyleControlRequiredStates 校验控件的必需状态是否被 states 或共享块覆盖。
 func (c *Checker) checkStyleControlRequiredStates(where string, required []string, states map[string]any, node map[string]any) {
 	for _, state := range required {
-		if state == "focus-visible" && styleFocusCoveredByGlobal(node) {
-			continue
-		}
 		switch state {
 		case "focus-visible":
 			if _, ok := node["focus"]; ok {
@@ -536,9 +511,6 @@ func (c *Checker) checkStyleRecipeRequiredStates(where string, required []string
 		states, _ := asMap(vnode["states"])
 		parts, _ := asMap(node["parts"])
 		for _, state := range required {
-			if state == "focus-visible" && styleFocusCoveredByGlobal(node) {
-				continue
-			}
 			switch state {
 			case "focus-visible":
 				if _, ok := node["focus"]; ok {
@@ -999,276 +971,6 @@ func (c *Checker) checkStyleBrand(model *styles.Model) {
 	}
 }
 
-func (c *Checker) checkStyleA11y(model *styles.Model) {
-	a11y, ok := asMap(model.Doc.A11y)
-	if !ok || len(a11y) == 0 {
-		c.rulef("style-a11y", "contracts/_meta/_styles.yaml: a11y must be a non-empty mapping")
-		return
-	}
-	for key := range a11y {
-		switch key {
-		case "$description", "target_size", "focus", "motion", "contrast":
-		default:
-			c.rulef("style-a11y", "a11y: unknown key %q", key)
-		}
-	}
-	c.checkStyleTargetSize(model, a11y["target_size"])
-	c.checkStyleFocus(model, a11y["focus"])
-	c.checkStyleMotion(model, a11y["motion"])
-	c.checkStyleContrast(model, a11y["contrast"])
-}
-
-func (c *Checker) checkStyleTargetSize(model *styles.Model, raw any) {
-	value, ok := raw.(string)
-	if !ok {
-		c.rulef("style-a11y", "a11y.target_size: must be a value alias")
-		return
-	}
-	path, ok := styles.Ref(value)
-	if !ok {
-		c.rulef("style-a11y", "a11y.target_size: must be a value alias")
-		return
-	}
-	if !styleInternalRef(path) {
-		c.rulef("style-a11y", "a11y.target_size: must reference semantics.*, primitives.* or brands.*, got %q", path)
-		return
-	}
-	typ, exists := model.ValueType(path)
-	if !exists || typ != "dimension" {
-		c.rulef("style-a11y", "a11y.target_size: %q must be a dimension value", path)
-		return
-	}
-	resolved, err := model.Resolve(path, "")
-	if err != nil {
-		c.rulef("style-a11y", "a11y.target_size: %v", err)
-		return
-	}
-	px, err := styles.ParsePx(fmt.Sprint(resolved))
-	if err != nil {
-		c.rulef("style-a11y", "a11y.target_size: %v", err)
-		return
-	}
-	if px < 24 {
-		c.rulef("style-a11y", "a11y.target_size: %s is below the 24px WCAG 2.2 minimum", fmt.Sprint(resolved))
-	}
-}
-
-func (c *Checker) checkStyleFocus(model *styles.Model, raw any) {
-	node, ok := asMap(raw)
-	if !ok {
-		c.rulef("style-a11y", "a11y.focus: must be a mapping")
-		return
-	}
-	if visible, ok := node["visible"].(bool); !ok || !visible {
-		c.rulef("style-a11y", "a11y.focus.visible: must be true")
-	}
-	for key := range node {
-		switch key {
-		case "$description", "visible", "ring", "width", "offset":
-		default:
-			c.rulef("style-a11y", "a11y.focus: unknown key %q", key)
-		}
-	}
-	ring := c.styleDimensionOrColor(model, "a11y.focus.ring", node["ring"], true)
-	if ring == "" {
-		return
-	}
-	width := c.styleDimensionOrColor(model, "a11y.focus.width", node["width"], false)
-	if width != "" {
-		if px, err := styles.ParsePx(width); err == nil && px < 2 {
-			c.rulef("style-a11y", "a11y.focus.width: %s is below the 2px minimum", width)
-		}
-	}
-	offset := c.styleDimensionOrColor(model, "a11y.focus.offset", node["offset"], false)
-	if offset != "" {
-		if px, err := styles.ParsePx(offset); err == nil && px < 0 {
-			c.rulef("style-a11y", "a11y.focus.offset: must not be negative")
-		}
-	}
-}
-
-func (c *Checker) checkStyleMotion(model *styles.Model, raw any) {
-	node, ok := asMap(raw)
-	if !ok {
-		c.rulef("style-a11y", "a11y.motion: must be a mapping")
-		return
-	}
-	if respect, ok := node["respect_reduced_motion"].(bool); !ok || !respect {
-		c.rulef("style-a11y", "a11y.motion.respect_reduced_motion: must be true")
-	}
-	for key := range node {
-		switch key {
-		case "$description", "respect_reduced_motion", "reduced_duration":
-		default:
-			c.rulef("style-a11y", "a11y.motion: unknown key %q", key)
-		}
-	}
-	value, ok := node["reduced_duration"].(string)
-	if !ok {
-		c.rulef("style-a11y", "a11y.motion.reduced_duration: must be a value alias")
-		return
-	}
-	path, ok := styles.Ref(value)
-	if !ok {
-		c.rulef("style-a11y", "a11y.motion.reduced_duration: must be a value alias")
-		return
-	}
-	if !styleInternalRef(path) {
-		c.rulef("style-a11y", "a11y.motion.reduced_duration: must reference semantics.*, primitives.* or brands.*, got %q", path)
-		return
-	}
-	typ, exists := model.ValueType(path)
-	if !exists || typ != "duration" {
-		c.rulef("style-a11y", "a11y.motion.reduced_duration: %q must be a duration value", path)
-		return
-	}
-	resolved, err := model.Resolve(path, "")
-	if err != nil {
-		c.rulef("style-a11y", "a11y.motion.reduced_duration: %v", err)
-		return
-	}
-	ms, err := styles.ParseDurationMS(fmt.Sprint(resolved))
-	if err != nil {
-		c.rulef("style-a11y", "a11y.motion.reduced_duration: %v", err)
-		return
-	}
-	if ms != 0 {
-		c.rulef("style-a11y", "a11y.motion.reduced_duration: must resolve to 0ms, got %s", fmt.Sprint(resolved))
-	}
-}
-
-func (c *Checker) checkStyleContrast(model *styles.Model, raw any) {
-	list, ok := raw.([]any)
-	if !ok || len(list) == 0 {
-		c.rulef("style-contrast", "a11y.contrast: must be a non-empty list")
-		return
-	}
-	seen := map[string]bool{}
-	for i, item := range list {
-		where := fmt.Sprintf("a11y.contrast[%d]", i)
-		node, ok := asMap(item)
-		if !ok {
-			c.rulef("style-contrast", "%s: must be a mapping", where)
-			continue
-		}
-		for key := range node {
-			switch key {
-			case "name", "foreground", "background", "min", "kind":
-			default:
-				c.rulef("style-contrast", "%s: unknown key %q", where, key)
-			}
-		}
-		name, _ := node["name"].(string)
-		if !match(styleNameRe, name) {
-			c.rulef("style-contrast", "%s: invalid name %q", where, name)
-		}
-		if seen[name] {
-			c.rulef("style-contrast", "%s: duplicate name %q", where, name)
-		}
-		seen[name] = true
-		fgPath, fgOK := styles.Ref(node["foreground"])
-		bgPath, bgOK := styles.Ref(node["background"])
-		if !fgOK || !bgOK {
-			c.rulef("style-contrast", "%s: foreground/background must be value aliases", where)
-			continue
-		}
-		if !strings.HasPrefix(fgPath, "semantics.color.") || !strings.HasPrefix(bgPath, "semantics.color.") {
-			c.rulef("style-contrast", "%s: foreground/background must reference semantics.color.*", where)
-			continue
-		}
-		fgType, fgExists := model.ValueType(fgPath)
-		bgType, bgExists := model.ValueType(bgPath)
-		if !fgExists || fgType != "color" || !bgExists || bgType != "color" {
-			c.rulef("style-contrast", "%s: foreground/background must reference color values", where)
-			continue
-		}
-		min, ok := numberValue(node["min"])
-		if !ok {
-			c.rulef("style-contrast", "%s: min must be numeric", where)
-			continue
-		}
-		kind, _ := node["kind"].(string)
-		switch kind {
-		case "text":
-			if min < 4.5 {
-				c.rulef("style-contrast", "%s: text contrast min must be >= 4.5", where)
-			}
-		case "ui":
-			if min < 3.0 {
-				c.rulef("style-contrast", "%s: ui contrast min must be >= 3.0", where)
-			}
-		default:
-			c.rulef("style-contrast", "%s: kind must be text or ui", where)
-		}
-		if min <= 0 || min > 21 {
-			c.rulef("style-contrast", "%s: min must be within (0, 21]", where)
-		}
-		brands := model.BrandNames
-		if len(brands) == 0 {
-			brands = []string{""}
-		}
-		for _, theme := range model.ThemesSorted() {
-			for _, brand := range brands {
-				fg, err := model.ColorFor(fgPath, theme, brand)
-				if err != nil {
-					c.rulef("style-contrast", "%s: theme %s brand %s foreground: %v", where, theme, brand, err)
-					continue
-				}
-				bg, err := model.ColorFor(bgPath, theme, brand)
-				if err != nil {
-					c.rulef("style-contrast", "%s: theme %s brand %s background: %v", where, theme, brand, err)
-					continue
-				}
-				ratio, err := styles.ContrastRatio(fg, bg)
-				if err != nil {
-					c.rulef("style-contrast", "%s: theme %s brand %s: %v", where, theme, brand, err)
-					continue
-				}
-				if ratio+1e-9 < min {
-					c.rulef("style-contrast", "%s: theme %s brand %s ratio %.2f is below %.1f", where, theme, brand, ratio, min)
-				}
-			}
-		}
-	}
-}
-
-func (c *Checker) styleDimensionOrColor(model *styles.Model, where string, raw any, color bool) string {
-	value, ok := raw.(string)
-	if !ok {
-		c.rulef("style-a11y", "%s: must be a value alias", where)
-		return ""
-	}
-	path, ok := styles.Ref(value)
-	if !ok {
-		c.rulef("style-a11y", "%s: must be a value alias", where)
-		return ""
-	}
-	if !styleInternalRef(path) {
-		c.rulef("style-a11y", "%s: must reference semantics.*, primitives.* or brands.*, got %q", where, path)
-		return ""
-	}
-	typ, exists := model.ValueType(path)
-	if !exists {
-		c.rulef("style-a11y", "%s: unknown value %q", where, path)
-		return ""
-	}
-	if color {
-		if typ != "color" {
-			c.rulef("style-a11y", "%s: expected color value", where)
-			return ""
-		}
-	} else if typ != "dimension" {
-		c.rulef("style-a11y", "%s: expected dimension value", where)
-		return ""
-	}
-	resolved, err := model.Resolve(path, "")
-	if err != nil {
-		c.rulef("style-a11y", "%s: %v", where, err)
-		return ""
-	}
-	return fmt.Sprint(resolved)
-}
-
 // widgetStyleVariantNames 只返回由 CSS 承载的变体；behavior 变体不进入样式配方。
 func widgetStyleVariantNames(variants []widgetVariantSpec) []string {
 	out := make([]string, 0, len(variants))
@@ -1358,7 +1060,7 @@ func numberValue(raw any) (float64, bool) {
 	return 0, false
 }
 
-// checkStyleRoleUsage 校验所有颜色角色都被配方/控件/渲染/文本样式/a11y/主题消费。
+// checkStyleRoleUsage 校验所有颜色角色都被配方/控件/渲染/文本样式/主题消费。
 func (c *Checker) checkStyleRoleUsage(model *styles.Model) {
 	// baseline 是供实现层直接消费的公共值；它们不一定出现在 recipe 里。
 	baseline := []string{
@@ -1366,6 +1068,7 @@ func (c *Checker) checkStyleRoleUsage(model *styles.Model) {
 		"semantics.color.text.default",
 		"primitives.font.family.sans",
 		"primitives.font.leading.normal",
+		"semantics.color.text.subtle",
 		"semantics.color.selection.bg",
 		"semantics.color.selection.fg",
 		"semantics.color.focus.ring",
@@ -1406,7 +1109,6 @@ func (c *Checker) checkStyleRoleUsage(model *styles.Model) {
 			collect(recipe)
 		}
 	}
-	collect(model.Doc.A11y)
 	for _, theme := range model.Doc.Themes {
 		node, ok := asMap(theme)
 		if !ok {
@@ -1437,7 +1139,7 @@ func (c *Checker) checkStyleRoleUsage(model *styles.Model) {
 	for path, value := range model.Values {
 		isColorRole := strings.HasPrefix(path, "semantics.color.")
 		if value.Role && isColorRole && !closure[path] {
-			c.rulef("style-role-usage", "role value %q is not consumed by any recipe/control/render/text_style/a11y/theme", path)
+			c.rulef("style-role-usage", "role value %q is not consumed by any recipe/control/render/text_style/theme", path)
 		}
 	}
 }

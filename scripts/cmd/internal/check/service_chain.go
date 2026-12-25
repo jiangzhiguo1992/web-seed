@@ -89,10 +89,16 @@ func buildStepEdges(steps []any, allIndex map[string]int) (adj [][]int, exitPred
 			open, _ := async["open"].(bool)
 			if open {
 				branch, _ := async["goto"].(string)
-				if branch == "" {
-					branch = "$end"
+				wait := true
+				if value, ok := async["wait"].(bool); ok {
+					wait = value
 				}
-				addEdge(branch)
+				if !wait || branch != "" {
+					if branch == "" {
+						branch = "$end"
+					}
+					addEdge(branch)
+				}
 			}
 		}
 	}
@@ -120,6 +126,85 @@ func buildStepReach(steps []any, allIndex map[string]int) []map[int]bool {
 		reach[i] = seen
 	}
 	return reach
+}
+
+func serviceStepAsyncDetached(step map[string]any) bool {
+	async, ok := asMap(step["async"])
+	if !ok {
+		return false
+	}
+	open, _ := async["open"].(bool)
+	wait, waitOK := async["wait"].(bool)
+	return open && waitOK && !wait
+}
+
+func serviceStepSyncTargets(step map[string]any) []string {
+	targets := []string{stringValue(step["goto"])}
+	if kind, _ := step["kind"].(string); kind == "when" {
+		for _, rawWhen := range asList(step["when"]) {
+			branch, _ := asMap(rawWhen)
+			targets = append(targets, stringValue(branch["goto"]))
+		}
+	}
+	return targets
+}
+
+// checkServiceAsyncDataflow 约束 wait=false 的异步步骤输出只能在 async.goto 的完成分支上消费。
+// wait=true 会等待异步返回，后续步骤（包括普通 goto 分支）可以读取该 step 输出。
+func (c *Checker) checkServiceAsyncDataflow(rel, serviceID string, doc map[string]any, steps []any, allIndex map[string]int) {
+	adj, _ := buildStepEdges(steps, allIndex)
+	for i, raw := range steps {
+		producer, _ := asMap(raw)
+		if !serviceStepAsyncDetached(producer) {
+			continue
+		}
+		producerID := stringValue(producer["id"])
+		unsafe := map[string]bool{}
+		queue := []int{}
+		for _, target := range serviceStepSyncTargets(producer) {
+			if idx, ok := allIndex[target]; ok && idx > i && !unsafe[target] {
+				unsafe[target] = true
+				queue = append(queue, idx)
+			}
+		}
+		for len(queue) > 0 {
+			cur := queue[0]
+			queue = queue[1:]
+			for _, next := range adj[cur] {
+				id := stringValue(asMapValue(steps[next])["id"])
+				if id == "" || unsafe[id] {
+					continue
+				}
+				unsafe[id] = true
+				queue = append(queue, next)
+			}
+		}
+		for _, consumerRaw := range steps {
+			consumer, _ := asMap(consumerRaw)
+			consumerID := stringValue(consumer["id"])
+			if consumerID == "" || !unsafe[consumerID] {
+				continue
+			}
+			for _, rawInput := range asList(consumer["input"]) {
+				input, _ := asMap(rawInput)
+				value := stringValue(input["value"])
+				service, stepID, _, ok := contractid.SplitServiceStepValue(value)
+				if !ok || stepID != producerID || (service != "" && service != serviceID) {
+					continue
+				}
+				c.emitAsyncRule("service-async", "%s: step %s input %s reads output of async step %s while async.wait=false on the sync path; set async.wait=true or consume it only after async.goto", rel, consumerID, stringValue(input["id"]), producerID)
+			}
+		}
+		for _, rawReturn := range asList(doc["returns"]) {
+			ret, _ := asMap(rawReturn)
+			value := stringValue(ret["value"])
+			service, stepID, _, ok := contractid.SplitServiceStepValue(value)
+			if !ok || stepID != producerID || (service != "" && service != serviceID) {
+				continue
+			}
+			c.emitAsyncRule("service-async", "%s: return %s reads output of async step %s while async.wait=false; set async.wait=true or await it before returning", rel, stringValue(ret["id"]), producerID)
+		}
+	}
 }
 
 // computeDominators 计算步骤图的必经点集合；exit = n 是虚拟出口。

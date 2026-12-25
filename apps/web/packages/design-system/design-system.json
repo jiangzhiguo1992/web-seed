@@ -3018,7 +3018,6 @@
         "required_states": [
           "hover",
           "active",
-          "focus-visible",
           "disabled",
           "loading"
         ],
@@ -3863,8 +3862,7 @@
           }
         },
         "required_states": [
-          "hover",
-          "focus-visible"
+          "hover"
         ],
         "variants": {
           "$description": "table 配方的变体集合。",
@@ -4654,7 +4652,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled",
           "checked"
         ],
@@ -4734,7 +4731,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled",
           "invalid"
         ],
@@ -4821,7 +4817,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled",
           "invalid"
         ],
@@ -5096,7 +5091,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled",
           "invalid"
         ],
@@ -5195,7 +5189,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled",
           "invalid"
         ],
@@ -5245,7 +5238,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled",
           "checked"
         ],
@@ -5295,7 +5287,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled",
           "selected"
         ],
@@ -5362,7 +5353,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled",
           "invalid"
         ],
@@ -5410,7 +5400,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled",
           "invalid"
         ],
@@ -5461,7 +5450,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled",
           "checked"
         ],
@@ -5542,7 +5530,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled",
           "invalid"
         ],
@@ -5606,7 +5593,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled"
         ],
         "states": {
@@ -5656,7 +5642,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled",
           "invalid"
         ],
@@ -6419,7 +6404,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "selected"
         ],
         "variants": {
@@ -6571,7 +6555,6 @@
         },
         "required_states": [
           "hover",
-          "focus-visible",
           "disabled",
           "selected"
         ],

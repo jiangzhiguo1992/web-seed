@@ -2,7 +2,7 @@
 //
 // 该文件是前端样式的唯一真相源：primitives/brands -> semantics -> recipe；themes 只做解析上下文。
 // 引用边界：primitives 可被 semantics 与契约内部配方引用；外部只能引用 semantics；
-// commons/widgets/a11y 是契约内部层，可引用 semantics/primitives/brands；外部只能引用 semantics；themes 不参与路径引用。
+// widgets 是契约内部层，可引用 semantics/primitives/brands；themes 不参与路径引用。
 // 本包只负责与具体校验器无关的解析、引用解析、主题/换色覆盖与颜色计算；
 // checker 负责把问题映射成契约规则 ID 并补齐跨契约覆盖率检查。
 package styles
@@ -44,7 +44,6 @@ type Doc struct {
 	Vocabulary Vocabulary     `yaml:"vocabularies"`
 	Widgets    map[string]any `yaml:"-"`
 	Typography map[string]any `yaml:"-"`
-	A11y       map[string]any `yaml:"a11y"`
 	// 以下顺序字段保留 YAML 书写顺序；map 本身不保留顺序。
 	WidgetGroupOrder []string            `yaml:"-"`
 	WidgetOrder      map[string][]string `yaml:"-"`

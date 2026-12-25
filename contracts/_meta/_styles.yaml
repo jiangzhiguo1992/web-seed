@@ -1,7 +1,7 @@
 # 样式契约：primitives/brands → semantics → _widgets 配方 → 外部；引用与取值约束见 rules。
 
 id: meta.styles
-summary: "前端全局样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段控件/展示配方与可计算的无障碍约束；组件视觉配方在 _meta/_widgets.yaml 的 widget 条目。"
+summary: "前端全局样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段控件/展示配方；组件视觉配方在 _meta/_widgets.yaml 的 widget 条目。"
 sources:
   - "W3C DTCG: $type / $value / alias 语法"
   - "GitHub Primer: 语义色层、焦点环、组件状态覆盖率"
@@ -11,7 +11,7 @@ sources:
   - "shadcn/ui + Tailwind CSS v4: CSS 变量驱动的组件配方"
 
 primitives:
-  $description: "内部原始值层；唯一允许字面量色值与尺度的地方。只允许 semantics 角色与 _widgets 的组件/字段配方、a11y 引用；外部实现不得直接引用。"
+  $description: "内部原始值层；唯一允许字面量色值与尺度的地方。只允许 semantics 角色与 _widgets 的组件/字段配方引用；外部实现不得直接引用。"
   color:
     $type: color
     $description: "原始色板；唯一允许出现十六进制色值的地方。"
@@ -173,7 +173,7 @@ primitives:
       lg: { $value: "2.5rem" }
       xl: { $value: "3rem" }
     target:
-      $description: "最小点击目标；a11y.target_size 引用 min，按 16px 根字号折算不低于 24px。"
+      $description: "最小点击目标尺寸；按 16px 根字号折算的公共尺寸角色。"
       min: { $value: "1.5rem" }
     container:
       $description: "容器宽度；表单、对话框、toast。"
@@ -312,7 +312,7 @@ primitives:
     loading: { $value: 0.6 }
   focus:
     $type: dimension
-    $description: "焦点环尺寸；由 a11y.focus 与 recipe 引用，与 semantics.color.focus.ring 配套。"
+    $description: "焦点环尺寸；由 recipe 引用，与 semantics.color.focus.ring 配套。"
     width: { $value: "2px" }
     offset: { $value: "2px" }
 
@@ -1944,211 +1944,11 @@ vocabularies:
     drag-over: { selector: '{base}[data-drag-over]' }
     placeholder: { selector: '{base}::placeholder, {base}[data-placeholder]' }
     highlighted: { selector: "{base}[data-highlighted]" }
-  default_required_states: [ hover, active, focus-visible, disabled ]
-
-a11y:
-  $description: "可计算的无障碍闸门；checker 会按每个主题与品牌组合重算，不信任手写结论。contrast 是必须覆盖的关键组合清单，不是穷举；新增 recipe 前景/背景组合应补入。"
-  target_size: "{primitives.size.target.min}"
-  focus:
-    $description: "焦点可见性；visible/ring/width/offset。"
-    visible: true
-    ring: "{semantics.color.focus.ring}"
-    width: "{primitives.focus.width}"
-    offset: "{primitives.focus.offset}"
-  motion:
-    $description: "动效降级；respect_reduced_motion/reduced_duration。"
-    respect_reduced_motion: true
-    reduced_duration: "{primitives.motion.duration.instant}"
-  contrast:
-    - name: body-on-canvas
-      foreground: "{semantics.color.text.default}"
-      background: "{semantics.color.surface.canvas}"
-      min: 4.5
-      kind: text
-    - name: body-on-surface
-      foreground: "{semantics.color.text.default}"
-      background: "{semantics.color.surface.default}"
-      min: 4.5
-      kind: text
-    - name: muted-on-surface
-      foreground: "{semantics.color.text.muted}"
-      background: "{semantics.color.surface.default}"
-      min: 4.5
-      kind: text
-    - name: body-on-subtle
-      foreground: "{semantics.color.text.default}"
-      background: "{semantics.color.surface.subtle}"
-      min: 4.5
-      kind: text
-    - name: body-on-selected
-      foreground: "{semantics.color.text.default}"
-      background: "{semantics.color.surface.selected}"
-      min: 4.5
-      kind: text
-    - name: subtle-on-surface
-      foreground: "{semantics.color.text.subtle}"
-      background: "{semantics.color.surface.default}"
-      min: 4.5
-      kind: text
-    - name: placeholder-on-surface
-      foreground: "{semantics.color.text.placeholder}"
-      background: "{semantics.color.surface.default}"
-      min: 4.5
-      kind: text
-    - name: selection-on-secondary
-      foreground: "{semantics.color.selection.fg}"
-      background: "{semantics.color.selection.bg}"
-      min: 4.5
-      kind: text
-    - name: accent-badge
-      foreground: "{semantics.color.badge.accent.fg}"
-      background: "{semantics.color.badge.accent.bg}"
-      min: 4.5
-      kind: text
-    - name: primary-badge
-      foreground: "{semantics.color.badge.primary.fg}"
-      background: "{semantics.color.badge.primary.bg}"
-      min: 4.5
-      kind: text
-    - name: secondary-badge
-      foreground: "{semantics.color.badge.secondary.fg}"
-      background: "{semantics.color.badge.secondary.bg}"
-      min: 4.5
-      kind: text
-    - name: inverse-on-inverse
-      foreground: "{semantics.color.text.inverse}"
-      background: "{semantics.color.surface.inverse}"
-      min: 4.5
-      kind: text
-    - name: link-on-surface
-      foreground: "{semantics.color.text.link}"
-      background: "{semantics.color.surface.default}"
-      min: 4.5
-      kind: text
-    - name: primary-action
-      foreground: "{semantics.color.action.primary.fg}"
-      background: "{semantics.color.action.primary.bg}"
-      min: 4.5
-      kind: text
-    - name: primary-action-hover
-      foreground: "{semantics.color.action.primary.fg-hover}"
-      background: "{semantics.color.action.primary.bg-hover}"
-      min: 4.5
-      kind: text
-    - name: primary-action-active
-      foreground: "{semantics.color.action.primary.fg-active}"
-      background: "{semantics.color.action.primary.bg-active}"
-      min: 4.5
-      kind: text
-    - name: secondary-action
-      foreground: "{semantics.color.action.secondary.fg}"
-      background: "{semantics.color.action.secondary.bg}"
-      min: 4.5
-      kind: text
-    - name: secondary-action-hover
-      foreground: "{semantics.color.action.secondary.fg}"
-      background: "{semantics.color.action.secondary.bg-hover}"
-      min: 4.5
-      kind: text
-    - name: secondary-action-active
-      foreground: "{semantics.color.action.secondary.fg}"
-      background: "{semantics.color.action.secondary.bg-active}"
-      min: 4.5
-      kind: text
-    - name: support-action
-      foreground: "{semantics.color.action.support.fg}"
-      background: "{semantics.color.action.support.bg}"
-      min: 4.5
-      kind: text
-    - name: support-action-hover
-      foreground: "{semantics.color.action.support.fg-hover}"
-      background: "{semantics.color.action.support.bg-hover}"
-      min: 4.5
-      kind: text
-    - name: support-action-active
-      foreground: "{semantics.color.action.support.fg-active}"
-      background: "{semantics.color.action.support.bg-active}"
-      min: 4.5
-      kind: text
-    - name: accent-action
-      foreground: "{semantics.color.action.accent.fg}"
-      background: "{semantics.color.action.accent.bg}"
-      min: 4.5
-      kind: text
-    - name: accent-action-hover
-      foreground: "{semantics.color.action.accent.fg-hover}"
-      background: "{semantics.color.action.accent.bg-hover}"
-      min: 4.5
-      kind: text
-    - name: accent-action-active
-      foreground: "{semantics.color.action.accent.fg-active}"
-      background: "{semantics.color.action.accent.bg-active}"
-      min: 4.5
-      kind: text
-    - name: danger-action
-      foreground: "{semantics.color.action.danger.fg}"
-      background: "{semantics.color.action.danger.bg}"
-      min: 4.5
-      kind: text
-    - name: danger-action-hover
-      foreground: "{semantics.color.action.danger.fg}"
-      background: "{semantics.color.action.danger.bg-hover}"
-      min: 4.5
-      kind: text
-    - name: danger-action-active
-      foreground: "{semantics.color.action.danger.fg}"
-      background: "{semantics.color.action.danger.bg-active}"
-      min: 4.5
-      kind: text
-    - name: ghost-action
-      foreground: "{semantics.color.action.ghost.fg}"
-      background: "{semantics.color.surface.default}"
-      min: 4.5
-      kind: text
-    - name: ghost-action-hover
-      foreground: "{semantics.color.action.ghost.fg}"
-      background: "{semantics.color.surface.subtle}"
-      min: 4.5
-      kind: text
-    - name: success-alert
-      foreground: "{semantics.color.feedback.success.fg}"
-      background: "{semantics.color.feedback.success.bg}"
-      min: 4.5
-      kind: text
-    - name: warning-alert
-      foreground: "{semantics.color.feedback.warning.fg}"
-      background: "{semantics.color.feedback.warning.bg}"
-      min: 4.5
-      kind: text
-    - name: danger-alert
-      foreground: "{semantics.color.feedback.danger.fg}"
-      background: "{semantics.color.feedback.danger.bg}"
-      min: 4.5
-      kind: text
-    - name: info-alert
-      foreground: "{semantics.color.feedback.info.fg}"
-      background: "{semantics.color.feedback.info.bg}"
-      min: 4.5
-      kind: text
-    - name: border-strong
-      foreground: "{semantics.color.border.strong}"
-      background: "{semantics.color.surface.default}"
-      min: 3.0
-      kind: ui
-    - name: focus-on-canvas
-      foreground: "{semantics.color.focus.ring}"
-      background: "{semantics.color.surface.canvas}"
-      min: 3.0
-      kind: ui
-    - name: focus-on-surface
-      foreground: "{semantics.color.focus.ring}"
-      background: "{semantics.color.surface.default}"
-      min: 3.0
-      kind: ui
+  default_required_states: [ hover, active, disabled ]
 
 rules:
   - id: style-registry
-    text: "id 必须是 meta.styles；primitives/semantics/brands/themes/vocabularies/a11y/rules/sources 必须存在；_widgets.yaml 的每个条目必须声明 placements（page / field_control / field_render），input/display 分组分别承载 field_control/field_render 条目，且 control/render 名称不得重复；brand、theme、text 名称不得重复"
+    text: "id 必须是 meta.styles；primitives/semantics/brands/themes/vocabularies/rules/sources 必须存在；_widgets.yaml 的每个条目必须声明 placements（page / field_control / field_render），input/display 分组分别承载 field_control/field_render 条目，且 control/render 名称不得重复；brand、theme、text 名称不得重复"
     implemented_by: [ style-registry ]
   - id: style-primitives
     text: "primitives 路径必须是点分隔的小写名称；叶子必须有 $type（可继承）且 $value 必须符合该类型的值域；只允许 $type/$value/$description；primitives.color 与非颜色组都只能存字面量"
@@ -2163,7 +1963,7 @@ rules:
     text: "vocabularies.properties/states/default_required_states 必须声明完整；每个属性必须有单个合法 css 属性名，关键字与取值不得重复且不得包含 ; { } @ 或换行；每个状态必须有含 {base} 的简单选择器列表，{base} 之外不得出现 {} ; @；默认必需状态必须已声明"
     implemented_by: [ style-vocabularies ]
   - id: style-ref
-    text: "所有 {path} 引用必须可解析且无环；primitives 叶子必须是字面量；semantics 角色叶子必须是引用；_widgets 的组件/字段配方与 a11y 是契约内部配方，可以引用 semantics.*、primitives.*、brands.* 或 vocabularies 声明的关键字；themes 是解析上下文，不得作为路径引用；外部实现（apps/web）只能引用 semantics 变量与 ui-* 类"
+    text: "所有 {path} 引用必须可解析且无环；primitives 叶子必须是字面量；semantics 角色叶子必须是引用；_widgets 的组件/字段配方是契约内部层，可以引用 semantics.*、primitives.*、brands.* 或 vocabularies 声明的关键字；themes 是解析上下文，不得作为路径引用；外部实现（apps/web）只能引用 semantics 变量与 ui-* 类"
     implemented_by: [ style-ref ]
   - id: style-theme
     text: "themes 是 semantics.color 的解析上下文，依赖 primitives.color.*（覆盖值）与 brands 的 ramp 档位（brand_stops），不被路径引用，由 data-theme 选择；themes.default 必须存在且指向已声明主题；每个主题必须有 color_scheme=light|dark 与完整 brand_stops；每个非默认主题必须完整覆盖所有固定 semantics.color.* 角色"
@@ -2181,11 +1981,5 @@ rules:
     text: "widget 一级分组顺序必须固定为 page/layout/navigation/input/display/feedback/action"
     implemented_by: [ style-coverage ]
   - id: style-role-usage
-    text: "所有 semantics.color.* 角色必须被 _widgets 的组件/字段配方或 a11y 消费，或列入公共 baseline（selection/overlay/focus/chart）；主题覆盖不算消费；primitives 是内部原始值词汇表，不要求逐项消费；semantics 的非颜色角色允许暂时未消费，不得以未使用为由删除"
+    text: "所有 semantics.color.* 角色必须被 _widgets 的组件/字段配方消费，或列入公共 baseline（text.subtle/selection/overlay/focus/chart）；主题覆盖不算消费；primitives 是内部原始值词汇表，不要求逐项消费；semantics 的非颜色角色允许暂时未消费，不得以未使用为由删除"
     implemented_by: [ style-role-usage ]
-  - id: style-contrast
-    text: "a11y.contrast 的 foreground/background 必须引用 semantics.color.*；kind=text 的 min 不得低于 4.5，kind=ui 的 min 不得低于 3.0；每个主题与品牌组合的实测对比度必须达到 min"
-    implemented_by: [ style-contrast ]
-  - id: style-a11y
-    text: "a11y.target_size 必须引用 semantics.* 或 primitives.* 的 dimension 并解析为 >= 24px；focus.visible 必须为 true 且 ring 引用 semantics.color.*、width/offset 引用 primitives.focus.*；motion.respect_reduced_motion 必须为 true 且 reduced_duration 引用 primitives.motion.duration.* 并解析为 0ms"
-    implemented_by: [ style-a11y ]

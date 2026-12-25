@@ -14,6 +14,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
 type archWebPackage struct {
@@ -303,7 +305,7 @@ func (c *Checker) checkVersionsToolchains(rel string, doc map[string]any, allPat
 	}
 }
 
-var toolVersionRe = regexp.MustCompile(`^\d+(\.\d+){1,2}$`)
+var toolVersionRe = regexp.MustCompile(contractspec.RuleToolVersionPattern)
 
 func (c *Checker) checkVersionsTools(rel string, doc map[string]any) {
 	seen := map[string]bool{}
@@ -504,7 +506,7 @@ func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 	}
 }
 
-var versionNumberRe = regexp.MustCompile(`^\d+(\.\d+){0,2}$`)
+var versionNumberRe = regexp.MustCompile(contractspec.RuleVersionNumberPattern)
 
 // checkVersionsThirdParties 校验托管第三方服务集成：
 // 与 plug.versions.services（自建/可部署的外部运行时引擎）分离，不要求容器镜像；

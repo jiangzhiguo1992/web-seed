@@ -308,12 +308,70 @@ func TestServiceAsyncFieldValidation(t *testing.T) {
 		t.Fatalf("unknown async.goto not reported: %s", got)
 	}
 
-	stepOpen := map[string]any{"id": "run", "kind": "logic", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "async": map[string]any{"open": false, "goto": "after"}, "goto": "$end"}
+	stepOpen := map[string]any{"id": "run", "kind": "logic", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{}, "async": map[string]any{"open": false, "wait": true, "goto": "after"}, "goto": "$end"}
 	doc := map[string]any{"summary": "x", "params": []any{}, "returns": []any{}, "steps": []any{stepOpen}}
 	c = &Checker{initsBackendIDs: map[string]bool{}}
 	c.checkServiceItem(doc, "f", "biz.services.x.services.run", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[service-async]") || !strings.Contains(got, "async.goto requires async.open: true") {
 		t.Fatalf("async.goto without open not reported: %s", got)
+	}
+}
+
+func TestServiceAsyncWaitConditionalGoto(t *testing.T) {
+	check := func(async map[string]any) string {
+		step := map[string]any{
+			"id": "run", "kind": "logic", "summary": "x",
+			"input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{},
+			"async": async, "goto": "$end",
+		}
+		doc := map[string]any{"summary": "x", "params": []any{}, "returns": []any{}, "steps": []any{step}}
+		c := &Checker{initsBackendIDs: map[string]bool{}}
+		c.checkServiceItem(doc, "f", "biz.services.x.services.run", "x", map[string]serviceMeta{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{})
+		return strings.Join(c.errs, "\n")
+	}
+	if got := check(map[string]any{"open": true, "wait": false}); !strings.Contains(got, "[service-async]") || !strings.Contains(got, "async.goto is required when async.wait=false") {
+		t.Fatalf("missing async.goto with wait=false not reported: %s", got)
+	}
+	if got := check(map[string]any{"open": true, "wait": true}); got != "" {
+		t.Fatalf("wait=true without async.goto rejected: %s", got)
+	}
+	if got := check(map[string]any{"open": true, "wait": false, "goto": "$end"}); got != "" {
+		t.Fatalf("wait=false with async.goto rejected: %s", got)
+	}
+}
+
+func TestServiceAsyncWaitDataflow(t *testing.T) {
+	makeSteps := func(wait bool) ([]any, map[string]int) {
+		steps := []any{
+			map[string]any{
+				"id": "load", "kind": "logic", "summary": "x", "input": []any{}, "output": []any{}, "errors": []any{}, "rules": []any{},
+				"async": map[string]any{"open": true, "wait": wait, "goto": "onLoaded"}, "goto": "sync",
+			},
+			map[string]any{
+				"id": "sync", "kind": "logic", "summary": "x", "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end",
+				"input": []any{map[string]any{"id": "value", "value": "step.load.output.value"}},
+			},
+			map[string]any{
+				"id": "onLoaded", "kind": "logic", "summary": "x", "output": []any{}, "errors": []any{}, "rules": []any{}, "goto": "$end",
+				"input": []any{map[string]any{"id": "value", "value": "step.load.output.value"}},
+			},
+		}
+		return steps, map[string]int{"load": 0, "sync": 1, "onLoaded": 2}
+	}
+	steps, index := makeSteps(false)
+	doc := map[string]any{"returns": []any{map[string]any{"id": "result", "value": "step.load.output.value"}}}
+	c := &Checker{}
+	c.checkServiceAsyncDataflow("f", "biz.services.x.services.run", doc, steps, index)
+	got := strings.Join(c.errs, "\n")
+	if strings.Count(got, "reads output of async step load while async.wait=false") != 2 {
+		t.Fatalf("sync-path and return output use must be rejected exactly twice, got:\n%s", got)
+	}
+	steps, index = makeSteps(true)
+	doc["returns"] = []any{}
+	c = &Checker{}
+	c.checkServiceAsyncDataflow("f", "biz.services.x.services.run", doc, steps, index)
+	if len(c.errs) != 0 {
+		t.Fatalf("wait=true output use rejected: %v", c.errs)
 	}
 }
 
@@ -475,7 +533,7 @@ services:
       - id: q_open
         kind: query
         query: { ref: data.queries.x.queries.Q1, tx: write }
-        async: { open: true, goto: c_async }
+        async: { open: true, wait: false, goto: c_async }
         goto: c_main
       - { id: c_main, kind: query, query: { ref: data.queries.x.queries.C1, tx: close }, goto: $end }
       - { id: c_async, kind: query, query: { ref: data.queries.x.queries.C2, tx: close }, goto: $end }
@@ -503,13 +561,20 @@ services:
       - id: q_open
         kind: query
         query: { ref: data.queries.x.queries.Q1, tx: write }
-        async: { open: true }
+        async: { open: true, wait: true }
         goto: c_main
       - { id: c_main, kind: query, query: { ref: data.queries.x.queries.C1, tx: close }, goto: $end }
 `)
 	result = serviceplan.Analyze([]serviceplan.Document{noAsyncGoto}, nil)
-	if got := planIssueText(result); !strings.Contains(got, "opened at biz.services.x.services.run.steps.q_open is not closed") {
-		t.Fatalf("async branch ending active transaction not reported: %s", got)
+	if got := planIssueText(result); got != "" {
+		t.Fatalf("waited async must not create a detached exit branch: %s", got)
+	}
+	got = map[string]bool{}
+	for _, chain := range result.Mounts["biz.services.x"].Transactions {
+		got[strings.Join(chain, "|")] = true
+	}
+	if !got[prefix+"q_open|"+prefix+"c_main"] || len(got) != 1 {
+		t.Fatalf("waited async transaction chains = %v, want only q_open|c_main", got)
 	}
 }
 

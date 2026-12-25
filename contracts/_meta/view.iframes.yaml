@@ -283,10 +283,11 @@ fields:
           - name: async
             type: _types.structures.object
             required: false
-            description: "异步执行声明；不写或 open=false 表示同步执行。open=true 时同步侧仍按 goto 继续；异步完成后转到 async.goto（省略或 $end 表示结束）"
+            description: "异步执行声明；不写或 open=false 表示同步执行。open=true 时由 wait 决定同步流程是否等待当前异步返回；wait=false 时必须声明 async.goto 作为异步完成后的去向；wait=true 时可省略 async.goto，等待完成后按步骤自身 goto 继续，声明时异步完成后转到 async.goto（省略或 $end 表示结束）"
             fields:
               - { name: open, type: _types.basics.boolean, required: true, default: false, description: "是否开始异步执行；默认 false" }
-              - { name: goto, type: _types.basics.string, required: false, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "异步完成后的跳转目标；可省略；非 $end 时必须指向本动作内更靠后的 step，且只有 open=true 时可写" }
+              - { name: wait, type: _types.basics.boolean, required: true, default: true, description: "是否等待当前异步返回；默认 true；false 时不同步等待，必须声明 async.goto" }
+              - { name: goto, type: _types.basics.string, required: false, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "异步完成后的跳转目标；仅在 open=true 时可写，非 $end 时必须指向本动作内更靠后的 step；wait=true 时可省略，wait=false 时必填" }
           - { name: goto, type: _types.basics.string, required: true, pattern: '^(\$end|[a-z][a-zA-Z0-9_]*)$', description: "同步执行后的跳转目标；$end 结束；只能指向本动作更靠后的 step，保证控制流无环" }
       - { name: used_by, type: _types.structures.list<_types.basics.string>, required: true, unique: true, min_items: 1, generated: true, write: forbidden, pattern: '^(view\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.info\.inits\.[a-z][a-zA-Z0-9]*|view\.(pages|iframes|popups)\.[a-z][a-z0-9_]*\.ui(\.[a-z][a-zA-Z0-9]*)+|view\.topics\.client_[a-z][a-z0-9-]*\.[a-z][a-zA-Z0-9]*)$', description: "引用该动作的来源：widget 完整路径、info.inits.<action> 或订阅 topic 的全限定 ID；由 gen-graph 写回" }
 
@@ -337,6 +338,6 @@ nodes:
 
 rules:
   - id: iframe-structure
-    text: "iframe契约与页面共享 page_widget/sources/actions 规则；id、owner_client、name、可选且无内容即省略的 params/returns 必须自洽；info.routes.entry 每项为 {view,value?}，view 必须是实际通过 page_widget.widget 嵌入或 iframe_in 打开本 iframe 的 page/iframe/popup 完整契约 ID，value 必须是宿主 widget.bind 变量 id 与数据类型集合唯一命中的本 iframe params 签名 key（schema.id 与 params.id 同名且类型一致），或 iframe_in step.input 命中的 params 签名 key；info.routes.exit 覆盖本 iframe 的 iframe_out step，多个宿主的引用关系按 (view,value) 去重；iframe 之间不得形成 page_widget 嵌入环；ui 根列表非空且 widget id 在本容器内唯一；所有引用必须同 client"
+    text: "iframe契约与页面共享 page_widget/sources/actions 规则（含 async.wait、async.goto 条件必填与 async.wait=false 的数据流边界）；id、owner_client、name、可选且无内容即省略的 params/returns 必须自洽；info.routes.entry 每项为 {view,value?}，view 必须是实际通过 page_widget.widget 嵌入或 iframe_in 打开本 iframe 的 page/iframe/popup 完整契约 ID，value 必须是宿主 widget.bind 变量 id 与数据类型集合唯一命中的本 iframe params 签名 key（schema.id 与 params.id 同名且类型一致），或 iframe_in step.input 命中的 params 签名 key；info.routes.exit 覆盖本 iframe 的 iframe_out step，多个宿主的引用关系按 (view,value) 去重；iframe 之间不得形成 page_widget 嵌入环；ui 根列表非空且 widget id 在本容器内唯一；所有引用必须同 client"
     implemented_by:
       - iframe-structure

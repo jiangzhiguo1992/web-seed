@@ -60,7 +60,7 @@ func TestViewContractHardGates(t *testing.T) {
 		{"contracts/view/flows/account.yaml", "code: 60007", "code: 99999"},
 		{"contracts/view/pages/account_create.yaml", "- view.pages.account_create.ui.body.createForm", "- view.pages.nope.ui.body.createForm"},
 		{"contracts/view/pages/login.yaml", "        type: biz.services.auth.schemas.LoginInput", "        type: _types.basics.string"},
-		{"contracts/view/pages/login.yaml", "        goto: call\n      - id: call", "        async: {open: true, goto: read_device}\n        goto: call\n      - id: call"},
+		{"contracts/view/pages/login.yaml", "        goto: call\n      - id: call", "        async: {open: true, wait: false, goto: read_device}\n        goto: call\n      - id: call"},
 		{"contracts/view/pages/login.yaml", "        kind: providers", "        kind: perm"},
 		{"contracts/view/pages/not_found.yaml", "  header: [ ]\n", "  header:\n    - id: backBtn\n      summary: \"重复的页脚按钮 ID\"\n      kind: action\n      widget: _widgets.action.button.variants.secondary\n      triggers:\n        - { event: click, summary: \"返回上一页\", action: view.pages.not_found.actions.back, params: [ ] }\n"},
 		{"contracts/view/pages/attachment_detail.yaml", "views: { kind: page_in, target: view.pages.attachment_list }", "views: { kind: page_in, target: view.pages.nope }"},
@@ -348,5 +348,53 @@ func TestViewSourceNestedValuePathValidation(t *testing.T) {
 	}
 	if !strings.Contains(joined, "must reference a field that exists in data.entities.attachment") {
 		t.Fatalf("invalid nested object path was not rejected: %s", joined)
+	}
+}
+
+func TestViewAsyncWaitRequiresGoto(t *testing.T) {
+	check := func(open, wait bool, gotoStep string) string {
+		step := &viewStep{ID: "run", HasAsync: true, AsyncOpen: open, AsyncWait: wait, AsyncGoto: gotoStep}
+		c := &Checker{}
+		c.checkViewAsync("view.pages.x.actions.run.steps.run", step, map[string]int{"run": 0})
+		return strings.Join(c.errs, "\n")
+	}
+	if got := check(true, false, ""); !strings.Contains(got, "[page-action-steps]") || !strings.Contains(got, "async.goto is required when async.wait=false") {
+		t.Fatalf("missing async.goto with wait=false not reported: %s", got)
+	}
+	if got := check(true, true, ""); got != "" {
+		t.Fatalf("wait=true without async.goto rejected: %s", got)
+	}
+	if got := check(true, false, "$end"); got != "" {
+		t.Fatalf("wait=false with async.goto rejected: %s", got)
+	}
+}
+
+func TestViewAsyncWaitDataflow(t *testing.T) {
+	refStep := func(value string) (string, bool) {
+		containerID, action, stepID, _, _, ok := splitViewStepOutput(value)
+		return stepID, ok && containerID == "view.pages.x" && action == "run"
+	}
+	makeSteps := func(wait bool) []*viewStep {
+		return []*viewStep{
+			{
+				ID: "load", HasAsync: true, AsyncOpen: true, AsyncWait: wait, AsyncGoto: "onLoaded", Goto: "sync",
+				Raw: map[string]any{"id": "load"},
+			},
+			{ID: "sync", Goto: "$end", Raw: map[string]any{"input": []any{map[string]any{"id": "value", "value": "view.pages.x.actions.run.steps.load.output.value"}}}},
+			{ID: "onLoaded", Goto: "$end", Raw: map[string]any{"input": []any{map[string]any{"id": "value", "value": "view.pages.x.actions.run.steps.load.output.value"}}}},
+		}
+	}
+	index := map[string]int{"load": 0, "sync": 1, "onLoaded": 2}
+	returns := []map[string]any{{"id": "result", "value": "view.pages.x.actions.run.steps.load.output.value"}}
+	c := &Checker{}
+	c.checkViewAsyncDataflow("view.pages.x.actions.run", "page-action-steps", makeSteps(false), index, returns, refStep)
+	got := strings.Join(c.errs, "\n")
+	if strings.Count(got, "reads output of async step load while async.wait=false") != 2 {
+		t.Fatalf("sync-path and return output use must be rejected exactly twice, got:\n%s", got)
+	}
+	c = &Checker{}
+	c.checkViewAsyncDataflow("view.pages.x.actions.run", "page-action-steps", makeSteps(true), index, nil, refStep)
+	if len(c.errs) != 0 {
+		t.Fatalf("wait=true output use rejected: %v", c.errs)
 	}
 }

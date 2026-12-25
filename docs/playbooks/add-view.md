@@ -90,8 +90,47 @@ actions:
 - `actions.steps[].kind` 只能是 `operations | actions | broadcasts | providers | views | when`；每步声明 `input/output/errors/goto`。providers 必须声明自然语言 `provider` 步骤描述，其他 kind 不得声明；页面 `when` 分支使用 `inputs: list<string>`。
 - toast 类展示统一通过 `view.popups.common_toast` 弹框，不得在页面内直接使用 toast widget。
 - `views.kind` 只能是 `page_in | page_out | iframe_in | iframe_out | popup_in | popup_out | visible | refresh | animation`；`*_in` 的 target 是对应容器 ID，input 必须命中目标 params 签名并覆盖必填参数、来源类型一致；`page_out/iframe_out/popup_out` 的 target 必须是当前容器；output 必须命中当前容器 returns 签名并覆盖必填返回、type 与 return 项一致；`visible/refresh/animation` 指向本容器 widget 全路径。
-- `async` = `{open, goto?}`：`open:true` 时同步继续走 `goto`，异步完成后转 `async.goto`（省略/`$end` 表示结束）。
+- `async` = `{open, wait, goto?}`：`wait` 必填、默认 `true`，表示同步流程是否等待当前异步返回；`wait=false` 时 `async.goto` 必填，`wait=true` 时可省略（等待完成后按步骤自身 `goto` 继续）；`async.goto` 仅在 `open:true` 时可写（`$end` 表示结束）。`wait=false` 时该 step 的输出只能由 `async.goto` 完成分支上的后续步骤消费，普通 `goto`/when 分支和 `action.returns` 不得读取；`wait=true` 时等待完成后可按普通分支消费。页面/iframe/popup 的 `actions.steps` 与 flow 的 `operations[].steps` 使用同一规则。
 - 页面不再支持 `kind=perm`/`permissions`；权限属于 flow step，并在 `plug.rbac.requirements.flows` 登记。
+
+
+### 2.1 `async.wait` 示例
+
+下面只展示 `operations[].steps`（或 `actions.steps`）中的相关步骤；其余必填字段和规则定义按完整契约补齐。
+
+```yaml
+# wait=true（默认）：等待异步返回，async.goto 可省略
+- id: reload
+  kind: frontend
+  summary: "发起并等待刷新"
+  input: []
+  output: []
+  errors: []
+  rules: [ view.flows.account.rules.reload ]
+  async: { open: true, wait: true }
+  goto: $end
+
+# wait=false：同步分支立即走 goto；必须声明 async.goto，异步输出只能在完成分支读取
+- id: load
+  kind: frontend
+  summary: "发起异步加载"
+  input: []
+  output:
+    - { id: result, type: _types.basics.string, nullable: false }
+  errors: []
+  rules: [ view.flows.account.rules.load ]
+  async: { open: true, wait: false, goto: showLoaded }
+  goto: $end
+- id: showLoaded
+  kind: frontend
+  summary: "读取异步结果"
+  input:
+    - { id: result, value: view.flows.account.operations.browse.steps.load.output.result, description: "异步加载结果" }
+  output: []
+  errors: []
+  rules: [ view.flows.account.rules.showLoaded ]
+  goto: $end
+```
 
 ## 3. flow 契约
 

@@ -338,6 +338,9 @@ func (c *Checker) checkFlowOperation(f *viewFlowDoc, op *viewFlowOp, allOps map[
 			c.rulef("flow-step-operation", "%s: operation calls are only allowed on frontend steps", swhere)
 		}
 		if s.HasAsync {
+			if !s.AsyncWait && s.AsyncGoto == "" {
+				c.rulef("flow-step-goto", "%s: async.goto is required when async.wait=false", swhere)
+			}
 			if !s.AsyncOpen && s.AsyncGoto != "" {
 				c.rulef("flow-step-goto", "%s: async.goto requires async.open=true", swhere)
 			}
@@ -393,6 +396,11 @@ func (c *Checker) checkFlowOperation(f *viewFlowDoc, op *viewFlowOp, allOps map[
 		c.checkFlowStepErrors(f, op, s, allOps)
 	}
 	c.checkFlowReachability(where, op.Steps, index)
+	refStep := func(value string) (string, bool) {
+		ref, ok := parseFlowStepValue(value)
+		return ref.step, ok && ref.service == "" && ref.flow == f.ID
+	}
+	c.checkViewAsyncDataflow(where, "flow-step-io", op.Steps, index, viewParamList(op.Doc, "returns"), refStep)
 	c.checkFlowOperationDataChain(where, op)
 	_ = exp
 }

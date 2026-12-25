@@ -87,6 +87,7 @@ type stepDef struct {
 	gotoStep  string
 	whenGotos []string
 	asyncOpen bool
+	asyncWait bool
 	asyncGoto string
 }
 
@@ -288,6 +289,10 @@ func parseStep(fullID string, step map[string]any) stepDef {
 	}
 	if async, ok := asMap(step["async"]); ok {
 		def.asyncOpen, _ = async["open"].(bool)
+		def.asyncWait = true
+		if wait, ok := async["wait"].(bool); ok {
+			def.asyncWait = wait
+		}
 		def.asyncGoto = stringValue(async["goto"])
 	}
 	return def
@@ -364,10 +369,16 @@ func (a *analyzer) follow(svc *serviceDef, step stepDef, state txState, stack ma
 		targets = append(targets, step.whenGotos...)
 	}
 	if step.asyncOpen {
-		if step.asyncGoto != "" {
-			targets = append(targets, step.asyncGoto)
+		if step.asyncWait {
+			if step.asyncGoto != "" {
+				targets = append(targets, step.asyncGoto)
+			}
 		} else {
-			targets = append(targets, "$end")
+			if step.asyncGoto == "" {
+				targets = append(targets, "$end")
+			} else {
+				targets = append(targets, step.asyncGoto)
+			}
 		}
 	}
 	targets = uniqueSorted(targets)

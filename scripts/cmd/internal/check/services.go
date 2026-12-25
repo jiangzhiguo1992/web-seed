@@ -347,7 +347,15 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 		}
 		if async, ok := asMap(step["async"]); ok {
 			open, _ := async["open"].(bool)
-			if target, _ := async["goto"].(string); target != "" {
+			wait := true
+			if value, ok := async["wait"].(bool); ok {
+				wait = value
+			}
+			target, _ := async["goto"].(string)
+			if !wait && target == "" {
+				c.rulef("service-async", "%s: step %s async.goto is required when async.wait=false", rel, stepID)
+			}
+			if target != "" {
 				if !open {
 					c.rulef("service-async", "%s: step %s async.goto requires async.open: true", rel, stepID)
 				} else {
@@ -671,6 +679,7 @@ func (c *Checker) checkServiceItem(doc map[string]any, rel, id, module string, s
 			c.rulef("service-goto", "%s: step %s is unreachable from the first step", rel, stepID)
 		}
 	}
+	c.checkServiceAsyncDataflow(rel, id, doc, steps, allIndex)
 }
 
 // parseInputMap 把 {name, value, description} 列表解析为 name -> value。

@@ -540,8 +540,19 @@ func TestFlowInfoProtocolsMismatch(t *testing.T) {
 }
 
 func TestFlowModelGotoAndAsync(t *testing.T) {
-	c := newFlowModelChecker(t, mustReplace(t, validFlowModelYAML(), "        goto: $end", "        async: { open: true, goto: create }\n        goto: $end"))
+	c := newFlowModelChecker(t, mustReplace(t, validFlowModelYAML(), "        goto: $end", "        async: { open: true, wait: false, goto: create }\n        goto: $end"))
 	mustContainRule(t, c.errs, "flow-step-goto")
+}
+
+func TestFlowModelAsyncWaitRequiresGoto(t *testing.T) {
+	c := newFlowModelChecker(t, mustReplace(t, validFlowModelYAML(), "        goto: $end", "        async: { open: true, wait: false }\n        goto: $end"))
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[flow-step-goto]") || !strings.Contains(got, "async.goto is required when async.wait=false") {
+		t.Fatalf("missing async.goto with wait=false not reported: %s", got)
+	}
+	c = newFlowModelChecker(t, mustReplace(t, validFlowModelYAML(), "        goto: $end", "        async: { open: true, wait: true }\n        goto: $end"))
+	if len(c.errs) != 0 {
+		t.Fatalf("wait=true without async.goto rejected: %v", c.errs)
+	}
 }
 
 func TestFlowModelUsedByAndUnknownRule(t *testing.T) {
