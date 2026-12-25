@@ -12,7 +12,7 @@ APP_API := apps/api
 COMPOSE_FILE := deploys/compose.yaml
 
 .PHONY: help build build-api build-web test test-api test-tools test-race test-web test-e2e lint lint-api lint-tools lint-web-styles typecheck versions-report deploy-check deploy-build \
-        gen gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-contract-readme gen-contract-readme-check gen-check contract-new contract-check contract-compat contract-compat-staged \
+        gen gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-check contract-new contract-check contract-compat contract-compat-staged \
         gen-config gen-config-check gen-env gen-rule-ids check-rule-ids gen-contract-rules check-contract-rules gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage coverage-api quality-check audit-types audit-meta-text audit-do-not dev api-dev web-dev compose-up compose-down doctor check-docs
 
 help: ## 显示可用目标
@@ -85,7 +85,6 @@ gen: ## 重新生成契约产物
 	$(MAKE) gen-styles SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-widgets SKIP_CONTRACT_CHECK=1
 	$(MAKE) gen-rule-tests
-	$(MAKE) gen-contract-readme
 
 gen-http-routes: contract-check ## HTTP 契约 + access → docs/contracts/generated/http-routes.md
 	cd scripts/cmd && go run ./gen_http_routes -root "$(CURDIR)"
@@ -102,7 +101,6 @@ gen-rbac-check: ## 校验 RBAC 总览是否最新
 gen-check: ## 校验全部生成物、契约与质量策略最新
 	$(MAKE) gen-check-core
 	$(MAKE) gen-rule-tests-check
-	$(MAKE) gen-contract-readme-check
 
 gen-widget-usage: ## 页面 ui → contracts/view/widgets.yaml 页面使用索引
 	cd scripts/cmd && go run ./gen_widget_usage -root "$(CURDIR)"
@@ -164,12 +162,6 @@ gen-rule-tests: ## 规则 → 测试映射（docs/contracts/generated/rule-tests
 
 gen-rule-tests-check: ## 校验规则测试映射是否最新（CI）
 	cd scripts/cmd && go run ./gen_rule_tests -root "$(CURDIR)" -check -max-zero 0
-
-gen-contract-readme: ## 从 index.yaml 与 _meta 刷新 contracts/README.md 的契约清单自动列
-	cd scripts/cmd && go run ./gen_contract_readme -root "$(CURDIR)"
-
-gen-contract-readme-check: ## 校验 contracts/README.md 契约清单自动列是否最新
-	cd scripts/cmd && go run ./gen_contract_readme -root "$(CURDIR)" -check
 
 gen-styles: contract-check ## _meta/_styles.yaml + _widgets.recipes → theme.css / design-system.json / styles.md / preview
 	cd scripts/cmd && go run ./gen_styles -root "$(CURDIR)"
