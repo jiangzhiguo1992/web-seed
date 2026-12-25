@@ -117,6 +117,10 @@ func (c *Checker) walkIndexDir(parentRel, parentKey, parentDisplay string, raw m
 			c.rulef("schema.pattern", "%s: %s must not name a hidden file or directory", rel, display)
 			continue
 		}
+		if key == "" || strings.TrimSpace(key) != key || strings.ContainsAny(key, `/\`) {
+			c.rulef("schema.pattern", "%s: %s has invalid entry key %q", rel, display, key)
+			continue
+		}
 		value := raw[key]
 		entry, ok := asMap(value)
 		if !ok {
@@ -180,7 +184,8 @@ func (c *Checker) checkIndexLeaf(fileRel, keyPath, where string, node map[string
 	if strings.TrimSpace(desc) == "" {
 		c.rulef("schema.required", "%s: %s desc must be a non-empty string", rel, where)
 	}
-	isDoc := strings.HasSuffix(fileRel, ".md") || fileRel == "index.yaml" || !strings.HasSuffix(fileRel, ".yaml")
+	isYAML := strings.HasSuffix(fileRel, ".yaml") || strings.HasSuffix(fileRel, ".yml")
+	isDoc := fileRel == "index.yaml" || !isYAML
 	isMeta := strings.HasPrefix(fileRel, "_meta/")
 	if !isDoc && !isMeta {
 		for _, key := range []string{"impl"} {
@@ -198,9 +203,10 @@ func (c *Checker) checkIndexLeaf(fileRel, keyPath, where string, node map[string
 		return
 	}
 	fileID := ""
-	if strings.HasSuffix(fileRel, ".yaml") {
+	if isYAML {
 		doc, err := c.loadYAML(filepath.Join(c.root, "contracts", fileRel))
-		if err != nil || doc == nil {
+		if err != nil {
+			c.rulef("schema.load", "%s: load contracts/%s: %v", rel, fileRel, err)
 			return
 		}
 		fileID, _ = doc["id"].(string)
@@ -416,7 +422,7 @@ func joinIndexDisplay(parent, key string) string {
 	if key == indexDirDescKey {
 		return parent + "." + key
 	}
-	if strings.ContainsAny(key, ".$[]\" ") {
+	if strings.ContainsAny(key, ".$[]\" /") {
 		return parent + "[" + strconv.Quote(key) + "]"
 	}
 	return parent + "." + key

@@ -248,6 +248,74 @@ func TestIndexNonYAMLFileIsDocument(t *testing.T) {
 	}
 }
 
+func TestIndexYMLFileIsTemplateContract(t *testing.T) {
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/_meta/x.yaml", "id: meta.x\n")
+	writeFixtureFile(t, root, "contracts/x/a.yml", "id: x.a\n")
+	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
+  index: { desc: "本文件" }
+  _meta:
+    $desc: "模板"
+    x: { id: meta.x, desc: "模板", impl: x }
+  x:
+    $desc: "契约"
+    a: { id: x.a, desc: "A", meta: meta.x }
+`)
+	c := &Checker{root: root}
+	c.checkIndex()
+	if len(c.errs) != 0 {
+		t.Fatalf(".yml contract file was not treated as YAML: %v", c.errs)
+	}
+}
+
+func TestIndexReportsYAMLLoadError(t *testing.T) {
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/x/a.yaml", "id: [\n")
+	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
+  index: { desc: "本文件" }
+  x:
+    $desc: "契约"
+    a: { id: x.a, desc: "A", meta: meta.x }
+`)
+	c := &Checker{root: root}
+	c.checkIndex()
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[schema.load] contracts/index.yaml: load contracts/x/a.yaml") {
+		t.Fatalf("YAML load error in index leaf not reported: %s", got)
+	}
+}
+
+func TestIndexReportsEmptyYAMLLoadError(t *testing.T) {
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/x/a.yaml", "\n")
+	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
+  index: { desc: "本文件" }
+  x:
+    $desc: "契约"
+    a: { id: x.a, desc: "A", meta: meta.x }
+`)
+	c := &Checker{root: root}
+	c.checkIndex()
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[schema.load] contracts/index.yaml: load contracts/x/a.yaml") {
+		t.Fatalf("empty YAML in index leaf not reported as load error: %s", got)
+	}
+}
+
+func TestIndexRejectsPathLikeKeys(t *testing.T) {
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/data/tables/x.yaml", "id: data.tables.x\n")
+	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
+  index: { desc: "本文件" }
+  data/tables:
+    $desc: "路径式 key"
+`)
+	c := &Checker{root: root}
+	c.checkIndex()
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "has invalid entry key") {
+		t.Fatalf("path-like index key not rejected: %s", got)
+	}
+}
+
 func TestIndexMultipleFilesSameStem(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/foo.yaml", "id: foo\n")

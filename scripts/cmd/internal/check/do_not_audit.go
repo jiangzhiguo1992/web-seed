@@ -12,8 +12,15 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-// DefaultDoNotThreshold 是跨作用域 do_not 近似重复提示的默认 LCS 相似度阈值。
-const DefaultDoNotThreshold = 0.60
+const (
+	// DefaultDoNotThreshold 是跨作用域 do_not 近似重复提示的默认 LCS 相似度阈值。
+	DefaultDoNotThreshold = 0.60
+	// doNotContainmentThreshold 用于识别“短句被整段复制进长句”的场景，避免只按双向长度比例低估。
+	doNotContainmentThreshold = 0.85
+	doNotContainmentMinRunes  = 20
+	// doNotMinNearRunes 过滤过短文本，避免“只增不改”之类短句因偶然重合产生提示。
+	doNotMinNearRunes = 12
+)
 
 var doNotCategoryPrefixes = []struct {
 	category string
@@ -76,6 +83,7 @@ type DoNotEntry struct {
 // DoNotHint 是两条跨作用域 do_not 的近似重复提示。
 type DoNotHint struct {
 	Similarity float64
+	Kind       string // "lcs" 或 "containment"
 	Left       DoNotEntry
 	Right      DoNotEntry
 }
@@ -171,12 +179,9 @@ func loadReadmeGuidanceEntries(root string) ([]doNotAuditEntry, error) {
 	return out, nil
 }
 
-func doNotSimilarityRunes(left, right []rune) float64 {
+func doNotLCSLengthRunes(left, right []rune) int {
 	if len(left) == 0 || len(right) == 0 {
 		return 0
-	}
-	if string(left) == string(right) {
-		return 1
 	}
 	// 以短序列为列，减少 DP 内存。
 	short, long := left, right
@@ -200,7 +205,17 @@ func doNotSimilarityRunes(left, right []rune) float64 {
 		}
 		prev, cur = cur, prev
 	}
-	return 2 * float64(prev[len(short)]) / float64(len(short)+len(long))
+	return prev[len(short)]
+}
+
+func doNotSimilarityRunes(left, right []rune) float64 {
+	if len(left) == 0 || len(right) == 0 {
+		return 0
+	}
+	if string(left) == string(right) {
+		return 1
+	}
+	return 2 * float64(doNotLCSLengthRunes(left, right)) / float64(len(left)+len(right))
 }
 
 func comparableDoNotScopes(a, b doNotAuditEntry, includeSameScopeInstances bool) bool {
@@ -218,6 +233,9 @@ func comparableDoNotScopes(a, b doNotAuditEntry, includeSameScopeInstances bool)
 
 // AuditDoNot 统计 _meta.do_not 分类，并对跨 _meta、实例与 README 的近似重复输出提示。
 func AuditDoNot(root string, threshold float64, includeSameScopeInstances bool) (*DoNotAudit, error) {
+	if threshold <= 0 || threshold > 1 {
+		return nil, fmt.Errorf("near-duplicate threshold must be in (0, 1]")
+	}
 	entries, err := loadDoNotEntries(root)
 	if err != nil {
 		return nil, err
@@ -252,13 +270,24 @@ func AuditDoNot(root string, threshold float64, includeSameScopeInstances bool) 
 			if len(a.norm) == 0 || len(b.norm) == 0 {
 				continue
 			}
-			maxScore := 2 * float64(minInt(len(a.norm), len(b.norm))) / float64(len(a.norm)+len(b.norm))
-			if maxScore < threshold {
+			minLen := minInt(len(a.norm), len(b.norm))
+			if minLen < doNotMinNearRunes {
 				continue
 			}
-			score := doNotSimilarityRunes(a.norm, b.norm)
-			if score >= threshold {
-				res.Hints = append(res.Hints, DoNotHint{Similarity: score, Left: a.DoNotEntry, Right: b.DoNotEntry})
+			sumLen := len(a.norm) + len(b.norm)
+			maxRatio := 2 * float64(minLen) / float64(sumLen)
+			if maxRatio < threshold && minLen < doNotContainmentMinRunes {
+				continue
+			}
+			lcs := doNotLCSLengthRunes(a.norm, b.norm)
+			if ratio := 2 * float64(lcs) / float64(sumLen); ratio >= threshold {
+				res.Hints = append(res.Hints, DoNotHint{Similarity: ratio, Kind: "lcs", Left: a.DoNotEntry, Right: b.DoNotEntry})
+				continue
+			}
+			if minLen >= doNotContainmentMinRunes {
+				if containment := float64(lcs) / float64(minLen); containment >= doNotContainmentThreshold {
+					res.Hints = append(res.Hints, DoNotHint{Similarity: containment, Kind: "containment", Left: a.DoNotEntry, Right: b.DoNotEntry})
+				}
 			}
 		}
 	}

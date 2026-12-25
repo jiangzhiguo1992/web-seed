@@ -42,6 +42,6 @@
 
 ## 补记：边界与审查（2026-12-25）
 
-- **index key 边界**：`_meta` 是扁平目录，模板 key 可以包含文件 stem 的 `.`；其余 key 一律不得含 `.`，同一 stem 存在多个文件、隐藏路径、或 `_meta` 子目录都明确报错。文件路径解析每个目录只读取一次；非 YAML 文件按只允许 `desc` 的文档叶处理；诊断中的带点 key 用 `entries._meta["..."]` 显示。
-- **`do_not` 分类**：每条 `_meta.do_not` 必须以 `[设计] ` / `[流程] ` / `[安全] ` 开头；类型级通用、不可机检的负面指导才留在 `_meta`，通用流程步骤进入 playbook/guide，实例特有内容留在实例 `do_not`。实际迁移了数据迁移的生成/人工调整/破坏性扩展收缩流程与外部版本升级 `make versions-report` 流程；分类定义与审查清单见 [`docs/guides/contract-do-not-review.md`](../guides/contract-do-not-review.md)。
-- **重复检测**：`contract-check` 强制全仓契约 `do_not`（`_meta`、实例、`_base`）与 README 条目归一化后的完全重复；`make audit-do-not` 输出分类计数与跨 `_meta`/实例/README 的近似重复 pair（LCS 相似度阈值 0.60），默认只提示、可 `-strict` 阻断；`contract-check` 也运行该提示。
+- **index key 边界**：`_meta` 是扁平目录，模板 key 可以包含文件 stem 的 `.`；其余 key 一律不得含 `.`，任何 key 不得为空/带首尾空白/含路径分隔符；同一 stem 存在多个文件、隐藏路径、或 `_meta` 子目录都明确报错。文件路径解析每个目录只读取一次；`.yaml`/`.yml` 按 YAML 校验，非 YAML 文件按只允许 `desc` 的文档叶处理；叶子 YAML 加载失败会报 `schema.load`；诊断中的带点 key 用 `entries._meta["..."]` 显示。
+- **`do_not` 分类**：每条 `_meta.do_not` 必须以 `[设计] ` / `[流程] ` / `[安全] ` 开头；类型级通用、不可机检的负面指导才留在 `_meta`，通用流程步骤进入 playbook/guide，实例特有内容留在实例 `do_not`。实际迁移了数据迁移的生成/人工调整/破坏性扩展收缩流程、外部版本升级 `make versions-report` 流程、错误码/权限点只增不改的兼容红线；分类定义、审查清单与剩余流程项复核见 [`docs/guides/contract-do-not-review.md`](../guides/contract-do-not-review.md)。
+- **重复检测**：`contract-check` 强制全仓契约 `do_not`（`_meta`、实例、`_base`）与 README 条目归一化后的完全重复；`make audit-do-not` 输出分类计数与跨 `_meta`/实例/README 的近似重复 pair（LCS 相似度阈值 0.60；短文本完整包含且最短长度≥20 时用 0.85 包含度补充；归一化后短于 12 字的条目不参与），默认只提示、可 `-strict` 阻断；`contract-check` 也运行该提示。

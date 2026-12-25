@@ -58,8 +58,12 @@ func main() {
 		return
 	}
 	for i, h := range res.Hints {
-		fmt.Printf("  [%d] %.2f %s <> %s\n      %s\n      %s\n",
-			i+1, h.Similarity, entryLabel(h.Left), entryLabel(h.Right),
+		kind := h.Kind
+		if kind == "" {
+			kind = "lcs"
+		}
+		fmt.Printf("  [%d] %s %.2f %s <> %s\n      %s\n      %s\n",
+			i+1, kind, h.Similarity, entryLabel(h.Left), entryLabel(h.Right),
 			shortRunes(h.Left.Text, 160), shortRunes(h.Right.Text, 160))
 	}
 	fmt.Printf("audit-do-not: %d near-duplicate hint(s), threshold %.2f (review only; use -strict to fail)\n", len(res.Hints), *threshold)

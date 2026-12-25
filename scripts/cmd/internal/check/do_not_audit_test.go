@@ -1,6 +1,7 @@
 package check
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -85,6 +86,50 @@ func TestAuditDoNotNearDuplicates(t *testing.T) {
 	if h.Similarity < DefaultDoNotThreshold || h.Left.Scope == h.Right.Scope {
 		t.Fatalf("unexpected near-duplicate hint: %+v", h)
 	}
+	if h.Kind != "lcs" {
+		t.Fatalf("near-duplicate should be classified as lcs: %+v", h)
+	}
+}
+
+func TestAuditDoNotContainmentHint(t *testing.T) {
+	root := t.TempDir()
+	short := "页面只绑定实际展示或编辑所需的字段，不要把整张表无差别搬进来源"
+	long := short + "；另外不要在页面动作里重复实现调度、格式化、权限判断、状态迁移、重试与缓存刷新等本应只在服务端或流程层完成的业务逻辑。"
+	writeFixtureFile(t, root, "contracts/_meta/x.yaml", "id: meta.x\ndo_not:\n  - \"[设计] "+short+"\"\n")
+	writeFixtureFile(t, root, "contracts/view/pages/a.yaml", "id: view.pages.a\ndo_not:\n  - \""+long+"\"\n")
+	writeFixtureFile(t, root, "contracts/README.md", "# x\n")
+	res, err := AuditDoNot(root, DefaultDoNotThreshold, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Hints) != 1 {
+		t.Fatalf("expected one containment hint, got %+v", res.Hints)
+	}
+	h := res.Hints[0]
+	if h.Kind != "containment" || h.Similarity < doNotContainmentThreshold {
+		t.Fatalf("expected containment hint, got %+v", h)
+	}
+}
+
+func TestAuditDoNotShortEntriesSkipped(t *testing.T) {
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/_meta/x.yaml", "id: meta.x\ndo_not:\n  - \"[设计] 只增不改\"\n")
+	writeFixtureFile(t, root, "contracts/foo.yaml", "id: foo\ndo_not:\n  - \"只增不改\"\n")
+	res, err := AuditDoNot(root, DefaultDoNotThreshold, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Hints) != 0 {
+		t.Fatalf("short entries should be skipped for near-duplicate hints: %+v", res.Hints)
+	}
+}
+
+func TestAuditDoNotThresholdValidation(t *testing.T) {
+	for _, threshold := range []float64{0, -0.1, 1.01} {
+		if _, err := AuditDoNot(t.TempDir(), threshold, false); err == nil {
+			t.Fatalf("threshold %v must be rejected", threshold)
+		}
+	}
 }
 
 func TestAuditDoNotSameInstanceOptIn(t *testing.T) {
@@ -125,5 +170,18 @@ func TestAuditDoNotCountsCurrentRepository(t *testing.T) {
 	}
 	if len(res.Hints) != 0 {
 		t.Fatalf("unexpected near-duplicate hints in current repo: %+v", res.Hints)
+	}
+}
+
+func BenchmarkAuditDoNotCurrentRepository(b *testing.B) {
+	root, err := filepath.Abs("../../../..")
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := AuditDoNot(root, DefaultDoNotThreshold, false); err != nil {
+			b.Fatal(err)
+		}
 	}
 }
