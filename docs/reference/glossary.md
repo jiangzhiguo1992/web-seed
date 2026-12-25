@@ -38,7 +38,7 @@
 
 - 代码标识符：`snake_case`（YAML 字段、DB 列） / `PascalCase`（Go 类型） / `camelCase`（TS 变量）
 - 契约 ID：`<group>.<type>.<scope>.<name>[.<item>]`
-- 契约中直接映射为代码标识符的字段必须使用目标语言命名：Go 类型/公开方法用 PascalCase、Go 局部标识符与 TS 局部标识符用 lowerCamelCase；数据库/JSON/wire 字段用 snake_case（详见对应 `contracts/_meta/<type>.yaml` 的字段规范和 `contracts/README.md` 的“约束写在哪”）
+- 契约中直接映射为代码标识符的字段必须使用目标语言命名：Go 类型/公开方法用 PascalCase、Go 局部标识符与 TS 局部标识符用 lowerCamelCase；数据库/JSON/wire 字段用 snake_case（详见对应 `contracts/_meta/<type>.yaml` 的字段规范和 `contracts/README.md` 的“入口”表）
 - 事件名：`<scope>.<past_tense>`（`account.activated`）
 - 错误码：PascalCase 的 Go 常量名（如 `AccountNotFound`；base 通用错误以 `Common` 开头，如 `CommonInternal`）
 - 权限点：`<resource>_<action>`（`account_read`）

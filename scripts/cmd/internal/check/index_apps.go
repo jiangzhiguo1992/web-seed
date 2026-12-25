@@ -4,6 +4,7 @@ package check
 
 import (
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"sort"
@@ -34,6 +35,7 @@ func (c *Checker) checkIndexApps(raw map[string]any, contracts *indexState, sche
 		return
 	}
 	c.checkIndexAppsCoverage(st)
+	c.checkIndexAppsGitIgnore(st)
 }
 
 func (c *Checker) walkIndexApps(parentRel, parentDisplay string, raw map[string]any, st *indexAppsState, contracts *indexState) {
@@ -43,7 +45,7 @@ func (c *Checker) walkIndexApps(parentRel, parentDisplay string, raw map[string]
 			c.rulef("index-apps-tree", "%s: %s has invalid apps entry key %q", indexRel, display, key)
 			continue
 		}
-		if key == "" || strings.TrimSpace(key) != key || strings.ContainsAny(key, `/\`) {
+		if key == "" || key == "." || key == ".." || strings.TrimSpace(key) != key || strings.ContainsAny(key, `/\`) {
 			c.rulef("index-apps-tree", "%s: %s has invalid apps entry key %q", indexRel, display, key)
 			continue
 		}
@@ -100,6 +102,8 @@ func (c *Checker) walkIndexApps(parentRel, parentDisplay string, raw map[string]
 		st.ignored[childRel] = ignore
 
 		if !c.skipCodeLayout {
+			// 索引声明必须落地：非 ignore=git/all 的目录/文件必须存在且类型一致；
+			// 反向漏项由 checkIndexAppsCoverage 对真实 apps/ 做全量遍历。
 			info, err := os.Stat(filepath.Join(c.root, filepath.FromSlash(childRel)))
 			switch {
 			case err != nil && os.IsNotExist(err):
@@ -192,5 +196,55 @@ func (c *Checker) checkIndexAppsCoverage(st *indexAppsState) {
 	sort.Strings(missing)
 	for _, rel := range missing {
 		c.rulef("index-apps-tree", "%s: missing apps entry for %s", indexRel, rel)
+	}
+}
+
+// checkIndexAppsGitIgnore 核对 ignore 语义与 Git 状态：
+// git/all 是仅本地/忽略产物，不得包含已跟踪文件；ai 是“Git 跟踪但对 AI 隐藏”，必须被跟踪。
+// 无 .git 或 git 命令不可用（如只复制 contracts 的夹具）时跳过。
+func (c *Checker) checkIndexAppsGitIgnore(st *indexAppsState) {
+	if _, err := os.Stat(filepath.Join(c.root, ".git")); err != nil {
+		return
+	}
+	cmd := exec.Command("git", "-C", c.root, "ls-files", "-z")
+	out, err := cmd.Output()
+	if err != nil {
+		return
+	}
+	var tracked []string
+	for _, path := range strings.Split(string(out), "\x00") {
+		if path != "" {
+			tracked = append(tracked, path)
+		}
+	}
+	sort.Strings(tracked)
+
+	paths := make([]string, 0, len(st.ignored))
+	for path := range st.ignored {
+		paths = append(paths, path)
+	}
+	sort.Strings(paths)
+	for _, path := range paths {
+		ignore := st.ignored[path]
+		if ignore != "git" && ignore != "all" && ignore != "ai" {
+			continue
+		}
+		firstTracked := ""
+		for _, trackedPath := range tracked {
+			if trackedPath == path || strings.HasPrefix(trackedPath, path+"/") {
+				firstTracked = trackedPath
+				break
+			}
+		}
+		switch ignore {
+		case "git", "all":
+			if firstTracked != "" {
+				c.rulef("index-apps-tree", "%s: %s (ignore=%s) contains git-tracked file %s", indexRel, path, ignore, firstTracked)
+			}
+		case "ai":
+			if firstTracked == "" {
+				c.rulef("index-apps-tree", "%s: %s (ignore=ai) must be git-tracked", indexRel, path)
+			}
+		}
 	}
 }

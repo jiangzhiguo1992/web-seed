@@ -2,6 +2,7 @@ package check
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -540,6 +541,148 @@ func TestIndexAppsIgnoreAllowsMissing(t *testing.T) {
 	if len(c.errs) != 0 {
 		t.Fatalf("ignore=all missing entry must be allowed: %v", c.errs)
 	}
+}
+
+func TestIndexAppsMissingDirectoryReported(t *testing.T) {
+	root := writeAppsFixture(t)
+	writeFixtureFile(t, root, "apps/extra/nested.txt", "extra\n")
+	c := &Checker{root: root}
+	c.checkIndex()
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[index-apps-tree]") || !strings.Contains(got, "missing apps entry for apps/extra") {
+		t.Fatalf("missing apps directory entry not reported: %s", got)
+	}
+}
+
+func TestIndexAppsHiddenFileMustBeListed(t *testing.T) {
+	root := writeAppsFixture(t)
+	writeFixtureFile(t, root, "apps/.hidden", "hidden\n")
+	c := &Checker{root: root}
+	c.checkIndex()
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "missing apps entry for apps/.hidden") {
+		t.Fatalf("hidden apps file must be covered: %s", got)
+	}
+}
+
+func TestIndexAppsIgnoreAIIsNotIgnored(t *testing.T) {
+	root := writeAppsFixture(t)
+	body := strings.Replace(
+		mustReadText(t, filepath.Join(root, "contracts/index.yaml")),
+		"apps:\n",
+		"apps:\n  secret.txt: { desc: \"AI 隐藏但受约束的文件\", kind: infra, ignore: ai }\n",
+		1,
+	)
+	writeFixtureFile(t, root, "contracts/index.yaml", body)
+	c := &Checker{root: root}
+	c.checkIndex()
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "does not exist") {
+		t.Fatalf("ignore=ai missing file must still fail existence: %s", got)
+	}
+
+	writeFixtureFile(t, root, "apps/secret.txt", "secret\n")
+	writeFixtureFile(t, root, "apps/ai_dir/child.txt", "child\n")
+	body = strings.Replace(
+		body,
+		"apps:\n",
+		"apps:\n  ai_dir: { $props: { desc: \"AI 隐藏但受约束的目录\", kind: infra, ignore: ai } }\n",
+		1,
+	)
+	writeFixtureFile(t, root, "contracts/index.yaml", body)
+	c = &Checker{root: root}
+	c.checkIndex()
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "missing apps entry for apps/ai_dir/child.txt") {
+		t.Fatalf("ignore=ai directory children must still be covered: %s", got)
+	}
+}
+
+func TestIndexAppsRejectsDotSegments(t *testing.T) {
+	for _, key := range []string{".", ".."} {
+		t.Run(key, func(t *testing.T) {
+			root := writeAppsFixture(t)
+			body := strings.Replace(
+				mustReadText(t, filepath.Join(root, "contracts/index.yaml")),
+				"apps:\n",
+				"apps:\n  \""+key+"\": { desc: \"路径穿越\", kind: infra, ignore: none }\n",
+				1,
+			)
+			writeFixtureFile(t, root, "contracts/index.yaml", body)
+			c := &Checker{root: root}
+			c.checkIndex()
+			if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "has invalid apps entry key") {
+				t.Fatalf("dot segment %q must be rejected: %s", key, got)
+			}
+		})
+	}
+}
+
+func TestIndexAppsDirectoryDeclaredAsFile(t *testing.T) {
+	root := writeAppsFixture(t)
+	writeFixtureFile(t, root, "apps/ops/readme.txt", "x\n")
+	body := strings.Replace(
+		mustReadText(t, filepath.Join(root, "contracts/index.yaml")),
+		"apps:\n",
+		"apps:\n  ops: { desc: \"被误声明为文件\", kind: infra, ignore: none }\n",
+		1,
+	)
+	writeFixtureFile(t, root, "contracts/index.yaml", body)
+	c := &Checker{root: root}
+	c.checkIndex()
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "is declared as file but is dir on disk") {
+		t.Fatalf("directory declared as file not reported: %s", got)
+	}
+}
+
+func TestIndexAppsGitTrackingSemantics(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not available")
+	}
+
+	t.Run("ignore all cannot hide tracked files", func(t *testing.T) {
+		root := writeAppsFixture(t)
+		runGit(t, root, "init", "-q")
+		runGit(t, root, "add", "apps/a.txt")
+		body := strings.Replace(
+			mustReadText(t, filepath.Join(root, "contracts/index.yaml")),
+			`a.txt: { desc: "A 文件", kind: infra, ignore: none }`,
+			`a.txt: { desc: "A 文件", kind: infra, ignore: all }`,
+			1,
+		)
+		writeFixtureFile(t, root, "contracts/index.yaml", body)
+		c := &Checker{root: root}
+		c.checkIndex()
+		got := strings.Join(c.errs, "\n")
+		if !strings.Contains(got, "contains git-tracked file apps/a.txt") {
+			t.Fatalf("git-tracked ignore=all file not rejected: %s", got)
+		}
+	})
+
+	t.Run("ignore ai must be tracked", func(t *testing.T) {
+		root := writeAppsFixture(t)
+		runGit(t, root, "init", "-q")
+		writeFixtureFile(t, root, "apps/secret.txt", "secret\n")
+		body := strings.Replace(
+			mustReadText(t, filepath.Join(root, "contracts/index.yaml")),
+			"apps:\n",
+			"apps:\n  secret.txt: { desc: \"AI 隐藏但受约束的文件\", kind: infra, ignore: ai }\n",
+			1,
+		)
+		writeFixtureFile(t, root, "contracts/index.yaml", body)
+		c := &Checker{root: root}
+		c.checkIndex()
+		if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "must be git-tracked") {
+			t.Fatalf("untracked ignore=ai file not rejected: %s", got)
+		}
+
+		runGit(t, root, "add", "apps/secret.txt")
+		c = &Checker{root: root}
+		c.checkIndex()
+		if len(c.errs) != 0 {
+			t.Fatalf("tracked ignore=ai file rejected: %v", c.errs)
+		}
+	})
 }
 
 func TestIndexAppsFieldRules(t *testing.T) {
