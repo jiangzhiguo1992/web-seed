@@ -4,10 +4,10 @@ import (
 	"strings"
 )
 
-// checkMetaDoNotCoverage 要求每个 _meta YAML 都声明非空 do_not，并拒绝跨模板的完全重复项。
-// do_not 是类型级软禁止项：可机检的约束应在字段规范、rules/checker 或测试中表达。
+// checkMetaDoNotCoverage 要求每个 _meta YAML 都声明非空、带分类前缀的 do_not。
+// 跨文件重复由 checkDoNotDuplicates 统一检查；do_not 是类型级软禁止项，
+// 可机检的约束应在字段规范、rules/checker 或测试中表达。
 func (c *Checker) checkMetaDoNotCoverage() {
-	seen := map[string]string{}
 	for _, file := range glob(c.root, "contracts/_meta/*.yaml") {
 		rel := relPath(c.root, file)
 		doc, err := c.loadYAML(file)
@@ -34,11 +34,10 @@ func (c *Checker) checkMetaDoNotCoverage() {
 				c.rulef("schema.type", "%s: do_not[%d] must be a non-empty string", rel, i)
 				continue
 			}
-			if prev, ok := seen[text]; ok {
-				c.rulef("schema.do-not-duplicate", "%s: do_not duplicates %s: %s", rel, prev, text)
+			if _, _, ok := doNotCategoryFor(text); !ok {
+				c.rulef("schema.pattern", "%s: do_not[%d] must start with [设计], [流程] or [安全] followed by a space", rel, i)
 				continue
 			}
-			seen[text] = rel
 		}
 	}
 }

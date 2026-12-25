@@ -4,7 +4,6 @@ package check
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 
 	"go.yaml.in/yaml/v4"
@@ -97,75 +96,43 @@ func doNotViolations(items []any, tokens map[string]bool) []doNotViolation {
 	return out
 }
 
-// checkDoNotDuplicates 防止把组级指导重新抄回具体契约。
+// checkDoNotDuplicates 检查所有契约 do_not 与 README 之间的完全重复。
+// 比较前去掉分类前缀、Markdown/标点和空白，避免仅仅换了排版就绕过登记。
 func (c *Checker) checkDoNotDuplicates() {
-	seen := map[string]string{}
-	for _, file := range walkYAML(c.root, "contracts") {
-		rel := relPath(c.root, file)
-		if strings.HasPrefix(rel, "contracts/_meta/") {
-			continue
-		}
-		if rel == baseEntityPath || rel == "contracts/data/tables/_base.yaml" {
-			continue
-		}
-		doc, err := c.loadYAML(file)
-		if err != nil {
-			continue
-		}
-		group := ""
-		if parts := strings.Split(rel, "/"); len(parts) > 1 {
-			group = parts[1]
-		}
-		guidance := c.guidanceLines(group)
-		for _, raw := range asList(doc["do_not"]) {
-			s, _ := raw.(string)
-			s = strings.TrimSpace(s)
-			if s == "" {
-				continue
-			}
-			if guidance[s] {
-				c.rulef("schema.do-not-duplicate", "%s: do_not duplicates group guidance: %s", rel, s)
-				continue
-			}
-			if prev, ok := seen[s]; ok && prev != rel {
-				c.rulef("schema.do-not-duplicate", "%s: do_not duplicates %s: %s", rel, prev, s)
-				continue
-			}
-			seen[s] = rel
-		}
+	entries, err := loadDoNotEntries(c.root)
+	if err != nil {
+		c.rulef("schema.load", "do_not duplicate scan: %v", err)
+		return
 	}
-}
-
-func (c *Checker) guidanceLines(group string) map[string]bool {
-	out := map[string]bool{}
-	for _, file := range glob(c.root, "contracts/README.md") {
-		b, err := os.ReadFile(file)
-		if err != nil {
-			continue
-		}
-		for _, line := range strings.Split(string(b), "\n") {
-			s := strings.TrimSpace(line)
-			if strings.HasPrefix(s, "- ") {
-				item := strings.TrimSpace(s[2:])
-				item = strings.Trim(item, `"`)
-				out[item] = true
+	guidance, err := loadReadmeGuidanceEntries(c.root)
+	if err != nil {
+		c.rulef("schema.load", "read contracts/README.md: %v", err)
+		return
+	}
+	readme := map[string]doNotAuditEntry{}
+	for _, g := range guidance {
+		if len(g.norm) > 0 {
+			if _, ok := readme[string(g.norm)]; !ok {
+				readme[string(g.norm)] = g
 			}
 		}
 	}
-	if group == "data" {
-		for _, rel := range []string{"contracts/data/tables/_base.yaml", baseEntityPath} {
-			doc, err := c.loadYAML(filepath.Join(c.root, rel))
-			if err != nil {
-				continue
-			}
-			for _, raw := range asList(doc["do_not"]) {
-				if s, ok := raw.(string); ok && strings.TrimSpace(s) != "" {
-					out[strings.TrimSpace(s)] = true
-				}
-			}
+	seen := map[string]doNotAuditEntry{}
+	for _, e := range entries {
+		if len(e.norm) == 0 {
+			continue
 		}
+		key := string(e.norm)
+		if g, ok := readme[key]; ok {
+			c.rulef("schema.do-not-duplicate", "%s: do_not duplicates README guidance %s: %s", e.File, g.File, e.Text)
+			continue
+		}
+		if prev, ok := seen[key]; ok {
+			c.rulef("schema.do-not-duplicate", "%s: do_not duplicates %s: %s", e.File, prev.File, e.Text)
+			continue
+		}
+		seen[key] = e
 	}
-	return out
 }
 
 func rulesAllowed(rel string) bool {

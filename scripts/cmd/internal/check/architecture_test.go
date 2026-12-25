@@ -33,6 +33,7 @@ var sharedFiles = map[string]bool{
 	"external_protocol.go": true,
 	"index.go":             true,
 	"meta_do_not.go":       true,
+	"do_not_audit.go":      true,
 	"entities.go":          true, "enum_codes.go": true, "enums.go": true,
 	"errors.go": true, "flows.go": true, "modules.go": true, "registry_inventory.go": true, "order.go": true,
 	"placement.go": true, "queries.go": true, "query_crud.go": true, "query_indexes.go": true, "query_storage.go": true, "query_table_derived.go": true,

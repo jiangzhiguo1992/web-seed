@@ -8,7 +8,7 @@ targets:
   id: "plug.configs"
   naming: "snake_case"
 do_not:
-  - "运行时配置必须在 plug.configs 登记；实现不得另起参数名或硬编码默认值。"
+  - "[设计] 运行时配置必须在 plug.configs 登记；实现不得另起参数名或硬编码默认值。"
 
 fields:
   - name: id

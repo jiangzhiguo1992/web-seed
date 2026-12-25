@@ -8,8 +8,8 @@ targets:
   id: "plug.protocol.http.middleware"
   naming: "snake_case"
 do_not:
-  - "安全、认证与限流是全局入口管线的一部分；不要在单个 handler/service 里写绕过分支，例外必须走显式策略契约。"
-  - "中间件只处理横切步骤；不要把业务规则、数据访问或权限点判断塞进中间件。"
+  - "[安全] 安全、认证与限流是全局入口管线的一部分；不要在单个 handler/service 里写绕过分支，例外必须走显式策略契约。"
+  - "[设计] 中间件只处理横切步骤；不要把业务规则、数据访问或权限点判断塞进中间件。"
 
 fields:
   - name: id

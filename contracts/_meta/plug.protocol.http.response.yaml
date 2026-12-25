@@ -8,7 +8,7 @@ targets:
   id: "plug.protocol.http.response"
   naming: "snake_case"
 do_not:
-  - "响应只投影稳定的成功/失败语义；不要把内部异常、堆栈、SQL 或上游原文直接作为 msg/data 暴露。"
+  - "[安全] 响应只投影稳定的成功/失败语义；不要把内部异常、堆栈、SQL 或上游原文直接作为 msg/data 暴露。"
 
 fields:
   - name: id

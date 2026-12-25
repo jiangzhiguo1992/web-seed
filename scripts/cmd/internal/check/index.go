@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -26,15 +27,14 @@ type indexContractLeaf struct {
 }
 
 type indexTemplateLeaf struct {
-	file    string
-	keyPath string
-	id      string
-	impl    string
+	id   string
+	impl string
 }
 
 type indexState struct {
 	entries      map[string]any
 	nodeKinds    map[string]bool // keyPath -> true=dir, false=leaf
+	nodeDisplay  map[string]string
 	usedFiles    map[string]bool
 	usedDirs     map[string]bool
 	contracts    []indexContractLeaf
@@ -64,90 +64,110 @@ func (c *Checker) checkIndex() {
 	st := &indexState{
 		entries:      rawEntries,
 		nodeKinds:    map[string]bool{},
+		nodeDisplay:  map[string]string{},
 		usedFiles:    map[string]bool{},
 		usedDirs:     map[string]bool{},
 		seenIDs:      map[string]string{},
 		templatesIDs: map[string]bool{},
 	}
-	c.walkIndexDir("", "", rawEntries, true, st)
+	c.walkIndexDir("", "", "entries", rawEntries, true, st)
 	c.checkIndexAssociations(st)
 	c.checkIndexCoverage(st)
 }
 
-func (c *Checker) walkIndexDir(parentRel, parentKey string, raw map[string]any, isRoot bool, st *indexState) {
+func (c *Checker) walkIndexDir(parentRel, parentKey, parentDisplay string, raw map[string]any, isRoot bool, st *indexState) {
 	rel := "contracts/index.yaml"
 	if desc, ok := raw[indexDirDescKey]; ok {
 		if _, ok := desc.(string); !ok || strings.TrimSpace(desc.(string)) == "" {
-			c.rulef("schema.required", "%s: %s.%s must be a non-empty string", rel, indexWhere(parentKey), indexDirDescKey)
+			c.rulef("schema.required", "%s: %s must be a non-empty string", rel, joinIndexDisplay(parentDisplay, indexDirDescKey))
 		}
 	} else if !isRoot {
-		c.rulef("schema.required", "%s: %s.%s is required", rel, indexWhere(parentKey), indexDirDescKey)
+		c.rulef("schema.required", "%s: %s is required", rel, joinIndexDisplay(parentDisplay, indexDirDescKey))
+	}
+	dirEntries, err := os.ReadDir(filepath.Join(c.root, "contracts", parentRel))
+	if err != nil {
+		c.rulef("schema.load", "%s: read contracts/%s: %v", rel, filepath.ToSlash(parentRel), err)
+		return
+	}
+	dirs := map[string]bool{}
+	filesByStem := map[string][]string{}
+	for _, entry := range dirEntries {
+		name := entry.Name()
+		if entry.IsDir() {
+			dirs[name] = true
+			continue
+		}
+		if strings.HasPrefix(name, ".") {
+			continue
+		}
+		stem := strings.TrimSuffix(name, filepath.Ext(name))
+		filesByStem[stem] = append(filesByStem[stem], filepath.ToSlash(filepath.Join(parentRel, name)))
 	}
 	keys := orderedIndexKeys(raw)
 	for _, key := range keys {
 		if key == indexDirDescKey {
 			continue
 		}
+		display := joinIndexDisplay(parentDisplay, key)
 		if strings.HasPrefix(key, "$") {
-			c.rulef("schema.unknown-field", "%s: %s has unknown directory field %q", rel, indexWhere(parentKey), key)
+			c.rulef("schema.unknown-field", "%s: %s has unknown directory field %q", rel, parentDisplay, key)
+			continue
+		}
+		if strings.HasPrefix(key, ".") {
+			c.rulef("schema.pattern", "%s: %s must not name a hidden file or directory", rel, display)
 			continue
 		}
 		value := raw[key]
 		entry, ok := asMap(value)
 		if !ok {
-			c.rulef("schema.type", "%s: %s must be a mapping", rel, indexWhere(joinIndexKey(parentKey, key)))
+			c.rulef("schema.type", "%s: %s must be a mapping", rel, display)
 			continue
 		}
 		childRel := filepath.Join(parentRel, key)
-		childFs := filepath.Join(c.root, "contracts", childRel)
-		dirInfo, dirErr := os.Stat(childFs)
-		isDir := dirErr == nil && dirInfo.IsDir()
-		var files []string
-		if dirEntries, err := os.ReadDir(filepath.Join(c.root, "contracts", parentRel)); err == nil {
-			for _, entry := range dirEntries {
-				if entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
-					continue
-				}
-				if strings.TrimSuffix(entry.Name(), filepath.Ext(entry.Name())) == key {
-					files = append(files, filepath.ToSlash(filepath.Join(parentRel, entry.Name())))
-				}
-			}
+		isDir := dirs[key]
+		files := filesByStem[key]
+		if strings.Contains(key, ".") && (parentKey != "_meta" || isDir) {
+			c.rulef("schema.pattern", "%s: %s dotted key is only allowed for _meta files", rel, display)
+			continue
+		}
+		if isDir && parentKey == "_meta" {
+			c.rulef("schema.pattern", "%s: %s nested directory is not allowed under _meta", rel, display)
+			continue
 		}
 		if isDir && len(files) > 0 {
-			c.rulef("schema.ref", "%s: %s resolves to both a directory and a file", rel, indexWhere(joinIndexKey(parentKey, key)))
+			c.rulef("schema.ref", "%s: %s resolves to both a directory and a file", rel, display)
 			continue
 		}
 		switch {
 		case isDir:
-			if strings.HasPrefix(key, ".") {
-				continue
+			keyPath := joinIndexKey(parentKey, key)
+			if _, ok := st.nodeKinds[keyPath]; ok {
+				c.rulef("schema.unique", "%s: duplicate entry %s", rel, display)
 			}
-			if _, ok := st.nodeKinds[joinIndexKey(parentKey, key)]; ok {
-				c.rulef("schema.unique", "%s: duplicate entry %s", rel, joinIndexKey(parentKey, key))
-			}
-			st.nodeKinds[joinIndexKey(parentKey, key)] = true
+			st.nodeKinds[keyPath] = true
+			st.nodeDisplay[keyPath] = display
 			st.usedDirs[filepath.ToSlash(childRel)] = true
-			c.walkIndexDir(childRel, joinIndexKey(parentKey, key), entry, false, st)
+			c.walkIndexDir(childRel, keyPath, display, entry, false, st)
 		case len(files) == 1:
 			fileRel := filepath.ToSlash(files[0])
 			keyPath := joinIndexKey(parentKey, key)
 			if _, ok := st.nodeKinds[keyPath]; ok {
-				c.rulef("schema.unique", "%s: duplicate entry %s", rel, keyPath)
+				c.rulef("schema.unique", "%s: duplicate entry %s", rel, display)
 			}
 			st.nodeKinds[keyPath] = false
+			st.nodeDisplay[keyPath] = display
 			st.usedFiles[fileRel] = true
-			c.checkIndexLeaf(fileRel, keyPath, entry, st)
+			c.checkIndexLeaf(fileRel, keyPath, display, entry, st)
 		case len(files) > 1:
-			c.rulef("schema.ref", "%s: %s resolves to multiple files %v", rel, indexWhere(joinIndexKey(parentKey, key)), files)
+			c.rulef("schema.ref", "%s: %s resolves to multiple files %v", rel, display, files)
 		default:
-			c.rulef("schema.ref", "%s: %s path missing for %q", rel, indexWhere(joinIndexKey(parentKey, key)), key)
+			c.rulef("schema.ref", "%s: %s path missing for %q", rel, display, key)
 		}
 	}
 }
 
-func (c *Checker) checkIndexLeaf(fileRel, keyPath string, node map[string]any, st *indexState) {
+func (c *Checker) checkIndexLeaf(fileRel, keyPath, where string, node map[string]any, st *indexState) {
 	rel := "contracts/index.yaml"
-	where := indexWhere(keyPath)
 	unknown := func(key string) {
 		c.rulef("schema.unknown-field", "%s: %s has unknown field %q", rel, where, key)
 	}
@@ -221,7 +241,7 @@ func (c *Checker) checkIndexLeaf(fileRel, keyPath string, node map[string]any, s
 		if impl != strings.TrimSpace(impl) {
 			c.rulef("schema.pattern", "%s: %s impl must be a trimmed string", rel, where)
 		}
-		st.templates = append(st.templates, indexTemplateLeaf{file: fileRel, keyPath: keyPath, id: id, impl: impl})
+		st.templates = append(st.templates, indexTemplateLeaf{id: id, impl: impl})
 		if id != "" {
 			st.templatesIDs[id] = true
 		}
@@ -327,15 +347,22 @@ func (c *Checker) checkIndexAssociations(st *indexState) {
 		}
 		for key := range expected {
 			if !declared[key] {
-				c.rulef("schema.ref", "%s: template %s impl %q does not cover %s", rel, tpl.id, tpl.impl, key)
+				c.rulef("schema.ref", "%s: template %s impl %q does not cover %s", rel, tpl.id, tpl.impl, st.indexDisplay(key))
 			}
 		}
 		for key := range declared {
 			if !expected[key] {
-				c.rulef("schema.ref", "%s: template %s impl %q covers %s whose meta is not %s", rel, tpl.id, tpl.impl, key, tpl.id)
+				c.rulef("schema.ref", "%s: template %s impl %q covers %s whose meta is not %s", rel, tpl.id, tpl.impl, st.indexDisplay(key), tpl.id)
 			}
 		}
 	}
+}
+
+func (st *indexState) indexDisplay(keyPath string) string {
+	if display := st.nodeDisplay[keyPath]; display != "" {
+		return display
+	}
+	return indexWhere(keyPath)
 }
 
 func (c *Checker) checkIndexCoverage(st *indexState) {
@@ -381,6 +408,16 @@ func (c *Checker) checkIndexCoverage(st *indexState) {
 func joinIndexKey(parent, key string) string {
 	if parent == "" {
 		return key
+	}
+	return parent + "." + key
+}
+
+func joinIndexDisplay(parent, key string) string {
+	if key == indexDirDescKey {
+		return parent + "." + key
+	}
+	if strings.ContainsAny(key, ".$[]\" ") {
+		return parent + "[" + strconv.Quote(key) + "]"
 	}
 	return parent + "." + key
 }

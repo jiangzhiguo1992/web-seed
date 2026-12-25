@@ -8,8 +8,8 @@ targets:
   id: "data.queries.<file>"
   naming: "snake_case"
 do_not:
-  - "查询契约只表达输入输出形状与列级访问范围；SQL、JOIN 条件、执行计划和调优结果由实现与 review 负责，不写进契约。"
-  - "不要为一次性页面展示新增查询或把格式化/展示字段塞进返回；复用读模型，展示投影留在 view sources。"
+  - "[设计] 查询契约只表达输入输出形状与列级访问范围；SQL、JOIN 条件、执行计划和调优结果由实现与 review 负责，不写进契约。"
+  - "[设计] 不要为一次性页面展示新增查询或把格式化/展示字段塞进返回；复用读模型，展示投影留在 view sources。"
 
 fields:
   - name: id

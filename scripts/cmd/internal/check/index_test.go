@@ -116,13 +116,13 @@ func TestIndexAssociationErrors(t *testing.T) {
 			name: "impl misses one leaf",
 			old:  "impl: x }",
 			new:  "impl: x.a }",
-			want: "does not cover x.b",
+			want: "does not cover entries.x.b",
 		},
 		{
 			name: "missing impl",
 			old:  `x: { id: meta.x, desc: "模板", impl: x }`,
 			new:  `x: { id: meta.x, desc: "模板" }`,
-			want: "does not cover x.a",
+			want: "does not cover entries.x.a",
 		},
 		{
 			name: "unknown impl",
@@ -216,6 +216,110 @@ func TestIndexRequiresFileTopLevelID(t *testing.T) {
 	}
 }
 
+func TestIndexHiddenEntriesRejected(t *testing.T) {
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/.hidden", "x\n")
+	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
+  index: { desc: "本文件" }
+  .hidden: { desc: "隐藏文件" }
+`)
+	c := &Checker{root: root}
+	c.checkIndex()
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "must not name a hidden file or directory") {
+		t.Fatalf("hidden index entry not rejected: %s", got)
+	}
+	if strings.Contains(got, "missing entry for .hidden") {
+		t.Fatalf("hidden file must not be required in coverage: %s", got)
+	}
+}
+
+func TestIndexNonYAMLFileIsDocument(t *testing.T) {
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/notes.txt", "notes\n")
+	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
+  index: { desc: "本文件" }
+  notes: { desc: "说明文本" }
+`)
+	c := &Checker{root: root}
+	c.checkIndex()
+	if len(c.errs) != 0 {
+		t.Fatalf("non-YAML document leaf reported: %v", c.errs)
+	}
+}
+
+func TestIndexMultipleFilesSameStem(t *testing.T) {
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/foo.yaml", "id: foo\n")
+	writeFixtureFile(t, root, "contracts/foo.md", "foo\n")
+	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
+  index: { desc: "本文件" }
+  foo: { desc: "同名文件" }
+`)
+	c := &Checker{root: root}
+	c.checkIndex()
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "resolves to multiple files") {
+		t.Fatalf("multiple files with same stem not reported: %s", got)
+	}
+}
+
+func TestIndexRejectsDottedKeysOutsideMeta(t *testing.T) {
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/data/x.y.yaml", "id: data.x.y\n")
+	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
+  index: { desc: "本文件" }
+  data:
+    $desc: "数据"
+    x.y: { id: data.x.y, desc: "含点 key" }
+`)
+	c := &Checker{root: root}
+	c.checkIndex()
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "dotted key is only allowed for _meta files") {
+		t.Fatalf("dotted contract key not reported: %s", got)
+	}
+}
+
+func TestIndexRejectsNestedMetaDirectory(t *testing.T) {
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/_meta/nested/t.yaml", "id: meta.t\n")
+	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
+  index: { desc: "本文件" }
+  _meta:
+    $desc: "模板"
+    nested:
+      $desc: "嵌套目录"
+      t: { id: meta.t, desc: "模板" }
+`)
+	c := &Checker{root: root}
+	c.checkIndex()
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "nested directory is not allowed under _meta") {
+		t.Fatalf("nested _meta directory not reported: %s", got)
+	}
+}
+
+func TestIndexDottedMetaKeyDisplay(t *testing.T) {
+	root := t.TempDir()
+	writeFixtureFile(t, root, "contracts/_meta/data.tables.yaml", "id: meta.data.tables\n")
+	writeFixtureFile(t, root, "contracts/data/tables/x.yaml", "id: data.tables.x\n")
+	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
+  index: { desc: "本文件" }
+  _meta:
+    $desc: "模板"
+    data.tables: { id: meta.data.tables, impl: data.tables }
+  data:
+    $desc: "数据"
+    tables:
+      $desc: "表"
+      x: { id: data.tables.x, desc: "表", meta: meta.data.tables }
+`)
+	c := &Checker{root: root}
+	c.checkIndex()
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, `entries._meta["data.tables"] desc must be a non-empty string`) {
+		t.Fatalf("dotted meta key was not quoted in diagnostic: %s", got)
+	}
+}
+
 func TestIndexCoversCurrentRepository(t *testing.T) {
 	root := repoRoot(t)
 	c := &Checker{root: root}
@@ -232,17 +336,19 @@ func TestIndexCoversCurrentRepository(t *testing.T) {
 
 func TestMetaDoNotCoverage(t *testing.T) {
 	root := t.TempDir()
-	writeFixtureFile(t, root, "contracts/_meta/a.yaml", "id: meta.a\ndo_not:\n  - \"a 的禁止项\"\n")
+	writeFixtureFile(t, root, "contracts/_meta/a.yaml", "id: meta.a\ndo_not:\n  - \"[设计] a 的禁止项\"\n")
 	writeFixtureFile(t, root, "contracts/_meta/b.yaml", "id: meta.b\ndo_not: []\n")
 	writeFixtureFile(t, root, "contracts/_meta/c.yaml", "id: meta.c\ndo_not:\n  - \"a 的禁止项\"\n")
 	writeFixtureFile(t, root, "contracts/_meta/d.yaml", "id: meta.d\n")
+	writeFixtureFile(t, root, "contracts/_meta/e.yaml", "id: meta.e\ndo_not:\n  - \"[设计]\"\n")
 	c := &Checker{root: root}
 	c.checkMetaDoNotCoverage()
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		"contracts/_meta/b.yaml: do_not must not be empty",
-		"contracts/_meta/c.yaml: do_not duplicates contracts/_meta/a.yaml",
+		"contracts/_meta/c.yaml: do_not[0] must start with [设计], [流程] or [安全]",
 		"contracts/_meta/d.yaml: do_not is required",
+		"contracts/_meta/e.yaml: do_not[0] must start with [设计], [流程] or [安全]",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing meta-do_not error %q in:\n%s", want, got)

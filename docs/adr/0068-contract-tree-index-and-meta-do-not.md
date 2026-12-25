@@ -20,9 +20,9 @@
    - 契约文件：`id`、`desc`、`meta`，以及可选的 `gen` / `test`。`meta` 指向契约模板 ID（`meta.<type>`）；`gen` 记录生成它们的 make 命令，`test` 记录验证它们的 `_test.go` 文件，二者由旧 `enforcement_gates.generated/tested` 逐类型迁移到各类型契约条目。
    - `_meta` 模板文件：`id`、`desc`、`impl`（可选）。`impl` 用 entries 点路径回指该模板对应的契约文件簇（目录或单文件）；与契约条目的 `meta` 构成双向关联。
    - 根级 README/index 只保留 `desc`。`id` 仍保存 contract ID → path 的路由键；不再保存来自实例文件的 `stability` 等镜像。
-3. **校验器检查目录树而不是平表。** 每个目录/非隐藏文件必须被 tree 覆盖；key 解析只允许一个真实目录或 `.yaml`/`.md` 文件；目录必须有 `$desc`；YAML 文件的 `id` 必须等于文件顶层 `id`；`meta` 必须指向已知模板；模板的 `impl` 所覆盖的契约叶节点集合必须与该模板 `meta` 反向引用的集合完全一致；`gen` 必须是 Makefile 中存在的 make 目标，`test` 必须是存在的 Go `_test.go`。
+3. **校验器检查目录树而不是平表。** 每个目录/非隐藏文件必须被 tree 覆盖；key 解析只允许一个真实目录或一个非隐藏文件（YAML 按契约/模板校验，其它扩展名按文档叶处理）；目录必须有 `$desc`；YAML 文件的 `id` 必须等于文件顶层 `id`；`meta` 必须指向已知模板；模板的 `impl` 所覆盖的契约叶节点集合必须与该模板 `meta` 反向引用的集合完全一致；`gen` 必须是 Makefile 中存在的 make 目标，`test` 必须是存在的 Go `_test.go`。
 4. **流程说明归还文档。** 删除 index 的 `routes`；改契约步骤留在 `docs/playbooks/contract-change.md`，命令以 Makefile 为准。README 只做契约模型、选型、总体建议与全局禁止事项，不再维护按任务阅读路径。
-5. **全部 `_meta/*.yaml` 强制非空 `do_not`。** 读取方（`contractspec`、`styles`、widget 注册校验）接受该字段；新增 `checkMetaDoNotCoverage` 校验每个 `_meta/*.yaml` 的 `do_not` 为非空、去重列表，并拒绝跨文件完全重复。`_meta.do_not` 只承载该类型通用、无法机检的负面指导；字段描述已表达的、`rules` 已断言并绑定的、或脚本强制的东西不再重写。实例 `do_not` 仍只写本实例标识相关的事项。
+5. **全部 `_meta/*.yaml` 强制非空 `do_not`。** 读取方（`contractspec`、`styles`、widget 注册校验）接受该字段；`checkMetaDoNotCoverage` 校验每个 `_meta/*.yaml` 的 `do_not` 为非空列表且带 `[设计]/[流程]/[安全]` 分类前缀；`checkDoNotDuplicates` 统一拒绝全仓契约 `do_not` 与 README 条目的归一化完全重复。`_meta.do_not` 只承载该类型通用、无法机检的负面指导；字段描述已表达的、`rules` 已断言并绑定的、或脚本强制的东西不再重写。实例 `do_not` 仍只写本实例标识相关的事项。
 6. **迁移旧的软指导。** 旧 README 中的类型级指导（如迁移破坏性限制、时间/ID 约定、查询不写 SQL、错误码与权限点只增不改、环境分支、日志脱敏、启动依赖、页面/iframe/popup 的选型边界等）迁入对应 `_meta` 的 `do_not`；跨类型的视觉实现边界仍留在总 README。迁移时逐句与字段、`rules`、脚本和实例 `do_not` 对照，避免复制；`data.*` 规则文案里“通用规则放组 README”的旧说法一并改为 `_meta.do_not`。
 
 ## 否决方案
@@ -39,3 +39,9 @@
 - `contracts/_meta/*.yaml` 从此都必须维护非空 `do_not`；新增 `_meta` 文件若没有可机检之外的禁止项，应先把可机检部分落入字段/rules/测试，再写真正不可机检的 `do_not`。
 - index 不再有可执行的流程与命令清单；找步骤看 playbook，找契约/模板/生成/测试关联看 index。
 - 实例文件自身的 `schema_version`、`stability` 未在本 ADR 中改动；它们是实例元数据，若确认没有消费者应在独立变更中统一清理。
+
+## 补记：边界与审查（2026-12-25）
+
+- **index key 边界**：`_meta` 是扁平目录，模板 key 可以包含文件 stem 的 `.`；其余 key 一律不得含 `.`，同一 stem 存在多个文件、隐藏路径、或 `_meta` 子目录都明确报错。文件路径解析每个目录只读取一次；非 YAML 文件按只允许 `desc` 的文档叶处理；诊断中的带点 key 用 `entries._meta["..."]` 显示。
+- **`do_not` 分类**：每条 `_meta.do_not` 必须以 `[设计] ` / `[流程] ` / `[安全] ` 开头；类型级通用、不可机检的负面指导才留在 `_meta`，通用流程步骤进入 playbook/guide，实例特有内容留在实例 `do_not`。实际迁移了数据迁移的生成/人工调整/破坏性扩展收缩流程与外部版本升级 `make versions-report` 流程；分类定义与审查清单见 [`docs/guides/contract-do-not-review.md`](../guides/contract-do-not-review.md)。
+- **重复检测**：`contract-check` 强制全仓契约 `do_not`（`_meta`、实例、`_base`）与 README 条目归一化后的完全重复；`make audit-do-not` 输出分类计数与跨 `_meta`/实例/README 的近似重复 pair（LCS 相似度阈值 0.60），默认只提示、可 `-strict` 阻断；`contract-check` 也运行该提示。

@@ -3,8 +3,8 @@
 id: meta.styles
 summary: "前端全局样式契约：内部原始值（primitives）、语义角色（semantics）、品牌配色（brands）、主题（themes）、配方属性词汇、字段控件/展示配方；组件视觉配方在 _meta/_widgets.yaml 的 widget 条目。"
 do_not:
-  - "不要把单个页面、业务实体或某个组件的私有颜色提升为全局 token/theme；全局样式只收可跨页面复用的语义角色和配方词汇。"
-  - "全局语义角色按用途命名，不要按具体颜色值或品牌名命名；品牌差异交给 brands/themes。"
+  - "[设计] 不要把单个页面、业务实体或某个组件的私有颜色提升为全局 token/theme；全局样式只收可跨页面复用的语义角色和配方词汇。"
+  - "[设计] 全局语义角色按用途命名，不要按具体颜色值或品牌名命名；品牌差异交给 brands/themes。"
 
 sources:
   - "W3C DTCG: $type / $value / alias 语法"

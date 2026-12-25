@@ -7,8 +7,8 @@ targets:
   glob: "storage.yaml"
   id: "data.storage"
 do_not:
-  - "storage 只描述环境无关的物理事实；域名、连接串、凭据、实例规格等部署值不写在这里（分别归 plug.env / plug.configs，引擎版本归 plug.versions）。"
-  - "引擎、保留、缓存、归档等物理事实只在本契约声明；不要在表或查询契约里再复制一套。"
+  - "[设计] storage 只描述环境无关的物理事实；域名、连接串、凭据、实例规格等部署值不写在这里（分别归 plug.env / plug.configs，引擎版本归 plug.versions）。"
+  - "[设计] 引擎、保留、缓存、归档等物理事实只在本契约声明；不要在表或查询契约里再复制一套。"
 
 fields:
   - name: id

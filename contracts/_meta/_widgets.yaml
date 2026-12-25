@@ -4,8 +4,8 @@ id: meta.widgets
 styles: contracts/_meta/_styles.yaml
 summary: "前端 widget 契约：按 page/layout/navigation/input/display/feedback/action 一级分组，每个条目声明 renders（component/tag/attrs/props/slots/variants）、组件接口（props/triggers/variant）与视觉配方（base/parts/sizes 等）。页面契约只选择 widget/variant 并 bind 来源，不声明这些视觉属性和内部数据映射。"
 do_not:
-  - "widget 的 props/triggers 不要绑定具体页面或业务实体名；组件接口只表达可复用的通用能力，业务语义由页面 sources/bind 注入。"
-  - "不要为单个页面复制新 widget 或仅换色的变体；先用已有变体、配方参数和容器布局表达差异。"
+  - "[设计] widget 的 props/triggers 不要绑定具体页面或业务实体名；组件接口只表达可复用的通用能力，业务语义由页面 sources/bind 注入。"
+  - "[设计] 不要为单个页面复制新 widget 或仅换色的变体；先用已有变体、配方参数和容器布局表达差异。"
 
 page:
   $description: "页面外壳组；view.pages.ui.page 从这里引用，提供通用、认证与工作台三类页面外壳及其布局变体"

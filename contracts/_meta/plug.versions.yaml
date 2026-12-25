@@ -7,8 +7,7 @@ targets:
   glob: "versions.yaml"
   id: "plug.versions"
 do_not:
-  - "升级外部版本后，在恢复一致性前先运行 make versions-report 看漂移报告；不要凭记忆猜哪些 manifest、镜像或部署文件需要同步。"
-  - "forbidden 只记录“相似但不引入”的库及原因；不要把它当许可证/安全漏洞名单或与当前不相关的候选清单。"
+  - "[设计] forbidden 只记录“相似但不引入”的库及原因；不要把它当许可证/安全漏洞名单或与当前不相关的候选清单。"
 
 fields:
   - name: id

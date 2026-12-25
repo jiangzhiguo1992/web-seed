@@ -58,6 +58,7 @@ playbook 未覆盖的任务：**先写 playbook，再动手**。这是硬规则�
 |---|---|---|
 | `docs/guides/architecture.md` | 架构、生成链、实施进度、一致性机制 | 每次任务开始 |
 | `docs/guides/testing.md` | 测试入口、质量策略与机器门槛 | 改测试或质量策略时 |
+| [`docs/guides/contract-do-not-review.md`](guides/contract-do-not-review.md) | `_meta.do_not` 的落点、设计/流程/安全分类与审查清单 | 新增或复审 `do_not` 时 |
 | `contracts/index.yaml` | 契约索引与关键关联：目录树、id/desc、模板/impl、gen/test | 定位契约、模板与生成/测试依据时 |
 | `contracts/_meta/<type>.yaml` | 该类型每个字段的语义、生成行为、机器规则、类型级 `do_not` | 写 / 改该类型契约前 |
 | `contracts/README.md` | 契约总说明：判定、分组导览、总体建议与禁止事项 | 改契约前 |

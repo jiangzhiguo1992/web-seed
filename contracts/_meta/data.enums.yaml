@@ -8,8 +8,8 @@ targets:
   id: "data.enums.<file>"
   naming: "snake_case"
 do_not:
-  - "枚举只收跨端共享且稳定的值域；不要为一次性页面选项、内部常量或仅后端使用的开关建 data.enums。"
-  - "状态枚举只表达业务状态，不表达 UI 或异步进度；状态迁移规则在 biz.lifecycles。"
+  - "[设计] 枚举只收跨端共享且稳定的值域；不要为一次性页面选项、内部常量或仅后端使用的开关建 data.enums。"
+  - "[设计] 状态枚举只表达业务状态，不表达 UI 或异步进度；状态迁移规则在 biz.lifecycles。"
 
 fields:
   - name: id

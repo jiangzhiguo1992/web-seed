@@ -7,7 +7,7 @@ targets:
   glob: "architecture.yaml"
   id: "plug.architecture"
 do_not:
-  - "不要为个别特殊文件放宽目录规则；确需例外时在 tree 中显式声明节点并写清 description。"
+  - "[流程] 不要为个别特殊文件放宽目录规则；确需例外时在 tree 中显式声明节点并写清 description。"
 
 fields:
   - name: id

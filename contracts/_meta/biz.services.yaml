@@ -8,8 +8,8 @@ targets:
   id: "biz.services.<file>"
   naming: "snake_case"
 do_not:
-  - "每个 service 围绕一个可复用业务能力；不要按 controller、页面或按钮机械拆出只调用一次的薄 service。"
-  - "同一业务规则只保留一个规则锚点；不要在多个 step 重复实现同一判断或复制规则文案。"
+  - "[设计] 每个 service 围绕一个可复用业务能力；不要按 controller、页面或按钮机械拆出只调用一次的薄 service。"
+  - "[设计] 同一业务规则只保留一个规则锚点；不要在多个 step 重复实现同一判断或复制规则文案。"
 
 fields:
   - name: id

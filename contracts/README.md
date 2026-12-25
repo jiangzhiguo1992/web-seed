@@ -13,6 +13,8 @@
 
 `index.yaml` 的 `entries` 按 `contracts/` 目录树组织：key 是目录名或去掉扩展名的文件名；目录值含 `$desc` 和子节点，契约文件值含 `id/desc/meta` 及按需的 `gen/test`，`_meta` 模板值含 `id/desc/impl`。`meta` 指回模板 ID，`impl` 用 entries 点路径由模板指回文件簇（如 `biz.services` 是服务文件簇，`plug.env` 是单文件）；没有实例文件簇的 `_widgets` / `_styles` 不设 `impl`。`gen` / `test` 是写回该契约的生成命令与测试文件关联（旧 enforcement gate 的迁移）。新增、删除或改名文件必须同步 `entries`，索引覆盖全部目录和非隐藏文件，漏项会被校验发现。
 
+key 边界：`_meta` 是扁平目录，文件 key 是完整 stem（可含 `.`）且不允许子目录；其它 key 不得含 `.`。同一目录下多个文件不能有相同 stem（如 `a.yaml` 与 `a.md` 并存）；隐藏文件/目录不登记也不能被条目显式命名。`.md` 与其它非 YAML 文件是文档叶，只写 `desc`。
+
 写或改任何字段前先读对应的 `_meta/<type>.yaml`。操作流程见 [`docs/playbooks/contract-change.md`](../docs/playbooks/contract-change.md)，设计背景见 `docs/adr/`，实现与生成链见 [`docs/guides/architecture.md`](../docs/guides/architecture.md)。本文件不复述字段手册和命令清单。
 
 ## 什么进入 contracts
@@ -80,7 +82,7 @@ data 在依赖链末端，描述数据库里有什么、业务如何读取和解
 
 **放置判据**：数据库能拒绝的放 `tables` 的约束/索引；多列、多表的数据形状放 `entities` 的校验；谁在什么条件下能做什么放 `view.flows`；一次读写的形状放 `queries`；引擎、保留、缓存、归档放 `storage`；值域词汇放 `types` / `enums`；状态随时间的迁移放 `biz.lifecycles`。
 
-**命名**：模块名用单数（如 `account`）；集合字段和动作名按语义保留复数（如 `accounts` / `listAccounts`）。时间/ID 约定、表列取值与迁移禁止项等类型级指导见 `_meta/data.tables.yaml` 的 `do_not`。
+**命名**：模块名用单数（如 `account`）；集合字段和动作名按语义保留复数（如 `accounts` / `listAccounts`）。时间/ID 约定、表列取值等类型级指导见 `_meta/data.tables.yaml` 的 `do_not`；迁移步骤见 [`docs/playbooks/contract-change.md`](../docs/playbooks/contract-change.md) §7。
 
 ### biz：可调用能力、状态与触发
 
@@ -142,10 +144,12 @@ plug 被所有业务层引用，自身不反向引用 `data` / `biz` / `view`；
 | 性质 | 唯一落点 |
 |---|---|
 | 可生成、可机器校验的类型规则 | `_meta/<type>.yaml` 的 `rules` + checker/test（`implemented_by` 必须对应真实规则） |
-| 同类型通用、但无法机检的负面指导 | 每个 `_meta/*.yaml` 的 `do_not`（必填、非空；不复述字段、rules 或脚本已表达的约束） |
+| 同类型通用、但无法机检的负面指导 | 每个 `_meta/*.yaml` 的 `do_not`（必填、非空；以 `[设计]` / `[流程]` / `[安全]` 开头；不复述字段、rules 或脚本已表达的约束） |
 | 仅此实例特有的负面指导 | 该实例的 `do_not`，必须提到本实例的具体标识 |
 | 跨类型原则、选型与设计建议 | 本 README |
 | 背景、流程、决策与取舍 | `docs/`（playbook / ADR / guides） |
+
+`_meta.do_not` 的分类定义、落点判定与逐项审查见 [`docs/guides/contract-do-not-review.md`](../docs/guides/contract-do-not-review.md)。审查用 `make audit-do-not`（提示），硬门槛由 `make contract-check` 承担。
 
 补充规则：
 

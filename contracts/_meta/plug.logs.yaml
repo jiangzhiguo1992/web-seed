@@ -8,8 +8,8 @@ targets:
   id: "plug.logs"
   naming: "snake_case"
 do_not:
-  - "日志字段应可结构化消费；不要用自由文本 key=value、临时别名或把结构化字段塞进 message 代替已登记字段。"
-  - "pii 为 true 的字段必须在输出前脱敏；不得通过自由文本消息或未登记字段泄露。"
+  - "[设计] 日志字段应可结构化消费；不要用自由文本 key=value、临时别名或把结构化字段塞进 message 代替已登记字段。"
+  - "[安全] pii 为 true 的字段必须在输出前脱敏；不得通过自由文本消息或未登记字段泄露。"
 
 fields:
   - name: id

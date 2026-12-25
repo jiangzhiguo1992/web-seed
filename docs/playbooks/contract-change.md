@@ -185,12 +185,18 @@ pre-commit 只对已暂存的枚举内容执行 append-only（基线 `HEAD`，�
 make gen-db
 ```
 
-- 迁移由生成器产出，禁止手写
+- 表结构先改 `data/tables`（需要时改 `data/storage`）契约，再由生成器产出迁移；不要手写迁移 SQL，也不要直接改数据库。
+- 迁移文件名沿用 `<utc_timestamp>_<snake_case_name>.sql`；`contracts/data/migrations/` 只预留迁移策略契约，不放 SQL。
 - 生成器无法表达时（如 `CREATE INDEX CONCURRENTLY`），允许人工调整并标：
   ```sql
   -- manual-adjust: CONCURRENTLY 无法在事务内执行
   ```
-- 禁止 `DROP COLUMN` / `RENAME COLUMN` / 原地改类型（见 `_meta/data.tables.yaml` 的 `do_not`）
+- 破坏性变更按“扩展 → 回填 → 切换读 → 收缩”推进：不要直接 `DROP COLUMN` / `RENAME COLUMN` / 原地改类型，也不要给已有数据的表直接加无默认值的 `NOT NULL`。
+- 时间列、ID 类型与枚举存储等类型级软约束见 `_meta/data.tables.yaml` 的 `do_not`。
+
+### 7.1 外部版本升级
+
+升级外部版本后，在恢复一致性前先运行 `make versions-report` 查看漂移报告与需要同步的声明点；不要凭记忆猜哪些 manifest、镜像或部署文件需要更新。
 
 ---
 
@@ -245,4 +251,4 @@ PR 描述模板已包含上述清单。
 - 契约索引与关联：[`contracts/index.yaml`](../../contracts/index.yaml)
 - 类型规范：[`contracts/_meta/`](../../contracts/_meta/)
 - 一致性机制：[`docs/guides/architecture.md`](../../docs/guides/architecture.md) 附录 A
-- 数据规范与迁移策略：`_meta/data.tables.yaml` 的 `do_not` 与 `contracts/README.md` 的 data 分组
+- 数据字段规范：`_meta/data.tables.yaml`；迁移步骤：本手册 §7

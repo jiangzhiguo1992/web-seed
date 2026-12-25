@@ -8,7 +8,7 @@ targets:
   id: "view.widgets"
   naming: "snake_case"
 do_not:
-  - "该文件只记录页面实际使用的 widget，不是 widget 定义或可用性清单；空列表不表示 widget 不可用，定义看 _meta/_widgets.yaml。"
+  - "[设计] 该文件只记录页面实际使用的 widget，不是 widget 定义或可用性清单；空列表不表示 widget 不可用，定义看 _meta/_widgets.yaml。"
 
 fields:
   - name: id

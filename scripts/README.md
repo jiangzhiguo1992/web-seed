@@ -5,7 +5,7 @@
 | 入口 | 职责 |
 |---|---|
 | `scripts/pre-commit.sh` | pre-commit 快速闸门：按暂存路径运行 `make contract-check`、`make quality-check`、`make lint-tools`、`check-docs.sh`；不跑全量测试与生成物校验 |
-| `scripts/contract/validate.sh` | `make contract-check`：rule-id 生成物、锚点 used_by 与全量契约校验 |
+| `scripts/contract/validate.sh` | `make contract-check`：rule-id 生成物、锚点 used_by、全量契约校验与 `do_not` 近似重复提示 |
 | `scripts/contract/scaffold.sh` | `make contract-new`：从 `_meta` 生成契约骨架 |
 | `scripts/contract/compat.sh` | `make contract-compat*`：枚举 append-only 兼容检查 |
 | `scripts/check-docs.sh` | 文档关键路径与链接检查（pre-commit 按需、CI docs job） |
