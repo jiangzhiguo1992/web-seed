@@ -7,7 +7,7 @@ targets:
   glob: "registry.yaml"
   id: "plug.registry"
 do_not:
-  - "[设计] registry 只记录稳定身份与归属；不要在这里写进度、运行状态或环境差异，模块依赖归 plug.architecture。"
+  - "[设计] registry 只记录稳定身份与归属；不要在这里写进度、运行状态、环境差异、代码落点或依赖方向。"
 
 fields:
   - name: id
@@ -61,7 +61,7 @@ fields:
     required: true
     key_patterns: [ '^[a-z][a-z0-9_]*$' ]
     min_items: 1
-    description: "模块名 → 模块定义；owner_module 使用 plug.registry.modules.<name> 全路径 ID；代码落点与目录增长规则见 plug.architecture"
+    description: "模块名 → 模块定义；owner_module 使用 plug.registry.modules.<name> 全路径 ID；代码落点见 contracts/index.yaml 的 apps 清单"
     item_fields:
       - { name: name, type: _types.basics.string, required: true, min_len: 1, description: "模块展示名；文档与跨模块展示使用" }
       - { name: summary, type: _types.basics.string, required: true, description: "一句话说明" }

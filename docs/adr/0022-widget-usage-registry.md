@@ -4,7 +4,7 @@
 - 日期：2026-12-08（同日修订：`renderer` 进 `_widgets`；`view.widgets` 改为页面使用索引；二次修订：`variant_components`、组件清单与生成器写回；三次修订：`renders` 收拢、GenericWidget、props/slots 对账）
 - 关联：`contracts/_meta/_widgets.yaml`、`contracts/_meta/view.widgets.yaml`、`contracts/view/widgets.yaml`、`contracts/_meta/view.pages.yaml`、`scripts/cmd/gen_widgets`、`scripts/cmd/gen_pages`、`scripts/cmd/gen_widget_usage`
 
-> 2026-12-16 修订：[ADR 0048](0048-architecture-contract-consolidation.md) 曾将组件清单从 architecture 移出为 `plug.components`；[ADR 0051](0051-derive-uikit-components-from-exports.md) 已删除该契约，改由 ui-kit 的 `index.ts` 公开导出自动推导。第 8 节仅作历史记录。
+> 2026-12-16 修订：组件清单曾归 `plug.components`；[ADR 0051](0051-derive-uikit-components-from-exports.md) 已删除该契约，改由 ui-kit 的 `index.ts` 公开导出自动推导。第 8 节仅作历史记录。
 
 ## 背景
 

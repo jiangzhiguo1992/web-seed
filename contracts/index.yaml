@@ -1,10 +1,17 @@
-# 契约索引：entries 按 contracts 目录树组织；目录用 $desc；契约文件值含 id/desc/meta/gen/test，_meta 模板值含 id/desc/impl（回指文件簇）。
+# 契约索引：contracts 按契约目录树登记；apps 逐项登记 apps 下全部目录和文件。
 
-entries:
+id: index
+summary: "契约索引：按 contracts 目录树登记契约、模板与关键关联，并逐项登记 apps 目录和文件、约束类别及契约/生成/测试关系。"
+do_not:
+  - "index 只回答在哪、是什么、关联谁；不要在这里重复字段规范、生成命令说明或流程教程，这些看 _meta、Makefile 与 docs。"
+  - "条目一旦指向不存在的目录、文件或契约 ID 就是悬空路由；修复路由而不是跳过校验。"
+
+contracts:
   README: { desc: "契约层总说明：契约判定、分组导览、总体建议与禁止事项。" }
-  index: { desc: "本文件：按 contracts 目录树组织的索引与关键关联（id/meta/gen/test/impl）。" }
+  index: { id: index, desc: "本文件：按 contracts 目录树与 apps 全量清单组织的索引与关键关联（id/meta/gen/test/impl）。", meta: meta.index }
   _meta:
     $desc: "契约类型的字段规范、机器规则与类型级 do_not；写字段前读对应 .yaml。"
+    index: { id: meta.index, desc: "契约索引的字段规范与机器规则：contracts 目录树、apps 全量清单与关联校验。", impl: index }
     _styles: { id: meta.styles, desc: "全局样式契约：primitive/语义/品牌/主题与配方词汇。" }
     _types: { id: meta.types, desc: "统一类型词汇：标量族、容器与 schema 节点。", impl: data.types }
     _widgets: { id: meta.widgets, desc: "widget 契约：分组、渲染、props/triggers 与视觉配方。" }
@@ -21,7 +28,6 @@ entries:
     data.storage: { id: meta.data.storage, desc: "data.storage 的字段规范与机器规则：存储拓扑。", impl: data.storage }
     data.tables: { id: meta.data.tables, desc: "data.tables 的字段规范与机器规则：物理表。", impl: data.tables }
     plug.access: { id: meta.plug.access, desc: "plug.access 的字段规范与机器规则：入口访问与审计。", impl: plug.access }
-    plug.architecture: { id: meta.plug.architecture, desc: "plug.architecture 的字段规范与机器规则：apps 架构约束。", impl: plug.architecture }
     plug.configs: { id: meta.plug.configs, desc: "plug.configs 的字段规范与机器规则：平台配置参数。", impl: plug.configs }
     plug.env: { id: meta.plug.env, desc: "plug.env 的字段规范与机器规则：环境与部署配置。", impl: plug.env }
     plug.errors: { id: meta.plug.errors, desc: "plug.errors 的字段规范与机器规则：错误码。", impl: plug.errors }
@@ -174,9 +180,8 @@ entries:
     topics: { id: view.topics, desc: "全局 topic 注册", meta: meta.view.topics, test: [ "scripts/cmd/internal/check/topics_test.go" ] }
     widgets: { id: view.widgets, desc: "页面 widget 使用注册", meta: meta.view.widgets, gen: [ "make gen-widget-usage" ], test: [ "scripts/cmd/internal/check/widget_usage_test.go" ] }
   plug:
-    $desc: "平台横切契约：注册表、环境/配置、错误/文案、HTTP 约定、权限/访问、日志、架构与版本。"
+    $desc: "平台横切契约：注册表、环境/配置、错误/文案、HTTP 约定、权限/访问、日志与版本。"
     access: { id: plug.access, desc: "入口访问策略：协议入口限流与审计事件记录", meta: meta.plug.access, test: [ "scripts/cmd/internal/check/access_test.go" ] }
-    architecture: { id: plug.architecture, desc: "架构约束：只负责 apps 目录（规则优先目录树、apps 内映射与目录级单向依赖）", meta: meta.plug.architecture, test: [ "scripts/cmd/internal/check/architecture_contract_test.go" ] }
     configs: { id: plug.configs, desc: "平台配置参数注册表（backend / frontend / remote）", meta: meta.plug.configs, gen: [ "make gen-config", "make gen-env" ], test: [ "scripts/cmd/internal/check/plug_configs_test.go" ] }
     env: { id: plug.env, desc: "环境清单与部署配置", meta: meta.plug.env, test: [ "scripts/cmd/internal/check/routes_test.go" ] }
     errors:
@@ -225,3 +230,235 @@ entries:
         $desc: "测试契约占位目录：已移除（ADR 0063），不要新增文件。"
     queries:
       $desc: "测试契约占位目录：已移除（ADR 0063），不要新增文件。"
+
+apps:
+  api:
+    $props: { desc: "Go 后端 API 应用：入口、模块、平台适配、生成物与数据库产物", kind: infra, ignore: none }
+    .dockerignore: { desc: "API 镜像构建上下文（apps/api）的 Docker 忽略清单：排除 .git、本地产物与测试输出", kind: infra, ignore: none }
+    cmd:
+      $props: { desc: "后端命令入口根目录：每个可执行程序独占一个子目录，只做启动与装配", kind: infra, ignore: none }
+      adminapi:
+        $props: { desc: "adminapi 管理端 API 进程入口包：只做启动与装配，业务逻辑全部下沉到 internal", kind: infra, ignore: none }
+        main.go: { desc: "adminapi 进程入口：初始化日志、加载配置、构造应用、等待信号并优雅关闭；禁止承载业务逻辑", kind: infra, ignore: none }
+    coverage.out: { desc: "Go 覆盖率本地产物（gitignore 忽略，不参与源码校验）", kind: free, ignore: all }
+    go.mod: { desc: "Go API module 定义、Go 版本与直接依赖清单（与 plug.versions 对账）", kind: infra, ignore: none }
+    go.sum: { desc: "Go API 依赖校验和锁定（与 go.mod 同步）", kind: infra, ignore: none }
+    internal:
+      $props: { desc: "后端内部实现根目录（Go internal 语义禁止外部模块直接引用）", kind: infra, ignore: none }
+      composition:
+        $props: { desc: "应用装配层：按进程组合业务模块、平台基础设施与路由，不写业务逻辑", kind: infra, ignore: none }
+        adminapi:
+          $props: { desc: "adminapi 应用装配包：配置、日志、HTTP 服务与模块挂载", kind: infra, ignore: none }
+          app.go: { desc: "adminapi 应用装配：组装配置、日志、HTTP 服务与业务模块（只做装配，不写业务分支）", kind: infra, ignore: none }
+          app_test.go: { desc: "adminapi 应用装配测试：验证应用构造与基础路由", kind: infra, ignore: none }
+          handlers:
+            $props: { desc: "adminapi HTTP 处理器装配目录（当前仅 .gitkeep；后续放生成契约处理器接线）", kind: infra, ignore: none }
+            .gitkeep: { desc: "占位文件：保持 apps/api/internal/composition/adminapi/handlers 目录在 Git 中可见", kind: infra, ignore: none }
+      generated:
+        $props: { desc: "契约生成的 Go 产物目录（禁止手改）：config_gen.go、errors_gen.go 与 model/ 均由生成器产出", kind: contract, ignore: none, contracts: [ "plug.configs", "meta.plug.errors", "meta.plug.protocol.http.response", "meta.plug.i18n", "meta.data.entities", "meta.data.enums", "meta.data.tables", "data.storage" ], gen: [ "make gen-config", "make gen-errors", "make gen-model" ], test: [ "scripts/cmd/gen_config/main_test.go", "scripts/cmd/gen_errors/main_test.go", "scripts/cmd/gen_model/main_test.go" ] }
+        .gitkeep: { desc: "占位文件：保持 apps/api/internal/generated 目录在 Git 中可见", kind: infra, ignore: none }
+        config_gen.go: { desc: "由 make gen-config 从 plug.configs 生成的后端配置默认值与边界（禁止手改）", kind: contract, ignore: none, contracts: [ "plug.configs" ], gen: [ "make gen-config" ], test: [ "scripts/cmd/gen_config/main_test.go" ] }
+        errors_gen.go: { desc: "由 make gen-errors 生成的 Go 错误码与 HTTP 映射目录（禁止手改）", kind: contract, ignore: none, contracts: [ "meta.plug.errors", "meta.plug.protocol.http.response", "meta.plug.i18n" ], gen: [ "make gen-errors" ], test: [ "scripts/cmd/gen_errors/main_test.go" ] }
+        model:
+          $props: { desc: "契约生成的 Go 读模型目录：model_gen.go 由 make gen-model 产出，禁止手改", kind: contract, ignore: none, contracts: [ "meta.data.entities", "meta.data.enums", "meta.data.tables", "data.storage" ], gen: [ "make gen-model" ], test: [ "scripts/cmd/gen_model/main_test.go" ] }
+          model_gen.go: { desc: "由 make gen-model 生成的 Go 实体与枚举读模型（禁止手改）", kind: contract, ignore: none, contracts: [ "meta.data.entities", "meta.data.enums", "meta.data.tables", "data.storage" ], gen: [ "make gen-model" ], test: [ "scripts/cmd/gen_model/main_test.go" ] }
+      modules:
+        $props: { desc: "业务模块根目录：每个注册模块一个同名子目录，模块实现文件逐项登记", kind: infra, ignore: none }
+        .gitkeep: { desc: "占位文件：保持 apps/api/internal/modules 目录在 Git 中可见", kind: infra, ignore: none }
+        account:
+          $props: { desc: "账号业务模块实现：账号查询/删除、通知与认证绑定状态编排", kind: infra, ignore: none }
+          account.go: { desc: "账号服务最小实现：按 biz.services.account 暴露 Get 等能力", kind: infra, ignore: none }
+          account_test.go: { desc: "账号服务单元测试", kind: infra, ignore: none }
+          notifier.go: { desc: "账号通知适配：短信/邮件通知发送实现", kind: infra, ignore: none }
+          notifier_test.go: { desc: "账号通知适配测试", kind: infra, ignore: none }
+          postgres.go: { desc: "账号 PostgreSQL 仓储最小实现（当前覆盖读/删）", kind: infra, ignore: none }
+          verification_purpose.go: { desc: "认证验证用途规则实现：按绑定状态限制验证用途", kind: infra, ignore: none }
+          verification_purpose_test.go: { desc: "认证验证用途规则测试", kind: infra, ignore: none }
+        common:
+          $props: { desc: "通用业务模块占位目录（当前仅 .gitkeep）", kind: infra, ignore: none }
+          .gitkeep: { desc: "占位文件：保持 apps/api/internal/modules/common 目录在 Git 中可见", kind: infra, ignore: none }
+        notice:
+          $props: { desc: "通知业务模块占位目录（当前仅 .gitkeep）", kind: infra, ignore: none }
+          .gitkeep: { desc: "占位文件：保持 apps/api/internal/modules/notice 目录在 Git 中可见", kind: infra, ignore: none }
+        stats:
+          $props: { desc: "统计业务模块占位目录（当前仅 .gitkeep）", kind: infra, ignore: none }
+          .gitkeep: { desc: "占位文件：保持 apps/api/internal/modules/stats 目录在 Git 中可见", kind: infra, ignore: none }
+        system:
+          $props: { desc: "系统业务模块占位目录（当前仅 .gitkeep）", kind: infra, ignore: none }
+          .gitkeep: { desc: "占位文件：保持 apps/api/internal/modules/system 目录在 Git 中可见", kind: infra, ignore: none }
+      plug:
+        $props: { desc: "平台适配层：配置、HTTP 服务器装配、可观测性与追踪", kind: infra, ignore: none }
+        config:
+          $props: { desc: "平台配置加载与校验（消费生成的 internal/generated/config_gen.go）", kind: infra, ignore: none }
+          config.go: { desc: "平台配置加载与校验：读取环境变量并消费生成配置默认值", kind: infra, ignore: none }
+          config_test.go: { desc: "平台配置加载与校验测试", kind: infra, ignore: none }
+        httpserver:
+          $props: { desc: "HTTP 服务器装配、problem 响应与请求管线适配", kind: infra, ignore: none }
+          problem.go: { desc: "契约统一错误信封定义", kind: infra, ignore: none }
+          problem_test.go: { desc: "契约统一错误信封测试", kind: infra, ignore: none }
+          problem_usage_test.go: { desc: "错误信封使用约束测试", kind: infra, ignore: none }
+          problem_writer.go: { desc: "HTTP 错误响应写回：错误码映射、日志与统一信封", kind: infra, ignore: none }
+          problem_writer_test.go: { desc: "HTTP 错误响应写回测试", kind: infra, ignore: none }
+          server.go: { desc: "HTTP 服务地基：chi 路由、中间件、错误信封与生命周期", kind: infra, ignore: none }
+          server_test.go: { desc: "HTTP 服务地基测试", kind: infra, ignore: none }
+        observability:
+          $props: { desc: "平台可观测性适配包占位目录（当前仅 .gitkeep，后续接日志/追踪/指标适配）", kind: infra, ignore: none }
+          .gitkeep: { desc: "占位文件：保持 apps/api/internal/plug/observability 目录在 Git 中可见", kind: infra, ignore: none }
+        trace:
+          $props: { desc: "W3C traceparent 追踪上下文与请求关联工具", kind: infra, ignore: none }
+          trace.go: { desc: "trace id 上下文传递", kind: infra, ignore: none }
+          trace_test.go: { desc: "trace id 上下文传递测试", kind: infra, ignore: none }
+    migrations:
+      $props: { desc: "数据库迁移产物目录：0001_baseline.sql 由 make gen-db 生成，禁止手改", kind: contract, ignore: none, contracts: [ "meta.data.tables", "data.storage" ], gen: [ "make gen-db" ], test: [ "scripts/cmd/gen_db/main_test.go" ] }
+      .gitkeep: { desc: "占位文件：保持 apps/api/migrations 目录在 Git 中可见", kind: infra, ignore: none }
+      0001_baseline.sql: { desc: "由 make gen-db 生成的 PostgreSQL 初始迁移基线（禁止手改）", kind: contract, ignore: none, contracts: [ "meta.data.tables", "data.storage" ], gen: [ "make gen-db" ], test: [ "scripts/cmd/gen_db/main_test.go" ] }
+    queries:
+      $props: { desc: "SQL 查询文件目录（sqlc 输入）；文件逐项登记，不预设命名规则", kind: infra, ignore: none }
+      .gitkeep: { desc: "占位文件：保持 apps/api/queries 目录在 Git 中可见", kind: infra, ignore: none }
+    schema.sql: { desc: "由 make gen-db 生成：当前契约的 PostgreSQL 目标态 DDL（sqlc 输入，禁止手改；与迁移基线同源）", kind: contract, ignore: none, contracts: [ "meta.data.tables", "data.storage" ], gen: [ "make gen-db" ], test: [ "scripts/cmd/gen_db/main_test.go" ] }
+  build:
+    $props: { desc: "仓库生成物根目录（gitignored）：承载契约投影物（env.example 等）与本地构建缓存，不参与源码与契约校验", kind: free, ignore: all }
+  web:
+    $props: { desc: "前端 Web 工作区根目录（pnpm workspace）：管理端应用与共享包", kind: infra, ignore: none }
+    .dockerignore: { desc: "Web 镜像构建上下文（apps/web）的 Docker 忽略清单：排除仓库元数据、node_modules、构建与测试产物", kind: infra, ignore: none }
+    .nvmrc: { desc: "Web 工作区 Node 版本声明（26，与 plug.versions toolchains.node 对账）", kind: infra, ignore: none }
+    admin:
+      $props: { desc: "管理端 Vue 应用根目录：Vite 构建入口、源码、生成物与 E2E", kind: infra, ignore: none }
+      dist:
+        $props: { desc: "管理端 Vite 构建产物（gitignore 忽略）", kind: free, ignore: all }
+      e2e:
+        $props: { desc: "管理端 Playwright E2E 测试目录：用例与 UI 验收承载页逐项登记", kind: infra, ignore: none }
+        a11y.spec.ts: { desc: "管理端可访问性 Playwright 验收用例", kind: infra, ignore: none }
+        ui.html: { desc: "E2E UI 验收承载页（加载通用 ui-kit 组件与交互）", kind: infra, ignore: none }
+        ui.spec.ts: { desc: "管理端 UI 交互 Playwright 验收用例", kind: infra, ignore: none }
+      index.html: { desc: "管理端 Vite HTML 入口：挂载 #app 并加载 src/main.ts", kind: infra, ignore: none }
+      node_modules:
+        $props: { desc: "管理端依赖目录（gitignore 忽略）", kind: free, ignore: all }
+      package.json: { desc: "管理端应用包配置：Vite/Playwright/Vue 脚本与依赖声明（与 plug.versions 对账）", kind: infra, ignore: none }
+      playwright.config.ts: { desc: "Playwright 配置：测试目录 ./e2e、本地 5173 服务复用与浏览器通道", kind: infra, ignore: none }
+      src:
+        $props: { desc: "管理端源码根目录：入口文件、功能目录、生成物与共享层；根级文件与直接子目录均为结构性条目，显式声明", kind: infra, ignore: none }
+        App.vue: { desc: "管理端根组件：展示 ui-kit 组件与交互的通用工作台", kind: infra, ignore: none }
+        app:
+          $props: { desc: "应用级扩展目录：layouts/providers/router 子目录及文件逐项登记", kind: infra, ignore: none }
+          layouts:
+            $props: { desc: "管理端布局组件目录（当前仅 .gitkeep）", kind: infra, ignore: none }
+            .gitkeep: { desc: "占位文件：保持 apps/web/admin/src/app/layouts 目录在 Git 中可见", kind: infra, ignore: none }
+          providers:
+            $props: { desc: "管理端应用级 Provider 目录（当前仅 .gitkeep）", kind: infra, ignore: none }
+            .gitkeep: { desc: "占位文件：保持 apps/web/admin/src/app/providers 目录在 Git 中可见", kind: infra, ignore: none }
+          router:
+            $props: { desc: "管理端应用级路由目录（当前仅 .gitkeep）", kind: infra, ignore: none }
+            .gitkeep: { desc: "占位文件：保持 apps/web/admin/src/app/router 目录在 Git 中可见", kind: infra, ignore: none }
+        generated:
+          $props: { desc: "契约生成的错误目录（禁止手改）：由 make gen-errors 生成", kind: contract, ignore: none, contracts: [ "meta.plug.errors", "meta.plug.protocol.http.response", "meta.plug.i18n" ], gen: [ "make gen-errors" ], test: [ "scripts/cmd/gen_errors/main_test.go" ] }
+          errors.ts: { desc: "由 make gen-errors 生成：错误码、i18n 与 HTTP 码表派生前端错误目录", kind: contract, ignore: none, contracts: [ "meta.plug.errors", "meta.plug.protocol.http.response", "meta.plug.i18n" ], gen: [ "make gen-errors" ], test: [ "scripts/cmd/gen_errors/main_test.go" ] }
+        main.ts: { desc: "管理端应用入口：创建 Vue 应用、挂载路由壳并加载全局样式", kind: infra, ignore: none }
+        pages:
+          $props: { desc: "管理端手写页面组件目录：页面组件与占位文件逐项登记", kind: infra, ignore: none }
+          .gitkeep: { desc: "占位文件：保持 apps/web/admin/src/pages 目录在 Git 中可见", kind: infra, ignore: none }
+        shared:
+          $props: { desc: "管理端共享错误模型与目录：TS 模块、测试与子域逐项登记", kind: infra, ignore: none }
+          api:
+            $props: { desc: "共享 API 适配目录（当前仅 .gitkeep）", kind: infra, ignore: none }
+            .gitkeep: { desc: "占位文件：保持 apps/web/admin/src/shared/api 目录在 Git 中可见", kind: infra, ignore: none }
+          frontend-error.test.mjs: { desc: "前端错误模型单元测试（node:test）：验证 frontendError 消费生成错误目录", kind: infra, ignore: none }
+          frontend-error.ts: { desc: "前端错误模型适配：消费生成错误目录并构造可展示错误", kind: infra, ignore: none }
+          lib:
+            $props: { desc: "共享工具库目录（当前仅 .gitkeep）", kind: infra, ignore: none }
+            .gitkeep: { desc: "占位文件：保持 apps/web/admin/src/shared/lib 目录在 Git 中可见", kind: infra, ignore: none }
+          locales:
+            $props: { desc: "前端 i18n 文案投影（JSON，按 locale 分文件；逐项登记）", kind: infra, ignore: none }
+            en.json: { desc: "管理端英文文案投影", kind: infra, ignore: none }
+            zh-CN.json: { desc: "管理端简体中文文案投影", kind: infra, ignore: none }
+          ui:
+            $props: { desc: "共享 UI 组件目录（当前仅 .gitkeep）", kind: infra, ignore: none }
+            .gitkeep: { desc: "占位文件：保持 apps/web/admin/src/shared/ui 目录在 Git 中可见", kind: infra, ignore: none }
+        style.css: { desc: "管理端全局样式入口：引入 Tailwind 与 design-system 主题变量", kind: infra, ignore: none }
+        view:
+          $props: { desc: "管理端功能模块目录：功能子目录与文件逐项登记", kind: infra, ignore: none }
+          .gitkeep: { desc: "占位文件：保持 apps/web/admin/src/view 目录在 Git 中可见", kind: infra, ignore: none }
+      test-results:
+        $props: { desc: "Playwright 验收测试结果（gitignore 忽略）", kind: free, ignore: all }
+      tsconfig.json: { desc: "管理端 TypeScript 配置：继承 @webseed/tsconfig，包含 src、e2e 与 Vite/Playwright 配置", kind: infra, ignore: none }
+      vite.config.ts: { desc: "管理端 Vite 配置：Vue/Tailwind 插件、5173 端口、/v1 代理与构建分包", kind: infra, ignore: none }
+    node_modules:
+      $props: { desc: "前端 workspace 依赖目录（gitignore 忽略）", kind: free, ignore: all }
+    package.json: { desc: "前端 pnpm workspace 根包配置：Node 引擎、脚本与共享开发依赖", kind: infra, ignore: none }
+    packages:
+      $props: { desc: "前端 workspace 包根目录：ui-kit、api-client、design-system、eslint-config、tsconfig；包目录全部显式声明", kind: infra, ignore: none }
+      api-client:
+        $props: { desc: "前端契约模型与错误类型 workspace 包（@webseed/api-client）", kind: infra, ignore: none }
+        package.json: { desc: "API 客户端包配置：导出入口、单元测试与 typecheck 脚本", kind: infra, ignore: none }
+        src:
+          $props: { desc: "API client 源码与模型生成物：TS 模块、测试与生成物目录逐项登记", kind: infra, ignore: none }
+          error.test.mjs: { desc: "API 错误类型单元测试（node:test）：覆盖错误字段与默认消息", kind: infra, ignore: none }
+          error.ts: { desc: "API 客户端错误类型与解析逻辑", kind: infra, ignore: none }
+          generated:
+            $props: { desc: "契约生成的 API 模型（禁止手改）", kind: contract, ignore: none, contracts: [ "meta.data.entities", "meta.data.enums", "meta.data.tables", "data.storage" ], gen: [ "make gen-model" ], test: [ "scripts/cmd/gen_model/main_test.go" ] }
+            model.ts: { desc: "由 make gen-model 生成：实体与枚举契约派生前端 TS 读模型", kind: contract, ignore: none, contracts: [ "meta.data.entities", "meta.data.enums", "meta.data.tables", "data.storage" ], gen: [ "make gen-model" ], test: [ "scripts/cmd/gen_model/main_test.go" ] }
+          index.ts: { desc: "API client 包公开入口：导出生成的模型类型与 ApiError", kind: infra, ignore: none }
+        tsconfig.json: { desc: "API 客户端 TypeScript 配置（strict、bundler 解析）", kind: infra, ignore: none }
+      design-system:
+        $props: { desc: "设计系统投影包（@webseed/design-system）：theme.css 与 design-system.json 由 make gen-styles 生成，禁止手改", kind: contract, ignore: none, contracts: [ "meta.styles", "meta.widgets" ], gen: [ "make gen-styles" ], test: [ "scripts/cmd/gen_styles/main_test.go" ] }
+        design-system.json: { desc: "由 make gen-styles 生成：样式契约派生的设计系统 token 与组件配方清单", kind: contract, ignore: none, contracts: [ "meta.styles", "meta.widgets" ], gen: [ "make gen-styles" ], test: [ "scripts/cmd/gen_styles/main_test.go" ] }
+        package.json: { desc: "设计系统包配置：导出 theme.css 与 design-system.json 投影", kind: infra, ignore: none }
+        theme.css: { desc: "由 make gen-styles 生成：样式契约派生主题 CSS（primitives/semantics/brand 变量）", kind: contract, ignore: none, contracts: [ "meta.styles", "meta.widgets" ], gen: [ "make gen-styles" ], test: [ "scripts/cmd/gen_styles/main_test.go" ] }
+      eslint-config:
+        $props: { desc: "前端共享 ESLint 配置 workspace 包（@webseed/eslint-config）", kind: infra, ignore: none }
+        index.js: { desc: "共享 ESLint flat config 入口：管理端与 UI Kit 复用同一规则集", kind: infra, ignore: none }
+        package.json: { desc: "ESLint 配置包清单", kind: infra, ignore: none }
+      tsconfig:
+        $props: { desc: "前端共享 TypeScript 配置 workspace 包（@webseed/tsconfig）", kind: infra, ignore: none }
+        base.json: { desc: "共享 TypeScript 基础配置：strict 与 bundler 解析基线", kind: infra, ignore: none }
+        package.json: { desc: "共享 TypeScript 配置包清单", kind: infra, ignore: none }
+      ui-kit:
+        $props: { desc: "前端共享 UI Kit workspace 包（@webseed/ui-kit）：组件、样式与生成物", kind: infra, ignore: none }
+        README.md: { desc: "UI Kit 组件清单与使用约定说明", kind: infra, ignore: none }
+        components.json: { desc: "shadcn-vue 风格配置：组件别名、样式变量与图标库", kind: infra, ignore: none }
+        node_modules:
+          $props: { desc: "UI Kit 包依赖目录（gitignore 忽略）", kind: free, ignore: all }
+        package.json: { desc: "UI Kit 包配置：公开导出、组件依赖与单元测试脚本", kind: infra, ignore: none }
+        src:
+          $props: { desc: "UI Kit 组件源码、类型、工具与生成物入口：组件、模块与生成物逐项登记", kind: infra, ignore: none }
+          Avatar.vue: { desc: "UI Kit 头像组件", kind: infra, ignore: none }
+          Badge.vue: { desc: "UI Kit 徽标组件", kind: infra, ignore: none }
+          Breadcrumb.vue: { desc: "UI Kit 面包屑组件", kind: infra, ignore: none }
+          Button.vue: { desc: "UI Kit 按钮组件（消费生成 widget 变体与样式配方）", kind: infra, ignore: none }
+          Chart.vue: { desc: "UI Kit 图表组件", kind: infra, ignore: none }
+          CommandPalette.vue: { desc: "UI Kit 命令面板组件", kind: infra, ignore: none }
+          DataGrid.vue: { desc: "UI Kit 数据表格组件（复用 TableCore）", kind: infra, ignore: none }
+          DatePicker.vue: { desc: "UI Kit 日期选择器组件", kind: infra, ignore: none }
+          Dialog.vue: { desc: "UI Kit 对话框组件", kind: infra, ignore: none }
+          Drawer.vue: { desc: "UI Kit 抽屉组件", kind: infra, ignore: none }
+          DropdownMenu.vue: { desc: "UI Kit 下拉菜单组件", kind: infra, ignore: none }
+          Popover.vue: { desc: "UI Kit 气泡浮层组件", kind: infra, ignore: none }
+          Progress.vue: { desc: "UI Kit 进度条组件", kind: infra, ignore: none }
+          Select.vue: { desc: "UI Kit 选择器组件", kind: infra, ignore: none }
+          Spinner.vue: { desc: "UI Kit 加载指示器组件", kind: infra, ignore: none }
+          Switch.vue: { desc: "UI Kit 开关组件", kind: infra, ignore: none }
+          Table.vue: { desc: "UI Kit 表格组件", kind: infra, ignore: none }
+          TableCore.vue: { desc: "UI Kit 表格内核组件", kind: infra, ignore: none }
+          Tabs.vue: { desc: "UI Kit 标签页组件", kind: infra, ignore: none }
+          Toast.vue: { desc: "UI Kit 轻提示组件", kind: infra, ignore: none }
+          Tooltip.vue: { desc: "UI Kit 工具提示组件", kind: infra, ignore: none }
+          chart-slices.test.mjs: { desc: "图表分片单元测试（node:test）：覆盖 chart-slices 纯计算逻辑", kind: infra, ignore: none }
+          chart-slices.ts: { desc: "图表分片纯计算逻辑", kind: infra, ignore: none }
+          cn.ts: { desc: "UI Kit 样式类名合并工具", kind: infra, ignore: none }
+          generated:
+            $props: { desc: "widget 结构生成的 UI Kit 组件与渲染器（禁止手改）", kind: contract, ignore: none, contracts: [ "meta.widgets" ], gen: [ "make gen-widgets" ], test: [ "scripts/cmd/gen_widgets/main_test.go" ] }
+            button.ts: { desc: "由 make gen-widgets 生成：Button widget 变体组件与样式映射", kind: contract, ignore: none, contracts: [ "meta.widgets" ], gen: [ "make gen-widgets" ], test: [ "scripts/cmd/gen_widgets/main_test.go" ] }
+            flex.ts: { desc: "由 make gen-widgets 生成：Flex 布局 widget 组件", kind: contract, ignore: none, contracts: [ "meta.widgets" ], gen: [ "make gen-widgets" ], test: [ "scripts/cmd/gen_widgets/main_test.go" ] }
+            panels.ts: { desc: "由 make gen-widgets 生成：Drawer/Panel 等面板 widget 组件", kind: contract, ignore: none, contracts: [ "meta.widgets" ], gen: [ "make gen-widgets" ], test: [ "scripts/cmd/gen_widgets/main_test.go" ] }
+            renderers.ts: { desc: "由 make gen-widgets 生成：widget 注册表与渲染器映射", kind: contract, ignore: none, contracts: [ "meta.widgets" ], gen: [ "make gen-widgets" ], test: [ "scripts/cmd/gen_widgets/main_test.go" ] }
+            table.ts: { desc: "由 make gen-widgets 生成：Table/DataGrid widget 组件", kind: contract, ignore: none, contracts: [ "meta.widgets" ], gen: [ "make gen-widgets" ], test: [ "scripts/cmd/gen_widgets/main_test.go" ] }
+          index.ts: { desc: "UI Kit 公开导出入口：导出全部组件、生成变体与渲染器（组件清单据此推导）", kind: infra, ignore: none }
+          lib:
+            $props: { desc: "UI Kit 内部工具目录（cn 等样式合并工具）：utils.ts", kind: infra, ignore: none }
+            utils.ts: { desc: "UI Kit 通用工具函数", kind: infra, ignore: none }
+          toast.ts: { desc: "UI Kit 轻提示状态管理", kind: infra, ignore: none }
+          types.ts: { desc: "UI Kit 通用类型定义", kind: infra, ignore: none }
+        styles.css: { desc: "UI Kit 样式入口：引入设计系统变量与组件基础样式", kind: infra, ignore: none }
+        tsconfig.json: { desc: "UI Kit TypeScript 配置：strict、bundler 解析与源码包含范围", kind: infra, ignore: none }
+    pnpm-lock.yaml: { desc: "前端 pnpm 精确依赖锁定（与 apps/web/package.json 及各 workspace 包一致）", kind: infra, ignore: none }
+    pnpm-workspace.yaml: { desc: "前端 pnpm workspace 包范围：admin 与 packages/*", kind: infra, ignore: none }

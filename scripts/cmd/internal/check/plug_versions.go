@@ -18,23 +18,23 @@ import (
 	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
 
-type archWebPackage struct {
+type webPackage struct {
 	Name           string
 	PackageManager string
 	EnginesNode    string
 	Deps           map[string]string
 }
 
-func parseWebPackage(file string) (archWebPackage, error) {
+func parseWebPackage(file string) (webPackage, error) {
 	raw, err := os.ReadFile(file)
 	if err != nil {
-		return archWebPackage{}, err
+		return webPackage{}, err
 	}
 	var doc map[string]any
 	if err := json.Unmarshal(raw, &doc); err != nil {
-		return archWebPackage{}, err
+		return webPackage{}, err
 	}
-	pkg := archWebPackage{Deps: map[string]string{}}
+	pkg := webPackage{Deps: map[string]string{}}
 	if s, ok := doc["name"].(string); ok {
 		pkg.Name = s
 	}
@@ -181,7 +181,7 @@ func (c *Checker) checkVersions() {
 	rel := relPath(c.root, versionsPath)
 	allPaths := repoManifestFiles(c.root)
 	goMods := c.collectGoMods(allPaths)
-	webPkgs := map[string]archWebPackage{}
+	webPkgs := map[string]webPackage{}
 	for _, p := range allPaths {
 		if path.Base(p) != "package.json" {
 			continue
@@ -203,7 +203,7 @@ func (c *Checker) checkVersions() {
 	c.checkVersionsLibraries(rel, doc, goMods, webPkgs)
 }
 
-func (c *Checker) checkVersionsToolchains(rel string, doc map[string]any, allPaths []string, goMods map[string]archGoMod, webPkgs map[string]archWebPackage) {
+func (c *Checker) checkVersionsToolchains(rel string, doc map[string]any, allPaths []string, goMods map[string]goModFile, webPkgs map[string]webPackage) {
 	toolchains := map[string]map[string]any{}
 	orderedToolchains := make([]string, 0)
 	for _, raw := range asList(doc["toolchains"]) {
@@ -224,7 +224,7 @@ func (c *Checker) checkVersionsToolchains(rel string, doc map[string]any, allPat
 	for _, id := range orderedToolchains {
 		item := toolchains[id]
 		version := stringValue(item["version"])
-		manifests := archStringList(item["manifests"])
+		manifests := nonEmptyStringList(item["manifests"])
 		if version == "" || len(manifests) == 0 {
 			continue
 		}
@@ -323,7 +323,7 @@ func (c *Checker) checkVersionsTools(rel string, doc map[string]any) {
 		} else if !toolVersionRe.MatchString(version) {
 			c.rulef("versions-tool", "%s: tool %s version %q must be a numeric dotted version", rel, id, version)
 		}
-		manifests := archStringList(item["manifests"])
+		manifests := nonEmptyStringList(item["manifests"])
 		if len(manifests) == 0 {
 			c.rulef("versions-tool", "%s: tool %s has no manifests", rel, id)
 		}
@@ -390,7 +390,7 @@ func (c *Checker) checkVersionsImages(rel string, doc map[string]any, allPaths [
 			if !registered[ref] {
 				if !reportedRefs[ref] {
 					reportedRefs[ref] = true
-					name, version := archSplitImageRef(ref)
+					name, version := splitImageRef(ref)
 					c.rulef("versions-image", "%s: image %s in %s is not registered in plug.versions.*.dockers; 在所属 toolchains/tools/services/third_parties 条目增加 dockers: { %s: %s }", rel, ref, p, name, version)
 				}
 				continue
@@ -422,8 +422,8 @@ func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 	engineSet := map[string]bool{}
 	cacheSet := map[string]bool{}
 	if storageErr == nil {
-		supportedEngines = archStringList(storageDoc["supported_tables"])
-		supportedCaches = archStringList(storageDoc["supported_caches"])
+		supportedEngines = nonEmptyStringList(storageDoc["supported_tables"])
+		supportedCaches = nonEmptyStringList(storageDoc["supported_caches"])
 		for _, engine := range supportedEngines {
 			engineSet[engine] = true
 		}
@@ -438,7 +438,7 @@ func (c *Checker) checkVersionsServices(rel string, doc map[string]any) {
 		svc := serviceEntry{
 			ID:        stringValue(item["id"]),
 			Version:   stringValue(item["version"]),
-			Manifests: archStringList(item["manifests"]),
+			Manifests: nonEmptyStringList(item["manifests"]),
 		}
 		if svc.ID == "" {
 			continue
@@ -523,7 +523,7 @@ func (c *Checker) checkVersionsThirdParties(rel string, doc map[string]any) {
 		p := thirdParty{
 			ID:        stringValue(item["id"]),
 			Version:   stringValue(item["version"]),
-			Manifests: archStringList(item["manifests"]),
+			Manifests: nonEmptyStringList(item["manifests"]),
 		}
 		if p.ID == "" {
 			continue
@@ -561,7 +561,7 @@ func (c *Checker) checkVersionsThirdParties(rel string, doc map[string]any) {
 	if storageErr != nil {
 		return
 	}
-	for _, engine := range archStringList(storageDoc["supported_objects"]) {
+	for _, engine := range nonEmptyStringList(storageDoc["supported_objects"]) {
 		if _, ok := byID[engine]; !ok {
 			c.rulef("versions-third-party", "%s: data object storage engine %s is not registered in plug.versions.third_parties", rel, engine)
 		}
@@ -611,7 +611,7 @@ func (c *Checker) checkVersionsSpecs(rel string, doc map[string]any) {
 	}
 }
 
-func (c *Checker) checkVersionsLibraries(rel string, doc map[string]any, goMods map[string]archGoMod, webPkgs map[string]archWebPackage) {
+func (c *Checker) checkVersionsLibraries(rel string, doc map[string]any, goMods map[string]goModFile, webPkgs map[string]webPackage) {
 	type libKey struct{ group, kind, source, version, manifest string }
 	covered := map[libKey]bool{}
 	libGroups, _ := asMap(doc["libraries"])
@@ -671,7 +671,7 @@ func (c *Checker) checkVersionsLibraries(rel string, doc map[string]any, goMods 
 			}
 			source := stringValue(item["source"])
 			version := stringValue(item["version"])
-			manifests := archStringList(item["manifests"])
+			manifests := nonEmptyStringList(item["manifests"])
 			if source == "" || version == "" {
 				continue
 			}
@@ -777,7 +777,6 @@ func (c *Checker) checkVersionsLibraries(rel string, doc map[string]any, goMods 
 }
 
 // repoManifestFiles 返回版本矩阵需要覆盖的全仓清单/部署文件。
-// plug.versions 独立于 plug.architecture 的 apps-only 源码树，不能被后者裁剪。
 func repoManifestFiles(root string) []string {
 	out := make([]string, 0)
 	skipDirs := map[string]bool{
@@ -811,8 +810,8 @@ func repoManifestFiles(root string) []string {
 	return out
 }
 
-// archSplitImageRef 把 id:tag 拆成 id 与 tag（按最后一个冒号）。
-func archSplitImageRef(ref string) (string, string) {
+// splitImageRef 把 id:tag 拆成 id 与 tag（按最后一个冒号）。
+func splitImageRef(ref string) (string, string) {
 	if i := strings.LastIndex(ref, ":"); i > 0 {
 		return ref[:i], ref[i+1:]
 	}
@@ -916,7 +915,7 @@ func VersionReport(root string) (string, []string) {
 	return b.String(), hints
 }
 
-func sortedGoModPaths(mods map[string]archGoMod) []string {
+func sortedGoModPaths(mods map[string]goModFile) []string {
 	out := make([]string, 0, len(mods))
 	for p := range mods {
 		out = append(out, p)
@@ -925,7 +924,7 @@ func sortedGoModPaths(mods map[string]archGoMod) []string {
 	return out
 }
 
-func sortedWebPaths(pkgs map[string]archWebPackage) []string {
+func sortedWebPaths(pkgs map[string]webPackage) []string {
 	out := make([]string, 0, len(pkgs))
 	for p := range pkgs {
 		out = append(out, p)

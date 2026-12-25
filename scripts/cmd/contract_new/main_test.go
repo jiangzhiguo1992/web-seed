@@ -25,9 +25,9 @@ func addIndexLeaf(t *testing.T, root, dotted string, leaf map[string]any) {
 	if err := yaml.Unmarshal(b, &doc); err != nil {
 		t.Fatal(err)
 	}
-	entries, ok := doc["entries"].(map[string]any)
+	entries, ok := doc["contracts"].(map[string]any)
 	if !ok {
-		t.Fatal("index entries is not a mapping")
+		t.Fatal("index contracts is not a mapping")
 	}
 	parts := strings.Split(dotted, ".")
 	node := entries

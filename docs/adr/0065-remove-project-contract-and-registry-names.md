@@ -2,7 +2,7 @@
 
 - 状态：Accepted（2026-12-24 已实施）
 - 日期：2026-12-24
-- 关联：`contracts/project.yaml`、`contracts/_meta/project.yaml`、`contracts/_meta/plug.registry.yaml`、`contracts/plug/registry.yaml`、`contracts/index.yaml`、`contracts/plug/architecture.yaml`、`scripts/cmd/derive/**`、`scripts/cmd/internal/openapibuild/**`、`scripts/cmd/gen_openapi/**`、`scripts/cmd/gen_openapi_types/**`、`scripts/cmd/internal/spec/{validate,versions}.go`、`scripts/cmd/internal/yamlcmp/**`、`scripts/cmd/gen_api_client/**`、`apps/web/packages/api-client/src/generated/openapi.ts`、`apps/web/packages/api-client/src/generated/operations.ts`
+- 关联：`contracts/project.yaml`、`contracts/_meta/project.yaml`、`contracts/_meta/plug.registry.yaml`、`contracts/plug/registry.yaml`、`contracts/index.yaml`、`scripts/cmd/derive/**`、`scripts/cmd/internal/openapibuild/**`、`scripts/cmd/gen_openapi/**`、`scripts/cmd/gen_openapi_types/**`、`scripts/cmd/internal/spec/{validate,versions}.go`、`scripts/cmd/internal/yamlcmp/**`、`scripts/cmd/gen_api_client/**`、`apps/web/packages/api-client/src/generated/openapi.ts`、`apps/web/packages/api-client/src/generated/operations.ts`
 - 原则：不做旧版本兼容，不保留 project 契约、derive 命令或 app 级配置的替代读取分支。
 
 ## 决策

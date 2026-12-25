@@ -13,7 +13,7 @@
 | 跨类型的稳定事实、选型或设计原则 | [`contracts/README.md`](../../contracts/README.md) |
 | 背景、取舍和历史 | `docs/adr/` |
 
-`_meta.do_not` 不承载“怎么跑命令”的通用流程；只保留与该类型语义绑定的流程性边界（如路由地址不静默替换、架构例外显式登记）。通用迁移、版本升级步骤与错误码/权限点兼容红线已归 [`contract-change` playbook](../playbooks/contract-change.md) 与 [`architecture` guide](architecture.md)。
+`_meta.do_not` 不承载“怎么跑命令”的通用流程；只保留与该类型语义绑定的流程性边界（如路由地址不静默替换）。通用迁移、版本升级步骤与错误码/权限点兼容红线已归 [`contract-change` playbook](../playbooks/contract-change.md) 与 [`architecture` guide](architecture.md)。
 
 ## 分类
 
@@ -22,7 +22,7 @@
 | 前缀 | 回答的问题 | 例子 |
 |---|---|---|
 | `[设计]` | 这个类型的模型、选型、拆分或命名边界是什么？ | 枚举只收跨端共享值域；生命周期不建模 UI 状态 |
-| `[流程]` | 这个类型的标识、地址或状态变更时要守什么顺序/稳定性边界？ | 路由地址变更保留旧路径的 redirect；架构例外在 tree 显式声明 |
+| `[流程]` | 这个类型的标识、地址或状态变更时要守什么顺序/稳定性边界？ | 路由地址变更保留旧路径的 redirect；布局调整先同步索引 |
 | `[安全]` | 这个类型涉及哪些凭据、隐私、权限或泄露边界？ | PII 输出前脱敏；响应不暴露内部堆栈/SQL |
 
 实例文件（`contracts/**` 中非 `_meta` 的 YAML）的 `do_not` 不加分类前缀。
@@ -38,7 +38,7 @@
 - [ ] 不是跨类型原则；若是，写入总 README。
 - [ ] 分类选择符合上表，并写成 `[设计] ` / `[流程] ` / `[安全] ` 前缀格式。
 - [ ] 已用 `rg` 检查同文件、其他 `_meta`、实例 `do_not` 与 README 是否有同句或近义句；运行 `make audit-do-not` 并复核提示。
-- [ ] 若给出例外路径，例外必须是显式可审查的入口（如架构 tree 节点），不是口头放行。
+- [ ] 若给出例外路径，例外必须是显式可审查的入口（如 apps 条目或契约字段），不是口头放行。
 
 ### 修改字段、`rules`、checker 或 playbook 后
 
@@ -74,5 +74,4 @@
 | 条目 | 结论 | 理由 |
 |---|---|---|
 | `plug.access.do_not`：新增/修改写入口同步设计访问策略 | 保留 `[流程]` | 这是 `plug.access` 对写入口的完整性责任；`access-coverage` 只机检写入口的审计覆盖，认证/限流仍需在新增写入口时同步设计。 |
-| `plug.architecture.do_not`：特殊文件不放宽规则，tree 显式登记例外 | 保留 `[流程]` | 例外只能通过 architecture tree 的显式节点表达，是本类型契约可审查的一部分；已同步在 architecture guide 说明。 |
 | `view.routes.do_not`：改地址保留旧路径 redirect 或新版本 | 保留 `[流程]` | 公开地址稳定性是路由类型自身的兼容边界；redirects 字段存在但旧地址映射无法机检。 |

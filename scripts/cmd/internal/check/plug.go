@@ -17,7 +17,6 @@ var plugSingletonTypes = []string{
 	"plug.protocol.http.response",
 	"plug.protocol.http.middleware",
 	"plug.logs",
-	"plug.architecture",
 	"plug.versions",
 	"plug.access",
 	"plug.rbac",

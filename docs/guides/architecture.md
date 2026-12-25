@@ -207,9 +207,9 @@
 | `data/` | 物理表（含 `_base` 基类）、逻辑实体、查询、存储约束、冗余关系、逻辑外键、迁移规则（不感知业务） | `data/tables/*.yaml`（migrations 由此生成）+ `data/storage.yaml` |
 | `biz/` | 能力层：`services` 服务、`lifecycles` 状态机、`queues/crons` 消息与周期任务、`protocols` 协议绑定 | `biz/**` |
 | `view/` | 功能定义：路由、页面（info/ui/datas/actions）、流程（operations/rules/steps） | `view/**` |
-| `plug/` | 横切：环境、版本、错误、枚举、HTTP 约定、配置、架构、设计、观测、埋点、安全 | `plug/**` |
+| `plug/` | 横切：环境、版本、错误、枚举、HTTP 约定、配置、设计、观测、埋点、安全 | `plug/**` |
 
-`index.yaml` 是按 contracts 目录树组织的契约索引与关键关联（id、模板、生成命令、测试），`apps/build/contracts/` 是契约投影物（gitignored）。详见 [`contracts/README.md`](../../contracts/README.md)。
+`index.yaml` 是按 contracts 目录树组织的契约索引与关键关联（id、模板、生成命令、测试），并在 `apps` 中逐项登记 `apps/` 下全部目录和文件及其契约/生成关系；`apps/build/contracts/` 是契约投影物（gitignored）。详见 [`contracts/README.md`](../../contracts/README.md)。
 
 ### 2.3 生成链
 
@@ -267,7 +267,7 @@ web-seed/
 │   ├── data/                         #   tables(_base) / entities / queries / storage
 │   ├── biz/                 #   services / lifecycles / queues / crons / protocols
 │   ├── view/                     #   routes / pages / flows
-│   └── plug/                     #   环境/版本矩阵/错误/HTTP/配置/架构（architecture.yaml）
+│   └── plug/                     #   环境/版本矩阵/错误/HTTP/配置
 ├── docs/
 │   ├── index.md                      # 唯一地图（AI 入口）
 │   ├── adr/                          # 决策记录（含 Rejected alternatives）
@@ -502,8 +502,8 @@ self:     doctor（模板自身健康）
 `ecosystem` 由 manifest 文件名推导不再声明。条目标识为 `id`、用途 `description` 不超过 20 字符；不登记项目自有版本（HTTP API vN、契约 schema_version）、锁文件负责的传递依赖、尚未选定供应商的托管端点（如 OTLP）以及未在仓库声明的宿主工具。
 条目保持单行 flow mapping 展示，`description`、`source` 与 `forbidden[].reason` 使用双引号，`manifests` 列表项无引号，其余普通值无引号（仅 YAML 语法必需时保留双引号，例如 `toolchains[node].version` 的 `"26"`、`services[].version` 的 `"17"`、`third_parties[].version` 的 `"7"`、`tools[].version` 的 `"24.0"`）。
 `contract-check` 将矩阵与 `go.mod`、`apps/web/.nvmrc`、`apps/web/package.json`、Dockerfile 的 FROM、`deploys/compose.yaml`、`.github/workflows` 的 `image:` 声明、`data.storage` 的引擎集合双向对账；`third_parties` 的每个 manifest 必须存在且提到集成 id，`data.storage.supported_objects` 必须在 `third_parties` 中有同 id 登记，托管第三方集成不得同时登记进 `services`；未登记或版本漂移直接失败。`go.sum` / `pnpm-lock.yaml` 仍负责精确传递依赖锁定。
-版本矩阵属平台契约（`plug/versions.yaml`），不属于 `plug/architecture.yaml`。
-`plug.architecture` 只负责 `apps/` 目录下的约束：tree 唯一根节点是 `apps`，只显式定义地基性特殊节点，范式化文件与子目录分别由所在目录的 `file_naming`/`file_formats` 与 `dir_naming`/`dir_file_formats` 规则隐式覆盖；目录节点可在 kind 后声明 `derived`，要求该目录直属真实条目与对应契约集合一一对应（显式 children 为例外），防止缺失、多余或悬空；`.gitkeep` 不进入 tree、不参与任何校验；dependencies 与 relations 同样只允许 `apps/` 内路径（relations 支持字面文件对与 `{name}` 通配文件路径模板，目录不是合法端点，mapped 必须单行 flow 列表）。`apps/` 之外（contracts、docs、scripts 等）不属于 architecture，写入即报错；`make contract-check` 校验 tree 存在性/声明完整性、规则语法与 relations 双向级联，`make audit-architecture` 只读巡检 apps tree 与 relations 差异。
+版本矩阵属平台契约（`plug/versions.yaml`）。
+`apps/` 目录与文件清单在 `contracts/index.yaml` 的 `apps` 中逐项登记：目录用 `$props`，文件用直接属性，二者都声明 `desc`/`kind`/`ignore`/`contracts`/`gen`/`test`；`kind` 区分 `infra`（项目基建目录和文件）、`contract`（契约约束和派生的目录或文件，必须声明 `contracts` 与 `gen`）、`free`（无约束的自由目录或文件）；`ignore` 取 `none`/`git`/`ai`/`all`，`git`/`all` 条目可不存在且目录不展开子项。`make contract-check` 校验清单与真实 `apps/` 双向一致、契约 ID/生成命令/测试文件引用有效。
 
 升级提示：升级 Go/Node/pnpm、依赖、镜像、服务引擎、第三方服务集成或 Docker 工具最低版本后运行 `make versions-report`；它打印矩阵摘要（工具链/工具/镜像/服务引擎/第三方服务/契约规范/各分组依赖数），并对漂移给出 `source`/`version`/manifest 与必填字段提示（`versions-*` 规则同样出现在 `make contract-check` 输出）。`lefthook` 的 `pre-commit` 脚本按暂存路径触发 `contract-check`、`quality-check`、`lint-tools` 与文档检查；完整 `gen-check` 与构建放在 `pre-push`，全量工具测试由 CI tools job 与 `make test-tools` 执行。
 

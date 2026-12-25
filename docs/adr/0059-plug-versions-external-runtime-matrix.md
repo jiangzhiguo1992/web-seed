@@ -7,7 +7,7 @@
 - 状态：已采纳（2026-12-17 已实施；同日复核修订）
 - 日期：2026-12-17
 - 关联：`contracts/plug/versions.yaml`、`contracts/_meta/plug.versions.yaml`、`scripts/cmd/internal/check/plug_versions.go`、`scripts/cmd/internal/check/versions_test.go`、`scripts/cmd/versions_report/main.go`、`scripts/check-deploys.sh`、`scripts/cmd/internal/spec/versions.go`、`deploys/compose.yaml`
-- 修订：[ADR 0048](0048-architecture-contract-consolidation.md) 第 4 节与 [ADR 0049](0049-plug-versions-groups-and-identifiers.md) 对版本矩阵范围的结论。
+- 修订：[ADR 0049](0049-plug-versions-groups-and-identifiers.md) 对版本矩阵范围的结论。
 
 ## 背景
 

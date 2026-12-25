@@ -13,7 +13,7 @@ COMPOSE_FILE := deploys/compose.yaml
 
 .PHONY: help build build-api build-web test test-api test-tools test-race test-web test-e2e lint lint-api lint-tools lint-web-styles typecheck versions-report deploy-check deploy-build \
         gen gen-http-routes gen-http-routes-check gen-rbac gen-rbac-check gen-db gen-db-check gen-graph gen-graph-check gen-model gen-model-check gen-errors gen-errors-check gen-rule-tests gen-rule-tests-check gen-check contract-new contract-check contract-compat contract-compat-staged \
-        gen-config gen-config-check gen-env gen-rule-ids check-rule-ids gen-contract-rules check-contract-rules gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage coverage-api quality-check audit-types audit-meta-text audit-architecture audit-do-not dev api-dev web-dev compose-up compose-down doctor check-docs
+        gen-config gen-config-check gen-env gen-rule-ids check-rule-ids gen-contract-rules check-contract-rules gen-check-core gen-styles gen-styles-check gen-widgets gen-widgets-check gen-widget-usage gen-widget-usage-check gen-i18n-usage coverage-api quality-check audit-types audit-meta-text audit-do-not dev api-dev web-dev compose-up compose-down doctor check-docs
 
 help: ## 显示可用目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -188,9 +188,6 @@ audit-types: ## 审计契约 type 词汇（_types/外部引用/显式例外）
 
 audit-meta-text: ## 审计 _meta 规则文本中的字段路径与已移除词汇
 	cd scripts/cmd && go run ./audit_meta_text -root "$(CURDIR)"
-
-audit-architecture: ## 只读巡检 apps 源码 architecture tree/relations 与真实文件系统差异并输出修复提示
-	cd scripts/cmd && go run ./audit_architecture -root "$(CURDIR)"
 
 audit-do-not: ## 输出 _meta.do_not 分类统计与跨 _meta/实例/README 的近似重复提示
 	cd scripts/cmd && go run ./audit_do_not -root "$(CURDIR)"

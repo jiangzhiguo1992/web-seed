@@ -57,11 +57,6 @@ func TestPlugMetaRejectsUnknownNestedField(t *testing.T) {
 			item, _ := asMap(queries[0])
 			item["bogus"] = true
 		}},
-		{"plug.architecture", "contracts/plug/architecture.yaml", func(doc map[string]any) {
-			tree := asList(doc["tree"])
-			item, _ := asMap(tree[0])
-			item["bogus"] = true
-		}},
 		{"plug.env", "contracts/plug/env.yaml", func(doc map[string]any) {
 			envs := asList(doc["backend"])
 			item, _ := asMap(envs[0])

@@ -2,39 +2,113 @@ package check
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/yourorg/web-seed/scripts/cmd/internal/contractspec"
 )
+
+func writeIndexMetaFixture(t *testing.T, root string) {
+	t.Helper()
+	body := mustRead(t, filepath.Join(repoRoot(t), "contracts", "_meta", "index.yaml"))
+	writeFixtureFile(t, root, "contracts/_meta/index.yaml", string(body))
+}
+
+// writeIndexFixture 写入带合法 header/meta 的 index；contractsBody 必须包含 index 叶与 _meta.index 模板。
+func writeIndexFixture(t *testing.T, root, contractsBody, appsBody string) {
+	t.Helper()
+	writeIndexMetaFixture(t, root)
+	body := "id: index\n" +
+		"summary: \"索引测试\"\n" +
+		"do_not:\n  - \"索引测试\"\n" +
+		"contracts:\n" + contractsBody +
+		"apps:\n" + appsBody
+	writeFixtureFile(t, root, "contracts/index.yaml", body)
+}
+
+const indexBaseContract = `  index: { id: index, desc: "本文件", meta: meta.index }
+`
+const indexBaseMeta = `  _meta:
+    $desc: "模板"
+    index: { id: meta.index, desc: "索引模板", impl: index }
+`
+const indexBaseApps = `  placeholder: { desc: "占位", kind: infra, ignore: none }
+`
+
+func newIndexChecker(root string) *Checker {
+	return &Checker{root: root, skipCodeLayout: true}
+}
 
 func TestIndexMinimalValid(t *testing.T) {
 	root := t.TempDir()
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
-`)
-	c := &Checker{root: root}
+	writeIndexFixture(t, root, indexBaseContract+indexBaseMeta, indexBaseApps)
+	c := newIndexChecker(root)
 	c.checkIndex()
 	if len(c.errs) != 0 {
 		t.Fatalf("minimal index reported: %v", c.errs)
 	}
 }
 
+func TestIndexMetaHeaderFields(t *testing.T) {
+	c := &Checker{root: repoRoot(t)}
+	schema, err := c.loadSchemaByType("index")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"id", "summary", "do_not", "contracts", "apps"} {
+		if _, ok := contractspec.FindField(schema.Fields, name); !ok {
+			t.Fatalf("meta.index must declare top-level field %q", name)
+		}
+	}
+	for _, name := range []string{"owner_module", "schema_version", "stability"} {
+		if _, ok := contractspec.FindField(schema.Fields, name); ok {
+			t.Fatalf("meta.index must not declare top-level field %q", name)
+		}
+	}
+}
+
 func TestIndexRejectsLegacyShape(t *testing.T) {
 	root := t.TempDir()
+	writeIndexMetaFixture(t, root)
 	writeFixtureFile(t, root, "contracts/index.yaml", `schema_version: 1
 routes: []
 entries:
   - { path: index.yaml, summary: "x" }
 `)
-	c := &Checker{root: root}
+	c := newIndexChecker(root)
 	c.checkIndex()
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
 		`unknown top-level field "schema_version"`,
 		`unknown top-level field "routes"`,
-		`entries must be a non-empty mapping`,
+		`unknown top-level field "entries"`,
+		`contracts must be a non-empty mapping`,
+		`apps must be a non-empty mapping`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing legacy-shape error %q in:\n%s", want, got)
+		}
+	}
+}
+
+func TestIndexRequiresHeader(t *testing.T) {
+	root := t.TempDir()
+	writeIndexMetaFixture(t, root)
+	writeFixtureFile(t, root, "contracts/index.yaml", `contracts:
+  index: { id: index, desc: "本文件", meta: meta.index }
+  _meta:
+    $desc: "模板"
+    index: { id: meta.index, desc: "索引模板", impl: index }
+apps:
+  placeholder: { desc: "占位", kind: infra, ignore: none }
+`)
+	c := newIndexChecker(root)
+	c.checkIndex()
+	got := strings.Join(c.errs, "\n")
+	for _, want := range []string{`missing required field "id"`, `missing required field "summary"`, `missing required field "do_not"`} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing header error %q in:\n%s", want, got)
 		}
 	}
 }
@@ -43,10 +117,8 @@ func TestIndexDirectoryAndCoverage(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/data/tables/x.yaml", "id: data.tables.x\n")
 	writeFixtureFile(t, root, "contracts/.gitkeep", "")
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
-`)
-	c := &Checker{root: root}
+	writeIndexFixture(t, root, indexBaseContract+indexBaseMeta, indexBaseApps)
+	c := newIndexChecker(root)
 	c.checkIndex()
 	got := strings.Join(c.errs, "\n")
 	for _, want := range []string{
@@ -58,19 +130,23 @@ func TestIndexDirectoryAndCoverage(t *testing.T) {
 			t.Fatalf("missing coverage error %q in:\n%s", want, got)
 		}
 	}
+	if !strings.Contains(got, "[index-contracts-tree]") {
+		t.Fatalf("missing contracts rule id in:\n%s", got)
+	}
 	if strings.Contains(got, ".gitkeep") {
 		t.Fatalf("hidden placeholder must not require an index entry: %s", got)
 	}
 
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
+	writeIndexFixture(t, root, indexBaseContract+`  _meta:
+    $desc: "模板"
+    index: { id: meta.index, desc: "索引模板", impl: index }
   data:
     tables:
       x: { desc: "缺目录描述" }
-`)
-	c = &Checker{root: root}
+`, indexBaseApps)
+	c = newIndexChecker(root)
 	c.checkIndex()
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "entries.data.$desc is required") {
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "contracts.data.tables.$desc is required") {
 		t.Fatalf("missing directory description not reported: %s", got)
 	}
 }
@@ -83,22 +159,22 @@ func writeAssociatedIndexFixture(t *testing.T) string {
 	writeFixtureFile(t, root, "contracts/x/b.yaml", "id: x.b\n")
 	writeFixtureFile(t, root, "Makefile", "gen-x:\n\t@true\n")
 	writeFixtureFile(t, root, "scripts/cmd/internal/check/x_test.go", "package check\n")
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
+	writeIndexFixture(t, root, `  index: { id: index, desc: "本文件", meta: meta.index }
   _meta:
     $desc: "模板"
+    index: { id: meta.index, desc: "索引模板", impl: index }
     x: { id: meta.x, desc: "模板", impl: x }
   x:
     $desc: "契约文件"
     a: { id: x.a, desc: "A", meta: meta.x, gen: ["make gen-x"], test: ["scripts/cmd/internal/check/x_test.go"] }
     b: { id: x.b, desc: "B", meta: meta.x }
-`)
+`, indexBaseApps)
 	return root
 }
 
 func TestIndexAssociationsValid(t *testing.T) {
 	root := writeAssociatedIndexFixture(t)
-	c := &Checker{root: root}
+	c := newIndexChecker(root)
 	c.checkIndex()
 	if len(c.errs) != 0 {
 		t.Fatalf("valid index associations reported: %v", c.errs)
@@ -116,19 +192,19 @@ func TestIndexAssociationErrors(t *testing.T) {
 			name: "impl misses one leaf",
 			old:  "impl: x }",
 			new:  "impl: x.a }",
-			want: "does not cover entries.x.b",
+			want: "does not cover contracts.x.b",
 		},
 		{
 			name: "missing impl",
 			old:  `x: { id: meta.x, desc: "模板", impl: x }`,
 			new:  `x: { id: meta.x, desc: "模板" }`,
-			want: "does not cover entries.x.a",
+			want: "does not cover contracts.x.a",
 		},
 		{
 			name: "unknown impl",
 			old:  "impl: x }",
 			new:  "impl: nope }",
-			want: `impl "nope" is not an entries node`,
+			want: `impl "nope" is not a contracts node`,
 		},
 		{
 			name: "meta points to unknown template",
@@ -158,7 +234,7 @@ func TestIndexAssociationErrors(t *testing.T) {
 			name: "missing desc",
 			old:  `a: { id: x.a, desc: "A", meta: meta.x`,
 			new:  `a: { id: x.a, meta: meta.x`,
-			want: "entries.x.a desc must be a non-empty string",
+			want: "contracts.x.a desc must be a non-empty string",
 		},
 		{
 			name: "missing gen target",
@@ -197,7 +273,7 @@ func TestIndexAssociationErrors(t *testing.T) {
 				t.Fatalf("fixture anchor missing: %q", tc.old)
 			}
 			writeFixtureFile(t, root, "contracts/index.yaml", strings.Replace(text, tc.old, tc.new, 1))
-			c := &Checker{root: root}
+			c := newIndexChecker(root)
 			c.checkIndex()
 			if got := strings.Join(c.errs, "\n"); !strings.Contains(got, tc.want) {
 				t.Fatalf("missing error %q in:\n%s", tc.want, got)
@@ -209,9 +285,9 @@ func TestIndexAssociationErrors(t *testing.T) {
 func TestIndexRequiresFileTopLevelID(t *testing.T) {
 	root := writeAssociatedIndexFixture(t)
 	writeFixtureFile(t, root, "contracts/x/a.yaml", "summary: A\n")
-	c := &Checker{root: root}
+	c := newIndexChecker(root)
 	c.checkIndex()
-	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "entries.x.a file has no top-level id") {
+	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "contracts.x.a file has no top-level id") {
 		t.Fatalf("missing top-level file id not reported: %s", got)
 	}
 }
@@ -219,11 +295,9 @@ func TestIndexRequiresFileTopLevelID(t *testing.T) {
 func TestIndexHiddenEntriesRejected(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/.hidden", "x\n")
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
-  .hidden: { desc: "隐藏文件" }
-`)
-	c := &Checker{root: root}
+	writeIndexFixture(t, root, indexBaseContract+indexBaseMeta+`  .hidden: { desc: "隐藏文件" }
+`, indexBaseApps)
+	c := newIndexChecker(root)
 	c.checkIndex()
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "must not name a hidden file or directory") {
@@ -237,11 +311,9 @@ func TestIndexHiddenEntriesRejected(t *testing.T) {
 func TestIndexNonYAMLFileIsDocument(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/notes.txt", "notes\n")
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
-  notes: { desc: "说明文本" }
-`)
-	c := &Checker{root: root}
+	writeIndexFixture(t, root, indexBaseContract+indexBaseMeta+`  notes: { desc: "说明文本" }
+`, indexBaseApps)
+	c := newIndexChecker(root)
 	c.checkIndex()
 	if len(c.errs) != 0 {
 		t.Fatalf("non-YAML document leaf reported: %v", c.errs)
@@ -252,16 +324,16 @@ func TestIndexYMLFileIsTemplateContract(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/_meta/x.yaml", "id: meta.x\n")
 	writeFixtureFile(t, root, "contracts/x/a.yml", "id: x.a\n")
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
+	writeIndexFixture(t, root, `  index: { id: index, desc: "本文件", meta: meta.index }
   _meta:
     $desc: "模板"
+    index: { id: meta.index, desc: "索引模板", impl: index }
     x: { id: meta.x, desc: "模板", impl: x }
   x:
     $desc: "契约"
     a: { id: x.a, desc: "A", meta: meta.x }
-`)
-	c := &Checker{root: root}
+`, indexBaseApps)
+	c := newIndexChecker(root)
 	c.checkIndex()
 	if len(c.errs) != 0 {
 		t.Fatalf(".yml contract file was not treated as YAML: %v", c.errs)
@@ -271,13 +343,11 @@ func TestIndexYMLFileIsTemplateContract(t *testing.T) {
 func TestIndexReportsYAMLLoadError(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/x/a.yaml", "id: [\n")
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
-  x:
+	writeIndexFixture(t, root, indexBaseContract+indexBaseMeta+`  x:
     $desc: "契约"
     a: { id: x.a, desc: "A", meta: meta.x }
-`)
-	c := &Checker{root: root}
+`, indexBaseApps)
+	c := newIndexChecker(root)
 	c.checkIndex()
 	got := strings.Join(c.errs, "\n")
 	if !strings.Contains(got, "[schema.load] contracts/index.yaml: load contracts/x/a.yaml") {
@@ -288,13 +358,11 @@ func TestIndexReportsYAMLLoadError(t *testing.T) {
 func TestIndexReportsEmptyYAMLLoadError(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/x/a.yaml", "\n")
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
-  x:
+	writeIndexFixture(t, root, indexBaseContract+indexBaseMeta+`  x:
     $desc: "契约"
     a: { id: x.a, desc: "A", meta: meta.x }
-`)
-	c := &Checker{root: root}
+`, indexBaseApps)
+	c := newIndexChecker(root)
 	c.checkIndex()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "[schema.load] contracts/index.yaml: load contracts/x/a.yaml") {
 		t.Fatalf("empty YAML in index leaf not reported as load error: %s", got)
@@ -304,12 +372,10 @@ func TestIndexReportsEmptyYAMLLoadError(t *testing.T) {
 func TestIndexRejectsPathLikeKeys(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/data/tables/x.yaml", "id: data.tables.x\n")
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
-  data/tables:
+	writeIndexFixture(t, root, indexBaseContract+indexBaseMeta+`  data/tables:
     $desc: "路径式 key"
-`)
-	c := &Checker{root: root}
+`, indexBaseApps)
+	c := newIndexChecker(root)
 	c.checkIndex()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "has invalid entry key") {
 		t.Fatalf("path-like index key not rejected: %s", got)
@@ -320,11 +386,9 @@ func TestIndexMultipleFilesSameStem(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/foo.yaml", "id: foo\n")
 	writeFixtureFile(t, root, "contracts/foo.md", "foo\n")
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
-  foo: { desc: "同名文件" }
-`)
-	c := &Checker{root: root}
+	writeIndexFixture(t, root, indexBaseContract+indexBaseMeta+`  foo: { desc: "同名文件" }
+`, indexBaseApps)
+	c := newIndexChecker(root)
 	c.checkIndex()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "resolves to multiple files") {
 		t.Fatalf("multiple files with same stem not reported: %s", got)
@@ -334,13 +398,11 @@ func TestIndexMultipleFilesSameStem(t *testing.T) {
 func TestIndexRejectsDottedKeysOutsideMeta(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/data/x.y.yaml", "id: data.x.y\n")
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
-  data:
+	writeIndexFixture(t, root, indexBaseContract+indexBaseMeta+`  data:
     $desc: "数据"
     x.y: { id: data.x.y, desc: "含点 key" }
-`)
-	c := &Checker{root: root}
+`, indexBaseApps)
+	c := newIndexChecker(root)
 	c.checkIndex()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "dotted key is only allowed for _meta files") {
 		t.Fatalf("dotted contract key not reported: %s", got)
@@ -350,15 +412,14 @@ func TestIndexRejectsDottedKeysOutsideMeta(t *testing.T) {
 func TestIndexRejectsNestedMetaDirectory(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/_meta/nested/t.yaml", "id: meta.t\n")
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
-  _meta:
+	writeIndexFixture(t, root, indexBaseContract+`  _meta:
     $desc: "模板"
+    index: { id: meta.index, desc: "索引模板", impl: index }
     nested:
       $desc: "嵌套目录"
       t: { id: meta.t, desc: "模板" }
-`)
-	c := &Checker{root: root}
+`, indexBaseApps)
+	c := newIndexChecker(root)
 	c.checkIndex()
 	if got := strings.Join(c.errs, "\n"); !strings.Contains(got, "nested directory is not allowed under _meta") {
 		t.Fatalf("nested _meta directory not reported: %s", got)
@@ -369,21 +430,20 @@ func TestIndexDottedMetaKeyDisplay(t *testing.T) {
 	root := t.TempDir()
 	writeFixtureFile(t, root, "contracts/_meta/data.tables.yaml", "id: meta.data.tables\n")
 	writeFixtureFile(t, root, "contracts/data/tables/x.yaml", "id: data.tables.x\n")
-	writeFixtureFile(t, root, "contracts/index.yaml", `entries:
-  index: { desc: "本文件" }
-  _meta:
+	writeIndexFixture(t, root, indexBaseContract+`  _meta:
     $desc: "模板"
+    index: { id: meta.index, desc: "索引模板", impl: index }
     data.tables: { id: meta.data.tables, impl: data.tables }
   data:
     $desc: "数据"
     tables:
       $desc: "表"
       x: { id: data.tables.x, desc: "表", meta: meta.data.tables }
-`)
-	c := &Checker{root: root}
+`, indexBaseApps)
+	c := newIndexChecker(root)
 	c.checkIndex()
 	got := strings.Join(c.errs, "\n")
-	if !strings.Contains(got, `entries._meta["data.tables"] desc must be a non-empty string`) {
+	if !strings.Contains(got, `contracts._meta["data.tables"] desc must be a non-empty string`) {
 		t.Fatalf("dotted meta key was not quoted in diagnostic: %s", got)
 	}
 }
@@ -420,6 +480,166 @@ func TestMetaDoNotCoverage(t *testing.T) {
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing meta-do_not error %q in:\n%s", want, got)
+		}
+	}
+}
+
+func writeAppsFixture(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	writeFixtureFile(t, root, "apps/a.txt", "a\n")
+	writeFixtureFile(t, root, "apps/dir/b.go", "package dir\n")
+	writeFixtureFile(t, root, "apps/dir/node_modules/x.js", "x\n")
+	writeFixtureFile(t, root, "Makefile", "gen-x:\n\t@true\n")
+	writeFixtureFile(t, root, "scripts/cmd/internal/check/x_test.go", "package check\n")
+	writeIndexFixture(t, root, indexBaseContract+indexBaseMeta, `  a.txt: { desc: "A 文件", kind: infra, ignore: none }
+  dir:
+    $props: { desc: "契约目录", kind: contract, ignore: none, contracts: [ "index" ], gen: [ "make gen-x" ], test: [ "scripts/cmd/internal/check/x_test.go" ] }
+    b.go: { desc: "B 文件", kind: contract, ignore: none, contracts: [ "index" ], gen: [ "make gen-x" ], test: [ "scripts/cmd/internal/check/x_test.go" ] }
+    node_modules:
+      $props: { desc: "依赖目录", kind: free, ignore: all }
+`)
+	return root
+}
+
+func TestIndexAppsValid(t *testing.T) {
+	root := writeAppsFixture(t)
+	c := &Checker{root: root}
+	c.checkIndex()
+	if len(c.errs) != 0 {
+		t.Fatalf("valid apps tree reported: %v", c.errs)
+	}
+}
+
+func TestIndexAppsCoverageAndExistence(t *testing.T) {
+	root := writeAppsFixture(t)
+	writeFixtureFile(t, root, "apps/extra.txt", "extra\n")
+	c := &Checker{root: root}
+	c.checkIndex()
+	got := strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "[index-apps-tree]") || !strings.Contains(got, "missing apps entry for apps/extra.txt") {
+		t.Fatalf("missing apps coverage not reported: %s", got)
+	}
+
+	body := strings.Replace(mustReadText(t, filepath.Join(root, "contracts/index.yaml")), "apps:\n", "apps:\n  ghost.txt: { desc: \"不存在的文件\", kind: infra, ignore: none }\n", 1)
+	writeFixtureFile(t, root, "contracts/index.yaml", body)
+	c = &Checker{root: root}
+	c.checkIndex()
+	got = strings.Join(c.errs, "\n")
+	if !strings.Contains(got, "does not exist") {
+		t.Fatalf("missing declared app entry not reported: %s", got)
+	}
+}
+
+func TestIndexAppsIgnoreAllowsMissing(t *testing.T) {
+	root := writeAppsFixture(t)
+	body := strings.Replace(mustReadText(t, filepath.Join(root, "contracts/index.yaml")), "apps:\n", "apps:\n  cache: { desc: \"本地产物\", kind: free, ignore: all }\n", 1)
+	writeFixtureFile(t, root, "contracts/index.yaml", body)
+	c := &Checker{root: root}
+	c.checkIndex()
+	if len(c.errs) != 0 {
+		t.Fatalf("ignore=all missing entry must be allowed: %v", c.errs)
+	}
+}
+
+func TestIndexAppsFieldRules(t *testing.T) {
+	cases := []struct {
+		name string
+		old  string
+		new  string
+		want string
+	}{
+		{
+			name: "invalid kind",
+			old:  `a.txt: { desc: "A 文件", kind: infra, ignore: none }`,
+			new:  `a.txt: { desc: "A 文件", kind: misc, ignore: none }`,
+			want: `not in enum [infra contract free]`,
+		},
+		{
+			name: "invalid ignore",
+			old:  `a.txt: { desc: "A 文件", kind: infra, ignore: none }`,
+			new:  `a.txt: { desc: "A 文件", kind: infra, ignore: weird }`,
+			want: `not in enum [none git ai all]`,
+		},
+		{
+			name: "contract kind requires contracts and gen",
+			old:  `b.go: { desc: "B 文件", kind: contract, ignore: none, contracts: [ "index" ], gen: [ "make gen-x" ], test: [ "scripts/cmd/internal/check/x_test.go" ] }`,
+			new:  `b.go: { desc: "B 文件", kind: contract, ignore: none }`,
+			want: "kind=contract must declare contracts",
+		},
+		{
+			name: "contract ref must exist",
+			old:  `contracts: [ "index" ]`,
+			new:  `contracts: [ "missing.contract" ]`,
+			want: `"missing.contract" is not a contract or template id`,
+		},
+		{
+			name: "gen must point at Makefile target",
+			old:  `gen: [ "make gen-x" ]`,
+			new:  `gen: [ "make gen-missing" ]`,
+			want: `target "gen-missing" is not in Makefile`,
+		},
+		{
+			name: "test file must exist",
+			old:  `test: [ "scripts/cmd/internal/check/x_test.go" ]`,
+			new:  `test: [ "scripts/cmd/internal/check/missing_test.go" ]`,
+			want: "file scripts/cmd/internal/check/missing_test.go does not exist",
+		},
+		{
+			name: "wrong file type",
+			old:  `a.txt: { desc: "A 文件", kind: infra, ignore: none }`,
+			new:  `a.txt: { $props: { desc: "A 文件", kind: infra, ignore: none } }`,
+			want: "is declared as dir but is file on disk",
+		},
+		{
+			name: "invalid path key",
+			old:  `a.txt: { desc: "A 文件", kind: infra, ignore: none }`,
+			new:  `a/b: { desc: "A 文件", kind: infra, ignore: none }`,
+			want: "has invalid apps entry key",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := writeAppsFixture(t)
+			body := mustReadText(t, filepath.Join(root, "contracts/index.yaml"))
+			if !strings.Contains(body, tc.old) {
+				t.Fatalf("fixture anchor missing: %q", tc.old)
+			}
+			writeFixtureFile(t, root, "contracts/index.yaml", strings.Replace(body, tc.old, tc.new, 1))
+			c := &Checker{root: root}
+			c.checkIndex()
+			got := strings.Join(c.errs, "\n")
+			if !strings.Contains(got, tc.want) {
+				t.Fatalf("missing error %q in:\n%s", tc.want, got)
+			}
+		})
+	}
+}
+
+func mustReadText(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func TestLegacyArchitectureContractRemoved(t *testing.T) {
+	root := repoRoot(t)
+	for _, rel := range []string{
+		"contracts/plug/architecture.yaml",
+		"contracts/_meta/plug.architecture.yaml",
+		"scripts/cmd/audit_architecture",
+	} {
+		if _, err := os.Stat(filepath.Join(root, rel)); !os.IsNotExist(err) {
+			t.Fatalf("%s must be removed", rel)
+		}
+	}
+	index := mustReadText(t, filepath.Join(root, "contracts/index.yaml"))
+	for _, needle := range []string{"plug.architecture", "plug/architecture", "architecture.yaml"} {
+		if strings.Contains(index, needle) {
+			t.Fatalf("contracts/index.yaml still references %q", needle)
 		}
 	}
 }

@@ -2,7 +2,7 @@
 
 - 状态：已采纳（2026-12-18 已实施）
 - 日期：2026-12-18
-- 关联：`contracts/_meta/test.*.yaml`、`contracts/test/**`、`contracts/plug/quality.yaml`、`contracts/plug/architecture.yaml`、`scripts/cmd/gen_test`、`scripts/cmd/acceptance_http`、`scripts/cmd/internal/acceptance`、`scripts/cmd/internal/check/test.go`、`apps/web/admin/e2e/test.spec.ts`
+- 关联：`contracts/_meta/test.*.yaml`、`contracts/test/**`、`contracts/plug/quality.yaml`、`scripts/cmd/gen_test`、`scripts/cmd/acceptance_http`、`scripts/cmd/internal/acceptance`、`scripts/cmd/internal/check/test.go`、`apps/web/admin/e2e/test.spec.ts`
 
 ## 背景
 
@@ -18,7 +18,7 @@
    - 删除只被场景验收使用的 `pg` / `@types/pg` / `yaml` 前端依赖及其版本登记。
 2. **迁移 `build/` 到 `apps/build/`**：
    - `.gitignore` 只忽略 `/apps/build/`；
-   - `plug.architecture.tree` 显式登记 `apps/build` 目录并标记 `ignore: all`；
+   - `contracts/index.yaml` 的 `apps` 显式登记 `apps/build` 目录并标记 `ignore: all`；
    - `gen_openapi`、`gen_env`、`gen_openapi_types`、生成检查与相关文档全部改用 `apps/build/contracts/`，不再读取旧的仓库根 `build/`。
 3. **不再补 test 契约**：后续如恢复测试契约，按新的测试体系设计重新引入，不恢复本 ADR 之前的文件形状或脚本路径。
 

@@ -45,13 +45,13 @@ web-seed/
 │
 ├── contracts/                   [C] 契约层：唯一真相源
 │   ├── README.md                #   契约规范：原则、ID、分层、拆分、工作流
-│   ├── index.yaml               #   契约索引与关键关联（目录树 + id/模板/gen/test）
+│   ├── index.yaml               #   契约索引与关键关联（contracts 树 + apps 全量清单）
 │   ├── _meta/                   #   契约字段规范 + 类型默认值（data.tables / data.enums / _types / _widgets / _styles）
 │   ├── data/                    #   ① 数据：tables（真相源）/ entities / queries
 │   ├── biz/            #   ② 能力层：methods / flows + protocols/http
 │   ├── biz/               #   ③ 服务 / 规则 / 状态机 / 事件 / 协议
 │   ├── view/                #   ④ 功能：routes / pages / flows
-│   └── plug/                #   ⑤ 横切：环境/版本矩阵/错误/HTTP/配置/架构
+│   └── plug/                #   ⑤ 横切：环境/版本矩阵/错误/HTTP/配置
 │
 ├── docs/                        [C] 文档层（面向 AI + 人）
 │   ├── index.md                 #   唯一地图，AI 先读
@@ -224,7 +224,7 @@ make build-web        # apps/web/admin/dist
 | [`docs/index.md`](docs/index.md) | AI 进入仓库的第一站 |
 | [`docs/guides/architecture.md`](docs/guides/architecture.md) | 架构、契约体系、实施进度 |
 | [`contracts/README.md`](contracts/README.md) | 契约总说明：分组导览、总体建议与禁止事项（改契约前） |
-| [`contracts/index.yaml`](contracts/index.yaml) | 契约索引与关键关联：目录树、契约 ID、模板/生成/测试 |
+| [`contracts/index.yaml`](contracts/index.yaml) | 契约索引与关键关联：contracts 树、apps 全量清单、契约 ID、模板/生成/测试 |
 | [`docs/playbooks/contract-change.md`](docs/playbooks/contract-change.md) | 改任何契约前（**已就绪**） |
 | `docs/playbooks/` 其余 | 新增端点 / 表 / 应用 / 页面（P7） |
 | `docs/adr/` | 想改架构前（P7） |

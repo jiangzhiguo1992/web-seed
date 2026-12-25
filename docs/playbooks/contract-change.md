@@ -30,7 +30,7 @@ targets: [opencode, claude, cursor]
 grep -n "<关键词>" contracts/index.yaml
 ```
 
-或直接沿 `contracts/index.yaml` 的 `entries` 目录树查找。
+或直接沿 `contracts/index.yaml` 的 `contracts` 目录树查找；改 apps 中的目录或文件时同步查看同级 `apps` 清单。
 
 **不要凭记忆写契约 ID 或字段名**——必须打开文件确认；字段语义见 `contracts/_meta/<type>.yaml`。
 

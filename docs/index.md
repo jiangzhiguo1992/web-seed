@@ -35,7 +35,7 @@
 | 改样式 / 基础值 / 语义颜色 / 品牌配色 / 组件视觉 | `design-styles` | `_meta/_styles.yaml`、`_meta/_widgets.yaml`、`view.pages.yaml`（控件枚举） |
 | 改平台约定（错误码 / 权限 / 配置） | `contract-change` | `contracts/README.md`（plug 段）、对应文件 |
 | 改测试策略 / 质量门槛 | — | `docs/guides/testing.md`、`scripts/quality/quality.yaml` |
-| 改文件/目录树 / 目录增长 / 依赖与导入约束 | `contract-change` | `plug/architecture.yaml`、`_meta/plug.architecture.yaml` |
+| 新增 / 改名 / 删除 apps 下的目录或文件、登记契约派生关系 | `contract-change` | `contracts/index.yaml`（`apps`）、`_meta/index.yaml` |
 | 升级工具链 / 宿主工具 / 镜像 / 服务引擎 / 规范 / 依赖库版本 | `contract-change` | `plug/versions.yaml`、`_meta/plug.versions.yaml` |
 
 playbook 未覆盖的任务：**先写 playbook，再动手**。这是硬规则。

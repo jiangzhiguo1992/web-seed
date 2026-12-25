@@ -1,0 +1,51 @@
+# 契约索引：contracts 按契约目录树登记；apps 逐项登记 apps 下全部目录和文件。
+
+id: meta.index
+title: "契约索引"
+do_not:
+  - "[流程] 新增、删除或改名 contracts/ 或 apps/ 下的条目时，必须在同一次变更同步索引；不要留下未登记或悬空条目。"
+  - "[设计] 不要把源码依赖方向、import 白名单或目录增长规则写进 apps；apps 只登记目录/文件、约束类别及契约/生成/测试关联。"
+  - "[安全] 不要把 node_modules、dist、coverage.out 等本地/生成产物展开成逐文件清单；用 ignore 标注后只保留目录或文件本身。"
+
+fields:
+  - name: id
+    type: _types.basics.string
+    required: true
+    const: index
+    description: "契约 ID"
+
+  - name: summary
+    type: _types.basics.string
+    required: true
+    description: "一句话说明"
+
+  - name: do_not
+    type: _types.structures.set<_types.basics.string>
+    required: true
+    unique: true
+    description: "实例级负向约束"
+
+  - name: contracts
+    type: _types.structures.map<_types.basics.any>
+    required: true
+    min_items: 1
+    description: "contracts/ 目录树：key 为目录名或去掉扩展名的文件名（_meta 为完整 stem 且不可嵌套）；目录值含 $desc 和子节点；契约文件值含 id/desc/meta 及可选 gen/test；_meta 模板值含 id/desc 及可选 impl；非 YAML 文档叶只含 desc。具体字段、关联与覆盖规则见 rules.index-contracts-tree"
+
+  - name: apps
+    type: _types.structures.map<_types.basics.any>
+    required: true
+    min_items: 1
+    description: "apps/ 全量目录和文件树：key 为目录名或完整文件名（含扩展名），不以 .gitkeep 或隐式规则省略任何条目；目录值含 $props 和子条目，文件值是直接属性。$props/文件属性字段见 nodes.app_props；ignore=git/all 的条目可不存在且目录不展开子项。具体覆盖与关联规则见 rules.index-apps-tree"
+
+nodes:
+  app_props:
+    - { name: desc, type: _types.basics.string, required: true, min_len: 1, description: "该目录/文件的职责、边界与内容约束" }
+    - { name: kind, type: _types.basics.string, required: true, enum: [ infra, contract, free ], description: "约束类别：infra=项目基建目录和文件；contract=契约约束和派生的目录或文件；free=无约束的自由目录或文件" }
+    - { name: ignore, type: _types.basics.string, required: true, enum: [ none, git, ai, all ], description: "忽略模式：none=正常受约束；git=仅 Git 忽略的本地产物；ai=仅对 AI 隐藏但 Git 跟踪；all=Git 与 AI 都忽略；git/all 条目可不存在且目录不展开子项" }
+    - { name: contracts, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, description: "约束或派生该目录/文件的契约文件或模板 ID 集合；kind=contract 时必填；每项必须存在于 contracts 树" }
+    - { name: gen, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, description: "生成该目录/文件的 make 命令列表；kind=contract 时必填；格式与 contracts 条目的 gen 相同" }
+    - { name: test, type: _types.structures.list<_types.basics.string>, required: false, unique: true, min_items: 1, description: "验证该目录/文件的 Go _test.go 路径列表；格式与 contracts 条目的 test 相同" }
+
+rules:
+  - { id: index-contracts-tree, text: "contracts 是 contracts/ 完整目录树：所有目录与非隐藏文件必须登记且不得登记不存在或隐藏条目；目录 key 是目录名且必须有非空 $desc，文件 key 是去掉扩展名的 stem（_meta 为完整 stem 且不可有子目录），同一目录不允许两个文件同 stem；key 不含路径分隔符或首尾空白；YAML 叶子的 id 必须等于文件顶层 id 且全局唯一；契约叶子必须有 meta 指向已知 _meta 模板；模板 impl 覆盖的契约叶子集合必须与该模板 meta 反向引用完全一致；gen 必须是 Makefile 中存在的 make 命令，test 必须是存在的 Go _test.go 文件；非 YAML 文档叶只允许 desc。", implemented_by: [ index-contracts-tree ] }
+  - { id: index-apps-tree, text: "apps 是 apps/ 完整目录文件树：除 ignore=git/all 的目录子树外，真实目录与文件（含隐藏文件）必须逐项登记；目录 key 是目录名且有 $props，文件 key 是完整文件名且值直接为属性；属性严格为 desc/kind/ignore/contracts/gen/test；desc 非空；kind 只能是 infra/contract/free；ignore 只能是 none/git/ai/all；kind=contract 必须声明非空 contracts 与 gen；contracts 每项必须是 contracts 树中已登记的契约文件或模板 ID，gen/test 格式与 contracts 条目一致；ignore=git/all 的条目可以不存在，目录无需展开子项；非 ignore 条目必须存在且目录/文件类型与结构一致。", implemented_by: [ index-apps-tree ] }

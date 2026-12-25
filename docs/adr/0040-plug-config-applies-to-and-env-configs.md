@@ -2,7 +2,7 @@
 
 > 2026-12-16 修订：[ADR 0042](0042-plug-env-logs-access-records-and-full-ids.md) 从 `plug.env.configs` 删除 `account_notify_endpoint`；本文关于该字段的迁移描述仅作历史记录。
 
-> 2026-12-16 路径修订：`.env.example` 已迁至 `apps/build/contracts/env.example`（gitignored 生成投影），见 [ADR 0048](0048-architecture-contract-consolidation.md)；下文路径仅作历史记录。
+> 2026-12-16 路径修订：`.env.example` 已迁至 `apps/build/contracts/env.example`（gitignored 生成投影）；下文路径仅作历史记录。
 
 - 状态：Accepted（2026-12-15 已实施）
 - 日期：2026-12-15

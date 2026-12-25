@@ -231,6 +231,8 @@
 | data.tables | default-vs-default-sql | default-vs-default-sql | 1 | 0 |
 | data.tables | physical-primary-key | physical-primary-key | 1 | 0 |
 | data.tables | do-not-specific | do-not-specific | 1 | 0 |
+| index | index-contracts-tree | index-contracts-tree | 1 | 0 |
+| index | index-apps-tree | index-apps-tree | 1 | 0 |
 | plug.access | access-audit | access-audit | 6 | 2 |
 | plug.access | access-coverage | access-coverage | 3 | 1 |
 | plug.access | access-audit-policy | access-audit-policy | 3 | 1 |
@@ -240,14 +242,6 @@
 | plug.access | access-limit | access-limit | 0 | 1 |
 | plug.access | access-auth | access-auth | 3 | 1 |
 | plug.access | access-rate-limit-policy | access-rate-limit-policy | 2 | 1 |
-| plug.architecture | architecture-tree | architecture-tree | 9 | 0 |
-| plug.architecture | architecture-ignore | architecture-ignore | 1 | 0 |
-| plug.architecture | architecture-growth | architecture-growth | 5 | 0 |
-| plug.architecture | architecture-derived | architecture-derived | 2 | 0 |
-| plug.architecture | architecture-public | architecture-public | 3 | 0 |
-| plug.architecture | architecture-relation | architecture-relation | 2 | 0 |
-| plug.architecture | architecture-dependency | architecture-dependency | 2 | 0 |
-| plug.architecture | architecture-boundary | architecture-boundary | 3 | 0 |
 | plug.configs | config-unique | config-unique | 2 | 0 |
 | plug.configs | config-single-source | config-single-source | 1 | 0 |
 | plug.configs | config-secret | config-secret | 3 | 0 |

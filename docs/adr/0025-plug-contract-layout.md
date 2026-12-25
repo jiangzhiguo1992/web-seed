@@ -1,12 +1,10 @@
 > **已被 [ADR 0029](0029-http-plug-contract-consolidation.md) 取代**：HTTP 平台契约已合并为 `request` / `response` / `route` / `middleware`，本文中的旧文件路径与类型名仅作历史记录。
-> 2026-12-16 后续变更：[ADR 0052](0052-plug-architecture-tree-contract.md) 将架构契约合并为单例 `plug.architecture`（全量 tree + relations + dependencies）；本文涉及的旧 layout/dependencies 路径与字段仅作历史记录。
-
 
 # 0025 平台契约目录按变更轴组织
 
 > 已被 ADR 0028 取代：`contracts/plug/protocol/http/` 拆分为 8 个变更轴文件，旧 `http_conventions.yaml` 与 `versioning.yaml` 已删除。本文保留当时的布局决策。
 >
-> 2026-12-16 补充：架构契约已由 [ADR 0048](0048-architecture-contract-consolidation.md) 收敛为 `architecture/layout.yaml` + `architecture/dependencies.yaml`，版本矩阵归 `plug.versions`；组件清单曾归 `plug.components`，后由 [ADR 0051](0051-derive-uikit-components-from-exports.md) 删除并改为从 ui-kit 索引导出自动推导。本文中的旧 ID 与路径仅作历史记录。
+> 2026-12-16 补充：版本矩阵归 `plug.versions`；组件清单曾归 `plug.components`，后由 [ADR 0051](0051-derive-uikit-components-from-exports.md) 删除并改为从 ui-kit 索引导出自动推导。本文中的旧 ID 与路径仅作历史记录。
 
 - 状态：Accepted
 - 日期：2026-12-08
@@ -45,7 +43,6 @@ contracts/plug/
 ├── security/                    # 权限、认证、入口、审计、会话
 ├── observability/               # 日志、指标、追踪、SLO
 ├── i18n/                        # _base.yaml + 按模块拆分的文案文件
-├── architecture/
 └── quality/quality.yaml         # 验证策略：覆盖率、必测项、CI jobs/gates
 ```
 
@@ -60,12 +57,11 @@ contracts/plug/
 
 ## 身份与存储分离
 
-目录是物理存储，ID 是语义身份。本次只改 `targets.dir` 与文件路径；以下为当时的平台契约 ID（后续 ADR 0027 将 clients/modules 合并为 `plug.registry`，components 改为 `plug.architecture.components`）：
+目录是物理存储，ID 是语义身份。本次只改 `targets.dir` 与文件路径；以下为当时的平台契约 ID：
 
 - `plug.protocol.http.*`
 - `plug.protocol.http.versioning`
 - `plug.registry`（原 `plug.clients` + `plug.modules`）
-- `plug.architecture.components`（原 `plug.components`）
 - `plug.env`
 - `plug.config.env`
 - `plug.quality`

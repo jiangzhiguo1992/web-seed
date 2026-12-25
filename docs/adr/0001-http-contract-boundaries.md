@@ -8,7 +8,6 @@
 >
 > 2026-12-16 修订：[ADR 0041](0041-plug-logs-aspect-fields.md) 把 `plug.logs` 改为按实现层分组的字段切面，删除 `never_log`、`pii_source`、`required_for` 与 `log-field-refs`；本文关于 `never_log` 覆盖与日志字段作用域的表述仅作历史记录。
 >
-> 2026-12-16 修订：[ADR 0048](0048-architecture-contract-consolidation.md) 将 architecture 契约收敛为 `layout` + `dependencies` 并执行真实 import 校验；本文关于 `architecture-refs` / `web_deps` 仅校验字段、不执行导入检查的表述仅作历史记录。
 
 - 状态：已采纳（mount、错误模型、audience、consumer、多 app、模板封闭化、错误闭包、覆盖率报告已实现；acceptance runner 待实现）
 - 修订：文末「2026-11-23 决策修订」「2026-11-23 JWT 认证决策」「2026-11-25 `_types.customs.Id` 决策」分别取代本文关于版本归属、`shared.yaml`、`_types.basics.any`、`request.idempotency`、旧认证方案以及 `_types.basics.positive_integer` 的结论。
@@ -267,7 +266,6 @@ checker 已实现：operation/status/role/permission/event 引用、表 ID 属�
 - `analytics-pii` 校验 forbidden 名单 snake_case、同一 property 在 common/event 中的 type/pii 一致、pii:true 不得出现在 forbidden，并要求 `pii: true` 的属性被 `plug.logs.never_log` 覆盖（`pii: false` 不得命中 never_log）；不把 property 自动映射到表列 sensitivity，表列覆盖由 `log-field-refs` 单独校验。`session_id`/`account_id` 当前按非 PII 关联 ID 处理，合规要求变化时需显式改 `pii: true`。
 - `log-field-refs` 校验字段名与 `required_for` 枚举、`never_log` 条目格式/重复，并反查 `data/tables/*.yaml` 中 `sensitivity: pii|secret` 的列是否被 `never_log` 覆盖；不校验日志调用点是否真的使用这些字段。`never_log` 的 `*_body` 曾把 analytics 的 `has_body` 误判为正文，已将属性改名为 `has_payload`；同类布尔字段（如未来的 `has_token`）会命中 `*_token`，命名时必须避开敏感后缀。`TestNeverLogPatterns` 固定了当前 glob 语义：`*_token` 命中 `access_token` 但不命中 `token_type`，`*_email` 命中 `contact_email` 但不命中 `email_verified`。
 - `metric-shape` 只校验指标名唯一、kind、forbidden labels；不强制 counter/histogram 的命名后缀。
-- `architecture-refs` 校验层/模块引用；不生成或执行 go-arch-lint / dependency-cruiser。
 - `auth-policy-jwt` 只校验 JWT 字段（format/issuer/claims/audience/pii/revocation）与策略一致；不执行签名或验签。
 - `auth-policy-password` 只校验页面 `password.minLength`；不校验服务端哈希算法或复杂度规则。
 - `config.env` 用 JSON Schema 编译，并校验 `required` 含 APP_ENV/HTTP_ADDR、`additionalProperties: false`、APP_ENV/LOG_LEVEL 枚举与默认值、secret 字段为 string；不校验运行时真实值。

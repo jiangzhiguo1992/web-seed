@@ -4,7 +4,7 @@
 
 > 已被 ADR 0028 取代：限流机制迁入 `plug.protocol.http.middleware`，HTTP 安全头与 CORS 迁入 `plug.protocol.http.security`。本文保留当时的完整性盘点。
 >
-> 2026-12-16 补充：架构契约已由 [ADR 0048](0048-architecture-contract-consolidation.md) 收敛为 `layout` + `dependencies` 并执行真实 import 校验；本文中 `go_arch.yaml` 的模块依赖声明描述仅作历史记录。
+> 2026-12-16 补充：本文中 `go_arch.yaml` 的模块依赖声明描述仅作历史记录。
 
 
 - 状态：已采纳
@@ -13,7 +13,7 @@
 
 ## 背景
 
-plug 目录已经按变更轴拆成 protocol / registry / runtime / errors / security / observability / architecture。仍有三类问题：
+plug 目录已经按变更轴拆成 protocol / registry / runtime / errors / security / observability。仍有三类问题：
 
 1. `quality.yaml` 是平台根目录里唯一的契约文件，和“目录承载关注点”不一致。
 2. 多个平台契约只写了策略，没有定义失败语义、存储落点或消费方：`access.audit`、`plug.protocol.http.middleware.rate_limit`、`plug.protocol.http.security.cors`、`env.json` 的 `LOG_LEVEL`/`JWT_SECRET` 等。
@@ -48,7 +48,6 @@ plug 目录已经按变更轴拆成 protocol / registry / runtime / errors / sec
 - `access.yaml`：`audit_policy`；限流机制在 `plug.protocol.http.middleware.rate_limit`（key_by / algorithm / fail_open / headers / error）。
 - `plug/protocol/http/security.yaml`：CORS 的 allowed_methods / allowed_headers / exposed_headers；`security_headers`（CSP、HSTS、nosniff、Referrer-Policy）。
 - `env.json`：每个键加 `x-status: active|planned`；补 `REDIS_URL`、`OBJECT_STORAGE_*`、`OTEL_EXPORTER_OTLP_ENDPOINT`；active 键必须被 `config.go` 读取。
-- `go_arch.yaml`：补 `system` 模块依赖；checker 要求每个 module 都有依赖声明。
 - `auth_policy.yaml`：MFA 的 `storage`（表名 + active/planned）与 `enrollment`。
 - `biz.protocols.http`：删除已废弃的 `x-idempotency` 允许键。
 
@@ -79,6 +78,6 @@ plug 目录已经按变更轴拆成 protocol / registry / runtime / errors / sec
 
 ## 后果
 
-- `contract-check` 新增规则：`audit-policy`、`access-audit-policy`、`access-rate-limit-policy`、`env-consumers`、`quality-ci`、`http-security-headers`、`tracing-refs`、`slo-refs`、`backup-refs`、`secrets-refs`、`session-policy`、`i18n-refs`、`architecture-module-deps`。
+- `contract-check` 新增规则：`audit-policy`、`access-audit-policy`、`access-rate-limit-policy`、`env-consumers`、`quality-ci`、`http-security-headers`、`tracing-refs`、`slo-refs`、`backup-refs`、`secrets-refs`、`session-policy`、`i18n-refs`。
 - 新增契约类型必须同时登记 `_meta`、`index.yaml`、`enforcement_gates.tested` 与测试断言，否则 `contract-check` 直接失败。
 - 目录移动只改路径与 `targets.dir`；契约 ID 不随路径变化。

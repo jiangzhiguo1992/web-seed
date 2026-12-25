@@ -3,7 +3,7 @@
 - 状态：Accepted（2026-12-16 已实施）
 - 日期：2026-12-16
 - 关联：`contracts/plug/versions.yaml`、`contracts/_meta/plug.versions.yaml`、`scripts/cmd/internal/check/plug_versions.go`、`scripts/cmd/internal/check/checker.go`、`scripts/cmd/internal/check/versions_test.go`
-- 修订：[ADR 0048](0048-architecture-contract-consolidation.md) 第 4 节关于平铺 `libraries` 与 `ecosystem` 的结论。同日根据复核意见修订：`forbiddens` 改名 `forbidden`，`description`/`source`/`forbidden[].reason` 使用双引号、`manifests` 列表项去引号，恢复条目单行 flow mapping 展示，并补充真实相似库条目。
+- 修订：同日根据复核意见修订：`forbiddens` 改名 `forbidden`，`description`/`source`/`forbidden[].reason` 使用双引号、`manifests` 列表项去引号，恢复条目单行 flow mapping 展示，并补充真实相似库条目。
 - 2026-12-17 后续变更：[ADR 0059](0059-plug-versions-external-runtime-matrix.md) 将矩阵扩展为 `toolchains`/`tools`/`images`/`services`/`specs`/`libraries` 六类；本文仅保留 `id`/`description`/`source`/`forbidden` 与分组语义的历史依据。
 
 ## 背景

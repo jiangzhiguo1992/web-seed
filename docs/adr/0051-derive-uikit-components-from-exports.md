@@ -1,8 +1,6 @@
 # ADR 0051：删除 plug.components，由 ui-kit 导出自动推导组件
-> 2026-12-16 后续变更：[ADR 0052](0052-plug-architecture-tree-contract.md) 将架构契约合并为单例 `plug.architecture`（全量 tree + relations + dependencies）；本文涉及的旧 layout/dependencies 路径与字段仅作历史记录。
 
-
-- 状态：已采纳（取代 [ADR 0048](0048-architecture-contract-consolidation.md) 中 `plug.components` 归 plug 的决定，以及 [ADR 0022](0022-widget-usage-registry.md) 第 8 节的手工组件清单约束）
+- 状态：已采纳（取代 [ADR 0022](0022-widget-usage-registry.md) 第 8 节的手工组件清单约束）
 - 日期：2026-12-16
 - 关联：`contracts/_meta/_widgets.yaml`、`apps/web/packages/ui-kit/src/index.ts`、`scripts/cmd/internal/uikit/`、`scripts/cmd/internal/check/widget_renderers.go`、`scripts/cmd/gen_widgets/main.go`
 
@@ -17,7 +15,7 @@
 
 这些条目没有独立于实现的事实：`name` 是 ui-kit 的公开导出名，`kind` 由源文件类型决定，`path` 由公开导出指向的源模块决定。checker 的 `component-registry` 规则又把这些条目逐项与实际文件、导出比对；也就是说，契约不是约束的真相源，而是 ui-kit 源码的手抄投影。新增/删除组件时必须改代码和契约两处，忘记同步就产生纯机械漂移。
 
-同时，`contracts/plug/architecture/` 的 `layout.yaml` 约束仓库边界、固定路径、目录增长与派生关系，`dependencies.yaml` 约束源码分层、层间依赖与库白名单；组件清单既不约束目录归属，也不约束依赖方向，放入 architecture 只会把“实际文件清单”混入结构约束。
+组件清单既不约束目录归属，也不约束依赖方向，不适合放入源码目录约束或作为手写注册表维护。
 
 ## 决策
 
@@ -51,6 +49,6 @@ widget 名是业务词汇（`table`、`date_picker`），一个 widget 可映射
 
 ## 否决方案
 
-- **把组件清单迁入 architecture**：不是目录/依赖约束，只是实现镜像；迁入后仍要维护两份事实。
+- **把组件清单迁入源码目录约束**：不是目录/依赖约束，只是实现镜像；迁入后仍要维护两份事实。
 - **按 name/path 约定推导并移除 index 校验**：generated 多导出模块与共享 `GenericWidget` 没有一一对应约定，生成文件布局会被迫服从命名，增加耦合；且无法区分内部 helper（如 `TableCore`）与公开组件。
 - **保留清单但由脚本自动生成写回**：仍需提交一份可漂移的生成物，且在 `contracts/` 中伪装成契约；校验直接读取源导出即可得到同一结果。

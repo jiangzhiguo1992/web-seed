@@ -204,9 +204,9 @@ func TestContractIDsIncludeFieldPath(t *testing.T) {
 		regexp.MustCompile(`biz\.crons\.[a-z][a-z0-9_]*`),
 	}
 	for _, file := range walkYAML(root, "contracts") {
-		// plug.architecture 的 tree 与 index 必须逐字列出真实文件路径（如 biz.queues.yaml），
-		// 它们表达的是文件系统路径而不是契约 ID 引用；其余契约仍执行 ID 字段路径检查。
-		if rel := relPath(root, file); rel == archContractRel || rel == "contracts/index.yaml" {
+		// contracts/index.yaml 必须逐字列出真实文件路径（如 biz.queues.yaml），
+		// 它表达的是文件系统路径而不是契约 ID 引用；其余契约仍执行 ID 字段路径检查。
+		if rel := relPath(root, file); rel == "contracts/index.yaml" {
 			continue
 		}
 		body := string(mustRead(t, file))

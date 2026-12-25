@@ -7,8 +7,8 @@
 - `web/Dockerfile`：构建上下文 `apps/web`，`docker build -f deploys/web/Dockerfile apps/web`。
 - `.dockerignore` 属于各自构建上下文根：`apps/api/.dockerignore` 与 `apps/web/.dockerignore`。
 
-不要在仓库根目录新增 `compose.yaml`、`Dockerfile`、`.dockerignore` 或依赖目录；根目录边界由
-`contracts/plug/architecture.yaml` 的 `tree` 根节点约束，`make contract-check` 会拒绝未登记条目。
+不要在仓库根目录新增 `compose.yaml`、`Dockerfile`、`.dockerignore` 或依赖目录；`apps` 内的应用目录与文件必须在
+`contracts/index.yaml` 的 `apps` 清单中逐项登记，`make contract-check` 会拒绝未登记条目。
 
 校验入口：
 

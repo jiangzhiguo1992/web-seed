@@ -795,7 +795,7 @@ api:
 | `check/access.go` | 删除 `rate_limit_defaults` 校验；改读 `middleware.rate_limit` |
 | `scripts/cmd/gen_http_routes` | 新增：HTTP 契约 + access → `docs/contracts/generated/http-routes.md` |
 | `Makefile` | 新增 `gen-http-routes` / `gen-http-routes-check`，接入 `gen-check-core` |
-| `contracts/index.yaml` | entries / orphan_whitelist / enforcement_gates 更新 |
+| `contracts/index.yaml` | contracts / apps 与关联更新 |
 | `audit_meta_text/main.go` | 词汇表删除 `http_conventions`，补新字段名 |
 
 **规则文本引用更新（容易漏）**
