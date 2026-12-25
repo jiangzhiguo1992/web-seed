@@ -15,8 +15,8 @@
 
 ## 2. 覆盖率
 
-- API：统计 `apps/api/internal/modules` 与 `apps/api/internal/plug`，行覆盖率门槛默认 70%，两者都在 `scripts/quality/quality.yaml` 的 `coverage.api` 中声明；`Makefile` 的 `coverage-api` 通过 `coverage_check -print-packages` 读取同一份包清单，不再另写一份。
-- Web：旧 `quality` 契约里的 Web 门槛（60%）与排除模式（`**/generated/**`、`**/*.gen.go`、`**/main.go`、`**/mocks/**`）没有真实的 Web coverage 执行器消费，因此不再作为机器门槛写入质量配置；接入 Vitest coverage 等真实执行器后，再同时补执行入口与质量配置。
+- API：统计包列表与行覆盖率门槛都只写在 `scripts/quality/quality.yaml` 的 `coverage.api` 中；`Makefile` 的 `coverage-api` 通过 `coverage_check -print-packages` 读取同一份包清单，不再另写一份。
+- Web：旧 `quality` 契约曾声明 Web 覆盖率门槛与排除模式，但没有真实的 Web coverage 执行器消费，因此不再作为机器门槛写入质量配置；接入 Vitest coverage 等真实执行器后，再同时补执行入口与质量配置。
 
 ## 3. 必测项
 

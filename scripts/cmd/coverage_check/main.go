@@ -53,14 +53,6 @@ func main() {
 	fmt.Printf("coverage %s: %.1f%% >= %d%%\n", *kind, got, threshold)
 }
 
-func loadThreshold(root, kind string) (int, error) {
-	policy, err := qualityconfig.Load(root)
-	if err != nil {
-		return 0, err
-	}
-	return threshold(policy, kind)
-}
-
 func threshold(policy *qualityconfig.Policy, kind string) (int, error) {
 	if kind != "api" {
 		return 0, fmt.Errorf("coverage kind %q is not configured; only api has a coverage gate", kind)

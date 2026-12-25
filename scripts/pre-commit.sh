@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# pre-commit 快速闸门：只按暂存路径执行契约/工具链/文档的结构与规范校验。
+# pre-commit 快速闸门：只按暂存路径执行契约/质量策略/工具链/文档的结构与规范校验。
 # 完整生成物校验（make gen-check）在 pre-push 与 CI 执行；全量工具测试（make test-tools）在 CI tools job 与手动入口执行。
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

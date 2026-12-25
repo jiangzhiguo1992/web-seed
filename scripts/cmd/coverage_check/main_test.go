@@ -50,16 +50,20 @@ must_test:
   - { id: x, why: "x", where: apps/api/x_test.go, status: planned }
 `
 
-func TestLoadThreshold(t *testing.T) {
+func TestThreshold(t *testing.T) {
 	root := writeQualityConfig(t, qualityConfig)
-	got, err := loadThreshold(root, "api")
+	policy, err := qualityconfig.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := threshold(policy, "api")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got != 70 {
 		t.Fatalf("threshold = %d, want 70", got)
 	}
-	if _, err := loadThreshold(root, "web"); err == nil || !strings.Contains(err.Error(), `coverage kind "web" is not configured`) {
+	if _, err := threshold(policy, "web"); err == nil || !strings.Contains(err.Error(), `coverage kind "web" is not configured`) {
 		t.Fatalf("web coverage must not be configured yet, got %v", err)
 	}
 }

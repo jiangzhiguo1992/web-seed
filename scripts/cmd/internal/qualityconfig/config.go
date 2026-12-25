@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -117,11 +118,8 @@ func validateCoverage(c *CoveragePolicy) error {
 		return fmt.Errorf("packages must contain at least one item")
 	}
 	for i, pkg := range c.Packages {
-		if strings.TrimSpace(pkg) == "" || pkg != strings.TrimSpace(pkg) {
-			return fmt.Errorf("packages[%d] must be a non-empty path without surrounding whitespace", i)
-		}
-		if filepath.IsAbs(pkg) || strings.Contains(pkg, "..") {
-			return fmt.Errorf("packages[%d] %q must stay under apps/api", i, pkg)
+		if err := validatePackagePath(pkg); err != nil {
+			return fmt.Errorf("packages[%d] %q: %w", i, pkg, err)
 		}
 	}
 	if c.Line == nil {
@@ -129,6 +127,23 @@ func validateCoverage(c *CoveragePolicy) error {
 	}
 	if *c.Line < 0 || *c.Line > 100 {
 		return fmt.Errorf("line must be between 0 and 100, got %d", *c.Line)
+	}
+	return nil
+}
+
+func validatePackagePath(pkg string) error {
+	if pkg == "" || strings.TrimSpace(pkg) != pkg {
+		return fmt.Errorf("must be a non-empty path without surrounding whitespace")
+	}
+	if strings.ContainsAny(pkg, " \t\r\n") {
+		return fmt.Errorf("must not contain whitespace")
+	}
+	if path.IsAbs(pkg) {
+		return fmt.Errorf("must be relative to apps/api")
+	}
+	clean := path.Clean(pkg)
+	if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") || clean != pkg {
+		return fmt.Errorf("must be a clean relative directory path under apps/api")
 	}
 	return nil
 }

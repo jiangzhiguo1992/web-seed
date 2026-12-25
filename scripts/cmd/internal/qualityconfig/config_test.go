@@ -76,11 +76,32 @@ func TestLoadRejectsInvalidPolicy(t *testing.T) {
 			want: "between 0 and 100",
 		},
 		{
+			name: "unknown nested field",
+			edit: func(s string) string {
+				return strings.Replace(s, "    line: 70\n", "    line: 70\n    bogus: true\n", 1)
+			},
+			want: "field bogus not found",
+		},
+		{
 			name: "empty packages",
 			edit: func(s string) string {
 				return strings.Replace(s, "packages: [ internal/modules, internal/plug ]", "packages: []", 1)
 			},
 			want: "packages must contain at least one item",
+		},
+		{
+			name: "package escapes api root",
+			edit: func(s string) string {
+				return strings.Replace(s, "packages: [ internal/modules, internal/plug ]", "packages: [ internal/modules, ../elsewhere ]", 1)
+			},
+			want: "must be a clean relative directory path under apps/api",
+		},
+		{
+			name: "package contains whitespace",
+			edit: func(s string) string {
+				return strings.Replace(s, "packages: [ internal/modules, internal/plug ]", `packages: [ "internal/modules extra" ]`, 1)
+			},
+			want: "must not contain whitespace",
 		},
 		{
 			name: "duplicate must_test id",

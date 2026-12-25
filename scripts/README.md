@@ -4,7 +4,7 @@
 
 | 入口 | 职责 |
 |---|---|
-| `scripts/pre-commit.sh` | pre-commit 快速闸门：按暂存路径运行 `make contract-check`、`make lint-tools`、`check-docs.sh`；不跑全量测试与生成物校验 |
+| `scripts/pre-commit.sh` | pre-commit 快速闸门：按暂存路径运行 `make contract-check`、`make quality-check`、`make lint-tools`、`check-docs.sh`；不跑全量测试与生成物校验 |
 | `scripts/contract/validate.sh` | `make contract-check`：rule-id 生成物、锚点 used_by 与全量契约校验 |
 | `scripts/contract/scaffold.sh` | `make contract-new`：从 `_meta` 生成契约骨架 |
 | `scripts/contract/compat.sh` | `make contract-compat*`：枚举 append-only 兼容检查 |
@@ -15,6 +15,7 @@
 | `scripts/go-exec-unquarantine.sh` | macOS Go 临时二进制 exec 包装：在启动前清理 SourceTree 引入的 `com.apple.quarantine`，避免 Gatekeeper 拦截 `go run`（由 Makefile 在 Darwin 自动设为 `GOFLAGS=-exec=...`） |
 | `scripts/cmd/gen_*` | 单一生成器的写入模式与 `-check` 漂移校验 |
 | `scripts/cmd/audit_*`、`lint_*`、`contract_*`、`versions_report`、`deploy_check`、`coverage_check`、`quality_check` | 对应独立校验/审计工具；`quality_check` 读取 `scripts/quality/quality.yaml`，`coverage_check` 也从该文件读取 API 覆盖率门槛与包清单 |
+| `scripts/quality/quality.yaml` | 质量工具配置：API 覆盖率范围/阈值与必测项；只由质量工具读取，不属于契约层 |
 
 完整生成物校验由 `lefthook.yml` 的 `pre-push` 触发；契约工具全量测试由 CI tools job 与 `make test-tools` 执行（避免 push 被 6 分钟测试阻塞）。提交阶段只保留快速闸门。
 

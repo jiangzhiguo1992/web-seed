@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-make build-api lint-api check-docs lint-tools audit-types contract-check
+make build-api lint-api check-docs lint-tools audit-types contract-check quality-check
 if [[ ! -f apps/web/packages/design-system/theme.css || ! -f apps/web/packages/design-system/design-system.json ]]; then
   echo "design style artifacts missing; run: make gen-styles"
   exit 1

@@ -33,5 +33,5 @@
 ## 后果
 
 - `plug.quality` 不再是契约；`contract-check` 不再有 `quality-refs` / `quality-ci` 规则。`make quality-check` 承担保留的校验，`make gen-check` 包含它。
-- 旧 ADR 中关于 `plug.quality` 目录、字段和 `access-audit-policy` 要求 `audit_failure_isolated` 的历史记录仅作历史参考；现行规则以本文与 `docs/guides/testing.md` 为准。
+- 旧 ADR 中关于 `plug.quality` 目录、字段和 `access-audit-policy` 要求 `audit_failure_isolated` 的历史记录仅作历史参考；ADR 0031 把覆盖率阈值放进 `plug.configs` 的现行安排也由本文取代。现行规则以本文与 `docs/guides/testing.md` 为准。
 - 以后要新增真正的质量硬门槛，必须同时在 `scripts/quality/quality.yaml`（如需配置）与可执行工具/CI 中落地；不要再往 contracts 添加只做自我对账的镜像。

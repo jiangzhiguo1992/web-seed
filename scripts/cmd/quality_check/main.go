@@ -55,7 +55,14 @@ func check(root string) []string {
 			errs = append(errs, fmt.Sprintf("must_test[%d] (%s) where %s: %v", i, item.ID, item.Where, err))
 			continue
 		}
-		if len(matches) == 0 {
+		foundFile := false
+		for _, match := range matches {
+			if info, statErr := os.Stat(match); statErr == nil && !info.IsDir() {
+				foundFile = true
+				break
+			}
+		}
+		if !foundFile {
 			errs = append(errs, fmt.Sprintf("must_test[%d] (%s) where %s does not match any file", i, item.ID, item.Where))
 		}
 	}

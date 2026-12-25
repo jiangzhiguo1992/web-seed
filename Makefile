@@ -41,8 +41,8 @@ quality-check: ## 校验质量策略（覆盖率范围与必测文件；读取 s
 	cd scripts/cmd && go run ./quality_check -root "$(CURDIR)"
 
 coverage-api: ## API 覆盖率门槛（读取 scripts/quality/quality.yaml）
-	@packages="$$(cd scripts/cmd && go run ./coverage_check -root ../.. -kind api -print-packages)"; \
-	test -n "$$packages"; \
+	@packages="$$(cd scripts/cmd && go run ./coverage_check -root ../.. -kind api -print-packages)" && \
+	test -n "$$packages" && \
 	cd $(APP_API) && go test -coverprofile=coverage.out $$packages
 	cd scripts/cmd && go run ./coverage_check -root ../.. -profile ../../$(APP_API)/coverage.out -kind api
 

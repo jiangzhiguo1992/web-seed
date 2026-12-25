@@ -58,6 +58,21 @@ func TestCheckMissingRequiredTest(t *testing.T) {
 	}
 }
 
+func TestCheckRequiredTestMustBeFile(t *testing.T) {
+	root := writeQualityFixture(t, validPolicy)
+	path := filepath.Join(root, "apps/api/required_test.go")
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(path, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	errs := check(root)
+	if !strings.Contains(strings.Join(errs, "\n"), "does not match any file") {
+		t.Fatalf("directory matching required glob must not pass: %v", errs)
+	}
+}
+
 func TestCheckMissingCoveragePackage(t *testing.T) {
 	root := writeQualityFixture(t, validPolicy)
 	if err := os.RemoveAll(filepath.Join(root, "apps/api/internal/plug")); err != nil {
